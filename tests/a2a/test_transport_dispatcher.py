@@ -1033,12 +1033,9 @@ async def test_request_scoped_registry_old_cleanup_cannot_remove_replacement() -
     )
     registry._active_tasks["task-1"] = finished
 
-    await registry._lock.acquire()
-    try:
+    with registry._lock:
         registry._on_active_task_cleanup(finished)
         registry._active_tasks["task-1"] = replacement
-    finally:
-        registry._lock.release()
     await asyncio.gather(*tuple(registry._cleanup_tasks))
 
     assert await registry.get("task-1") is replacement

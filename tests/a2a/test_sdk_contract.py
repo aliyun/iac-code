@@ -1,5 +1,6 @@
 import asyncio
 import sys
+from contextvars import ContextVar
 from pathlib import Path
 
 import pytest
@@ -77,6 +78,46 @@ async def test_a2a_active_task_private_fields_used_by_dispatcher() -> None:
     finally:
         await active_task._event_queue_agent.close(immediate=True)
         await active_task._event_queue_subscribers.close(immediate=True)
+
+
+@pytest.mark.asyncio
+async def test_request_scoped_runtime_executes_in_senders_context() -> None:
+    from a2a.server.agent_execution import RequestContext
+    from a2a.server.context import ServerCallContext
+    from a2a.types import Message, Part, Role, SendMessageRequest
+
+    from iac_code.a2a.request_scoped_active_task import RequestScopedActiveTaskRegistry
+    from iac_code.a2a.task_store import A2ATaskStore
+
+    marker = ContextVar("sdk_request_context", default="outside")
+    observed: list[str] = []
+
+    class EchoExecutor:
+        async def execute(self, _request_context, event_queue) -> None:
+            observed.append(marker.get())
+            await event_queue.enqueue_event(Message(message_id="reply", role=Role.ROLE_AGENT, parts=[Part(text="ok")]))
+
+        async def cancel(self, _request_context, _event_queue) -> None:
+            pass
+
+    registry = RequestScopedActiveTaskRegistry(agent_executor=EchoExecutor(), task_store=A2ATaskStore())
+    token = marker.set("lifecycle-starter")
+    try:
+        context = ServerCallContext()
+        message = Message(message_id="request", role=Role.ROLE_USER, parts=[Part(text="hello")])
+        active = await registry.get_or_create(
+            "task-1", context, context_id="ctx-1", create_task_if_missing=True, initial_message=message
+        )
+        marker.set("message-sender")
+        request = RequestContext(
+            call_context=context, task_id="task-1", context_id="ctx-1", request=SendMessageRequest(message=message)
+        )
+        events = [event async for event in active.subscribe(request=request)]
+        assert observed == ["message-sender"]
+        assert any(isinstance(event, Message) and event.parts[0].text == "ok" for event in events)
+    finally:
+        marker.reset(token)
+        await registry.aclose()
 
 
 def test_a2a_extra_includes_server_runner_dependency() -> None:
