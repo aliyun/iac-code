@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 from contextlib import AsyncExitStack
 from types import SimpleNamespace
 
@@ -52,6 +54,137 @@ def test_public_warmup_does_not_construct_session_or_credential_bound_services(m
     monkeypatch.setattr(cloud_credentials.CloudCredentials, "__init__", forbidden)
     monkeypatch.setattr(session_storage.SessionStorage, "__init__", forbidden)
     warmup.warmup_runtime()
+
+
+def test_public_warmup_covers_runtime_and_pipeline_dependencies_in_a_fresh_process(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("IAC_CODE_", "ALIYUN_", "ALIBABA_CLOUD_"))
+    }
+    env.update(HOME=str(home), USERPROFILE=str(home), IAC_CODE_CONFIG_DIR=str(home / "config"))
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-c",
+            """
+import socket
+import subprocess
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+from iac_code import config
+from iac_code.a2a.warmup import warmup_runtime
+
+def forbidden(*args, **kwargs):
+    raise AssertionError('public warmup must not access user state, clients or external services')
+
+original_popen_init = subprocess.Popen.__init__
+def local_architecture_probe(self, args, *positional, **kwargs):
+    # Tablestore uses platform.architecture(), which probes the Python binary.
+    if (isinstance(args, (tuple, list)) and len(args) == 3
+            and list(args[:2]) == ['file', '-b']
+            and Path(args[2]).resolve() == Path(sys.executable).resolve()):
+        return original_popen_init(self, args, *positional, **kwargs)
+    if args == ['uname', '-p']:
+        return original_popen_init(self, args, *positional, **kwargs)
+    return forbidden()
+
+with patch.object(config, 'get_config_dir', forbidden), \
+     patch.object(config, 'load_credentials', forbidden), \
+     patch.object(httpx.Client, '__init__', forbidden), \
+     patch.object(httpx.AsyncClient, '__init__', forbidden), \
+     patch.object(socket.socket, 'connect', forbidden), \
+     patch.object(subprocess.Popen, '__init__', local_architecture_probe):
+    warmup_runtime()
+    warmup_runtime()
+
+for name in (
+    'iac_code.tools.web_fetch', 'bs4', 'markdownify',
+    'iac_code.tools.bash.command_parser',
+    'iac_code.tools.cloud.aliyun.aliyun_api',
+    'iac_code.tools.cloud.aliyun.ros_lifecycle',
+    'iac_code.resource_selector.tools',
+    'iac_code.ui.wiki_search',
+    'iac_code.pipeline.engine.ask_user_question_tool',
+    'iac_code.pipeline.engine.show_diagram_tool',
+    'iac_code.pipeline.selling.tools.ros_deploy_tool',
+    'iac_code.pipeline.selling_solution_first.tools.show_architecture_plan_tool',
+    'iac_code.pipeline.selling_solution_first.hooks.materialize_selected_candidate',
+    'alibabacloud_gateway_pop.client', 'alibabacloud_oss_v2.aio.client', 'tablestore',
+):
+    assert name in sys.modules, name
+""",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == ""
+    assert not list(home.iterdir())
+
+
+def test_package_warmup_discovers_new_modules_and_skips_entry_points(tmp_path, monkeypatch):
+    package = tmp_path / "warmup_fixture"
+    package.mkdir()
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "__main__.py").write_text("raise AssertionError('entry point executed')", encoding="utf-8")
+    (package / "tool.py").write_text("", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    try:
+        warmup._import_package_tree("warmup_fixture")
+        assert "warmup_fixture.tool" in sys.modules
+        assert "warmup_fixture.__main__" not in sys.modules
+        (package / "new_tool.py").write_text("", encoding="utf-8")
+        warmup._import_package_tree("warmup_fixture")
+        assert "warmup_fixture.new_tool" in sys.modules
+    finally:
+        for name in list(sys.modules):
+            if name == "warmup_fixture" or name.startswith("warmup_fixture."):
+                del sys.modules[name]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("safe_mode", [False, True])
+async def test_public_warmup_preserves_tool_availability_and_schemas(tmp_path, monkeypatch, safe_mode):
+    from iac_code.services.agent_factory import AgentFactoryOptions, create_agent_runtime
+    from iac_code.services.cloud_credentials import CloudCredentials
+
+    monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setattr(CloudCredentials, "has_provider", lambda self, name: name == "aliyun")
+    monkeypatch.setattr(CloudCredentials, "get_provider", lambda self, name: None)
+    options = AgentFactoryOptions(
+        model="deepseek-v4.1-flash-1017",
+        cwd=str(tmp_path),
+        session_id="warmup-schema",
+        a2a_safe_mode=safe_mode,
+        resource_selector_enabled=True,
+        disable_external_services=True,
+        provider_config_frozen=True,
+        provider_key_override="dashscope",
+        provider_api_key_override="fake",
+        provider_config_override={},
+    )
+    before = create_agent_runtime(options)
+    try:
+        definitions = before.tool_registry.to_api_format()
+        assert (before.tool_registry.get("web_fetch") is None) is safe_mode
+    finally:
+        await before.aclose()
+    warmup.warmup_runtime()
+    after = create_agent_runtime(options)
+    try:
+        assert after.tool_registry.to_api_format() == definitions
+    finally:
+        await after.aclose()
 
 
 @pytest.mark.parametrize("format,text", [("json", '{"values":[1]}'), ("yaml", "values: [1]\n")])
