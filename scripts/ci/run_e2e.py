@@ -18,7 +18,7 @@ import threading
 import time
 import uuid
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CLOUD_REFRESH_SECONDS = 600
 LLM_ONLY_RUNNERS = frozenset({
     "smoke", "ros_awareness", "promotional_offer_followup", "plan_cost_refresh", "knowledge_wiki_normal",
+    "resource_plan_intent",
 })
 SAFE_LIVE_AUDIT_NOTE = re.compile(
     r"credential audit: source=(?:llm|cloud); "
@@ -250,9 +251,12 @@ WIKI_AUTO_CONTRACT_CASES = tuple(
         "off", "normal-order", "empty", "pipeline-order", "late-isolation", "recovery", "cancel-error", "request",
     )
 )
+MATERIALIZE_BOUNDARY_CONTRACT_CASES = (
+    Case("ssf-step2-materialize-boundary-contract", "scripts/ci/cases/cdn_oss_step2/run_contract.py", (), 180, "full"),
+)
 CASES = (
     FAST_CASES + OUTPUT_LIMIT_CASES + EXECUTION_CASES + PERMISSION_CASES
-    + CANDIDATE_BATCH_CASES + STEP_FOLLOWUP_CASES + WIKI_AUTO_CONTRACT_CASES
+    + CANDIDATE_BATCH_CASES + STEP_FOLLOWUP_CASES + WIKI_AUTO_CONTRACT_CASES + MATERIALIZE_BOUNDARY_CONTRACT_CASES
 )
 LIVE_SCRIPT = "scripts/pipeline/e2e/selling_solution_first/run_scenarios.py"
 SELLING_CIDR_POOLS = tuple(str(pool) for pool in ipaddress.IPv4Network("10.250.0.0/16").subnets(new_prefix=22))
@@ -350,6 +354,10 @@ LIVE_CASES = tuple(
     for scenario in ROS_AWARENESS_SCENARIOS
 ) + (
     Case(
+        "resource-plan-intent-a2a", "scripts/ci/run_resource_plan_intent_a2a.py", (), 1800, "live",
+        live_runner="resource_plan_intent", group="readonly", multimodal=True,
+    ),
+    Case(
         "promotional-offer-followup-a2a", "scripts/ci/run_promotional_offer_followup_a2a.py", (), 1200, "live",
         live_runner="promotional_offer_followup", group="readonly",
     ),
@@ -406,6 +414,11 @@ RETENTION_CASES = tuple(
     for name in RETENTION_SCENARIOS
 )
 LIVE_CASES += RETENTION_CASES
+MATERIALIZE_BOUNDARY_CASES = (
+    Case("ssf-step2-cdn-topology", "scripts/ci/cases/cdn_oss_step2/run.py", (),
+         1230, "live", live_runner="materialize_boundary", group="readonly"),
+)
+LIVE_CASES += MATERIALIZE_BOUNDARY_CASES
 CASES += LIVE_CASES
 EXCLUDED = (
     (
@@ -441,6 +454,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="fast",
     )
     parser.add_argument("--case", action="append", choices=sorted(case.name for case in CASES))
+    parser.add_argument("--pipeline", help="Run one step of this bundled pipeline instead of registered cases")
+    parser.add_argument("--step", help="Pipeline step ID; requires --pipeline")
+    parser.add_argument("--context-file", type=Path, help="Single-step JSON fixture: context, prompt, files")
+    parser.add_argument("--step-prompt", help="Override the single-step fixture prompt")
+    parser.add_argument("--step-surface", choices=("repl", "web", "a2a", "a2a_rich"), default="a2a")
+    parser.add_argument("--expect-outcome", choices=("completed", "waiting_input", "rollback", "permission_required"))
+    parser.add_argument("--step-timeout", type=int, default=900)
+    from scripts.ci.ros_endpoint import validate_ros_endpoint
+
+    parser.add_argument("--ros-endpoint", type=validate_ros_endpoint, help="Override the selected step's ROS endpoint")
     parser.add_argument("--jobs", type=int, help="Maximum running cases (live: 12; offline: 3)")
     parser.add_argument("--retries", type=int, choices=(0, 1), default=0,
                         help="Rerun each failed case at most once, preserving its model and acceptance")
@@ -459,7 +482,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--allow-cloud-write", action="store_true")
     parser.add_argument("--list", action="store_true", help="Show the allowlist and exclusions without running")
     args = parser.parse_args(argv)
-    selected = select_cases(args)
+    if args.ros_endpoint and not (args.pipeline or args.case == ["ssf-step2-cdn-topology"]):
+        parser.error("--ros-endpoint requires --pipeline or only --case ssf-step2-cdn-topology")
+    if bool(args.pipeline) != bool(args.step):
+        parser.error("--pipeline and --step must be supplied together")
+    if args.pipeline:
+        if args.case or args.suite != "fast" or args.allow_cloud_write:
+            parser.error("Single-step execution cannot be combined with --case, --suite or --allow-cloud-write")
+        if not 1 <= args.step_timeout <= 7200:
+            parser.error("--step-timeout must be between 1 and 7200 seconds")
+    elif (args.context_file or args.step_prompt or args.expect_outcome
+          or args.step_surface != "a2a" or args.step_timeout != 900):
+        parser.error("Single-step fixture options require --pipeline and --step")
+    try:
+        selected = select_cases(args)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
     pins: dict[str, str] = {}
     by_name = {case.name: case for case in selected}
     for item in args.case_model:
@@ -502,9 +540,30 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def select_cases(args: argparse.Namespace) -> list[Case]:
+    if getattr(args, "pipeline", None):
+        from scripts.ci.run_pipeline_step import load_fixture, pipeline_directory
+
+        directory = pipeline_directory(args.pipeline)
+        specification = yaml.safe_load((directory / "pipeline.yaml").read_text(encoding="utf-8"))
+        if args.step not in {step["id"] for step in specification["steps"]}:
+            raise ValueError("Unknown pipeline step")
+        load_fixture(args.context_file)
+        command = ["--pipeline", args.pipeline, "--step", args.step, "--surface", args.step_surface,
+                   "--timeout", str(args.step_timeout)]
+        for option, value in (("--context-file", args.context_file), ("--prompt", args.step_prompt),
+                              ("--expect-outcome", args.expect_outcome)):
+            if value is not None:
+                command.extend((option, str(value.resolve() if isinstance(value, Path) else value)))
+        if getattr(args, "ros_endpoint", None):
+            command.extend(("--ros-endpoint", args.ros_endpoint))
+        return [Case("pipeline-step", "scripts/ci/run_pipeline_step.py", tuple(command), args.step_timeout + 30,
+                     "live", live_runner="pipeline_step", group="readonly")]
     if args.case:
         chosen = set(args.case)
-        return [case for case in CASES if case.name in chosen]
+        selected = [case for case in CASES if case.name in chosen]
+        if getattr(args, "ros_endpoint", None):
+            selected = [replace(case, args=(*case.args, "--ros-endpoint", args.ros_endpoint)) for case in selected]
+        return selected
     if args.suite == "fast":
         return list(FAST_CASES) + [case for case in OUTPUT_LIMIT_CASES + WIKI_AUTO_CONTRACT_CASES
                                  if case.suite == "fast"]
@@ -512,6 +571,7 @@ def select_cases(args: argparse.Namespace) -> list[Case]:
         return list(
             FAST_CASES + OUTPUT_LIMIT_CASES + EXECUTION_CASES + PERMISSION_CASES
             + CANDIDATE_BATCH_CASES + STEP_FOLLOWUP_CASES + WIKI_AUTO_CONTRACT_CASES
+            + MATERIALIZE_BOUNDARY_CONTRACT_CASES
         )
     if args.suite == "live":
         return list(LIVE_CASES)
@@ -531,6 +591,8 @@ def _case_env(case_dir: Path, case: Case, user_id: str) -> dict[str, str]:
     if font_path:
         env["IAC_CODE_E2E_FONT_PATH"] = font_path
     env["IAC_CODE_CONFIG_DIR"] = str(case_dir / "config")
+    if case.suite == "live":
+        env["IAC_CODE_WIKI_AUTO_SEARCH"] = "true"
     env[E2E_USER_ID_ENV] = user_id
     if (case.suite != "live" and case.script in LOCAL_TELEMETRY_SCRIPTS
         or case.name in LOCAL_TELEMETRY_LIVE_CASES):
@@ -611,7 +673,7 @@ def _read_summary(case_dir: Path, source: str) -> dict[str, Any] | None:
 def _live_cleanup_status(case: Case, summary: dict[str, Any] | None) -> str:
     readonly_runners = {
         "selector", "agui_selector", "canary", "legacy_a2a_readonly", "coupon_budget", "coupon_budget_mock",
-        "step_followup", "knowledge_wiki",
+        "step_followup", "knowledge_wiki", "pipeline_step", "materialize_boundary",
     }
     if case.live_runner in readonly_runners | LLM_ONLY_RUNNERS:
         return "not-needed"
@@ -707,6 +769,15 @@ def _public_live_summary(summary: dict[str, Any] | None, cleanup_status: str | N
         if isinstance(checks, dict)
         else {},
     }
+    if summary.get("scenario") in {"pipeline-step", "materialize-boundary/cdn-topology"} and summary.get("outcome") in {
+        "completed", "waiting_input", "rollback", "permission_required", "failed",
+    }:
+        public["outcome"] = summary["outcome"]
+    if summary.get("scenario") == "materialize-boundary/cdn-topology":
+        if summary.get("acceptance_scope") in {"template_generation", "step2_materialization"}:
+            public["acceptance_scope"] = summary["acceptance_scope"]
+        if summary.get("deployment_stage") in {"awaiting_confirmation", "waiting_user_input", "not_reached"}:
+            public["deployment_stage"] = summary["deployment_stage"]
     if summary.get("scenario") == "promotional-offer-followup-a2a":
         quality = summary.get("model_quality")
         metric = quality.get("minimum_memory_extraction") if isinstance(quality, dict) else None
@@ -1629,6 +1700,7 @@ def run_case(
             _prepare_cloud_credentials(cloud_credential_helper, source_config_dir, cloud_credential_python)
         if case.live_runner in {
             "ros_awareness", "promotional_offer_followup", "plan_cost_refresh", "knowledge_wiki_normal",
+            "resource_plan_intent",
         }:
             command.append("--allow-real-llm")
         elif case.live_runner not in LLM_ONLY_RUNNERS:
@@ -1647,7 +1719,9 @@ def run_case(
         elif case.live_runner == "repl":
             command.extend(("--source-config-dir", str(source_config_dir)))
     if case in FAST_CASES or (
-        case.suite == "live" and case.live_runner not in LLM_ONLY_RUNNERS | {"agui_selector"}
+        case.suite == "live" and case.live_runner not in LLM_ONLY_RUNNERS | {
+            "agui_selector", "pipeline_step", "materialize_boundary",
+        }
     ):
         command.extend(("--python", sys.executable))
     case_env = _case_env(case_dir, case, case_user_id)
@@ -1659,7 +1733,7 @@ def run_case(
     if model_assignment is not None:
         case_env.update({"IAC_CODE_PROVIDER": "dashscope", "IAC_CODE_MODEL": model_assignment.model})
         case_env["IAC_CODE_E2E_DIAGNOSIS_LOCK"] = str(run_dir.resolve() / ".diagnosis-slot")
-    if case.live_runner in LLM_ONLY_RUNNERS:
+    if case.live_runner in LLM_ONLY_RUNNERS | {"pipeline_step", "materialize_boundary"}:
         isolated_home = case_dir / "home"
         isolated_home.mkdir(mode=0o700, exist_ok=True)
         case_env["HOME"] = str(isolated_home)
@@ -1834,11 +1908,30 @@ def _rerun_configuration(case: Case, assignment: ModelAssignment | None) -> dict
     params: dict[str, Any] = {"suite": case.suite, "case": case.name, "jobs": 1, "retries": 0}
     command = ["uv", "run", "--no-sync", "python", "scripts/ci/run_e2e.py",
                "--suite", case.suite, "--case", case.name, "--jobs", "1", "--retries", "0"]
+    if case.live_runner == "pipeline_step":
+        params = {"jobs": 1, "retries": 0}
+        command = ["uv", "run", "--no-sync", "python", "scripts/ci/run_e2e.py", "--jobs", "1", "--retries", "0"]
+        for source, target in (("--pipeline", "--pipeline"), ("--step", "--step"),
+                               ("--surface", "--step-surface"), ("--timeout", "--step-timeout"),
+                               ("--expect-outcome", "--expect-outcome")):
+            if source in case.args:
+                value = case.args[case.args.index(source) + 1]
+                command.extend((target, value))
+                params[target.removeprefix("--").replace("-", "_")] = value
+        # Fixture locations and prompts can include private data; retain only replaceable placeholders.
+        if "--context-file" in case.args:
+            command.extend(("--context-file", "/path/to/private-step-fixture.json"))
+        if "--prompt" in case.args:
+            command.extend(("--step-prompt", "REPLACE_WITH_PRIVATE_STEP_PROMPT"))
     if assignment:
         params["case_models"] = case.name + "=" + assignment.model
         command.extend(("--case-model", params["case_models"]))
     elif case.suite == "live":
         command.append("--no-model-pool")
+    if "--ros-endpoint" in case.args:
+        # Environment addresses are private run inputs, not reusable public report content.
+        params["ros_endpoint"] = "REPLACE_WITH_ROS_ENDPOINT"
+        command.extend(("--ros-endpoint", "REPLACE_WITH_ROS_ENDPOINT"))
     if case.suite == "live":
         command.extend(("--credential-source-dir", "/path/to/test-config"))
         if case.cloud_write:

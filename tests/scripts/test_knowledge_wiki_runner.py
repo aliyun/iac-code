@@ -28,6 +28,12 @@ from scripts.ci.run_knowledge_wiki_a2a import (
 )
 
 
+@pytest.fixture(autouse=True)
+def isolated_wiki_switch(monkeypatch):
+    monkeypatch.delenv("IAC_CODE_WIKI_AUTO_SEARCH", raising=False)
+    monkeypatch.delenv("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", raising=False)
+
+
 def test_injected_excerpts_need_matching_source_text_in_an_actual_main_request(tmp_path):
     from iac_code.services.token_counter import TokenCounter
     from iac_code.services.wiki_auto_search import reference
@@ -923,6 +929,7 @@ def scripted_runner(tmp_path, monkeypatch):
 
     class Server:
         def __init__(self, **kwargs):
+            state["server_env"] = kwargs["env"]
             self.stopped = False
             self.process = SimpleNamespace(poll=lambda: 0 if self.stopped else None)
 
@@ -1006,6 +1013,13 @@ def scripted_runner(tmp_path, monkeypatch):
             return runner.run(args), state
 
     return run
+
+
+def test_live_runner_keeps_inherited_auto_wiki_enabled(scripted_runner, monkeypatch):
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "true")
+    report, state = scripted_runner([{}], scenario="sizing")
+    assert state["server_env"]["IAC_CODE_WIKI_AUTO_SEARCH"] == "true"
+    assert "wiki_auto" in report
 
 
 def _body_call(name, path, body="body"):
