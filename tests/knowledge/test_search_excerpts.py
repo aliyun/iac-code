@@ -12,12 +12,22 @@ from iac_code.tools.base import ToolContext
 
 
 def test_weighted_groups_merge_variants_without_summing_and_filter_whole_blacklist_terms():
-    weights = parse_keyword_weights(json.dumps({"keywords": [
-        {"text": "频谱型 k", "relevance": 0.4}, {"text": "频谱型K", "relevance": 0.7},
-        {"text": "CPU 积分", "relevance": 0.8}, {"text": "cpu积分", "relevance": 0.6},
-        {"text": "阿里云", "relevance": 1}, {"text": "ALIBABA CLOUD", "relevance": 1},
-        {"text": "ALIYUN::ECS::Instance", "relevance": 0.9}, {"text": "unused", "relevance": 0},
-    ]}))
+    weights = parse_keyword_weights(
+        json.dumps(
+            {
+                "keywords": [
+                    {"text": "频谱型 k", "relevance": 0.4},
+                    {"text": "频谱型K", "relevance": 0.7},
+                    {"text": "CPU 积分", "relevance": 0.8},
+                    {"text": "cpu积分", "relevance": 0.6},
+                    {"text": "阿里云", "relevance": 1},
+                    {"text": "ALIBABA CLOUD", "relevance": 1},
+                    {"text": "ALIYUN::ECS::Instance", "relevance": 0.9},
+                    {"text": "unused", "relevance": 0},
+                ]
+            }
+        )
+    )
     assert weights == {"频谱型 k": 0.7, "CPU 积分": 0.8, "ALIYUN::ECS::Instance": 0.9}
 
 
@@ -120,8 +130,9 @@ async def test_global_top_ten_across_files_with_remaining_line_numbers(tmp_path)
     assert len(hits) == 3 and sum(len(hit["lines"]) for hit in hits) == 10
     selected = {(hit["path"], line["number"]) for hit in hits for line in hit["lines"]}
     assert all((name, number) in selected for name in documents for number in (1, 2, 3))
-    block = reference({"status": "ready", "keywords": list(weights), "hits": hits}, tmp_path,
-                      counter=TokenCounter(), max_tokens=1200)
+    block = reference(
+        {"status": "ready", "keywords": list(weights), "hits": hits}, tmp_path, counter=TokenCounter(), max_tokens=1200
+    )
     assert len(re.findall(r"^- \d+:", block, re.M)) == 10
     assert "剩余匹配行：5, 6" in block and block.count("剩余匹配行：4, 5, 6") == 2
     for name in documents:
@@ -136,8 +147,9 @@ async def test_long_line_keeps_all_distinct_keyword_windows_and_escapes_xml(tmp_
     excerpt = hits[0]["lines"][0]["text"]
     assert "**SGX**" in excerpt and "**TDX**" in excerpt and "…" in excerpt
     assert len(excerpt) < 400 and "无关前缀" * 30 not in excerpt
-    block = reference({"status": "ready", "keywords": ["SGX", "TDX"], "hits": hits}, tmp_path,
-                      counter=TokenCounter(), max_tokens=1200)
+    block = reference(
+        {"status": "ready", "keywords": ["SGX", "TDX"], "hits": hits}, tmp_path, counter=TokenCounter(), max_tokens=1200
+    )
     assert block.count("</knowledge_search_results>") == 1
     assert "&lt;/knowledge_search_results&gt;" in block
 
@@ -148,8 +160,9 @@ async def test_existing_bold_is_not_wrapped_twice_and_no_match_injects_nothing(t
     hits = await search(tmp_path, ["SGX", "TDX"], ToolContext(cwd=str(tmp_path)), None)
     assert hits[0]["lines"][0]["text"] == "**SGX** and **TDX family**"
     assert not await search(tmp_path, ["阿里云", "Aliyun"], ToolContext(cwd=str(tmp_path)), None)
-    assert not reference({"status": "no_matches", "keywords": ["missing"], "hits": []}, tmp_path,
-                         counter=TokenCounter(), max_tokens=1200)
+    assert not reference(
+        {"status": "no_matches", "keywords": ["missing"], "hits": []}, tmp_path, counter=TokenCounter(), max_tokens=1200
+    )
 
 
 @pytest.mark.asyncio
@@ -161,8 +174,11 @@ async def test_equal_score_body_precedes_heading_and_content_colons_are_preserve
         )
     hits = await search(tmp_path, ["needle"], ToolContext(cwd=str(tmp_path)), None)
     assert sum(len(hit["lines"]) for hit in hits) == 10
-    assert all(line["number"] == 3 and "metadata" not in line
-               and "http://127.0.0.1:80:payload" in line["text"] for hit in hits for line in hit["lines"])
+    assert all(
+        line["number"] == 3 and "metadata" not in line and "http://127.0.0.1:80:payload" in line["text"]
+        for hit in hits
+        for line in hit["lines"]
+    )
 
 
 @pytest.mark.asyncio

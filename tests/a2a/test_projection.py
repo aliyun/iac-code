@@ -94,12 +94,19 @@ def test_project_a2a_data_safe_mode_on_is_path_only() -> None:
 def test_projection_middleware_delivers_snapshot_with_null_byte_tool_text(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("IAC_CODE_A2A_SAFE_MODE", "true")
     cwd = tmp_path / "workspace"
-    canonical = {"taskId": "task-1", "display": {"toolResults": [{
-        "toolName": "read_file",
-        "result": str(cwd / "private" / "result.txt") + "\x00tail",
-        "cloudPath": "/home/cloud-user/result\x00.txt",
-        "content": "data\x00with a null byte",
-    }]}}
+    canonical = {
+        "taskId": "task-1",
+        "display": {
+            "toolResults": [
+                {
+                    "toolName": "read_file",
+                    "result": str(cwd / "private" / "result.txt") + "\x00tail",
+                    "cloudPath": "/home/cloud-user/result\x00.txt",
+                    "content": "data\x00with a null byte",
+                }
+            ]
+        },
+    }
 
     async def snapshot(request):
         return JSONResponse(canonical)
@@ -110,10 +117,14 @@ def test_projection_middleware_delivers_snapshot_with_null_byte_tool_text(tmp_pa
         response = client.get("/iac-code/pipeline/state")
 
     assert response.status_code == 200
-    assert response.json()["display"]["toolResults"] == [{
-        "toolName": "read_file", "result": "[PATH]",
-        "cloudPath": "/home/cloud-user/result\x00.txt", "content": "data\x00with a null byte",
-    }]
+    assert response.json()["display"]["toolResults"] == [
+        {
+            "toolName": "read_file",
+            "result": "[PATH]",
+            "cloudPath": "/home/cloud-user/result\x00.txt",
+            "content": "data\x00with a null byte",
+        }
+    ]
     assert canonical["display"]["toolResults"][0]["result"].endswith("\x00tail")
 
 

@@ -16,14 +16,21 @@ def test_legacy_fact_can_explicitly_load_account_and_complete_parent(tmp_path, p
     script = tmp_path / "popover.mjs"
     script.write_text(
         "import assert from 'node:assert/strict';\n"
-        + "globalThis.__IAC_RESOURCE_LINKS__=" + json.dumps(resource_link_catalog_payload()) + ";\n"
+        + "globalThis.__IAC_RESOURCE_LINKS__="
+        + json.dumps(resource_link_catalog_payload())
+        + ";\n"
         + "const {ResourceIndex,loadResourceAccountContext}=await import("
-        + json.dumps((STATIC / "resource_index.js").as_uri()) + ");\n"
+        + json.dumps((STATIC / "resource_index.js").as_uri())
+        + ");\n"
         + "const {resolveResourceOccurrence}=await import("
-        + json.dumps((STATIC / "resource_link_rules.js").as_uri()) + ");\n"
+        + json.dumps((STATIC / "resource_link_rules.js").as_uri())
+        + ");\n"
         + "const {openResourceLinkPopover,closeResourceLinkPopover}=await import("
-        + json.dumps((STATIC / "components/resource_link_popover.js").as_uri()) + ");\n"
-        + "const preloaded=" + json.dumps(preloaded) + ";\n"
+        + json.dumps((STATIC / "components/resource_link_popover.js").as_uri())
+        + ");\n"
+        + "const preloaded="
+        + json.dumps(preloaded)
+        + ";\n"
         + r"""
 class Element {
   constructor(tag) {this.tagName=tag.toUpperCase();this.children=[];this.listeners={};this.dataset={};
@@ -101,7 +108,8 @@ const pending=accountButton().listeners.click();
 index.reset('session-b');done({status:'available',choice});await pending;
 assert.equal(dialog.isConnected,false);
 assert.equal(index.accountContext,null);
-""", encoding="utf-8",
+""",
+        encoding="utf-8",
     )
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert result.returncode == 0, result.stderr

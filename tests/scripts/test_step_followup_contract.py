@@ -9,20 +9,29 @@ import pytest
 from scripts.ci import run_step_followup_contract as runner
 
 
-@pytest.mark.parametrize("scenario,count,result_tag,exit_code,passed", [
-    ("step1", 9, None, 0, True),
-    ("step1", 8, None, 0, False),
-    ("step1", 10, None, 0, False),
-    ("step1", 0, None, 0, False),
-    ("step1", 9, "skipped", 0, False),
-    ("step1", 9, "failure", 0, False),
-    ("step1", 9, "error", 0, False),
-    ("step1", 9, None, 1, False),
-    ("step2", 4, None, 0, True),
-    ("handoff-reply", 3, None, 0, True),
-])
+@pytest.mark.parametrize(
+    "scenario,count,result_tag,exit_code,passed",
+    [
+        ("step1", 9, None, 0, True),
+        ("step1", 8, None, 0, False),
+        ("step1", 10, None, 0, False),
+        ("step1", 0, None, 0, False),
+        ("step1", 9, "skipped", 0, False),
+        ("step1", 9, "failure", 0, False),
+        ("step1", 9, "error", 0, False),
+        ("step1", 9, None, 1, False),
+        ("step2", 4, None, 0, True),
+        ("handoff-reply", 3, None, 0, True),
+    ],
+)
 def test_contract_requires_all_expected_tests_to_pass(
-    tmp_path, monkeypatch, scenario, count, result_tag, exit_code, passed,
+    tmp_path,
+    monkeypatch,
+    scenario,
+    count,
+    result_tag,
+    exit_code,
+    passed,
 ):
     run_dir = tmp_path / "contract"
     monkeypatch.chdir(tmp_path)

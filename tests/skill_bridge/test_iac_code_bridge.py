@@ -151,8 +151,9 @@ def test_agenthub_user_agent_includes_packaged_skill_version(monkeypatch, tmp_pa
     )
 
 
-@pytest.mark.parametrize("contents", [None, "{", "[]", "{}", '{"version":null}', '{"version":1}',
-                                      '{"version":" "}', '{"version":"0.4.0"}'])
+@pytest.mark.parametrize(
+    "contents", [None, "{", "[]", "{}", '{"version":null}', '{"version":1}', '{"version":" "}', '{"version":"0.4.0"}']
+)
 def test_agenthub_manifest_version_fails_closed_before_http(monkeypatch, tmp_path, contents) -> None:
     monkeypatch.setattr(bridge, "SKILL_ROOT", tmp_path)
     monkeypatch.setattr(bridge, "SKILL_DISTRIBUTION", "agenthub")
@@ -231,14 +232,21 @@ def test_ensure_runtime_downloads_verifies_atomically_and_hits_cache(monkeypatch
     installed_skill = tmp_path / "installed-skill"
     installed_skill.mkdir()
     monkeypatch.setattr(bridge, "SKILL_ROOT", installed_skill)
-    (installed_skill / "config.json").write_text(json.dumps({"runtimeDownloadApproval": {
-        "host": bridge.RUNTIME_DOWNLOAD_HOST,
-        "runtimeTag": bridge.RUNTIME_TAG,
-        "manifestSha256": bridge.MANIFEST_SHA256,
-        "approvedBy": "offline-installer",
-        "approvalReference": "offline-install-test",
-        "expiresAt": "2099-01-01T00:00:00Z",
-    }}), encoding="utf-8")
+    (installed_skill / "config.json").write_text(
+        json.dumps(
+            {
+                "runtimeDownloadApproval": {
+                    "host": bridge.RUNTIME_DOWNLOAD_HOST,
+                    "runtimeTag": bridge.RUNTIME_TAG,
+                    "manifestSha256": bridge.MANIFEST_SHA256,
+                    "approvedBy": "offline-installer",
+                    "approvalReference": "offline-install-test",
+                    "expiresAt": "2099-01-01T00:00:00Z",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
     archive = tmp_path / "runtime.zip"
     script = "#!/bin/sh\necho iac-code {}\n".format(bridge.IAC_CODE_VERSION)
     with zipfile.ZipFile(archive, "w") as bundle:

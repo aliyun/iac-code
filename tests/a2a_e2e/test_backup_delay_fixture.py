@@ -207,7 +207,10 @@ class _BackupDelayProcess:
         command = [sys.executable, str(Path(__file__).resolve()), scenario, str(self.control), str(_FIXTURE)]
         if self.through_launcher:
             command = [
-                sys.executable, "-c", "import subprocess, sys; sys.exit(subprocess.call(sys.argv[1:]))", *command,
+                sys.executable,
+                "-c",
+                "import subprocess, sys; sys.exit(subprocess.call(sys.argv[1:]))",
+                *command,
             ]
         return subprocess.Popen(
             command,
@@ -260,10 +263,14 @@ def test_two_processes_claim_only_one_shared_delay_window(tmp_path: Path, throug
     control = harness.control
     arm = control.with_name(f"{control.name}.arm.json")
     arm.write_text(
-        json.dumps({
-            "stepId": "confirm_and_select", "kinds": ["candidate_selection"],
-            "awaitRequestDispatch": True, "dispatchWaitSeconds": 20,
-        }),
+        json.dumps(
+            {
+                "stepId": "confirm_and_select",
+                "kinds": ["candidate_selection"],
+                "awaitRequestDispatch": True,
+                "dispatchWaitSeconds": 20,
+            }
+        ),
         encoding="utf-8",
     )
     processes = [harness.start("competing_publication") for _ in range(2)]

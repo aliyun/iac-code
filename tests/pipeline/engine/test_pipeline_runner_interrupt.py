@@ -3100,7 +3100,8 @@ async def test_cancelled_parallel_stream_cannot_advance_or_clear_new_rollback_at
     from iac_code.pipeline.engine.sub_pipeline_executor import SubPipelineExecutor
 
     (tmp_path / "prompt.md").write_text("offline fixture", encoding="utf-8")
-    (tmp_path / "pipeline.yaml").write_text(dedent("""\
+    (tmp_path / "pipeline.yaml").write_text(
+        dedent("""\
         name: interrupt-ownership
         context_dependencies:
           architecture: []
@@ -3134,19 +3135,30 @@ async def test_cancelled_parallel_stream_cannot_advance_or_clear_new_rollback_at
             forward: null
             prompt: prompt.md
             description: Final
-        """), encoding="utf-8")
+        """),
+        encoding="utf-8",
+    )
     provider = MagicMock()
     provider.get_model_name.return_value = "offline-model"
-    runner = PipelineRunner(pipeline_dir=tmp_path, provider_manager=provider,
-                            base_tool_registry=MagicMock(), session_storage=FakeSessionStorage(),
-                            session_id="offline", cwd=str(tmp_path))
+    runner = PipelineRunner(
+        pipeline_dir=tmp_path,
+        provider_manager=provider,
+        base_tool_registry=MagicMock(),
+        session_storage=FakeSessionStorage(),
+        session_id="offline",
+        cwd=str(tmp_path),
+    )
     runner.context.set_conclusion("architecture", {"candidates": [{"name": "offline"}]})
     runner.state_machine.advance()
     blocked = asyncio.Event()
 
     async def candidate_work(self, **kwargs):
-        yield PipelineEvent(type=PipelineEventType.SUB_PIPELINE_STARTED, step_id=None, timestamp=0,
-                            data={"sub_pipeline_id": "offline", "candidate_index": 0, "total_steps": 1})
+        yield PipelineEvent(
+            type=PipelineEventType.SUB_PIPELINE_STARTED,
+            step_id=None,
+            timestamp=0,
+            data={"sub_pipeline_id": "offline", "candidate_index": 0, "total_steps": 1},
+        )
         await blocked.wait()
 
     monkeypatch.setattr(SubPipelineExecutor, "execute_streaming", candidate_work)
@@ -3155,10 +3167,14 @@ async def test_cancelled_parallel_stream_cannot_advance_or_clear_new_rollback_at
         assert (await anext(stream)).type == PipelineEventType.STEP_STARTED
         assert (await asyncio.wait_for(anext(stream), 2)).type == PipelineEventType.SUB_PIPELINE_STARTED
         old_attempt = runner._execution["active_attempt_id"]
-        assert runner.apply_hard_interrupt(InterruptVerdict(
-            action="hard_interrupt", reason="new direction", rollback_target=target,
-            rollback_context="user changed direction",
-        ))
+        assert runner.apply_hard_interrupt(
+            InterruptVerdict(
+                action="hard_interrupt",
+                reason="new direction",
+                rollback_target=target,
+                rollback_context="user changed direction",
+            )
+        )
         new_attempt = runner._execution["active_attempt_id"]
         assert new_attempt != old_attempt
         try:

@@ -475,8 +475,7 @@ class TestReferencesExist:
 
         root = get_iac_code_application_root() / "knowledge/clouds/aliyun"
         content = "\n".join(
-            p.read_text(encoding="utf-8")
-            for p in [root / "products/ecs/ecs.md", root / "products/ecs/availability.md"]
+            p.read_text(encoding="utf-8") for p in [root / "products/ecs/ecs.md", root / "products/ecs/availability.md"]
         )
 
         assert "DescribeInstanceTypes" in content

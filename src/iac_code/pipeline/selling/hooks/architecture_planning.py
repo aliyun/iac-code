@@ -7,7 +7,10 @@ from iac_code.pipeline.engine.complete_step_tool import CompletionEnrichmentErro
 
 
 def enrich_completion_input(
-    *, tool_input: dict[str, Any], context_snapshot: dict[str, Any], **_ignored: Any,
+    *,
+    tool_input: dict[str, Any],
+    context_snapshot: dict[str, Any],
+    **_ignored: Any,
 ) -> dict[str, Any]:
     if tool_input.get("rollback_request"):
         return tool_input
@@ -22,8 +25,10 @@ def enrich_completion_input(
     conclusion = tool_input.get("conclusion")
     candidates = conclusion.get("candidates") if isinstance(conclusion, dict) else None
     if isinstance(candidates, list) and len(candidates) != requested:
-        raise CompletionEnrichmentError(_(
-            "The user requested {expected} candidate plans; {actual} were submitted. "
-            "Correct the candidates or ask for clarification; do not silently change the requested count."
-        ).format(expected=requested, actual=len(candidates)))
+        raise CompletionEnrichmentError(
+            _(
+                "The user requested {expected} candidate plans; {actual} were submitted. "
+                "Correct the candidates or ask for clarification; do not silently change the requested count."
+            ).format(expected=requested, actual=len(candidates))
+        )
     return tool_input

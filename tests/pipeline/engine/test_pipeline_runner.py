@@ -2106,12 +2106,15 @@ async def test_consumed_tool_checkpoint_is_not_reused_by_fresh_rollback_attempt(
         calls.append((step.step_id, kwargs.get(checkpoint_kind)))
         if step.step_id == "b":
             result = StepResult(
-                step_id="b", status=StepStatus.COMPLETED,
-                conclusion={"status": "reselect_requested"}, rollback_request=("a", "Choose again"),
+                step_id="b",
+                status=StepStatus.COMPLETED,
+                conclusion={"status": "reselect_requested"},
+                rollback_request=("a", "Choose again"),
             )
         else:
             result = StepResult(
-                step_id="a", status=StepStatus.COMPLETED,
+                step_id="a",
+                status=StepStatus.COMPLETED,
                 conclusion={"status": "awaiting_selection", "options": [{"name": "Plan", "candidate_index": 0}]},
             )
         context.set_conclusion(step.conclusion_field, result.conclusion)
@@ -2123,8 +2126,11 @@ async def test_consumed_tool_checkpoint_is_not_reused_by_fresh_rollback_attempt(
     events = [event async for event in runner._continue_from_current(**{checkpoint_kind: checkpoint})]
 
     assert calls == [("b", checkpoint), ("a", None)]
-    waits = [event for event in events if isinstance(event, PipelineEvent)
-             and event.type == PipelineEventType.USER_INPUT_REQUIRED]
+    waits = [
+        event
+        for event in events
+        if isinstance(event, PipelineEvent) and event.type == PipelineEventType.USER_INPUT_REQUIRED
+    ]
     assert len(waits) == 1 and waits[0].step_id == "a"
     assert waits[0].data["kind"] == "candidate_selection"
     assert runner.state_machine.current_step.step_id == "a"

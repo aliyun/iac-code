@@ -15,10 +15,16 @@ STATIC = Path(__file__).parents[2] / "src/iac_code/web/static/js"
 def test_slow_bootstrap_survives_iframe_load_and_retry_mints_a_fresh_signin(tmp_path):
     script = tmp_path / "slow-resource-signin.mjs"
     script.write_text(
-        "globalThis.__IAC_RESOURCE_LINKS__=" + json.dumps(resource_link_catalog_payload(), ensure_ascii=False) + ";\n"
+        "globalThis.__IAC_RESOURCE_LINKS__="
+        + json.dumps(resource_link_catalog_payload(), ensure_ascii=False)
+        + ";\n"
         + "import assert from 'node:assert/strict';\n"
-        + "const rules=await import(" + json.dumps((STATIC / "resource_link_rules.js").as_uri()) + ");\n"
-        + "const preview=await import(" + json.dumps((STATIC / "components/resource_link_preview.js").as_uri()) + ");\n"
+        + "const rules=await import("
+        + json.dumps((STATIC / "resource_link_rules.js").as_uri())
+        + ");\n"
+        + "const preview=await import("
+        + json.dumps((STATIC / "components/resource_link_preview.js").as_uri())
+        + ");\n"
         + r"""
 const timers=[],popups=[];
 globalThis.setTimeout=(fn,ms)=>{timers.push({fn,ms});return timers.length;};
@@ -78,7 +84,8 @@ panel.childNodes[0].childNodes[1].childNodes[2].listeners.click();
 assert.equal(popups[1].closed,true,'dismissing the preview still cleans up its helper');
 assert.equal(background.inert,false,'dismiss restores the original background state');
 assert.equal(alreadyInert.inert,true,'dismiss preserves pre-existing inert state');
-""", encoding="utf-8",
+""",
+        encoding="utf-8",
     )
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert result.returncode == 0, result.stderr

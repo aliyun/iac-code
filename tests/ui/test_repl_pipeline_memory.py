@@ -42,5 +42,6 @@ def test_pipeline_instructions_are_refreshed_without_auto_memory_bodies(tmp_path
     assert "iac-e2e-new-fixture" in getter()
     assert "iac-e2e-fixture-" not in getter()
     repl._refresh_memory_context = lambda: SimpleNamespace(
-        instruction_memory_content="explicit instruction", memory_mechanics_content="private auto-memory index")
+        instruction_memory_content="explicit instruction", memory_mechanics_content="private auto-memory index"
+    )
     assert getter() == "explicit instruction"

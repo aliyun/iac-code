@@ -1053,8 +1053,10 @@ def test_default_name_hint_uses_real_entropy_and_is_stable_per_tool_binding(monk
 async def test_name_hint_does_not_rename_exact_input_or_hide_stack_exists(monkeypatch):
     tool, stack = _deploy_tool(monkeypatch, results=[ToolResult.error("StackExists: exact requested name exists")])
     context = ToolContext(cwd="/workspace", pipeline_mode=True)
-    result = await tool.execute(tool_input={"action":"create","stack_name":"user-required-exact-name",
-                                           "template_url":"templates/demo.yml"}, context=context)
+    result = await tool.execute(
+        tool_input={"action": "create", "stack_name": "user-required-exact-name", "template_url": "templates/demo.yml"},
+        context=context,
+    )
     assert result.is_error is True and "StackExists" in result.content
     assert len(stack.calls) == 1
     assert stack.calls[0][0]["params"]["StackName"] == "user-required-exact-name"

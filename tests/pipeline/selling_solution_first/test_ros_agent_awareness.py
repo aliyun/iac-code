@@ -31,31 +31,40 @@ from iac_code.types.stream_events import (
 PIPELINE = Path(__file__).resolve().parents[3] / "src/iac_code/pipeline/selling_solution_first"
 
 
-@pytest.mark.parametrize("enabled,status,reason,visible,expected", [
-    (True, "rejected", "valid", "", True),
-    (True, "rejected", "valid", "intro", True),
-    (True, "rejected", "valid", "valid", False),
-    (True, "rejected", "valid", "markdown", False),
-    (False, "rejected", "valid", "", False),
-    (True, "awaiting_selection", "valid", "", False),
-    (True, "rejected", "cancel", "", False),
-    (True, "rejected", "wrong-region", "", False),
-    (True, "rejected", "wrong-host", "", False),
-    (True, "rejected", "empty-prompt", "", False),
-    (True, "rejected", "fragment", "", False),
-])
+@pytest.mark.parametrize(
+    "enabled,status,reason,visible,expected",
+    [
+        (True, "rejected", "valid", "", True),
+        (True, "rejected", "valid", "intro", True),
+        (True, "rejected", "valid", "valid", False),
+        (True, "rejected", "valid", "markdown", False),
+        (False, "rejected", "valid", "", False),
+        (True, "awaiting_selection", "valid", "", False),
+        (True, "rejected", "cancel", "", False),
+        (True, "rejected", "wrong-region", "", False),
+        (True, "rejected", "wrong-host", "", False),
+        (True, "rejected", "empty-prompt", "", False),
+        (True, "rejected", "fragment", "", False),
+    ],
+)
 def test_handoff_reply_is_scoped_and_deduplicated(monkeypatch, enabled, status, reason, visible, expected):
     monkeypatch.setenv("IAC_CODE_ROS_AGENT_AWARENESS", str(enabled).lower())
     link = "https://ros.console.aliyun.com/cn-beijing/chat?prompt=ECS%20billing"
     values = {
-        "valid": link, "markdown": f"[AI 助手]({link})", "intro": "我来生成链接。", "": "",
-        "cancel": "用户取消部署。", "wrong-region": link.replace("cn-beijing", "cn-shanghai"),
+        "valid": link,
+        "markdown": f"[AI 助手]({link})",
+        "intro": "我来生成链接。",
+        "": "",
+        "cancel": "用户取消部署。",
+        "wrong-region": link.replace("cn-beijing", "cn-shanghai"),
         "wrong-host": link.replace("ros.console.aliyun.com", "example.com"),
-        "empty-prompt": link.split("=")[0] + "=", "fragment": link + "#fragment",
+        "empty-prompt": link.split("=")[0] + "=",
+        "fragment": link + "#fragment",
     }
     with use_aliyun_credential(AliyunCredential(region_id="cn-beijing")):
         reply = build_completion_reply(
-            conclusion={"status": status, "rejection_reason": values[reason]}, visible_text=values[visible],
+            conclusion={"status": status, "rejection_reason": values[reason]},
+            visible_text=values[visible],
         )
     assert reply == (values[reason] if expected else None)
 

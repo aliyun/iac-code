@@ -1975,6 +1975,7 @@ class InlineREPL:
         so no side recall is triggered. Relevant topic memories are available
         through the explicit read_memory tool when a step's tool policy allows it.
         """
+
         def instruction_content() -> str:
             context = self._refresh_memory_context()
             return str(getattr(context, "instruction_memory_content", "") or "")

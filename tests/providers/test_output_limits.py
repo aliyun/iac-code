@@ -62,9 +62,7 @@ class TestOptionalOutputLimits:
     @pytest.mark.parametrize("thinking_enabled", [False, True])
     @pytest.mark.parametrize("provider_cls", [ResponsesProvider, DashScopeResponsesProvider])
     @pytest.mark.parametrize("model", ["gpt-5.5", "glm-5.3", "qwen3.8-max", "custom-model"])
-    async def test_responses_request_uses_server_output_limit(
-        self, operation, thinking_enabled, provider_cls, model
-    ):
+    async def test_responses_request_uses_server_output_limit(self, operation, thinking_enabled, provider_cls, model):
         data = response()
         client = FakeResponsesClient([terminal(data)] if operation == "stream" else data)
         provider = provider_cls(model=model, client=client, thinking_enabled=thinking_enabled)

@@ -37,6 +37,7 @@ def get_e2e_user_id() -> str | None:
     value = os.environ.get(E2E_USER_ID_ENV, "")
     return value if is_e2e_user_id(value) else None
 
+
 # Per-async-context override for session id. Set via use_session_id; when
 # present, Identity.get_session_id returns this instead of the process-level
 # value. Enables a2a/acp servers to report per-conversation session ids in

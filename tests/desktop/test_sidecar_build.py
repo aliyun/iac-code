@@ -25,8 +25,12 @@ def _build_module():
 def test_frozen_tablestore_list_table_works_without_optional_native_codec() -> None:
     spec = Path(__file__).parents[2] / "desktop/sidecar/iac-code-sidecar.spec"
     tree = ast.parse(spec.read_text(encoding="utf-8"))
-    analysis = next(node.value for node in tree.body if isinstance(node, ast.Assign)
-                    and any(isinstance(target, ast.Name) and target.id == "sidecar" for target in node.targets))
+    analysis = next(
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "sidecar" for target in node.targets)
+    )
     excluded = ast.literal_eval(next(keyword.value for keyword in analysis.keywords if keyword.arg == "excludes"))
     script = """
 import sys
@@ -44,8 +48,9 @@ tables, _ = OTSProtoBufferDecoder('utf-8', enable_native=False).decode_response(
     'ListTable', response.SerializeToString(), 'offline-request')
 assert tables == ('offline_orders',)
 """
-    result = subprocess.run([sys.executable, "-c", script, *excluded], capture_output=True,
-                            text=True, encoding="utf-8", timeout=20)
+    result = subprocess.run(
+        [sys.executable, "-c", script, *excluded], capture_output=True, text=True, encoding="utf-8", timeout=20
+    )
     assert result.returncode == 0, result.stderr
 
 
@@ -82,7 +87,7 @@ def test_sidecar_staging_materializes_resources_and_desktop_helper_instructions(
         for href in re.findall(r"\]\(([^)]+)\)", page.read_text(encoding="utf-8")):
             if not href.startswith(("http://", "https://", "#")):
                 assert href.startswith("knowledge://"), (page, href)
-                assert (wiki / href[len("knowledge://"):]).is_file(), (page, href)
+                assert (wiki / href[len("knowledge://") :]).is_file(), (page, href)
     for name in ("ros-template.md", "terraform-template.md", "template-parameters.md"):
         legacy = package / "skills/bundled/iac_aliyun/references" / name
         assert not legacy.exists() and not legacy.is_symlink()
@@ -92,9 +97,14 @@ def test_sidecar_staging_materializes_resources_and_desktop_helper_instructions(
     }
     for source in canonical.rglob("*.md"):
         staged = (wiki / source.relative_to(canonical)).read_text(encoding="utf-8")
-        expected = source.read_text(encoding="utf-8").replace(
-            "python <Skill目录>/scripts/tf2ros.py", "iac-code-tf2ros",
-        ).replace("tf2ros.py", "iac-code-tf2ros")
+        expected = (
+            source.read_text(encoding="utf-8")
+            .replace(
+                "python <Skill目录>/scripts/tf2ros.py",
+                "iac-code-tf2ros",
+            )
+            .replace("tf2ros.py", "iac-code-tf2ros")
+        )
         assert staged == expected
     terraform = (wiki / "clouds/aliyun/products/ros/terraform-template.md").read_text(encoding="utf-8")
     assert "运行 `iac-code-tf2ros <terraform_dir> <output.yml>`" in terraform
@@ -234,7 +244,6 @@ def test_copy_materialized_handles_placeholder_resolve_permission_error(tmp_path
     assert (out / "link" / "a.md").read_text(encoding="utf-8") == "hi"
 
 
-
 def test_copy_materialized_follows_chained_windows_product_placeholders(tmp_path: Path) -> None:
     module = _build_module()
     products = tmp_path / "knowledge/clouds/aliyun/products"
@@ -250,6 +259,7 @@ def test_copy_materialized_follows_chained_windows_product_placeholders(tmp_path
     module._copy_materialized(selling, out)
     assert (out / "cloud-products/ecs/ecs.md").read_text(encoding="utf-8") == "# ECS product body"
     assert (out / "cloud-products").is_dir() and not (out / "cloud-products").is_symlink()
+
 
 def test_copy_materialized_reads_symlink_when_resolve_is_denied(tmp_path: Path, monkeypatch) -> None:
     module = _build_module()

@@ -295,9 +295,7 @@ class CompleteStepTool(Tool):
         if any(
             record.get("tool_name") in self._step_config.empty_conclusion_mutation_tools for record in records[start:]
         ):
-            return (
-                "The plan was modified in this turn; submit the updated plan instead of an empty conclusion."
-            )
+            return "The plan was modified in this turn; submit the updated plan instead of an empty conclusion."
         template_path = baseline.get("template_url")
         if template_path:
             expected = state.get("followup_template_sha256")
@@ -500,11 +498,7 @@ class CompleteStepTool(Tool):
             "including candidates, inside conclusion and do not submit them at the tool input top level."
         )
         properties = schema.get("properties")
-        if (
-            isinstance(properties, dict)
-            and self._step_config.completion_input_schema
-            and not allow_empty
-        ):
+        if isinstance(properties, dict) and self._step_config.completion_input_schema and not allow_empty:
             properties["conclusion"] = copy.deepcopy(self._step_config.completion_input_schema)
         return schema
 
@@ -738,7 +732,7 @@ class CompleteStepTool(Tool):
             if self._empty_conclusion_baseline() is not None:
                 parts.append(
                     'For an unchanged follow-up, submit exactly {"conclusion": {}}; '
-                    'the following requirements apply only to nonempty conclusions.'
+                    "the following requirements apply only to nonempty conclusions."
                 )
             if statuses:
                 parts.append(_("Allowed status values: {statuses}.").format(statuses=", ".join(map(str, statuses))))

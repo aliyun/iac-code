@@ -120,10 +120,17 @@ def test_runtime_installation_denies_network_without_approval(bridge, monkeypatc
     assert capsys.readouterr().err == ""
 
 
-@pytest.mark.parametrize("field,value", [
-    ("host", "other.example"), ("runtimeTag", "v999.0.0"), ("manifestSha256", "f" * 64),
-    ("approvedBy", ""), ("approvalReference", "  "), ("approvalReference", "record\nforged"),
-])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("host", "other.example"),
+        ("runtimeTag", "v999.0.0"),
+        ("manifestSha256", "f" * 64),
+        ("approvedBy", ""),
+        ("approvalReference", "  "),
+        ("approvalReference", "record\nforged"),
+    ],
+)
 def test_runtime_approval_rejects_wrong_scope_or_missing_audit_record(
     bridge, monkeypatch, tmp_path, field, value
 ) -> None:
@@ -275,8 +282,19 @@ def test_download_rejects_untrusted_destination_before_open(bridge, monkeypatch,
     assert not destination.exists()
 
 
-@pytest.mark.parametrize("suffix", ["../runtime.zip", "%2e%2e/runtime.zip", "sub/runtime.zip", "runtime.zip?q=1",
-                                    "runtime.zip#fragment", "runtime.zip\n", "runtime.zip\\outside", ""])
+@pytest.mark.parametrize(
+    "suffix",
+    [
+        "../runtime.zip",
+        "%2e%2e/runtime.zip",
+        "sub/runtime.zip",
+        "runtime.zip?q=1",
+        "runtime.zip#fragment",
+        "runtime.zip\n",
+        "runtime.zip\\outside",
+        "",
+    ],
+)
 def test_download_rejects_noncanonical_paths_and_url_components(bridge, suffix) -> None:
     with pytest.raises(bridge.BridgeError, match="not allowed"):
         bridge._validate_runtime_download_url(_download_root(bridge) + suffix)
@@ -310,8 +328,9 @@ def test_download_accepts_only_the_pinned_release_or_candidate(bridge, monkeypat
     assert destination.read_bytes() == b"verified fixture"
 
 
-@pytest.mark.parametrize("target", ["https://evil.example/runtime.zip", "http://127.0.0.1/runtime.zip",
-                                   "file:///tmp/runtime.zip"])
+@pytest.mark.parametrize(
+    "target", ["https://evil.example/runtime.zip", "http://127.0.0.1/runtime.zip", "file:///tmp/runtime.zip"]
+)
 def test_each_redirect_hop_is_checked_before_following(bridge, target) -> None:
     _write_approval(bridge, _approval(bridge))
     handler = bridge._RuntimeDownloadRedirectHandler()

@@ -57,7 +57,8 @@ async def test_logical_search_does_not_invalidate_a_pending_wiki_page(wiki, monk
 async def test_logical_paths_roundtrip_between_three_tools_and_keep_line_numbers(wiki, monkeypatch, safe):
     app, root, workspace = wiki
     permission = ToolPermissionContext(
-        cwd=str(workspace), strict_read_directories=[str(workspace), str(app)] if safe else [],
+        cwd=str(workspace),
+        strict_read_directories=[str(workspace), str(app)] if safe else [],
     )
     context = ToolContext(cwd=str(workspace), strict_read_directories=permission.strict_read_directories)
     arguments = {"path": "knowledge://common", "pattern": "**/*.md"}
@@ -65,7 +66,7 @@ async def test_logical_paths_roundtrip_between_three_tools_and_keep_line_numbers
     assert (await glob.check_permissions(arguments, permission)).behavior == "allow"
     paths = await glob.execute(tool_input=arguments, context=context)
     assert paths.content == "knowledge://common/hardware/facts.md"
-    for native in ([False, True] if shutil.which("rg") else [False]):
+    for native in [False, True] if shutil.which("rg") else [False]:
         monkeypatch.setattr(grep, "_is_rg_available", lambda: native)
         tool = GrepTool()
         for mode in ("files_with_matches", "content"):
@@ -84,11 +85,20 @@ async def test_logical_paths_roundtrip_between_three_tools_and_keep_line_numbers
     )
 
 
-@pytest.mark.parametrize("path", [
-    "knowledge://../outside.md", "knowledge://common/../../outside.md", "knowledge:///etc/passwd",
-    "knowledge://C:/Windows/file", "knowledge://common\\..\\..\\outside.md", "knowledge://%2e%2e/file",
-    "knowledge://file?query", "knowledge://file\0.md", "knowledge://file\n.md",
-])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "knowledge://../outside.md",
+        "knowledge://common/../../outside.md",
+        "knowledge:///etc/passwd",
+        "knowledge://C:/Windows/file",
+        "knowledge://common\\..\\..\\outside.md",
+        "knowledge://%2e%2e/file",
+        "knowledge://file?query",
+        "knowledge://file\0.md",
+        "knowledge://file\n.md",
+    ],
+)
 @pytest.mark.asyncio
 async def test_invalid_logical_paths_never_fall_back_to_cwd_or_broad_trusted_roots(wiki, path):
     app, _, workspace = wiki
@@ -115,7 +125,7 @@ async def test_namespace_symlinks_cannot_escape_even_into_other_application_file
         assert (await tool.check_permissions(arguments, permission)).behavior == "deny"
         assert (await tool.execute(tool_input=arguments, context=context)).is_error
     assert (await ReadFileTool().check_permissions({"path": "knowledge://leak.md"}, permission)).behavior == "deny"
-    for native in ([False, True] if shutil.which("rg") else [False]):
+    for native in [False, True] if shutil.which("rg") else [False]:
         monkeypatch.setattr(grep, "_is_rg_available", lambda: native)
         found = await GrepTool().execute(tool_input={"path": "knowledge://", "pattern": "TDX"}, context=context)
         assert found.content == "knowledge://common/hardware/facts.md"
@@ -135,11 +145,16 @@ async def test_strict_read_permissions_and_ordinary_paths_are_preserved(wiki):
     ordinary.write_text("ordinary body", encoding="utf-8")
     body = await ReadFileTool().execute(tool_input={"path": "note.md"}, context=ToolContext(cwd=str(workspace)))
     assert body.content.startswith(f"File: {ordinary}") and "ordinary body" in body.content
-    assert check_write_path("knowledge://common/hardware/facts.md", cwd=str(workspace),
-                            additional_directories=[str(root)]).behavior == "deny"
+    assert (
+        check_write_path(
+            "knowledge://common/hardware/facts.md", cwd=str(workspace), additional_directories=[str(root)]
+        ).behavior
+        == "deny"
+    )
     assert check_write_path(str(ordinary), cwd=str(workspace), additional_directories=[]).behavior == "allow"
-    result = await GlobTool().execute(tool_input={"path": "knowledge://", "pattern": "../*.md"},
-                                      context=ToolContext(cwd=str(workspace)))
+    result = await GlobTool().execute(
+        tool_input={"path": "knowledge://", "pattern": "../*.md"}, context=ToolContext(cwd=str(workspace))
+    )
     assert result.is_error
 
 
@@ -149,11 +164,15 @@ async def test_strict_read_permissions_and_ordinary_paths_are_preserved(wiki):
 async def test_logical_wiki_writes_are_denied_even_with_tool_authorization(wiki, tool, mode):
     _, root, workspace = wiki
     arguments = {
-        "path": "knowledge://common/hardware/facts.md", "content": "overwritten",
-        "old_string": "TDX", "new_string": "overwritten",
+        "path": "knowledge://common/hardware/facts.md",
+        "content": "overwritten",
+        "old_string": "TDX",
+        "new_string": "overwritten",
     }
     permission = ToolPermissionContext(
-        cwd=str(workspace), mode=mode, additional_directories=[str(root)],
+        cwd=str(workspace),
+        mode=mode,
+        additional_directories=[str(root)],
         allow_rules={"project_settings": [tool.name]},
     )
     assert (await tool.check_permissions(arguments, permission)).behavior == "deny"

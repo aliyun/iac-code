@@ -96,28 +96,55 @@ def choice_payload(controller, source, transcript=None):
 async def test_cms_ros_preview_choice_survives_controller_reload(tmp_path, name):
     row = {"ResourceType": "ALIYUN::CMS::ContactGroup", "PhysicalResourceId": name}
     fact = stack_resource_reference(
-        row, stack_id="fake-stack", region_id="cn-hangzhou", tool_use_id="fake-tool",
-        source_path="/Resources/0", account_scope="fake-account",
+        row,
+        stack_id="fake-stack",
+        region_id="cn-hangzhou",
+        tool_use_id="fake-tool",
+        source_path="/Resources/0",
+        account_scope="fake-account",
     )
-    history = {"messages": [], "tools": {"fake-tool": {
-        "toolName": "aliyun_api",
-        "input": {"product": "ros", "action": "ListStackResources", "params": {"StackId": "fake-stack"}},
-        "results": [{"content": json.dumps({"Resources": [row]}), "resourceReferences": [resource_fact_to_web(fact)]}],
-    }}}
+    history = {
+        "messages": [],
+        "tools": {
+            "fake-tool": {
+                "toolName": "aliyun_api",
+                "input": {"product": "ros", "action": "ListStackResources", "params": {"StackId": "fake-stack"}},
+                "results": [
+                    {"content": json.dumps({"Resources": [row]}), "resourceReferences": [resource_fact_to_web(fact)]}
+                ],
+            }
+        },
+    }
     path = tmp_path / "references.json"
     source = preview_source(str(tmp_path), "fake-template.json")
     content = json.dumps(row)
     controller = ResourceReferenceController(path, lambda *_: None)
     snapshot = await controller.observe_preview(source, content, history)
     reference = next(item for item in snapshot["items"] if item["resourceType"] == "ALIYUN::CMS::ContactGroup")
-    result = await controller.resolve_choice(history, {
-        "expectedRevision": snapshot["revision"], "source": resource_fact_to_web(source),
-        "sourceDigest": read_visible_source(controller.preview_sources.project(history), source).digest,
-        "group": ["id", name, "PhysicalResourceId", "ALIYUN::CMS::ContactGroup", None, None, None, [],
-                  {"kind": "field", "field": "PhysicalResourceId", "typed": True}, None],
-        "identifier": name, "identifierKind": "id", "referenceId": reference["referenceId"],
-        "context": {"accountScope": "fake-account", "consolePartition": "aliyun", "attributes": {}},
-    })
+    result = await controller.resolve_choice(
+        history,
+        {
+            "expectedRevision": snapshot["revision"],
+            "source": resource_fact_to_web(source),
+            "sourceDigest": read_visible_source(controller.preview_sources.project(history), source).digest,
+            "group": [
+                "id",
+                name,
+                "PhysicalResourceId",
+                "ALIYUN::CMS::ContactGroup",
+                None,
+                None,
+                None,
+                [],
+                {"kind": "field", "field": "PhysicalResourceId", "typed": True},
+                None,
+            ],
+            "identifier": name,
+            "identifierKind": "id",
+            "referenceId": reference["referenceId"],
+            "context": {"accountScope": "fake-account", "consolePartition": "aliyun", "attributes": {}},
+        },
+    )
     assert result["status"] == "saved"
     assert len(controller.store.preview_choices) == 1
     await controller.close()

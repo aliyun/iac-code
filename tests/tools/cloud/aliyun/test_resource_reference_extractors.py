@@ -1341,9 +1341,16 @@ def test_cen_vpc_attachment_extracts_only_reviewed_related_resource_fields():
     "name", [" bad", "bad ", "bad\tgroup", "masked*", "${name}", "https://example.invalid", "bad…"]
 )
 def test_cms_contact_group_still_rejects_nonliteral_or_incomplete_names(name):
-    assert extract(product="cms", action="DescribeContactGroupList", body={
-        "ContactGroupList": {"ContactGroup": [{"Name": name}]},
-    }) == []
+    assert (
+        extract(
+            product="cms",
+            action="DescribeContactGroupList",
+            body={
+                "ContactGroupList": {"ContactGroup": [{"Name": name}]},
+            },
+        )
+        == []
+    )
 
 
 def test_cms_contact_uses_the_documented_name_instead_of_an_undisplayed_numeric_id():
@@ -2197,8 +2204,9 @@ def test_explicit_oauth_login_replaces_scope_and_legacy_save_upgrades_generation
     path = tmp_path / "cloud.yml"
     monkeypatch.setattr(aliyun, "get_cloud_credentials_path", lambda: path)
     # Legacy configurations have no login generation and remain readable.
-    aliyun._save_yaml(path, {"aliyun": {"mode": "OAuth", "oauth_site_type": "CN",
-                                       "oauth_refresh_token": "fake-legacy"}})
+    aliyun._save_yaml(
+        path, {"aliyun": {"mode": "OAuth", "oauth_site_type": "CN", "oauth_refresh_token": "fake-legacy"}}
+    )
     legacy = aliyun.AliyunCredentials.load_from_iac_code_config()
     assert legacy is not None and not legacy.oauth_session_id
     legacy_scope = credential_reference_context(legacy)["account_scope"]
@@ -2226,8 +2234,9 @@ def test_explicit_oauth_login_replaces_scope_and_legacy_save_upgrades_generation
     assert credential_reference_scope_matches(aliyun.AliyunCredentials.load_from_iac_code_config(), login_scope) is True
 
     # An explicit login to the same file, even in another process, gets a new generation.
-    aliyun.AliyunCredentials.save(aliyun.AliyunCredential(mode="OAuth", oauth_site_type="CN",
-                                                       oauth_refresh_token="fake-account-c"))
+    aliyun.AliyunCredentials.save(
+        aliyun.AliyunCredential(mode="OAuth", oauth_site_type="CN", oauth_refresh_token="fake-account-c")
+    )
     reloaded = aliyun.AliyunCredentials.load_from_iac_code_config()
     assert credential_reference_scope_matches(reloaded, login_scope) is False
 
@@ -2237,8 +2246,13 @@ def test_unmanaged_oauth_profile_replacement_never_reuses_a_path_scope(source, g
     from dataclasses import replace
 
     first = AliyunCredential(
-        mode="OAuth", oauth_site_type="CN", oauth_refresh_token="fake-account-a", access_key_id="fake-a",
-        credential_source=source, credential_source_path="/fake/profile.json", oauth_session_id=generation,
+        mode="OAuth",
+        oauth_site_type="CN",
+        oauth_refresh_token="fake-account-a",
+        access_key_id="fake-a",
+        credential_source=source,
+        credential_source_path="/fake/profile.json",
+        oauth_session_id=generation,
     )
     scope = credential_reference_context(first)["account_scope"]
     second = replace(first, oauth_refresh_token="fake-account-b", access_key_id="fake-b")

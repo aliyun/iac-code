@@ -57,7 +57,8 @@ def test_real_script_http_and_original_image_copy(tmp_path, capsys, image):
                 "origin": f"http://127.0.0.1:{server.server_port}",
                 "token": "fake-job-token",
             }
-        ), encoding="utf-8"
+        ),
+        encoding="utf-8",
     )
     try:
         assert agent_client.main(["inspect" if image else "context"], home=tmp_path) == 0

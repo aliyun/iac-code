@@ -703,8 +703,7 @@ def test_cold_normal_successor_suspends_its_own_boundary_before_next_reply(tmp_p
         assert len(set(input_ids)) == 3
         assert "completed approved batch" in json.dumps(events)
         executions = [
-            json.loads(line)
-            for line in (tmp_path / "executions.jsonl").read_text(encoding="utf-8").splitlines()
+            json.loads(line) for line in (tmp_path / "executions.jsonl").read_text(encoding="utf-8").splitlines()
         ]
         assert sorted(item["value"] for item in executions) == ["tool-1", "tool-2", "tool-3"]
         assert "handled new prompt" in json.dumps(server.send("new prompt"))

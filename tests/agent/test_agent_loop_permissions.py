@@ -209,9 +209,7 @@ async def test_resume_resource_selection_completes_private_checkpoint_when_tool_
                 "assistantMessageDigest": digest,
                 "orderedToolUseIds": ["select-1"],
                 "currentIndex": 0,
-                "currentPayloadDigest": canonical_digest(
-                    {"name": "select_cloud_resource", "input": tool_input}
-                ),
+                "currentPayloadDigest": canonical_digest({"name": "select_cloud_resource", "input": tool_input}),
             },
             input_id="resource-" + "a" * 32,
             selector_id="ecs.instance",
@@ -588,9 +586,7 @@ def test_pipeline_canonical_assistant_message_ref_includes_transcript_path() -> 
     )
 
     message_ref = loop._canonical_permission_assistant_message_ref(
-        assistant_message_digest=canonical_digest(
-            [block.model_dump(mode="json") for block in assistant.content]
-        ),
+        assistant_message_digest=canonical_digest([block.model_dump(mode="json") for block in assistant.content]),
         ordered_tool_use_ids=["tool-1"],
     )
 

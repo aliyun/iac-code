@@ -75,7 +75,9 @@ def test_scheduler_refills_without_waiting_for_slow_case_or_resource_lock() -> N
     def collect():
         for _spec, _assignment, future in scheduled_cases(
             [case("slow", lock="shared"), case("blocked", lock="shared"), case("fast"), case("refill")],
-            2, execute, enabled=False,
+            2,
+            execute,
+            enabled=False,
         ):
             future.result()
 
@@ -125,17 +127,29 @@ def test_catalog_classifies_images_from_scenario_contracts() -> None:
 @pytest.mark.parametrize("model", TEXT_MODELS + MULTIMODAL_MODELS)
 def test_low_thinking_policy_reaches_real_provider_wire(model, tmp_path) -> None:
     path = tmp_path / "settings.yml"
-    path.write_text(json.dumps({
-        "userID": "iac_user_e2e_fixture", "activeProvider": "dashscope",
-        "providers": {"dashscope": {"effort": "xhigh", "thinkingBudget": 32768,
-                                      "models": {model: {"effort": "max", "thinkingBudget": 65536}}}},
-    }), encoding="utf-8")
+    path.write_text(
+        json.dumps(
+            {
+                "userID": "iac_user_e2e_fixture",
+                "activeProvider": "dashscope",
+                "providers": {
+                    "dashscope": {
+                        "effort": "xhigh",
+                        "thinkingBudget": 32768,
+                        "models": {model: {"effort": "max", "thinkingBudget": 65536}},
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
     assignment = ModelAssignment(model, model in MULTIMODAL_MODELS)
     run_e2e._prepare_model_settings(path, assignment)
     settings = yaml.safe_load(path.read_text(encoding="utf-8"))
     config = settings["providers"]["dashscope"]
-    provider = create_provider(model, {"dashscope": "fake"}, provider_key_override="dashscope",
-                               provider_config_override=config)
+    provider = create_provider(
+        model, {"dashscope": "fake"}, provider_key_override="dashscope", provider_config_override=config
+    )
     wire = provider._build_thinking_kwargs()
     if assignment.thinking_budget:
         assert wire["extra_body"]["thinking_budget"] == 2048
@@ -149,8 +163,12 @@ def test_low_thinking_policy_reaches_real_provider_wire(model, tmp_path) -> None
 
 
 def test_pinned_model_disables_degradation_and_refusal_fallback() -> None:
-    manager = ProviderManager(model="deepseek-v4.1-flash", credentials={}, provider_key_override="dashscope",
-                              provider_config_override={"modelFallbackEnabled": False})
+    manager = ProviderManager(
+        model="deepseek-v4.1-flash",
+        credentials={},
+        provider_key_override="dashscope",
+        provider_config_override={"modelFallbackEnabled": False},
+    )
     assert manager._get_fallback_model("deepseek-v4.1-flash", "dashscope") is None
     assert manager._get_refusal_fallback_model("claude-opus-5", "anthropic") is None
 
@@ -162,12 +180,20 @@ async def test_stream_requests_keep_low_policy_with_tools_and_image(model, tmp_p
     path.write_text('{"activeProvider":"dashscope"}', encoding="utf-8")
     assignment = ModelAssignment(model, model in MULTIMODAL_MODELS)
     run_e2e._prepare_model_settings(path, assignment)
-    provider = create_provider(model, {"dashscope": "fake"}, provider_key_override="dashscope",
-                               provider_config_override=yaml.safe_load(path.read_text(encoding="utf-8"))["providers"]["dashscope"])
-    client = FakeOpenAIClient(stream_chunks=[ns(
-        usage=ns(prompt_tokens=1, completion_tokens=1),
-        choices=[ns(finish_reason="stop", delta=ns(content="ok", tool_calls=None))],
-    )])
+    provider = create_provider(
+        model,
+        {"dashscope": "fake"},
+        provider_key_override="dashscope",
+        provider_config_override=yaml.safe_load(path.read_text(encoding="utf-8"))["providers"]["dashscope"],
+    )
+    client = FakeOpenAIClient(
+        stream_chunks=[
+            ns(
+                usage=ns(prompt_tokens=1, completion_tokens=1),
+                choices=[ns(finish_reason="stop", delta=ns(content="ok", tool_calls=None))],
+            )
+        ]
+    )
     provider._client = client
     blocks = [ContentBlock(type="text", text="fixture")]
     if assignment.multimodal:
@@ -204,8 +230,9 @@ def test_assignment_is_inherited_by_every_live_adapter(tmp_path: Path, monkeypat
         "if '--provider' in sys.argv: assert '--model' in sys.argv\n"
         "run = Path(sys.argv[sys.argv.index('--run-dir')+1]); run.mkdir(parents=True, exist_ok=True)\n"
         "(run/'summary.json').write_text(json.dumps({'passed':True, 'cleanup_status':'completed', "
-        "'checks':{'ok':True, 'teardown: stacks deleted':True}}), encoding='utf-8')\n"
-    , encoding="utf-8")
+        "'checks':{'ok':True, 'teardown: stacks deleted':True}}), encoding='utf-8')\n",
+        encoding="utf-8",
+    )
     source = tmp_path / "source"
     source.mkdir()
     for filename in (".credentials.yml", ".cloud-credentials.yml"):
@@ -214,8 +241,9 @@ def test_assignment_is_inherited_by_every_live_adapter(tmp_path: Path, monkeypat
     (source / "settings.yml").write_text(original, encoding="utf-8")
     monkeypatch.setattr(run_e2e, "REPO_ROOT", tmp_path)
     spec = run_e2e.Case("fixture", "fake.py", (), 5, "live", live_runner=runner)
-    result = run_e2e.run_case(spec, tmp_path / "report", source,
-                               model_assignment=ModelAssignment("glm-5.2-fast-preview", False))
+    result = run_e2e.run_case(
+        spec, tmp_path / "report", source, model_assignment=ModelAssignment("glm-5.2-fast-preview", False)
+    )
     assert result["status"] == "passed"
     assert result["model"] == "glm-5.2-fast-preview"
     assert result["reasoningEffort"] == "low"
@@ -227,22 +255,43 @@ def test_assignment_is_inherited_by_every_live_adapter(tmp_path: Path, monkeypat
 
 
 def test_pinned_cases_keep_original_model_with_rolling_capacity():
-    cases = [case('a'), case('b'), case('image', multimodal=True)]
-    pins = {'a': 'glm-5.3-prime', 'b': 'deepseek-v4.1-flash', 'image': 'qwen3.8-flash'}
+    cases = [case("a"), case("b"), case("image", multimodal=True)]
+    pins = {"a": "glm-5.3-prime", "b": "deepseek-v4.1-flash", "image": "qwen3.8-flash"}
     results = list(scheduled_cases(cases, 3, lambda spec, assignment: assignment.model, case_models=pins))
     assert {spec.name: future.result() for spec, _, future in results} == pins
 
 
 def test_pinned_model_cannot_route_multimodal_case_to_text():
-    with pytest.raises(ValueError, match='matching live model pool'):
-        list(scheduled_cases([case('image', multimodal=True)], 1, lambda *_: None,
-                             case_models={'image': 'glm-5.3-prime'}))
+    with pytest.raises(ValueError, match="matching live model pool"):
+        list(
+            scheduled_cases(
+                [case("image", multimodal=True)], 1, lambda *_: None, case_models={"image": "glm-5.3-prime"}
+            )
+        )
 
 
 def test_cli_pins_only_selected_matching_cases():
-    args = run_e2e.parse_args(['--suite', 'live', '--list', '--case', 'ssf-a2a-step1-clarify',
-                              '--case-model', 'ssf-a2a-step1-clarify=glm-5.3-prime'])
-    assert args.case_models == {'ssf-a2a-step1-clarify': 'glm-5.3-prime'}
+    args = run_e2e.parse_args(
+        [
+            "--suite",
+            "live",
+            "--list",
+            "--case",
+            "ssf-a2a-step1-clarify",
+            "--case-model",
+            "ssf-a2a-step1-clarify=glm-5.3-prime",
+        ]
+    )
+    assert args.case_models == {"ssf-a2a-step1-clarify": "glm-5.3-prime"}
     with pytest.raises(SystemExit):
-        run_e2e.parse_args(['--suite', 'live', '--list', '--case', 'ssf-a2a-step1-clarify',
-                           '--case-model', 'ssf-a2a-step1-clarify=qwen3.8-flash'])
+        run_e2e.parse_args(
+            [
+                "--suite",
+                "live",
+                "--list",
+                "--case",
+                "ssf-a2a-step1-clarify",
+                "--case-model",
+                "ssf-a2a-step1-clarify=qwen3.8-flash",
+            ]
+        )

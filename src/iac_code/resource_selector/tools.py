@@ -620,11 +620,15 @@ def resumed_selection_result(
     association_property = selector.get("associationProperty")
     output_kind = selector.get("outputKind")
     normalized_metadata = dict(metadata) if isinstance(metadata, Mapping) else {}
-    normalized_source, source_error = validate_source(
-        profile,
-        dict(source) if isinstance(source, Mapping) else source,
-        target_metadata=normalized_metadata,
-    ) if profile is not None else (None, "selector_source_mismatch")
+    normalized_source, source_error = (
+        validate_source(
+            profile,
+            dict(source) if isinstance(source, Mapping) else source,
+            target_metadata=normalized_metadata,
+        )
+        if profile is not None
+        else (None, "selector_source_mismatch")
+    )
     if (
         profile is None
         or profile_hash != PROFILE_HASH
