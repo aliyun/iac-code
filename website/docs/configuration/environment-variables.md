@@ -66,6 +66,7 @@ See [Alibaba Cloud Credentials](./alibaba-cloud-credentials.md) for more details
 | `IAC_CODE_TENANT_ID` | Tenant identifier for telemetry; auto-prefixed with `iac_tenant_` if not already |
 | `IAC_CODE_GIT_BASH_PATH` | Path to Git Bash `bash.exe` on Windows when it is not on PATH |
 | `IAC_CODE_A2A_PUSH_KEYRING` | Environment-managed encrypted push secret keyring for A2A (JSON format) |
+| `IAC_CODE_A2A_EXTREME_PERFORMANCE` | A2A performance mode, enabled by default. Set to `0`, `false`, `no`, `off` or `disabled` to disable. On Linux, replaces automatic cyclic GC with a current-process RSS check every 10 seconds: collect from 2GiB, preferably while idle, with a 30-second cooldown. Smaller container limits lower the threshold; critical memory pressure allows collection during requests. Unsupported memory monitoring preserves the original GC behavior. |
 | `IAC_CODE_A2A_STARTUP_WARMUP` | A2A Server only. Preloads model SDK modules, bundled skills and static rules before accepting requests; enabled by default. Set to `0`, `false`, `no`, `off` or `disabled` to disable. Does not create sessions or call cloud APIs. |
 | `IAC_CODE_A2A_RESOURCE_SELECTOR_ENABLED` | A2A Server only. Enables resource-selector capability advertisement and registration when set to `1`, `true`, `yes`, or `on` (case-insensitive). Unset, empty, or any other value disables it; default: disabled |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Standard OpenTelemetry endpoint; when set, enables OTLP export |

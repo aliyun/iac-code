@@ -64,6 +64,7 @@ ECS メタデータ関連の環境変数は、認証モードを `EcsRamRole` �
 | `IAC_CODE_TENANT_ID` | テレメトリ用テナント識別子。`iac_tenant_` プレフィックスが付いていない場合は自動的に付加されます |
 | `IAC_CODE_GIT_BASH_PATH` | Windows で Git Bash が PATH にない場合の `bash.exe` パス |
 | `IAC_CODE_A2A_PUSH_KEYRING` | 環境管理された A2A 暗号化プッシュシークレットキーリング（JSON 形式） |
+| `IAC_CODE_A2A_EXTREME_PERFORMANCE` | A2A パフォーマンスモード。デフォルトで有効です。`0`、`false`、`no`、`off`、`disabled` で無効化できます。Linux では自動循環 GC の代わりに現在のプロセス RSS を 10 秒ごとに確認し、2GiB 以上で、できるだけリクエストのない時に回収します。回収の間隔は 30 秒以上です。コンテナーのメモリー上限が小さい場合はしきい値を下げ、逼迫時はリクエスト中にも回収します。メモリーを監視できない場合は元の GC 動作を維持します。 |
 | `IAC_CODE_A2A_STARTUP_WARMUP` | A2A Server 専用。リクエストの受付前にモデル SDK モジュール、組み込みスキル、静的ルールを読み込みます。デフォルトで有効です。`0`、`false`、`no`、`off`、`disabled` で無効化できます。セッションの作成やクラウド API の呼び出しは行いません。 |
 | `IAC_CODE_A2A_RESOURCE_SELECTOR_ENABLED` | A2A Server 専用。`1`、`true`、`yes`、`on`（大文字小文字を区別しない）でリソースセレクター機能の公開と登録を有効にします。未設定、空、その他の値では無効になり、既定値は無効です |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | 標準 OpenTelemetry エンドポイント。設定すると OTLP エクスポートが有効になります |

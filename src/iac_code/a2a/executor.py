@@ -1965,6 +1965,15 @@ class IacCodeA2AExecutor(AgentExecutor):
                         bind_execution_control(existing)
             requested_llm_headers = resolve_a2a_llm_headers(metadata)
             with contextlib.ExitStack() as request_scope:
+                from iac_code.services.wiki_keyword_handoff import keyword_handoff_scope
+
+                request_scope.enter_context(
+                    keyword_handoff_scope(
+                        metadata,
+                        context_id,
+                        allowed=permission_response is None and resource_selection_response is None,
+                    )
+                )
                 request_scope.enter_context(a2a_request_context(telemetry_channel=telemetry_channel))
                 llm_headers: Mapping[str, str] | None = None
                 llm_headers_committed = False

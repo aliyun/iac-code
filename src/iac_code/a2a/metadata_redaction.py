@@ -8,6 +8,7 @@ from a2a.types import Message
 from google.protobuf.json_format import MessageToDict, ParseDict
 
 _NON_ECHOED_IAC_CODE_KEYS = (
+    "wikiKeywordPreparation",
     "llm_headers",
     "iac_code_api_key",
     "alibaba_cloud_access_key_id",

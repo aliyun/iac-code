@@ -107,6 +107,7 @@ _FIELDS = frozenset(
         "first_content_type",
         "first_model_content_type",
         "file_kind",
+        "wiki_keyword_source",
     }
 )
 _current: contextvars.ContextVar[RequestTiming | None] = contextvars.ContextVar("iac_first_token_timing", default=None)
