@@ -81,6 +81,7 @@ from iac_code.a2a.pipeline_executor import (
 )
 from iac_code.a2a.pipeline_journal import A2APipelineJournal
 from iac_code.a2a.pipeline_paths import existing_a2a_pipeline_dir_for_session
+from iac_code.a2a.pipeline_performance import a2a_extreme_performance_enabled
 from iac_code.a2a.pipeline_snapshot import (
     A2APipelineSnapshotStore,
     reduce_pipeline_events,
@@ -152,7 +153,7 @@ from iac_code.providers.request_policy import ProviderRequestPolicy
 from iac_code.resource_selector.capability import ResourceSelectorCapability
 from iac_code.services.agent_factory import AgentFactoryOptions, create_agent_runtime
 from iac_code.services.capabilities.multimodal import is_model_multimodal
-from iac_code.services.first_token_timing import bind_timing, mark_timing, timed_lock, timing_phase
+from iac_code.services.first_token_timing import bind_timing, mark_timing, timed_lock, timed_phase, timing_phase
 from iac_code.services.permission_wait import (
     PermissionWaitCheckpointStore,
     RecoveredPermissionAuditBoundary,
@@ -1771,20 +1772,57 @@ class IacCodeA2AExecutor(AgentExecutor):
                 # attachment so its live continuation stays execution-bound.
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
+        mark_timing("a2a_executor_entered", once=True)
+        from iac_code.a2a.first_display_persistence import bind_first_display_persistence
+
+        bind_first_display_persistence(
+            getattr(context, "task_id", None) or "",
+            getattr(context, "context_id", None) or "",
+            namespace=id(self._task_store),
+        )
         message = getattr(context, "message", None)
-        if (
-            not progress_enabled()
-            or parse_permission_response(message) is not None
-            or parse_resource_selection_response(message) is not None
-        ):
-            await self._execute_request(context, event_queue)
-            return
-        progress = ProgressEventQueue(event_queue)
+        show_progress = (
+            progress_enabled()
+            and parse_permission_response(message) is None
+            and parse_resource_selection_response(message) is None
+        )
+        progress = ProgressEventQueue(event_queue) if show_progress else None
+        preparation: asyncio.Task[None] | None = None
+
+        def on_stage(stage: str) -> None:
+            nonlocal preparation
+            if progress is not None:
+                progress.on_stage(stage)
+            if (
+                stage == "llm_request_started"
+                and preparation is None
+                and a2a_extreme_performance_enabled()
+                and getattr(self._backup_coordinator, "enabled", False)
+            ):
+                preparation = asyncio.create_task(self._prepare_session_backup(context.context_id))
+
         try:
-            with observe_progress(progress.on_stage):
-                await self._execute_request(context, cast(EventQueue, progress))
+            with observe_progress(on_stage):
+                await self._execute_request(
+                    context, cast(EventQueue, progress) if progress is not None else event_queue
+                )
         finally:
-            await progress.finish_progress()
+            try:
+                if preparation is not None:
+                    await await_fenced(preparation)
+            finally:
+                if progress is not None:
+                    await progress.finish_progress()
+
+    async def _prepare_session_backup(self, context_id: str | None) -> None:
+        try:
+            prepare = getattr(self._backup_coordinator, "prepare_session", None)
+            if context_id and callable(prepare):
+                record = await self._task_store.get_context_record(context_id)
+                await run_sync_fenced(prepare, record.cwd, record.session_id)
+        except Exception:
+            # Speculative work never replaces the authoritative boundary commit.
+            pass
 
     async def _execute_request(self, context: RequestContext, event_queue: EventQueue) -> None:
         execution_scope = bind_execution_control(None)
@@ -4657,6 +4695,7 @@ class IacCodeA2AExecutor(AgentExecutor):
             await self._permission_wait_coordinator.release_restore(boundary_id)
         return True
 
+    @timed_phase("permission_audit_rebuild")
     async def _rebuild_normal_permission_audit_event(
         self,
         *,
@@ -4798,6 +4837,7 @@ class IacCodeA2AExecutor(AgentExecutor):
                 text="Task not running.",
             )
 
+    @timed_phase("workspace_prepare")
     def _resolve_cwd(self, metadata: Any | None) -> str:
         if metadata is not None and hasattr(metadata, "DESCRIPTOR"):
             metadata = MessageToDict(metadata, preserving_proto_field_name=False)

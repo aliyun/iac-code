@@ -419,6 +419,14 @@ async def test_step_executor_routes_transcript_runtime_paths(tmp_path: Path):
     assert loop._transcript_id == "transcript_att_0001"
     assert loop._result_storage._storage_dir == str(transcript_dir / "tool-results")
     assert loop._audit_log_path == str(transcript_dir / "permission-audit.jsonl")
+    assert not (transcript_dir / "tool-results").exists()
+    assert not (transcript_dir / "image-cache").exists()
+    loop._result_storage.process("small-result", "ok")
+    assert not (transcript_dir / "tool-results").exists()
+    large_result = loop._result_storage.process("large-result", "x" * 100_000)
+    assert large_result.is_externalized
+    assert Path(large_result.file_path).parent == transcript_dir / "tool-results"
+    assert Path(large_result.file_path).read_text(encoding="utf-8") == "x" * 100_000
     assert loop._session_usage_store.append("/repo", loop.session_id, Usage(input_tokens=3, output_tokens=4))
     assert (transcript_dir / "usage.jsonl").exists()
     assert not (tmp_path / "detached-pipeline" / "transcripts" / "transcript_att_0001" / "usage.jsonl").exists()
@@ -479,8 +487,10 @@ async def test_step_executor_trusts_current_transcript_artifacts_for_bash_reads(
     transcript_image_cache_dir = session_paths.transcript_image_cache_dir("transcript_att_0001")
     result_file = transcript_tool_results_dir / "tool-1.txt"
     result_file.parent.mkdir(parents=True, exist_ok=True)
+    result_file.parent.mkdir(parents=True, exist_ok=True)
     result_file.write_text("saved result", encoding="utf-8")
     image_file = transcript_image_cache_dir / "1.png"
+    image_file.parent.mkdir(parents=True, exist_ok=True)
     image_file.parent.mkdir(parents=True, exist_ok=True)
     image_file.write_bytes(b"png")
 
@@ -548,6 +558,54 @@ def test_step_executor_keeps_legacy_root_on_legacy_runtime_paths(tmp_path: Path)
     assert Path(loop._result_storage._storage_dir).parts[-2:] == ("tool-results", "transcript_att_0001")
     assert loop._audit_log_path is None
     assert not (root_session_dir / "pipeline" / "transcripts" / "transcript_att_0001").exists()
+
+
+@pytest.mark.parametrize("artifact", ["tool-results", "image-cache"])
+@pytest.mark.parametrize("link_after_prepare", [False, True])
+def test_lazy_step_artifacts_reject_symlinks(tmp_path: Path, artifact: str, link_after_prepare: bool):
+    from iac_code.services.session_layout import ensure_session_owned_dir
+
+    (tmp_path / "prompts").mkdir()
+    (tmp_path / "prompts" / "step.md").write_text("Run step.", encoding="utf-8")
+    storage = SessionStorage(projects_dir=tmp_path / "projects")
+    root = storage.ensure_v2_session_dir_for_new_session(str(tmp_path), "root-session")
+    assert root is not None
+    transcript = SessionPaths.from_session_dir(root).transcript_dir("transcript_att_0001")
+    transcript.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    target = transcript / artifact
+    step = StepSpec(step_id="step", conclusion_field="out", forward=None, prompt_file="prompts/step.md")
+    executor = StepExecutor(
+        provider_manager=_FakeProvider(),
+        base_tool_registry=ToolRegistry(),
+        pipeline=LoadedPipeline(
+            name="test", steps=[step], context_dependencies={"out": []}, max_rollbacks=1, skills={}
+        ),
+        pipeline_dir=tmp_path,
+        session_storage=PipelineTranscriptStorage(root / "pipeline"),
+        root_session_storage=storage,
+        cwd=str(tmp_path),
+    )
+
+    def prepare():
+        return executor.build_agent_loop_context(
+            step, PipelineContext({"out": []}), "root-session", transcript_id="transcript_att_0001"
+        )
+
+    if link_after_prepare:
+        context = prepare()
+        assert not target.exists()
+    _symlink_or_skip(outside, target, target_is_directory=True)
+
+    with pytest.raises(UnsupportedSessionLayoutError, match="session-owned path"):
+        if not link_after_prepare:
+            prepare()
+        elif artifact == "tool-results":
+            context.agent_loop._result_storage.process("large", "x" * 100_000)
+        else:
+            ensure_session_owned_dir(root, target)
+    assert list(outside.iterdir()) == []
 
 
 def test_save_accepts_preserve_cleanup_prompts(tmp_path: Path):

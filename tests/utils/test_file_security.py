@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import os
+import stat
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -42,6 +44,67 @@ def test_ensure_private_dir_creates_and_restricts(tmp_path):
     assert result == path
     assert path.is_dir()
     assert oct(path.stat().st_mode & 0o777) == "0o700"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX ownership and permissions")
+def test_existing_private_directory_does_not_repeat_mkdir_or_chmod(tmp_path):
+    from iac_code.utils.file_security import ensure_private_dir
+
+    path = tmp_path / "private"
+    path.mkdir(mode=0o700)
+    with patch.object(Path, "mkdir") as mkdir, patch("os.chmod") as chmod:
+        assert ensure_private_dir(path) == path
+    mkdir.assert_not_called()
+    chmod.assert_not_called()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX ownership and permissions")
+def test_private_directory_permissions_are_rechecked_each_time(tmp_path):
+    from iac_code.utils.file_security import ensure_private_dir
+
+    path = ensure_private_dir(tmp_path / "private")
+    path.chmod(0o755)
+    ensure_private_dir(path)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o700
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX ownership and permissions")
+def test_private_directory_with_other_owner_uses_normal_permission_path(tmp_path):
+    from iac_code.utils.file_security import ensure_private_dir
+
+    path = tmp_path / "private"
+    path.mkdir(mode=0o700)
+    info = SimpleNamespace(st_mode=path.stat().st_mode, st_uid=os.geteuid() + 1)
+    with (
+        patch.object(Path, "lstat", return_value=info),
+        patch("iac_code.utils.file_security.restrict_file_permissions") as restrict,
+    ):
+        ensure_private_dir(path)
+    restrict.assert_called_once_with(path, directory=True)
+
+
+def test_existing_directory_still_runs_windows_acl(tmp_path):
+    from iac_code.utils.file_security import ensure_private_dir
+
+    with (
+        patch("iac_code.utils.file_security._IS_WINDOWS", True),
+        patch("iac_code.utils.file_security.restrict_file_permissions") as restrict,
+    ):
+        ensure_private_dir(tmp_path)
+    restrict.assert_called_once_with(tmp_path, directory=True)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX symlinks")
+def test_directory_symlink_does_not_take_private_directory_fast_path(tmp_path):
+    from iac_code.utils.file_security import ensure_private_dir
+
+    target = tmp_path / "target"
+    target.mkdir(mode=0o700)
+    link = tmp_path / "link"
+    link.symlink_to(target, target_is_directory=True)
+    with patch("iac_code.utils.file_security.restrict_file_permissions") as restrict:
+        ensure_private_dir(link)
+    restrict.assert_called_once_with(link, directory=True)
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="chmod has no effect on Windows NTFS")

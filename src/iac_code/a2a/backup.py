@@ -4,6 +4,7 @@ import asyncio
 import inspect
 import json
 import logging
+import os
 import stat
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
@@ -12,11 +13,13 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, ParamSpec, TypeVar, cast
 
+from iac_code.a2a.pipeline_performance import a2a_extreme_performance_enabled
 from iac_code.i18n import _
+from iac_code.services.first_token_timing import timed_phase
 from iac_code.services.session_backup import BackupReason, BackupResult, SessionBackupBlocked
 from iac_code.services.session_backup_state import BackupPublicationProof, SessionBackupState
 from iac_code.utils.file_security import ensure_private_dir
-from iac_code.utils.state_io import atomic_write_json, cross_process_file_lock, fsync_parent_dir
+from iac_code.utils.state_io import atomic_write_json, cross_process_file_lock, fsync_parent_dir, open_text_no_follow
 
 logger = logging.getLogger(__name__)
 _P = ParamSpec("_P")
@@ -367,6 +370,36 @@ class SessionBackupCoordinator:
     @property
     def pending_root(self) -> Path | None:
         return None if self._staging_root is None else self._staging_root / PENDING_JOBS_DIRNAME
+
+    @staticmethod
+    def _ensure_private_directory(path: Path) -> None:
+        if a2a_extreme_performance_enabled() and os.name == "posix":
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                if not stat.S_ISDIR(info.st_mode):
+                    raise OSError("session backup state path is not a directory")
+                if stat.S_IMODE(info.st_mode) == 0o700 and info.st_uid == os.geteuid():
+                    return
+        ensure_private_dir(path)
+
+    @timed_phase("backup_prepare")
+    def prepare_session(self, cwd: str, session_id: str) -> None:
+        """Prepare directories/lock files, without advancing any recovery proof."""
+        if self._closed or not self.enabled or not a2a_extreme_performance_enabled():
+            return
+        project = self._project_for_session(cwd, session_id)
+        if project is None:
+            return
+        state_dir = self._session_state_dir(project, session_id)
+        for directory in (state_dir, state_dir / "receipts", self.pending_root):
+            assert directory is not None
+            self._ensure_private_directory(directory)
+        for name in (_COORDINATOR_LOCK_FILENAME, "capture.lock"):
+            with open_text_no_follow(state_dir / name, "a"):
+                pass
 
     def set_staged_action_resolver(
         self,
@@ -935,7 +968,7 @@ class SessionBackupCoordinator:
                 "coveredThroughBusinessRevision": job.business_revision,
             }
             receipts_dir = state_dir / "receipts"
-            ensure_private_dir(receipts_dir)
+            self._ensure_private_directory(receipts_dir)
             try:
                 atomic_write_json(self._receipt_path(job), receipt, durable=True)
             except OSError as exc:
@@ -964,7 +997,7 @@ class SessionBackupCoordinator:
         if project is None:
             return None
         state_dir = self._session_state_dir(project, session_id)
-        ensure_private_dir(state_dir)
+        self._ensure_private_directory(state_dir)
         with cross_process_file_lock(state_dir / _COORDINATOR_LOCK_FILENAME):
             business_revision, fence = self._next_counters(state_dir)
             job = SessionBackupJob(
@@ -1158,7 +1191,7 @@ class SessionBackupCoordinator:
                 callback_completed=current.callback_completed or job.callback_completed,
                 attempts=max(current.attempts, job.attempts),
             )
-        ensure_private_dir(pending_root)
+        self._ensure_private_directory(pending_root)
         try:
             atomic_write_json(pending_root / "{}.json".format(job.job_id), job.to_document(), durable=True)
         except OSError as exc:

@@ -39,7 +39,7 @@ def build_session_trusted_read_directories(
         session_paths = SessionPaths.from_session_dir(session_path)
         for path in (session_paths.tool_results_dir, session_paths.image_cache_dir):
             try:
-                roots.append(str(ensure_session_owned_dir(session_paths.session_dir, path)))
+                roots.append(str(ensure_session_owned_dir(session_paths.session_dir, path, create=False)))
             except UnsupportedSessionLayoutError as exc:
                 logger.debug("Skipping unsafe session trusted read root error_type=%s", type(exc).__name__)
     return roots
