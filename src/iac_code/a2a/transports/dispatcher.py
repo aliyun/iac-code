@@ -71,6 +71,7 @@ from iac_code.a2a.jsonrpc_passthrough import (
     install_jsonrpc_error_data_passthrough,
     install_v03_jsonrpc_error_data_passthrough,
 )
+from iac_code.a2a.memory_gc import MemoryGCRegistration, prepare_memory_gc
 from iac_code.a2a.metrics import NoOpA2AMetrics
 from iac_code.a2a.persistence import A2APersistenceStore
 from iac_code.a2a.pipeline_executor import (
@@ -328,20 +329,36 @@ class A2ARuntimeComponents:
     backup_staging_process: SessionBackupStagingProcess | None = None
     execution_control_service: Any | None = None
     backup_coordinator: SessionBackupCoordinator | None = None
+    memory_gc: MemoryGCRegistration | None = None
 
     async def start_background_services(self) -> None:
         from iac_code.a2a.warmup import warmup_enabled, warmup_runtime
 
-        if warmup_enabled():
-            await asyncio.to_thread(warmup_runtime)
-        if self.backup_staging_process is not None:
-            self.backup_staging_process.start()
-        if self.backup_coordinator is not None:
-            # Crash recovery is an admission barrier: accepting a request before
-            # all local captures are durably handed off can select stale state.
-            await self.backup_coordinator.recover()
+        if self.memory_gc is None:
+            has_active_work = getattr(self.task_store, "has_active_work", None)
+            if callable(has_active_work):
+                self.memory_gc = prepare_memory_gc(has_active_work)
+        try:
+            if warmup_enabled():
+                await asyncio.to_thread(warmup_runtime)
+            if self.backup_staging_process is not None:
+                self.backup_staging_process.start()
+            if self.backup_coordinator is not None:
+                # Crash recovery is an admission barrier: accepting a request before
+                # all local captures are durably handed off can select stale state.
+                await self.backup_coordinator.recover()
+            if self.memory_gc is not None:
+                self.memory_gc.start()
+        except BaseException:
+            if self.memory_gc is not None:
+                await self.memory_gc.aclose()
+                self.memory_gc = None
+            raise
 
     async def aclose(self) -> None:
+        if self.memory_gc is not None:
+            await self.memory_gc.aclose()
+            self.memory_gc = None
         if self.runtime_registration is not None:
             self.runtime_registration.unregister()
             self.runtime_registration = None
