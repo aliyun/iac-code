@@ -140,6 +140,48 @@ async def test_cancellation_drains_local_request_before_recovery_boundary(monkey
 
 
 @pytest.mark.asyncio
+async def test_stopped_upstream_winner_drains_only_its_losing_inference(monkeypatch):
+    from iac_code.services.wiki_keyword_handoff import retain_background
+
+    started, exiting, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+    async def extract(*args):
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            exiting.set()
+            await release.wait()
+
+    monkeypatch.setattr(wiki, "_extract_keywords", extract)
+    work = wiki.WikiWork({})
+    foreign = asyncio.create_task(asyncio.Event().wait())
+    retain_background(foreign, lambda *_args: None)
+    draining = None
+    try:
+        value = metadata()
+        with keyword_handoff_scope(value, "ctx"):
+            prepare = asyncio.create_task(
+                wiki._prepare_keywords(object(), "创建 nginx 网站", [], work, lambda *_args: None)
+            )
+            await started.wait()
+            assert offer_keywords(push(value, keywords=[]))
+            assert isinstance(await prepare, HandedKeywords)
+        draining = asyncio.create_task(work.drain_model_request())
+        await exiting.wait()
+        assert not draining.done() and not foreign.done()
+        release.set()
+        await draining
+        assert work.model_request_task.done() and not foreign.done()
+    finally:
+        release.set()
+        foreign.cancel()
+        if draining is not None:
+            await asyncio.gather(draining, return_exceptions=True)
+        await asyncio.gather(foreign, return_exceptions=True)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "change",
     [

@@ -556,9 +556,11 @@ class StepExecutor:
                 ) as events:
                     async for event in events:
                         yield event
-        except asyncio.CancelledError:
+        except (asyncio.CancelledError, GeneratorExit):
             from iac_code.agent.agent_loop import AgentLoop
 
+            # Nested generators have finished their owned cleanup before this
+            # handler, including when the A2A driver closes between events.
             adapter = agent_loop.canceled_first_model_request if type(agent_loop) is AgentLoop else None
             if (
                 isinstance(adapter, str)
