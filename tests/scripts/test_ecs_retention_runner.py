@@ -19,15 +19,28 @@ from scripts.ci.run_ecs_retention_a2a import (
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("variant,expected", [
-    ("direct", True), ("wiki", True), ("tool-error", False), ("question-tool", False),
-    ("question-event", False), ("candidates", False), ("missing-complete", False),
-    ("missing-prompt", False), ("not-rejected", False),
-    ("runner-error", None),
-])
+@pytest.mark.parametrize(
+    "variant,expected",
+    [
+        ("direct", True),
+        ("wiki", True),
+        ("tool-error", False),
+        ("question-tool", False),
+        ("question-event", False),
+        ("candidates", False),
+        ("missing-complete", False),
+        ("missing-prompt", False),
+        ("not-rejected", False),
+        ("runner-error", None),
+    ],
+)
 @pytest.mark.parametrize("prior_environment", [None, "", "existing"])
 async def test_awareness_runner_allows_real_wiki_readers_without_weakening_handoff(
-    monkeypatch, tmp_path, variant, expected, prior_environment,
+    monkeypatch,
+    tmp_path,
+    variant,
+    expected,
+    prior_environment,
 ):
     from iac_code.tools.base import ToolContext
     from iac_code.tools.glob import GlobTool
@@ -84,11 +97,13 @@ async def test_awareness_runner_allows_real_wiki_readers_without_weakening_hando
                 ):
                     yield ToolUseStartEvent(tool_use_id=name, name=name)
                     result = await self.registry.get(name).execute(
-                        tool_input=data, context=ToolContext(cwd=str(tmp_path)),
+                        tool_input=data,
+                        context=ToolContext(cwd=str(tmp_path)),
                     )
                     assert not result.is_error
-                    yield ToolResultEvent(tool_use_id=name, tool_name=name, result=result.content,
-                                          is_error=variant == "tool-error")
+                    yield ToolResultEvent(
+                        tool_use_id=name, tool_name=name, result=result.content, is_error=variant == "tool-error"
+                    )
             if variant == "question-tool":
                 yield ToolUseStartEvent(tool_use_id="question", name="ask_user_question")
             if variant == "question-event":
@@ -107,9 +122,14 @@ async def test_awareness_runner_allows_real_wiki_readers_without_weakening_hando
         for name in environment_names:
             # setenv also registers cleanup when the runner later writes an initially absent key directly.
             environment.setenv(name, os.environ.get(name, ""))
-        report = await runner.run(SimpleNamespace(
-            scenario="billing-explicit", run_dir=tmp_path, provider="fixture", model="fixture",
-        ))
+        report = await runner.run(
+            SimpleNamespace(
+                scenario="billing-explicit",
+                run_dir=tmp_path,
+                provider="fixture",
+                model="fixture",
+            )
+        )
     assert {name: os.environ.get(name) for name in environment_names} == previous_environment
     if expected is None:
         return
@@ -142,8 +162,9 @@ def test_permission_driver_only_reads_this_runs_generated_tool_result(tmp_path):
     assert not may_read_generated_result(permission, calls, tmp_path / "different-run")
 
 
-@pytest.mark.parametrize("final_kind,expected", [("permission", "failed"), ("ask_user_question", "passed"),
-                                               ("completed", "passed")])
+@pytest.mark.parametrize(
+    "final_kind,expected", [("permission", "failed"), ("ask_user_question", "passed"), ("completed", "passed")]
+)
 def test_noncloud_runner_cannot_pass_while_permission_is_still_pending(monkeypatch, tmp_path, final_kind, expected):
     from scripts.ci import a2a_context_evidence as evidence
     from scripts.ci import run_ecs_retention_a2a as runner
@@ -181,14 +202,28 @@ def test_noncloud_runner_cannot_pass_while_permission_is_still_pending(monkeypat
         key = "read-" + str(len(calls))
         calls.append({"id": key, "name": "read_file", "input": {"path": str(tmp_path / "outside-result")}})
         kind = final_kind if len(calls) == 9 else "permission"
-        event = {"metadata": {"iac_code": {"input": {
-            "kind": kind, "inputId": key, "toolName": "read_file", "toolUseId": key, "isReadOnly": True,
-        }}}}
+        event = {
+            "metadata": {
+                "iac_code": {
+                    "input": {
+                        "kind": kind,
+                        "inputId": key,
+                        "toolName": "read_file",
+                        "toolUseId": key,
+                        "isReadOnly": True,
+                    }
+                }
+            }
+        }
         (tmp_path / (kwargs["name"] + ".events.jsonl")).write_text(json.dumps(event) + "\n", encoding="utf-8")
-        return SimpleNamespace(context_id="ctx", task_id="task", normal_handoff_ready=False,
-                               response_content_type="text/event-stream", text="",
-                               last_status_state=("TASK_STATE_COMPLETED" if kind == "completed"
-                                                  else "TASK_STATE_INPUT_REQUIRED"))
+        return SimpleNamespace(
+            context_id="ctx",
+            task_id="task",
+            normal_handoff_ready=False,
+            response_content_type="text/event-stream",
+            text="",
+            last_status_state=("TASK_STATE_COMPLETED" if kind == "completed" else "TASK_STATE_INPUT_REQUIRED"),
+        )
 
     monkeypatch.setattr(runner, "ManagedServer", Server)
     monkeypatch.setattr(runner, "ObserveCapture", Capture)
@@ -203,8 +238,16 @@ def test_noncloud_runner_cannot_pass_while_permission_is_still_pending(monkeypat
     monkeypatch.setattr(runner, "envelopes", lambda _: [])
     monkeypatch.setattr(runner, "visible_pipeline_text", lambda _: "")
     monkeypatch.setattr(runner, "final_text", lambda _: "")
-    report = runner.run(SimpleNamespace(scenario="noncloud-purchase", run_dir=tmp_path, python="fixture",
-                                       provider="fixture", model="fixture", timeout=1))
+    report = runner.run(
+        SimpleNamespace(
+            scenario="noncloud-purchase",
+            run_dir=tmp_path,
+            python="fixture",
+            provider="fixture",
+            model="fixture",
+            timeout=1,
+        )
+    )
     assert report["status"] == expected
     assert len(calls) == 9
     if final_kind == "permission":
@@ -217,13 +260,23 @@ def test_missing_alias_execution_cannot_pass_comparison():
 
 def _alias_quotes():
     calls, outcomes = [], {}
-    for number, (action, params, price) in enumerate([
-        ("DescribePrice", {"PriceUnit": "Hour", "SystemDisk.Size": 40, "SystemDisk.Category": "cloud_essd"}, 1),
-        ("DescribePrices", {"PriceUnit": "Hour", "SystemDisk.Capacity": 40, "SystemDisk.1.Category": "cloud_essd"}, 1),
-        ("DescribePrice", {"PriceUnit": "Month", "SystemDisk.Size": 40, "SystemDisk.Category": "cloud_essd"}, 20),
-        ("DescribePrice", {"PriceUnit": "Monthly", "SystemDisk.Size": 40, "SystemDisk.Category": "cloud_essd"}, 20),
-        ("DescribePrice", {"PeriodType": "Monthly", "SystemDisk.Size": 40, "SystemDisk.Category": "cloud_essd"}, 20),
-    ]):
+    for number, (action, params, price) in enumerate(
+        [
+            ("DescribePrice", {"PriceUnit": "Hour", "SystemDisk.Size": 40, "SystemDisk.Category": "cloud_essd"}, 1),
+            (
+                "DescribePrices",
+                {"PriceUnit": "Hour", "SystemDisk.Capacity": 40, "SystemDisk.1.Category": "cloud_essd"},
+                1,
+            ),
+            ("DescribePrice", {"PriceUnit": "Month", "SystemDisk.Size": 40, "SystemDisk.Category": "cloud_essd"}, 20),
+            ("DescribePrice", {"PriceUnit": "Monthly", "SystemDisk.Size": 40, "SystemDisk.Category": "cloud_essd"}, 20),
+            (
+                "DescribePrice",
+                {"PeriodType": "Monthly", "SystemDisk.Size": 40, "SystemDisk.Category": "cloud_essd"},
+                20,
+            ),
+        ]
+    ):
         key = str(number)
         calls.append({"id": key, "name": "aliyun_api", "input": {"action": action, "params": params}})
         outcomes[key] = {"is_error": False, "content": json.dumps({"PriceInfo": {"Price": {"TradePrice": price}}})}
@@ -265,9 +318,16 @@ def test_matching_prices_do_not_excuse_a_missing_disk_alias(alias, canonical):
 def test_alias_comparison_does_not_mix_different_resource_configurations():
     calls, outcomes = _alias_quotes()
     before = copy.deepcopy(calls)
-    calls.append({"id": "different", "name": "aliyun_api", "input": {
-        "action": "DescribePrices", "params": {"PriceUnit": "Hour", "SystemDisk.Capacity": 100},
-    }})
+    calls.append(
+        {
+            "id": "different",
+            "name": "aliyun_api",
+            "input": {
+                "action": "DescribePrices",
+                "params": {"PriceUnit": "Hour", "SystemDisk.Capacity": 100},
+            },
+        }
+    )
     outcomes["different"] = {"is_error": False, "content": '{"PriceInfo":{"Price":{"TradePrice":3}}}'}
     assert all(alias_checks(calls, outcomes).values())
     assert calls[:-1] == before
@@ -284,8 +344,9 @@ def test_duplicate_canonical_quotes_cannot_pass_alias_acceptance():
     calls, outcomes = _alias_quotes()
     canonical = [calls[0], copy.deepcopy(calls[0]), calls[2], copy.deepcopy(calls[2])]
     assert not all(alias_checks(canonical, outcomes).values())
-    assert not any(ok for name, ok in alias_checks(canonical, outcomes).items()
-                   if name.startswith("successful alias exercised:"))
+    assert not any(
+        ok for name, ok in alias_checks(canonical, outcomes).items() if name.startswith("successful alias exercised:")
+    )
 
 
 def test_alias_price_mismatch_still_blocks_with_complete_coverage():
@@ -307,9 +368,14 @@ def test_knowledge_miss_accepts_virtual_and_physical_roots():
 
 
 def test_actual_success_is_required_for_price_evidence():
-    call = {"id": "q", "name": "aliyun_api", "input": {
-        "action": "DescribePrice", "params": {"SystemDisk.Size": 40},
-    }}
+    call = {
+        "id": "q",
+        "name": "aliyun_api",
+        "input": {
+            "action": "DescribePrice",
+            "params": {"SystemDisk.Size": 40},
+        },
+    }
     assert successful_api([call], {}) == []
     assert not pricing_checks([call], {"q": {"is_error": True}})["real ECS quote succeeded"]
     assert all(pricing_checks([call], {"q": {"is_error": False}}).values())
@@ -381,8 +447,13 @@ def test_cloud_helper_exports_sts_without_copying_rotating_oauth(tmp_path, monke
     original.write_text("durable OAuth source", encoding="utf-8")
     monkeypatch.setenv("IAC_CODE_E2E_CLOUD_SOURCE", str(source))
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "initial-config"))
-    credential = AliyunCredential(mode="OAuth", access_key_id="fixture-ak", access_key_secret="fixture-secret",
-                                  sts_token="fixture-sts", oauth_refresh_token="fixture-rotating-token")
+    credential = AliyunCredential(
+        mode="OAuth",
+        access_key_id="fixture-ak",
+        access_key_secret="fixture-secret",
+        sts_token="fixture-sts",
+        oauth_refresh_token="fixture-rotating-token",
+    )
     monkeypatch.setattr(AliyunCredentials, "load", staticmethod(lambda: credential))
     monkeypatch.setattr(AliyunCredentials, "refresh_oauth_if_needed", staticmethod(lambda value: value))
     output = tmp_path / "case" / ".cloud-credentials.yml"
@@ -400,17 +471,26 @@ def test_n59_explicit_pl0_is_not_satisfied_by_entry_or_default_performance(tmp_p
 
     from scripts.ci.run_ecs_retention_a2a import requested_data_disk_preserved
 
-    template = {"Parameters": {"DiskCategory": {"Default": "cloud_essd"}}, "Resources": {
-        "Ecs": {"Type": "ALIYUN::ECS::Instance", "Properties": {"DiskMappings": [
-            {"Category": {"Ref": "DiskCategory"}, "Size": 200, "PerformanceLevel": "PL0"},
-        ]}},
-    }}
+    template = {
+        "Parameters": {"DiskCategory": {"Default": "cloud_essd"}},
+        "Resources": {
+            "Ecs": {
+                "Type": "ALIYUN::ECS::Instance",
+                "Properties": {
+                    "DiskMappings": [
+                        {"Category": {"Ref": "DiskCategory"}, "Size": 200, "PerformanceLevel": "PL0"},
+                    ]
+                },
+            },
+        },
+    }
     path = tmp_path / "template.yml"
     path.write_text(yaml.safe_dump(template), encoding="utf-8")
     conclusion = {"template_url": path.name}
     assert requested_data_disk_preserved(conclusion, tmp_path)
-    assert not requested_data_disk_preserved(conclusion | {
-        "effective_deployment_parameters": {"DiskCategory": "cloud_essd_entry"}}, tmp_path)
+    assert not requested_data_disk_preserved(
+        conclusion | {"effective_deployment_parameters": {"DiskCategory": "cloud_essd_entry"}}, tmp_path
+    )
     template["Resources"]["Ecs"]["Properties"]["DiskMappings"][0].pop("PerformanceLevel")
     path.write_text(yaml.safe_dump(template), encoding="utf-8")
     assert not requested_data_disk_preserved(conclusion, tmp_path)

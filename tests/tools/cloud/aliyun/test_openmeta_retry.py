@@ -125,6 +125,7 @@ async def test_metadata_deadline_cancels_inflight_read(tmp_path: Path, monkeypat
 @pytest.mark.asyncio
 async def test_backoff_cannot_cross_metadata_deadline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     elapsed = 0.0
+
     # Leave request startup independent of runner load, then simulate a response
     # with only 10 ms left. Keep asyncio's scheduler on its real clock.
     def clock() -> float:

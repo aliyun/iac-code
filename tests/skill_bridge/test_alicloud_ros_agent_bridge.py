@@ -1300,18 +1300,27 @@ def test_stream_summary_projects_completed_turn_identity_and_artifacts() -> None
     assert result["artifacts"][0]["name"] == "template.yaml"
 
 
-@pytest.mark.parametrize("url", [
-    "https://example.invalid/template?token=FAKE_DOWNLOAD_TOKEN",
-    "https://example.invalid/template?%53ignature=FAKE_SIGNATURE",
-    "https://example.invalid/template?x-oss-credential=FAKE_ACCESS_ID%2Fscope&x-oss-signature=FAKE_SIGNATURE",
-    "https://FAKE_USER:FAKE_PASSWORD@example.invalid/template#FAKE_FRAGMENT_TOKEN",
-])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.invalid/template?token=FAKE_DOWNLOAD_TOKEN",
+        "https://example.invalid/template?%53ignature=FAKE_SIGNATURE",
+        "https://example.invalid/template?x-oss-credential=FAKE_ACCESS_ID%2Fscope&x-oss-signature=FAKE_SIGNATURE",
+        "https://FAKE_USER:FAKE_PASSWORD@example.invalid/template#FAKE_FRAGMENT_TOKEN",
+    ],
+)
 def test_artifact_and_text_outputs_omit_url_bearer_values(url: str) -> None:
     summary = bridge.StreamSummary()
-    event = {"artifactUpdate": {"artifact": {
-        "artifactId": "template-1", "name": "template.yaml", "parts": [{"url": url}],
-        "metadata": {"sourcePath": "/workspace/template.yaml", "mediaType": "application/yaml"},
-    }}}
+    event = {
+        "artifactUpdate": {
+            "artifact": {
+                "artifactId": "template-1",
+                "name": "template.yaml",
+                "parts": [{"url": url}],
+                "metadata": {"sourcePath": "/workspace/template.yaml", "mediaType": "application/yaml"},
+            }
+        }
+    }
     summary.apply({"result": event})
     result = summary.to_result(0, "")
     artifact = result["artifacts"][0]
@@ -1326,11 +1335,16 @@ def test_artifact_and_text_outputs_omit_url_bearer_values(url: str) -> None:
 
 
 def test_plain_artifact_location_and_nonsecret_metadata_remain_available() -> None:
-    artifact = bridge._safe_artifact({"artifact": {
-        "artifactId": "template-1", "name": "template.yaml",
-        "parts": [{"url": "file:///workspace/template.yaml"}],
-        "metadata": {"sourcePath": "/workspace/template.yaml", "byteSize": 42, "sha256": "a" * 64},
-    }})
+    artifact = bridge._safe_artifact(
+        {
+            "artifact": {
+                "artifactId": "template-1",
+                "name": "template.yaml",
+                "parts": [{"url": "file:///workspace/template.yaml"}],
+                "metadata": {"sourcePath": "/workspace/template.yaml", "byteSize": 42, "sha256": "a" * 64},
+            }
+        }
+    )
     assert artifact["uri"] == "file:///workspace/template.yaml"
     assert "uriRedacted" not in artifact
     assert artifact["byteSize"] == 42
@@ -1436,9 +1450,18 @@ def test_input_received_receipt_is_not_a_new_input_boundary(kind, batched) -> No
     # A receipt preceding a genuine next input in one batch must not hide it.
     payload = _status_event(
         state="TASK_STATE_INPUT_REQUIRED",
-        metadata={"pipelineBatch": {"events": [receipt, {
-            "eventType": "input_required", "status": "input_required", "data": {"input": next_input},
-        }]}},
+        metadata={
+            "pipelineBatch": {
+                "events": [
+                    receipt,
+                    {
+                        "eventType": "input_required",
+                        "status": "input_required",
+                        "data": {"input": next_input},
+                    },
+                ]
+            }
+        },
     )
     summary.apply(payload)
     projection = bridge._project_managed_stream_event(payload, summary, "pipeline", 2, "primary", None)
@@ -2536,8 +2559,10 @@ def test_cancel_manager_wait_matches_remote_executor_approval_budget(
     monkeypatch.setenv(bridge.STATE_DIR_ENV, str(tmp_path / "state"))
     job_id = "a" * 32
     job = {
-        "transport": "aliyun_cli", "aliyunCLIExecutionMode": execution_mode,
-        "stopRequestedAt": 1, "aliyunCLIForwardEnv": [],
+        "transport": "aliyun_cli",
+        "aliyunCLIExecutionMode": execution_mode,
+        "stopRequestedAt": 1,
+        "aliyunCLIForwardEnv": [],
     }
     bridge._atomic_json(bridge._job_paths(job_id)[1], job)
     monkeypatch.setattr(bridge, "ensure_manager", lambda _idle: {})
@@ -2548,8 +2573,9 @@ def test_cancel_manager_wait_matches_remote_executor_approval_budget(
         return {"ok": True, "state": "canceled"}
 
     monkeypatch.setattr(bridge, "_manager_request", fake_request)
-    arguments = SimpleNamespace(job_id=job_id, manager_idle_seconds=60, aliyun_cli_forward_env=[],
-                                wait_seconds=0, cursor=0)
+    arguments = SimpleNamespace(
+        job_id=job_id, manager_idle_seconds=60, aliyun_cli_forward_env=[], wait_seconds=0, cursor=0
+    )
     if command == "cancel":
         bridge.run_cancel_job(arguments)
     else:
@@ -2666,9 +2692,11 @@ def _wait_for_pid_exit(pid: int, timeout: float = 4.0) -> None:
         time.sleep(0.05)
 
 
-@pytest.mark.parametrize('client_delay', [0.0, 0.7])
+@pytest.mark.parametrize("client_delay", [0.0, 0.7])
 def test_manager_is_loopback_authenticated_reused_and_recovers_after_idle_shutdown(
-    monkeypatch, tmp_path: Path, client_delay: float,
+    monkeypatch,
+    tmp_path: Path,
+    client_delay: float,
 ) -> None:
     monkeypatch.setenv(bridge.STATE_DIR_ENV, str(tmp_path / "state"))
     # Validate reuse before enabling rapid idle expiry. A loaded Windows caller
@@ -2737,7 +2765,9 @@ def test_manager_does_not_idle_during_stop_chat_approval_without_worker(monkeypa
     monkeypatch.setenv(bridge.STATE_DIR_ENV, str(tmp_path / "state"))
     entered = tmp_path / "stop-entered"
     release = tmp_path / "stop-release"
-    cli = _write_fake_aliyun(tmp_path, """import json, time
+    cli = _write_fake_aliyun(
+        tmp_path,
+        """import json, time
 from pathlib import Path
 Path(%r).touch()
 release = Path(%r)
@@ -2746,13 +2776,24 @@ while not release.exists():
     assert time.monotonic() < deadline
     time.sleep(0.02)
 print(json.dumps({'Status': 'Stopped', 'SessionId': 'session-1'}))
-""" % (str(entered), str(release)))
+"""
+        % (str(entered), str(release)),
+    )
     job_id = "a" * 32
-    bridge._atomic_json(bridge._job_paths(job_id)[1], {
-        "transport": "aliyun_cli", "aliyunCLIExecutionMode": "remote",
-        "sessionId": "session-1", "state": "working", "mode": "normal", "turn": 1,
-        "workspace": str(tmp_path), "endpoint": "ros.aliyuncs.com", "aliyunPath": str(cli),
-    })
+    bridge._atomic_json(
+        bridge._job_paths(job_id)[1],
+        {
+            "transport": "aliyun_cli",
+            "aliyunCLIExecutionMode": "remote",
+            "sessionId": "session-1",
+            "state": "working",
+            "mode": "normal",
+            "turn": 1,
+            "workspace": str(tmp_path),
+            "endpoint": "ros.aliyuncs.com",
+            "aliyunPath": str(cli),
+        },
+    )
     manager = bridge.ensure_manager(1)
     outcome = []
 
@@ -3375,15 +3416,23 @@ def test_follow_observation_rechecks_step_and_gate_arriving_after_snapshot(
 
 
 @pytest.mark.parametrize("exit_kind", ["finished", "stopped"])
-@pytest.mark.parametrize(("role", "request_seq", "token"), [
-    ("primary", 1, "current"),
-    ("primary", 0, "current"),
-    ("sideband", 1, "current"),
-    ("sideband", 0, "current"),
-    ("sideband", 1, "old"),
-])
+@pytest.mark.parametrize(
+    ("role", "request_seq", "token"),
+    [
+        ("primary", 1, "current"),
+        ("primary", 0, "current"),
+        ("sideband", 1, "current"),
+        ("sideband", 0, "current"),
+        ("sideband", 1, "old"),
+    ],
+)
 def test_worker_exit_clears_launcher_pid_only_for_owned_request(
-    monkeypatch, tmp_path: Path, exit_kind, role, request_seq, token,
+    monkeypatch,
+    tmp_path: Path,
+    exit_kind,
+    role,
+    request_seq,
+    token,
 ) -> None:
     monkeypatch.setenv(bridge.STATE_DIR_ENV, str(tmp_path / "state"))
     monkeypatch.setattr(bridge, "_touch_manager_activity", lambda: None)
@@ -3433,7 +3482,11 @@ def test_observer_cannot_finish_a_replaced_launcher(monkeypatch, tmp_path: Path,
     bridge._atomic_json(job_path, original)
 
     assert not bridge._finish_job(
-        job_id, 1, {"state": "failed"}, 303, expected_worker_pid=expected_worker_pid,
+        job_id,
+        1,
+        {"state": "failed"},
+        303,
+        expected_worker_pid=expected_worker_pid,
     )
     assert bridge._load_state_json(job_path) == original
 
@@ -5988,7 +6041,9 @@ def remote_lifecycle(monkeypatch, tmp_path):
     live_context.write_text("fake-context-one", encoding="utf-8")
     monkeypatch.setenv("STAROPS_HIL", "fake-context-one")
     calls = tmp_path / "calls.jsonl"
-    cli = _write_fake_aliyun(tmp_path, """import json, os, sys, time
+    cli = _write_fake_aliyun(
+        tmp_path,
+        """import json, os, sys, time
 from pathlib import Path
 calls = Path(%r)
 context = Path(%r)
@@ -6159,28 +6214,51 @@ else:
     print(json.dumps({'id': ('v1.lifecycle.3' if multiwindow.exists() else 'v1.lifecycle.2')
                       if query is None else 'v1.next-turn.1',
                       'data': json.loads(%r)}), flush=True)
-""" % (
-        str(calls), str(live_context),
-        json.dumps(_status_event(state="TASK_STATE_COMPLETED", text="buffered final",
-                                 metadata={"assistantFinal": {"complete": True}})),
-        json.dumps(_status_event(text="first partial")),
-        json.dumps(_status_event(state="TASK_STATE_COMPLETED", text="authoritative final",
-                                 metadata={"assistantFinal": {"complete": True}})),
-        json.dumps(_status_event(text="second partial")),
-        json.dumps(_status_event(state="TASK_STATE_COMPLETED")),
-        json.dumps(_status_event(state="TASK_STATE_COMPLETED")),
-        json.dumps(_status_event(state="TASK_STATE_COMPLETED", text="authoritative final",
-                                 metadata={"assistantFinal": {"complete": True}})),
-    ))
+"""
+        % (
+            str(calls),
+            str(live_context),
+            json.dumps(
+                _status_event(
+                    state="TASK_STATE_COMPLETED", text="buffered final", metadata={"assistantFinal": {"complete": True}}
+                )
+            ),
+            json.dumps(_status_event(text="first partial")),
+            json.dumps(
+                _status_event(
+                    state="TASK_STATE_COMPLETED",
+                    text="authoritative final",
+                    metadata={"assistantFinal": {"complete": True}},
+                )
+            ),
+            json.dumps(_status_event(text="second partial")),
+            json.dumps(_status_event(state="TASK_STATE_COMPLETED")),
+            json.dumps(_status_event(state="TASK_STATE_COMPLETED")),
+            json.dumps(
+                _status_event(
+                    state="TASK_STATE_COMPLETED",
+                    text="authoritative final",
+                    metadata={"assistantFinal": {"complete": True}},
+                )
+            ),
+        ),
+    )
 
     def start(prompt="first", mode="normal", aliyun_path=None):
-        started = bridge._start_job_local({
-            "workspace": str(workspace), "prompt": prompt, "mode": mode, "transport": "aliyun_cli",
-            "aliyunCLIExecutionMode": "remote", "aliyunCLIForwardEnv": ["STAROPS_HIL"],
-            "transientEnvironment": {"STAROPS_HIL": "fake-context-one"},
-            "endpoint": "ros.aliyuncs.com", "aliyunPath": str(cli) if aliyun_path is None else aliyun_path,
-            "debug": True,
-        })
+        started = bridge._start_job_local(
+            {
+                "workspace": str(workspace),
+                "prompt": prompt,
+                "mode": mode,
+                "transport": "aliyun_cli",
+                "aliyunCLIExecutionMode": "remote",
+                "aliyunCLIForwardEnv": ["STAROPS_HIL"],
+                "transientEnvironment": {"STAROPS_HIL": "fake-context-one"},
+                "endpoint": "ros.aliyuncs.com",
+                "aliyunPath": str(cli) if aliyun_path is None else aliyun_path,
+                "debug": True,
+            }
+        )
         root = bridge._remote_cli_root(started["jobId"])
         deadline = time.monotonic() + 5
         while not list(root.glob("remote-cli-*.request.json")):
@@ -6214,33 +6292,58 @@ else:
     foregrounds = []
 
     def drive(job_id, cursor=0, seconds=1):
-        process = subprocess.Popen([
-            sys.executable, "-c",
-            "import runpy,sys; b=runpy.run_path(sys.argv[1]); "
-            "b['_drive_foreground_cli'](sys.argv[2],int(sys.argv[3]),float(sys.argv[4]))",
-            str(BRIDGE_PATH), job_id, str(cursor), str(seconds),
-        ], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                "import runpy,sys; b=runpy.run_path(sys.argv[1]); "
+                "b['_drive_foreground_cli'](sys.argv[2],int(sys.argv[3]),float(sys.argv[4]))",
+                str(BRIDGE_PATH),
+                job_id,
+                str(cursor),
+                str(seconds),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
         foregrounds.append(process)
-        live_context.with_suffix('.foreground').write_text(str(process.pid), encoding='utf-8')
+        live_context.with_suffix(".foreground").write_text(str(process.pid), encoding="utf-8")
         return process
 
     def start_command(explicit_follow):
-        scripts = tmp_path / 'installed-skill' / 'scripts'
+        scripts = tmp_path / "installed-skill" / "scripts"
         scripts.mkdir(parents=True)
         for source in BRIDGE_SOURCE_PATHS:
             shutil.copyfile(source, scripts / source.name)
-        (scripts.parent / 'config.json').write_text(json.dumps({
-            'transport': 'aliyun_cli', 'aliyunCLIExecutionMode': 'remote', 'allowedAgentModes': ['normal'],
-            'managerIdleSeconds': 60, 'enableThinking': True, 'aliyunCLIForwardEnv': ['STAROPS_HIL'], 'debug': True,
-        }), encoding='utf-8')
-        prompt = workspace / 'prompt.md'
-        prompt.write_text('no-anchor', encoding='utf-8')
+        (scripts.parent / "config.json").write_text(
+            json.dumps(
+                {
+                    "transport": "aliyun_cli",
+                    "aliyunCLIExecutionMode": "remote",
+                    "allowedAgentModes": ["normal"],
+                    "managerIdleSeconds": 60,
+                    "enableThinking": True,
+                    "aliyunCLIForwardEnv": ["STAROPS_HIL"],
+                    "debug": True,
+                }
+            ),
+            encoding="utf-8",
+        )
+        prompt = workspace / "prompt.md"
+        prompt.write_text("no-anchor", encoding="utf-8")
         command = [
-            sys.executable, str(scripts / BRIDGE_PATH.name), 'start', '--prompt-file', str(prompt),
-            '--aliyun-path', str(cli), '--follow-seconds', '1',
+            sys.executable,
+            str(scripts / BRIDGE_PATH.name),
+            "start",
+            "--prompt-file",
+            str(prompt),
+            "--aliyun-path",
+            str(cli),
+            "--follow-seconds",
+            "1",
         ]
         if explicit_follow:
-            command.append('--follow')
+            command.append("--follow")
         process = subprocess.Popen(command, cwd=workspace, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         foregrounds.append(process)
         return process
@@ -6255,9 +6358,18 @@ else:
         output, errors = process.communicate(timeout=timeout)
         assert process.returncode == 0, (output, errors)
 
-    yield SimpleNamespace(start=start, refresh=refresh, calls=read_calls, workspace=workspace,
-                          context=live_context, disconnect=disconnect, drive=drive,
-                          wait_for=wait_for, finish_drive=finish_drive, start_command=start_command)
+    yield SimpleNamespace(
+        start=start,
+        refresh=refresh,
+        calls=read_calls,
+        workspace=workspace,
+        context=live_context,
+        disconnect=disconnect,
+        drive=drive,
+        wait_for=wait_for,
+        finish_drive=finish_drive,
+        start_command=start_command,
+    )
     live_context.with_suffix(".finish").touch()
     for process in foregrounds:
         if process.poll() is None:
@@ -6265,17 +6377,16 @@ else:
         process.communicate(timeout=5)
     # Failed assertions must not leave a detached fake parser parked forever.
     # Set local stop intent only; teardown never invokes a cloud operation.
-    for job_path in (tmp_path / 'state' / 'jobs').glob('*/job.json'):
-        with bridge.StateLock(job_path.parent / '.job.lock'):
+    for job_path in (tmp_path / "state" / "jobs").glob("*/job.json"):
+        with bridge.StateLock(job_path.parent / ".job.lock"):
             job = bridge._load_state_json(job_path)
-            workers = [job.get(key) for key in ('workerPid', 'sidebandWorkerPid')
-                       if bridge._pid_alive(job.get(key))]
+            workers = [job.get(key) for key in ("workerPid", "sidebandWorkerPid") if bridge._pid_alive(job.get(key))]
             if workers:
-                job.setdefault('stopRequestedAt', int(time.time()))
+                job.setdefault("stopRequestedAt", int(time.time()))
                 bridge._atomic_json(job_path, job)
         for pid in workers:
             _wait_for_pid_exit(pid)
-            assert not bridge._pid_alive(pid), 'A fake parser leaked from the lifecycle fixture.'
+            assert not bridge._pid_alive(pid), "A fake parser leaked from the lifecycle fixture."
 
 
 def test_remote_cli_default_command_name_resolves_before_foreground_handoff(remote_lifecycle, monkeypatch):
@@ -6351,7 +6462,7 @@ def test_remote_reader_cannot_launch_after_foreground_handoff_fails(remote_lifec
         request["ownerPid"] = os.getpid()
         bridge._atomic_json(path, request)
         monkeypatch.setattr(bridge, "_pid_alive", lambda _pid: False)
-    invocation_id = path.name.split(".")[0][len("remote-cli-"):]
+    invocation_id = path.name.split(".")[0][len("remote-cli-") :]
     assert bridge.run_remote_cli(job_id, invocation_id) == 1
     assert env.calls() == []
 
@@ -6379,87 +6490,87 @@ def test_remote_approval_gate_checks_original_foreground_after_observation_windo
     env = remote_lifecycle
     # CI uses the same ordering at a scaled timeout; a targeted local run can
     # exercise the real 60-second window with approval after 65 seconds.
-    delay = float(os.environ.get('ROS_AGENT_TEST_APPROVAL_DELAY_SECONDS', '0.3'))
-    window = float(os.environ.get('ROS_AGENT_TEST_FOREGROUND_IDLE_SECONDS', '0.05'))
+    delay = float(os.environ.get("ROS_AGENT_TEST_APPROVAL_DELAY_SECONDS", "0.3"))
+    window = float(os.environ.get("ROS_AGENT_TEST_FOREGROUND_IDLE_SECONDS", "0.05"))
     assert delay > window
-    env.context.with_suffix('.timeout').write_text(str(delay + 20), encoding='utf-8')
-    started = env.start('delayed-approval')
-    foreground = env.drive(started['jobId'], seconds=window)
+    env.context.with_suffix(".timeout").write_text(str(delay + 20), encoding="utf-8")
+    started = env.start("delayed-approval")
+    foreground = env.drive(started["jobId"], seconds=window)
     env.wait_for(lambda: len(env.calls()) == 1)
     time.sleep(delay)
     # No follow/heartbeat request keeps the foreground alive during this wait.
     assert foreground.poll() is None
-    job = bridge._load_state_json(bridge._job_paths(started['jobId'])[1])
-    assert job.get('sessionId') is None
-    assert job.get('streamCursor') is None
-    assert not env.context.with_suffix('.admitted').exists()
-    env.context.with_suffix('.approval').touch()
+    job = bridge._load_state_json(bridge._job_paths(started["jobId"])[1])
+    assert job.get("sessionId") is None
+    assert job.get("streamCursor") is None
+    assert not env.context.with_suffix(".admitted").exists()
+    env.context.with_suffix(".approval").touch()
     env.finish_drive(foreground)
-    admitted = json.loads(env.context.with_suffix('.admitted').read_text(encoding='utf-8'))
-    assert admitted['foregroundPid'] == foreground.pid
-    assert admitted['foregroundAlive'] is True
-    assert admitted['waitedSeconds'] > window
-    final = bridge._follow_job_local(started['jobId'], 0, 5)
-    assert final['state'] == 'turn-completed', final
-    assert final['finalText'] == 'buffered final'
+    admitted = json.loads(env.context.with_suffix(".admitted").read_text(encoding="utf-8"))
+    assert admitted["foregroundPid"] == foreground.pid
+    assert admitted["foregroundAlive"] is True
+    assert admitted["waitedSeconds"] > window
+    final = bridge._follow_job_local(started["jobId"], 0, 5)
+    assert final["state"] == "turn-completed", final
+    assert final["finalText"] == "buffered final"
     assert len(env.calls()) == 1
-    record_property('approval_delay_seconds', round(admitted['waitedSeconds'], 3))
-    record_property('foreground_idle_seconds', window)
+    record_property("approval_delay_seconds", round(admitted["waitedSeconds"], 3))
+    record_property("foreground_idle_seconds", window)
 
 
 def test_remote_managed_reader_flushes_after_five_seconds_of_real_output_silence(remote_lifecycle, record_property):
     env = remote_lifecycle
-    started = env.start('two-deltas')
-    job_id = started['jobId']
+    started = env.start("two-deltas")
+    job_id = started["jobId"]
     foreground = env.drive(job_id)
     job_path = bridge._job_paths(job_id)[1]
-    env.wait_for(lambda: bridge._load_state_json(job_path).get('streamCursor') == 'v1.lifecycle.1')
+    env.wait_for(lambda: bridge._load_state_json(job_path).get("streamCursor") == "v1.lifecycle.1")
     observed_at = time.monotonic()
     # The second delta is below the count/byte limits. No third event arrives
     # to trigger a flush; the real mailbox reader's idle hook must do it.
-    env.wait_for(lambda: bridge._load_state_json(job_path).get('streamCursor') == 'v1.lifecycle.2', timeout=8)
+    env.wait_for(lambda: bridge._load_state_json(job_path).get("streamCursor") == "v1.lifecycle.2", timeout=8)
     elapsed = time.monotonic() - observed_at
     assert 3 < elapsed < 8
     assert foreground.poll() is None
     assert len(env.calls()) == 1
-    env.context.with_suffix('.finish').touch()
+    env.context.with_suffix(".finish").touch()
     env.finish_drive(foreground)
     final = bridge._follow_job_local(job_id, 0, 5)
-    assert final['state'] == 'turn-completed', final
-    assert bridge._load_state_json(job_path)['streamCursor'] == 'v1.lifecycle.3'
+    assert final["state"] == "turn-completed", final
+    assert bridge._load_state_json(job_path)["streamCursor"] == "v1.lifecycle.3"
     assert len(env.calls()) == 1
-    record_property('silent_flush_observed_seconds', round(elapsed, 3))
+    record_property("silent_flush_observed_seconds", round(elapsed, 3))
 
 
-@pytest.mark.parametrize('explicit_follow', [False, True])
+@pytest.mark.parametrize("explicit_follow", [False, True])
 def test_remote_public_start_command_finishes_without_a_second_follow_command(remote_lifecycle, explicit_follow):
     env = remote_lifecycle
     foreground = env.start_command(explicit_follow)
     env.wait_for(lambda: len(env.calls()) == 1 or foreground.poll() is not None)
     if foreground.poll() is not None:
-        pytest.fail('Start exited before CLI admission: {!r}'.format(foreground.communicate(timeout=1)))
+        pytest.fail("Start exited before CLI admission: {!r}".format(foreground.communicate(timeout=1)))
     manager = bridge._load_state_json(bridge._manager_record_path())
     # Shorten idle expiry only after CLI admission. A loaded Windows caller
     # can otherwise exceed one second between startup health and /start.
     # Keep the original busy-work and post-completion shutdown assertions.
-    manager['idleSeconds'] = 1
+    manager["idleSeconds"] = 1
     bridge._atomic_json(bridge._manager_record_path(), manager)
     time.sleep(1.3)  # Exceeds both configured manager idle and the foreground observation window.
     assert foreground.poll() is None
-    assert bridge._pid_alive(manager['pid'])
+    assert bridge._pid_alive(manager["pid"])
     assert len(env.calls()) == 1
-    env.context.with_suffix('.finish').touch()
+    env.context.with_suffix(".finish").touch()
     output, errors = foreground.communicate(timeout=8)
     assert foreground.returncode == 0, (output, errors)
-    final = json.loads(output.decode('utf-8'))
-    assert final['state'] == 'turn-completed', final
-    assert final['finalText'] == 'buffered final'
+    final = json.loads(output.decode("utf-8"))
+    assert final["state"] == "turn-completed", final
+    assert final["finalText"] == "buffered final"
     assert len(output) < 32 * 1024
     assert len(env.calls()) == 1
-    _wait_for_pid_exit(final['workerPid'])
-    assert not bridge._pid_alive(final['workerPid'])
-    _wait_for_pid_exit(manager['pid'])
-    assert not bridge._pid_alive(manager['pid'])
+    _wait_for_pid_exit(final["workerPid"])
+    assert not bridge._pid_alive(final["workerPid"])
+    _wait_for_pid_exit(manager["pid"])
+    assert not bridge._pid_alive(manager["pid"])
 
 
 def test_remote_real_disconnect_before_anchor_fails_without_retrying_query(remote_lifecycle):
@@ -6477,7 +6588,7 @@ def test_remote_real_disconnect_before_anchor_fails_without_retrying_query(remot
     env.refresh()
     bridge._drive_foreground_cli(started["jobId"], result["cursor"], 0.1)
     assert len(env.calls()) == 1 + bridge.MAX_SESSION_LOOKUP_SCANS
-    assert sum('--query' in call['args'] for call in env.calls()) == 1
+    assert sum("--query" in call["args"] for call in env.calls()) == 1
     assert "stop-chat" not in env.calls()[0]["args"]
 
 
@@ -6497,7 +6608,8 @@ def test_remote_real_sse_tool_failure_uses_foreground_reconnect_only_with_curren
         assert final["finalText"] == "authoritative final"
         assert ["--query" in item["args"] for item in calls] == [True, False]
         assert _command_body(calls[1]["args"]) == {
-            "StreamOptions.Action": "Reconnect", "StreamOptions.Cursor": "v1.lifecycle.1",
+            "StreamOptions.Action": "Reconnect",
+            "StreamOptions.Cursor": "v1.lifecycle.1",
         }
     else:
         assert final["state"] == "failed"
@@ -6521,7 +6633,7 @@ def test_remote_abandoned_foreground_before_anchor_closes_cli_without_new_query(
     assert result["error"]["code"] == "missing_recovery_anchor"
     env.wait_for(lambda: not list(bridge._remote_cli_root(started["jobId"]).glob("remote-cli-*")))
     assert len(env.calls()) == 1 + bridge.MAX_SESSION_LOOKUP_SCANS
-    assert all(call['hil'] == 'fake-context-two' for call in env.calls()[1:])
+    assert all(call["hil"] == "fake-context-two" for call in env.calls()[1:])
     assert env.calls()[0]["args"][:2] == ["ros", "start-chat"]
 
 
@@ -6591,7 +6703,8 @@ def test_remote_real_80k_array_truncation_preserves_anchor_and_uses_fresh_hil(re
     assert [item["hil"] for item in calls] == ["fake-context-one", "fake-context-two"]
     assert ["--query" in item["args"] for item in calls] == [True, False]
     assert _command_body(calls[1]["args"]) == {
-        "StreamOptions.Action": "Reconnect", "StreamOptions.Cursor": "v1.lifecycle.1",
+        "StreamOptions.Action": "Reconnect",
+        "StreamOptions.Cursor": "v1.lifecycle.1",
     }
     ids = [item.get("streamEventId") for item in bridge._read_spool(spool)]
     assert ids.count("v1.lifecycle.1") == 1
@@ -6614,8 +6727,12 @@ def test_remote_real_disconnects_use_fresh_hil_and_latest_cursor_without_repeati
     foreground = env.drive(job_id, first["cursor"])
     env.wait_for(lambda: len(env.calls()) == 2)
     # Event 2 is an ordinary delta and is now deliberately buffered.
-    env.wait_for(lambda: any(path.with_suffix(".stdout").stat().st_size > 0
-                            for path in bridge._remote_cli_root(job_id).glob("remote-cli-*.request.json")))
+    env.wait_for(
+        lambda: any(
+            path.with_suffix(".stdout").stat().st_size > 0
+            for path in bridge._remote_cli_root(job_id).glob("remote-cli-*.request.json")
+        )
+    )
     foreground.terminate()
     foreground.communicate(timeout=5)
     env.disconnect(job_id, again=True)
@@ -6629,7 +6746,8 @@ def test_remote_real_disconnects_use_fresh_hil_and_latest_cursor_without_repeati
     assert [item["hil"] for item in env.calls()] == ["fake-context-one", "fake-context-two", "fake-context-three"]
     assert ["--query" in item["args"] for item in env.calls()] == [True, False, False]
     assert [_command_body(item["args"])["StreamOptions.Cursor"] for item in env.calls()[1:]] == [
-        "v1.lifecycle.1", "v1.lifecycle.2",
+        "v1.lifecycle.1",
+        "v1.lifecycle.2",
     ]
 
 
@@ -6660,9 +6778,12 @@ def test_remote_cancel_uses_current_context_and_never_dispatches_from_parser(rem
         job["stopRequestedAt"] = int(time.time())
         bridge._atomic_json(job_path, job)
     assert bridge._claim_stop_dispatch(job_id) is None
-    canceled = bridge._cancel_job_local({
-        "jobId": job_id, "transientEnvironment": {"STAROPS_HIL": "fake-context-two"},
-    })
+    canceled = bridge._cancel_job_local(
+        {
+            "jobId": job_id,
+            "transientEnvironment": {"STAROPS_HIL": "fake-context-two"},
+        }
+    )
     assert canceled["state"] == "canceled"
     assert env.calls()[-1]["args"][:2] == ["ros", "stop-chat"]
     assert env.calls()[-1]["hil"] == "fake-context-two"
@@ -6702,8 +6823,13 @@ def test_remote_permission_response_uses_foreground_hil_and_preserves_parent(rem
         env.finish_drive(foreground)
     root, job_path, _spool = bridge._job_paths(job_id)
     permission = {
-        "schemaVersion": 1, "kind": "permission", "requestTaskId": "task-1", "contextId": "session-1",
-        "inputId": "input-1", "toolUseId": "tool-1", "permissionClass": "sub_pipeline" if sideband else "normal",
+        "schemaVersion": 1,
+        "kind": "permission",
+        "requestTaskId": "task-1",
+        "contextId": "session-1",
+        "inputId": "input-1",
+        "toolUseId": "tool-1",
+        "permissionClass": "sub_pipeline" if sideband else "normal",
     }
     with bridge.StateLock(root / ".job.lock"):
         job = bridge._load_state_json(job_path)
@@ -6715,25 +6841,30 @@ def test_remote_permission_response_uses_foreground_hil_and_preserves_parent(rem
     if sideband:
         env.finish_drive(foreground)
     env.refresh()
-    responded = bridge._respond_job_local({
-        "jobId": job_id, "permissionRef": bridge._permission_ref(permission), "decision": "allow_once",
-    })
+    responded = bridge._respond_job_local(
+        {
+            "jobId": job_id,
+            "permissionRef": bridge._permission_ref(permission),
+            "decision": "allow_once",
+        }
+    )
     if sideband:
         assert bridge._load_state_json(job_path)["workerPid"] == parent_pid
     bridge._drive_foreground_cli(job_id, responded["cursor"], 5)
     result = bridge._follow_job_local(job_id, responded["cursor"], 1)
     assert result["state"] == ("completed" if sideband else "turn-completed")
     assert result["permissionAck"]["accepted"] is True
-    response_calls = [item for item in env.calls() if any(
-        "IAC_CODE_PERMISSION:" in value for value in item["args"]
-    )]
+    response_calls = [item for item in env.calls() if any("IAC_CODE_PERMISSION:" in value for value in item["args"])]
     assert len(response_calls) == 1
     assert response_calls[0]["hil"] == "fake-context-two"
     if sideband:
         assert bridge._load_state_json(job_path)["activeRequestSeq"] == 1
         assert len(env.calls()) >= 2
-        assert all("--query" not in call["args"] for call in env.calls()
-                   if not any("IAC_CODE_PERMISSION:" in value for value in call["args"]) and call != env.calls()[0])
+        assert all(
+            "--query" not in call["args"]
+            for call in env.calls()
+            if not any("IAC_CODE_PERMISSION:" in value for value in call["args"]) and call != env.calls()[0]
+        )
     before_duplicate = len(env.calls())
     duplicate = bridge._respond_job_local({"jobId": job_id, "decision": "allow_once"})
     assert duplicate["duplicate"] is True
@@ -6744,7 +6875,11 @@ def test_remote_permission_response_uses_foreground_hil_and_preserves_parent(rem
 @pytest.mark.parametrize("truncated", [False, True])
 @pytest.mark.parametrize("wrapped_worker", [False, True])
 def test_remote_serial_input_releases_reader_before_reply(
-    remote_lifecycle, monkeypatch, kind, truncated, wrapped_worker,
+    remote_lifecycle,
+    monkeypatch,
+    kind,
+    truncated,
+    wrapped_worker,
 ):
     env = remote_lifecycle
     original_popen = subprocess.Popen
@@ -6824,7 +6959,8 @@ def test_remote_answer_sse_loss_uses_only_current_request_anchor(remote_lifecycl
     if has_anchor:
         assert final["state"] == ("completed" if mode == "pipeline" else "turn-completed"), final
         assert _command_body(calls[2]["args"]) == {
-            "StreamOptions.Action": "Reconnect", "StreamOptions.Cursor": "v1.lifecycle.1",
+            "StreamOptions.Action": "Reconnect",
+            "StreamOptions.Cursor": "v1.lifecycle.1",
         }
     else:
         assert final["state"] == "failed", final
@@ -6840,23 +6976,37 @@ def test_remote_answer_sse_loss_uses_only_current_request_anchor(remote_lifecycl
 def test_remote_first_cursor_recovers_initial_question_and_permission_loss(remote_lifecycle, kind):
     env = remote_lifecycle
     permission = kind in {"allow_once", "deny"}
-    started = env.start("sse-lost-no-anchor" if kind == "initial" else (
-        "input-permission" if permission else "input-" + kind
-    ))
+    started = env.start(
+        "sse-lost-no-anchor" if kind == "initial" else ("input-permission" if permission else "input-" + kind)
+    )
     job_id = started["jobId"]
     job_path = bridge._job_paths(job_id)[1]
     job = bridge._load_state_json(job_path)
     assert job["clientReferenceId"] == job_id
-    env.context.with_suffix('.session-list.json').write_text(json.dumps({"Sessions": [
-        {"SessionId": "unrelated", "ClientReferenceId": "other", "Description": "lookup-private-other-session"},
-        {"SessionId": "session-1", "ClientReferenceId": job_id,
-         "FirstCursor": "v1.permission.0" if permission else "v1.lifecycle.0"},
-    ]}), encoding="utf-8")
+    env.context.with_suffix(".session-list.json").write_text(
+        json.dumps(
+            {
+                "Sessions": [
+                    {
+                        "SessionId": "unrelated",
+                        "ClientReferenceId": "other",
+                        "Description": "lookup-private-other-session",
+                    },
+                    {
+                        "SessionId": "session-1",
+                        "ClientReferenceId": job_id,
+                        "FirstCursor": "v1.permission.0" if permission else "v1.lifecycle.0",
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
     if kind != "initial":
         env.finish_drive(env.drive(job_id))
         env.refresh()
         if permission:
-            env.context.with_suffix('.permission-loss').touch()
+            env.context.with_suffix(".permission-loss").touch()
             response = bridge._respond_job_local({"jobId": job_id, "decision": kind})
         else:
             response = bridge._continue_job_local({"jobId": job_id, "prompt": "sse-lost-no-anchor"})
@@ -6877,12 +7027,9 @@ def test_remote_first_cursor_recovers_initial_question_and_permission_loss(remot
     assert _command_body(calls[-1]["args"])["StreamOptions.Cursor"] == (
         "v1.permission.0" if permission else "v1.lifecycle.0"
     )
-    assert all(call["hil"] == ("fake-context-one" if kind == "initial" else "fake-context-two")
-               for call in calls[-3:])
+    assert all(call["hil"] == ("fake-context-one" if kind == "initial" else "fake-context-two") for call in calls[-3:])
     assert all("stop-chat" not in call["args"] for call in calls)
-    assert bridge._load_state_json(job_path)["streamCursor"] == (
-        "v1.permission.2" if permission else "v1.lifecycle.2"
-    )
+    assert bridge._load_state_json(job_path)["streamCursor"] == ("v1.permission.2" if permission else "v1.lifecycle.2")
     log_path = env.workspace / ".ros-agent-debug/remote-aliyun-results.jsonl"
     assert "lookup-private-other-session" not in log_path.read_text(encoding="utf-8")
 
@@ -6890,10 +7037,18 @@ def test_remote_first_cursor_recovers_initial_question_and_permission_loss(remot
 def test_agenthub_packaged_first_cursor_recovery_across_independent_foregrounds(remote_lifecycle, monkeypatch):
     env = remote_lifecycle
     installed = env.workspace.parent / "agenthub-skill"
-    subprocess.run([
-        sys.executable, str(ROOT / "skill-runtime/skill_profiles.py"),
-        "--profile", "alibabacloud-ros-agent", "--output", str(installed),
-    ], check=True, capture_output=True)
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "skill-runtime/skill_profiles.py"),
+            "--profile",
+            "alibabacloud-ros-agent",
+            "--output",
+            str(installed),
+        ],
+        check=True,
+        capture_output=True,
+    )
     script = installed / "scripts/ros_agent.py"
     monkeypatch.setattr(sys.modules[__name__], "BRIDGE_PATH", script)
     monkeypatch.setattr(bridge, "__file__", str(script))
@@ -6902,9 +7057,16 @@ def test_agenthub_packaged_first_cursor_recovery_across_independent_foregrounds(
     monkeypatch.delenv("SKILL_SESSION_ID", raising=False)
     started = env.start("sse-lost-no-anchor")
     job_id = started["jobId"]
-    env.context.with_suffix(".session-list.json").write_text(json.dumps({"Sessions": [
-        {"SessionId": "session-1", "ClientReferenceId": job_id, "FirstCursor": "v1.lifecycle.0"},
-    ]}), encoding="utf-8")
+    env.context.with_suffix(".session-list.json").write_text(
+        json.dumps(
+            {
+                "Sessions": [
+                    {"SessionId": "session-1", "ClientReferenceId": job_id, "FirstCursor": "v1.lifecycle.0"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
     env.finish_drive(env.drive(job_id, seconds=5), timeout=20)
     first = bridge._follow_job_local(job_id, 0, 1)
     assert first["state"] == "turn-completed", first
@@ -6963,9 +7125,13 @@ def test_remote_input_handoff_timeout_starts_at_boundary_not_cli_launch(monkeypa
     job = {"aliyunPath": "/fake/aliyun", "state": "working", "workerPid": 42}
     bridge._atomic_json(job_path, job)
     request_path = bridge._remote_cli_root(job_id) / "remote-cli-test.request.json"
-    bridge._atomic_json(request_path, {
-        "command": ["/fake/aliyun", "ros", "start-chat"], "parserPid": 43,
-    })
+    bridge._atomic_json(
+        request_path,
+        {
+            "command": ["/fake/aliyun", "ros", "start-chat"],
+            "parserPid": 43,
+        },
+    )
     clock = [0.0]
     observations = []
 
@@ -7011,8 +7177,12 @@ def test_remote_orphan_serial_mailbox_is_retired_without_launching_old_query(rem
     job_id = started["jobId"]
     root, job_path, _spool = bridge._job_paths(job_id)
     pending = {
-        "schemaVersion": 1, "kind": kind, "requestTaskId": "task-1", "contextId": "session-1",
-        "inputId": "input-1", "prompt": "Choose A",
+        "schemaVersion": 1,
+        "kind": kind,
+        "requestTaskId": "task-1",
+        "contextId": "session-1",
+        "inputId": "input-1",
+        "prompt": "Choose A",
     }
     if kind == "permission":
         pending.update(toolUseId="tool-1", permissionClass="normal")
@@ -7042,14 +7212,20 @@ def test_remote_orphan_serial_mailbox_is_retired_without_launching_old_query(rem
 def test_normal_pending_permission_snapshot_is_serial(monkeypatch, tmp_path):
     monkeypatch.setattr(bridge, "resolve_aliyun", lambda _path: "/fake/aliyun")
     envelope = {
-        "schemaVersion": 1, "kind": "permission", "requestTaskId": "task-1", "contextId": "session-1",
-        "inputId": "input-1", "toolUseId": "tool-1",
+        "schemaVersion": 1,
+        "kind": "permission",
+        "requestTaskId": "task-1",
+        "contextId": "session-1",
+        "inputId": "input-1",
+        "toolUseId": "tool-1",
     }
     payload = _status_event(metadata={"pendingPermissions": [envelope]})
     calls = []
-    monkeypatch.setattr(bridge.subprocess, "Popen", lambda cmd, **_kw: (
-        calls.append(cmd) or _FakeCLIProcess(json.dumps({"id": "v1.pending.1", "data": payload}))
-    ))
+    monkeypatch.setattr(
+        bridge.subprocess,
+        "Popen",
+        lambda cmd, **_kw: calls.append(cmd) or _FakeCLIProcess(json.dumps({"id": "v1.pending.1", "data": payload})),
+    )
     result = bridge._consume_start_chat(_chat_args(transport="aliyun_cli"), tmp_path, "test", None, [])
     assert result["inputRequired"]["permissionClass"] == "normal"
     assert result["state"] == "input-required"
@@ -7090,9 +7266,12 @@ def test_unknown_input_fails_explicitly_but_cannot_reopen_terminal_state(termina
     summary = bridge.StreamSummary("session-1", mode="normal")
     if terminal:
         summary.apply(_status_event(state="TASK_STATE_COMPLETED"))
-    payload = _status_event(state="TASK_STATE_INPUT_REQUIRED", metadata={
-        "input": {"kind": "future-input", "inputId": "input-unknown", "prompt": "Do not assume completion"},
-    })
+    payload = _status_event(
+        state="TASK_STATE_INPUT_REQUIRED",
+        metadata={
+            "input": {"kind": "future-input", "inputId": "input-unknown", "prompt": "Do not assume completion"},
+        },
+    )
     if terminal:
         summary.apply(payload)
         assert summary.to_result(0, "")["state"] == "turn-completed"
@@ -7148,8 +7327,12 @@ def test_deployment_confirmation_rejects_natural_language_continue_without_mutat
     bridge._secure_directory(root)
     spool.touch()
     job = {
-        "schemaVersion": 1, "jobId": job_id, "workspace": str(tmp_path),
-        "state": "input-required", "mode": "pipeline", "sessionId": "session-1",
+        "schemaVersion": 1,
+        "jobId": job_id,
+        "workspace": str(tmp_path),
+        "state": "input-required",
+        "mode": "pipeline",
+        "sessionId": "session-1",
         "inputRequired": {"kind": "deployment_confirmation", "inputId": "deployment-input"},
     }
     bridge._atomic_json(job_path, job)
@@ -7161,13 +7344,19 @@ def test_deployment_confirmation_rejects_natural_language_continue_without_mutat
 
 
 def test_large_deployment_confirmation_is_bounded_without_mutating_source():
-    pending = bridge._safe_input({
-        "kind": "deployment_confirmation", "inputId": "deployment-input",
-        "solutionSummary": "s" * 1200, "architectureDiagram": "d" * 2400,
-        "cost": {"resources": [{"name": "n" * 200, "spec": "s" * 300, "monthlyCost": "c" * 300}] * 12},
-        "options": [{"action": action, "summary": "s" * 800, "architectureDiagram": "d" * 2400}
-                    for action in ("confirm", "adjust", "reselect", "cancel")],
-    })
+    pending = bridge._safe_input(
+        {
+            "kind": "deployment_confirmation",
+            "inputId": "deployment-input",
+            "solutionSummary": "s" * 1200,
+            "architectureDiagram": "d" * 2400,
+            "cost": {"resources": [{"name": "n" * 200, "spec": "s" * 300, "monthlyCost": "c" * 300}] * 12},
+            "options": [
+                {"action": action, "summary": "s" * 800, "architectureDiagram": "d" * 2400}
+                for action in ("confirm", "adjust", "reselect", "cancel")
+            ],
+        }
+    )
     projection = {"type": "input-required", "inputRequired": pending}
     original = json.dumps(projection)
     bounded = bridge._bound_projection(projection)
@@ -7175,6 +7364,9 @@ def test_large_deployment_confirmation_is_bounded_without_mutating_source():
     assert len(bridge._json_bytes(bounded)) <= bridge.MAX_INPUT_PROJECTION_BYTES
     assert bounded["inputRequired"]["inputId"] == "deployment-input"
     assert [option["action"] for option in bounded["inputRequired"]["options"]] == [
-        "confirm", "adjust", "reselect", "cancel",
+        "confirm",
+        "adjust",
+        "reselect",
+        "cancel",
     ]
     assert json.dumps(projection) == original

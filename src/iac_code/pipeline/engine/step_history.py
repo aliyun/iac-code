@@ -12,6 +12,7 @@ import yaml
 
 from iac_code.agent.message import Message, ToolResultBlock, is_compaction_summary_message, is_hidden_context_message
 from iac_code.pipeline.engine.cleanup import is_cleanup_prompt_message
+from iac_code.pipeline.engine.completion_nudge import COMPLETION_REMINDER
 from iac_code.pipeline.engine.transcript_storage import PipelineTranscriptStorage
 from iac_code.services.permissions.audit import sanitize_free_text
 from iac_code.services.session_layout import UnsupportedSessionLayoutError, ensure_session_owned_dir
@@ -32,7 +33,8 @@ _SOURCE_ERRORS = (
 )
 _INTERNAL = (
     "请完成当前步骤：",
-    "你还没有成功调用 complete_step",
+    "你还没有成功调用 complete_step",  # Older transcripts.
+    COMPLETION_REMINDER,
     "上一次 complete_step 调用失败",
     "重新执行当前步骤的收口。",
     "<skill-name>",

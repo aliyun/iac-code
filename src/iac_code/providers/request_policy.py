@@ -17,11 +17,7 @@ class ProviderRequestPolicy:
 
     @property
     def has_values(self) -> bool:
-        return (
-            self.thinking_enabled is not None
-            or self.effort is not None
-            or self.thinking_budget is not None
-        )
+        return self.thinking_enabled is not None or self.effort is not None or self.thinking_budget is not None
 
 
 def _stripped_or_none(value: Any) -> str | None:

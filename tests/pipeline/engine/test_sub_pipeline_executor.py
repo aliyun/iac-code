@@ -1186,7 +1186,7 @@ class TestSubPipelineExecutor:
             def __init__(self, **kwargs):
                 self.system_prompt = kwargs.get("system_prompt", "")
 
-            async def run_streaming(self, user_input):
+            async def run_streaming(self, user_input, *, first_response_filter=None):
                 # Yield a non-complete_step tool — no conclusion will be extracted
                 yield ToolUseStartEvent(tool_use_id="tu_1", name="some_tool")
                 yield ToolUseEndEvent(tool_use_id="tu_1", name="some_tool", input={})

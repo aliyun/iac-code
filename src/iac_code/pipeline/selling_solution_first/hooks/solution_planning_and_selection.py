@@ -43,9 +43,10 @@ def build_prompt_context() -> dict[str, Any]:
     if destination is None:
         return {"ros_agent_awareness": ""}
     supplement = (
-        Path(__file__).resolve().parents[1]
-        / "skills/iac-aliyun-solution-first/ros-agent-awareness.md"
-    ).read_text(encoding="utf-8").strip()
+        (Path(__file__).resolve().parents[1] / "skills/iac-aliyun-solution-first/ros-agent-awareness.md")
+        .read_text(encoding="utf-8")
+        .strip()
+    )
     return {
         "ros_agent_awareness": "\n\n" + supplement.replace("{ai_assistant_destination}", f"[AI 助手]({destination})")
     }
@@ -143,7 +144,7 @@ def enrich_completion_input(
     saved_candidate_set_id = saved.get("candidate_set_id")
     batch = latest_candidate_outline_batch(tool_result_records)
     guard_state = _ignored.get("completion_guard_state") or {}
-    current_records = tool_result_records[guard_state.get("followup_record_start", len(tool_result_records)):]
+    current_records = tool_result_records[guard_state.get("followup_record_start", len(tool_result_records)) :]
     if (
         saved_candidates
         and batch is not None

@@ -69,9 +69,11 @@ async def test_web_turn_runtime_creation_does_not_block_event_loop(tmp_path, mon
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('startup_delay', [0, 1.1])
+@pytest.mark.parametrize("startup_delay", [0, 1.1])
 async def test_web_turn_cancellation_closes_runtime_created_after_cancellation(
-    tmp_path, monkeypatch, startup_delay,
+    tmp_path,
+    monkeypatch,
+    startup_delay,
 ) -> None:
     from iac_code.types.stream_events import MessageEndEvent, Usage
     from iac_code.web import runtime as runtime_module
@@ -104,6 +106,7 @@ async def test_web_turn_cancellation_closes_runtime_created_after_cancellation(
     monkeypatch.setattr(runtime_module, "flush_telemetry", lambda: None)
     manager = WebSessionManager(projects_dir=tmp_path / "projects")
     session = manager.create_session(session_id="session-cancel-runtime-creation")
+
     async def delayed_start():
         await asyncio.sleep(startup_delay)
         return await WebSessionRuntime(session, manager=manager).start_turn(

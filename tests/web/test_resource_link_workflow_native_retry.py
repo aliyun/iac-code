@@ -390,7 +390,9 @@ def repaired_gap(failed):
     image.parent.mkdir(parents=True, exist_ok=True)
     image.write_bytes(b"offline diagnostic only")
     data = {
-        "actual_ui_click": False, "session_id": "ws~native", "screenshot": image.relative_to(runtime.root).as_posix(),
+        "actual_ui_click": False,
+        "session_id": "ws~native",
+        "screenshot": image.relative_to(runtime.root).as_posix(),
     }
     json_write(folder / "output/gap.json", data)
     with runtime.store.transaction() as db:

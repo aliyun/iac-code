@@ -27,10 +27,7 @@ _CAPABILITY_FIELDS = (
 def _public_capabilities(value: dict[str, Any]) -> dict[str, Any]:
     return {
         "schemaVersion": value.get("schemaVersion"),
-        "selectors": [
-            {key: item.get(key) for key in _CAPABILITY_FIELDS}
-            for item in value.get("selectors", [])
-        ],
+        "selectors": [{key: item.get(key) for key in _CAPABILITY_FIELDS} for item in value.get("selectors", [])],
     }
 
 
@@ -85,8 +82,7 @@ def _source_contract(profile: SelectorProfile) -> dict[str, Any] | None:
         "metadataConflictPolicy": "equal_if_repeated",
         "sourceParameterKey": profile.source_parameter_key,
         "operationParameters": {
-            operation.key: profile.source_parameter_for(operation.key)
-            for operation in profile.operations
+            operation.key: profile.source_parameter_for(operation.key) for operation in profile.operations
         },
         "valueTransform": "singleton_list" if profile.selector_id == "ess.eci_container" else "scalar",
     }

@@ -109,7 +109,7 @@ def _assert_expanded_solution_first_resources(package_root: Path, setup_module) 
         for href in re.findall(r"\]\(([^)]+)\)", body):
             if not href.startswith(("http://", "https://", "#")):
                 assert href.startswith("knowledge://"), (page, href)
-                target = (package_root / "knowledge" / href[len("knowledge://"):]).resolve()
+                target = (package_root / "knowledge" / href[len("knowledge://") :]).resolve()
                 assert target.is_file(), (page, href)
                 assert target.is_relative_to(package_root.resolve()), (page, href)
 
@@ -131,22 +131,33 @@ def _assert_expanded_solution_first_resources(package_root: Path, setup_module) 
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("reference", "expected"), [
-    ("knowledge://clouds/aliyun/products/swas/swas.md", ["OriginPrice", "包月价格"]),
-    ("knowledge://clouds/aliyun/products/ecs/ecs.md", ["## 镜像选择", "## 安全组最佳实践"]),
-    ("knowledge://clouds/aliyun/products/ecs/sizing.md", ["突发性能型", "CPU 积分"]),
-    ("knowledge://clouds/aliyun/products/bss/coupons.md", ["DescribeCoupon", "DescribeCouponItemList"]),
-    ("knowledge://clouds/aliyun/products/ecs/availability.md", ["CpuCoreCount", "MemorySize"]),
-    ("knowledge://common/hardware/intel-arc-pro-b70.md", ["32 GB GDDR6", "Xe2"]),
-    ("knowledge://clouds/aliyun/products/ros/ros-template.md", ["ALIYUN::ECS::RunCommand", "## Outputs"]),
-    ("knowledge://clouds/aliyun/products/ros/template-parameters.md", ["AssociationProperty", "ParameterGroups"]),
-    ("knowledge://clouds/aliyun/products/ros/terraform-template.md",
-     ["knowledge://clouds/aliyun/products/ros/template-parameters.md"]),
-    ("knowledge://clouds/aliyun/solutions/iac-code-web.md", ["knowledge://clouds/aliyun/solutions/iac-code-web.ros.yml"]),
-    ("knowledge://clouds/aliyun/solutions/iac-code-web.ros.yml", ["acs:solution:iac-code:iac-code-web"]),
-])
+@pytest.mark.parametrize(
+    ("reference", "expected"),
+    [
+        ("knowledge://clouds/aliyun/products/swas/swas.md", ["OriginPrice", "包月价格"]),
+        ("knowledge://clouds/aliyun/products/ecs/ecs.md", ["## 镜像选择", "## 安全组最佳实践"]),
+        ("knowledge://clouds/aliyun/products/ecs/sizing.md", ["突发性能型", "CPU 积分"]),
+        ("knowledge://clouds/aliyun/products/bss/coupons.md", ["DescribeCoupon", "DescribeCouponItemList"]),
+        ("knowledge://clouds/aliyun/products/ecs/availability.md", ["CpuCoreCount", "MemorySize"]),
+        ("knowledge://common/hardware/intel-arc-pro-b70.md", ["32 GB GDDR6", "Xe2"]),
+        ("knowledge://clouds/aliyun/products/ros/ros-template.md", ["ALIYUN::ECS::RunCommand", "## Outputs"]),
+        ("knowledge://clouds/aliyun/products/ros/template-parameters.md", ["AssociationProperty", "ParameterGroups"]),
+        (
+            "knowledge://clouds/aliyun/products/ros/terraform-template.md",
+            ["knowledge://clouds/aliyun/products/ros/template-parameters.md"],
+        ),
+        (
+            "knowledge://clouds/aliyun/solutions/iac-code-web.md",
+            ["knowledge://clouds/aliyun/solutions/iac-code-web.ros.yml"],
+        ),
+        ("knowledge://clouds/aliyun/solutions/iac-code-web.ros.yml", ["acs:solution:iac-code:iac-code-web"]),
+    ],
+)
 async def test_installed_step_one_can_read_guides_from_an_unrelated_workspace(
-    tmp_path, monkeypatch, reference, expected,
+    tmp_path,
+    monkeypatch,
+    reference,
+    expected,
 ):
     setup_module = _load_setup_module(monkeypatch)
     package_root = tmp_path / "installed" / "iac_code"
@@ -178,12 +189,20 @@ async def test_installed_step_one_can_read_guides_from_an_unrelated_workspace(
             "knowledge://clouds/aliyun/products/ros/terraform-template.md",
         }
         for href in links:
-            assert (await tool.check_permissions({"path": href}, ToolPermissionContext(
-                cwd=str(workspace),
-            ))).behavior == "allow"
-            linked = await tool.execute(tool_input={"path": href}, context=ToolContext(
-                cwd=str(workspace),
-            ))
+            assert (
+                await tool.check_permissions(
+                    {"path": href},
+                    ToolPermissionContext(
+                        cwd=str(workspace),
+                    ),
+                )
+            ).behavior == "allow"
+            linked = await tool.execute(
+                tool_input={"path": href},
+                context=ToolContext(
+                    cwd=str(workspace),
+                ),
+            )
             assert not linked.is_error and "File:" in linked.content
 
 
@@ -228,8 +247,9 @@ def test_selling_skill_references_expand_windows_symlink_placeholder_files(monke
         for name in names:
             references = build_lib / "iac_code/pipeline" / group / "skills" / name / "references"
             references.parent.mkdir(parents=True, exist_ok=True)
-            references.write_text("../../references" if group == "selling" else "../../../selling/references",
-                                  encoding="utf-8")
+            references.write_text(
+                "../../references" if group == "selling" else "../../../selling/references", encoding="utf-8"
+            )
 
     setup_module._copy_selling_skill_references(str(build_lib))
 

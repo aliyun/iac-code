@@ -1009,7 +1009,9 @@ async def test_continue_from_sidecar_reuses_persisted_current_step_user_input(tm
 @pytest.mark.asyncio
 @pytest.mark.parametrize("input_in_transcript", [False, True])
 async def test_restored_text_input_is_not_lost_between_sidecar_and_transcript_writes(
-    tmp_path, monkeypatch, input_in_transcript,
+    tmp_path,
+    monkeypatch,
+    input_in_transcript,
 ):
     monkeypatch.setenv("IAC_CODE_TELEMETRY_E2E_USER_ID", "iac_user_e2e_" + "0" * 32)
     runner = _build_two_step_runner(tmp_path)
@@ -1770,10 +1772,17 @@ async def test_restored_question_answer_does_not_reappend_accounted_purchase_aft
     cancel = "取消这次购买，结束当前方案流程，接下来只进行普通聊天。"
     history = [
         Message(role="user", content=purchase, token_count=20),
-        Message(role="assistant", content=[{
-            "type": "tool_use", "id": "ask-1", "name": "ask_user_question",
-            "input": {"question": "请选择部署地域"},
-        }]),
+        Message(
+            role="assistant",
+            content=[
+                {
+                    "type": "tool_use",
+                    "id": "ask-1",
+                    "name": "ask_user_question",
+                    "input": {"question": "请选择部署地域"},
+                }
+            ],
+        ),
     ]
     runner._session_storage.load.return_value = history
     runner._restore_current_step_user_input_from_snapshot({"current_step_user_input": purchase})
@@ -1786,7 +1795,8 @@ async def test_restored_question_answer_does_not_reappend_accounted_purchase_aft
 
     runner._step_executor.execute = execute
     async for _event in runner.resume_ask_user_question(
-        {"selected_id": "", "selected_label": "", "free_text": cancel}, tool_use_id="ask-1",
+        {"selected_id": "", "selected_label": "", "free_text": cancel},
+        tool_use_id="ask-1",
     ):
         pass
 

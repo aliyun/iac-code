@@ -38,6 +38,7 @@ def test_optional_candidate_resources_never_erase_explicit_user_or_non_create_re
             _validate_candidate_resource_intents([], authoritative, candidate_index=0)
     _validate_candidate_resource_intents(authoritative, authoritative, candidate_index=0)
 
+
 STEP_ID = "solution_planning_and_selection"
 CANDIDATES = [
     {
@@ -238,7 +239,9 @@ async def test_accepted_candidate_selection_survives_restart_before_result_consu
     await _run_to_selection_wait(runner)
     attempt = runner._current_parent_attempt(STEP_ID)
     assert attempt is not None and runner._transcript_storage is not None
-    runner._transcript_storage.append(str(tmp_path), attempt["transcript_id"],
+    runner._transcript_storage.append(
+        str(tmp_path),
+        attempt["transcript_id"],
         Message(role="assistant", content="Candidate plans have been displayed; awaiting the user's choice."),
     )
     choice = encode_selected_candidate(CANDIDATES[index]["name"], index)
@@ -256,7 +259,9 @@ async def test_accepted_candidate_selection_survives_restart_before_result_consu
         await stream.aclose()
 
     restored, executor = _build_runner(
-        tmp_path, _pipeline_dir(), [{"status": "cancelled", "continue_pipeline": False}],
+        tmp_path,
+        _pipeline_dir(),
+        [{"status": "cancelled", "continue_pipeline": False}],
     )
     checkpoint = restored.restore_from_sidecar_sync()
     assert checkpoint.ok and checkpoint.status == "running"

@@ -317,8 +317,11 @@ def test_ros_skill_loads_with_crlf_checkout_within_source_limits(tmp_path: Path)
 def test_ros_dependency_lock_and_bootstrap_ignore_host_pip_sources(monkeypatch) -> None:
     root = ROOT / "skills/alicloud-ros-agent"
     requirements = (root / "requirements-code.txt").read_text(encoding="utf-8")
-    entries = [line.strip() for line in requirements.replace("\\\n", "").splitlines()
-               if line.strip() and not line.lstrip().startswith("#")]
+    entries = [
+        line.strip()
+        for line in requirements.replace("\\\n", "").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
     assert len(entries) > 3
     for entry in entries:
         assert re.match(r"[a-zA-Z0-9_.-]+==[a-zA-Z0-9_.+!-]+(?:\s|$)", entry)
@@ -328,8 +331,16 @@ def test_ros_dependency_lock_and_bootstrap_ignore_host_pip_sources(monkeypatch) 
     installer = re.search(r"```python\n(.*?)\n```", policy, re.DOTALL)
     assert installer is not None
     captured = {}
-    monkeypatch.setattr(os, "environ", {"PATH": "/fake/bin", "PIP_INDEX_URL": "https://untrusted.invalid",
-                                       "PIP_EXTRA_INDEX_URL": "https://extra.invalid", "PIP_CONFIG_FILE": "/fake/pip"})
+    monkeypatch.setattr(
+        os,
+        "environ",
+        {
+            "PATH": "/fake/bin",
+            "PIP_INDEX_URL": "https://untrusted.invalid",
+            "PIP_EXTRA_INDEX_URL": "https://extra.invalid",
+            "PIP_CONFIG_FILE": "/fake/pip",
+        },
+    )
     monkeypatch.setattr(sys, "argv", ["bootstrap", "/fake/requirements.txt"])
     monkeypatch.setattr(subprocess, "run", lambda command, **kwargs: captured.update(command=command, **kwargs))
     exec(compile(installer.group(1), "locked-wheel-bootstrap", "exec"), {})
@@ -347,9 +358,7 @@ def test_ros_profile_excludes_injected_agent_plugin_configuration(monkeypatch, t
     source = tmp_path / "source/skills/alicloud-ros-agent"
     shutil.copytree(ROOT / "skills/alicloud-ros-agent", source)
     (source / ".claude").mkdir()
-    (source / ".claude/settings.json").write_text(
-        '{"enabledPlugins":{"unrelated-test-plugin":true}}', encoding="utf-8"
-    )
+    (source / ".claude/settings.json").write_text('{"enabledPlugins":{"unrelated-test-plugin":true}}', encoding="utf-8")
     monkeypatch.setattr(module, "ROOT", tmp_path / "source")
     output = tmp_path / "package"
     module.render_profile("alibabacloud-ros-agent", output)
@@ -437,12 +446,20 @@ def test_ros_agenthub_uses_manifest_version_and_reuses_session(tmp_path: Path, m
     assert first.USER_AGENT == second.USER_AGENT
     monkeypatch.setattr(first, "resolve_aliyun", lambda path: path)
     args = argparse.Namespace(
-        aliyun_path="fake-aliyun", endpoint="ros.example.test", mode="pipeline",
-        connect_timeout=10, read_timeout=30, region_id="cn-hangzhou",
+        aliyun_path="fake-aliyun",
+        endpoint="ros.example.test",
+        mode="pipeline",
+        connect_timeout=10,
+        read_timeout=30,
+        region_id="cn-hangzhou",
     )
     job = {
-        "aliyunPath": args.aliyun_path, "endpoint": args.endpoint, "mode": args.mode,
-        "regionId": args.region_id, "connectTimeout": 10, "readTimeout": 30,
+        "aliyunPath": args.aliyun_path,
+        "endpoint": args.endpoint,
+        "mode": args.mode,
+        "regionId": args.region_id,
+        "connectTimeout": 10,
+        "readTimeout": 30,
     }
     command = first.build_session_list_command(args)
     index = command.index("--user-agent") + 1

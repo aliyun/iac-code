@@ -23,9 +23,14 @@ CATALOG_BOOTSTRAP = (
 async def test_cms_spaced_contact_group_survives_api_storage_and_link_resolution(tmp_path, source):
     name = "ack_Default Contact Group"
     facts = extract_api_resource_references(
-        product="cms", action="DescribeContactGroupList", params={},
+        product="cms",
+        action="DescribeContactGroupList",
+        params={},
         body={"ContactGroupList": {"ContactGroup": [{"Name": name}]}},
-        region_id="cn-hangzhou", tool_use_id="offline-cms", account_scope="fake-account", console_partition="aliyun",
+        region_id="cn-hangzhou",
+        tool_use_id="offline-cms",
+        account_scope="fake-account",
+        console_partition="aliyun",
     )
     assert len(facts) == 1
     assert facts[0]["identifier"] == name
@@ -34,11 +39,17 @@ async def test_cms_spaced_contact_group_survives_api_storage_and_link_resolution
     if source == "ros":
         from iac_code.tools.cloud.resource_references import stack_resource_reference
 
-        facts = [stack_resource_reference(
-            {"ResourceType": "ALIYUN::CMS::ContactGroup", "PhysicalResourceId": name},
-            stack_id="offline-stack", region_id="cn-hangzhou", tool_use_id="offline-cms", source_path="/Resources/0",
-            account_scope="fake-account", console_partition="aliyun",
-        )]
+        facts = [
+            stack_resource_reference(
+                {"ResourceType": "ALIYUN::CMS::ContactGroup", "PhysicalResourceId": name},
+                stack_id="offline-stack",
+                region_id="cn-hangzhou",
+                tool_use_id="offline-cms",
+                source_path="/Resources/0",
+                account_scope="fake-account",
+                console_partition="aliyun",
+            )
+        ]
     path = tmp_path / "references.json"
     store = ResourceReferenceStore(path)
     store.observe(facts)
@@ -49,13 +60,21 @@ async def test_cms_spaced_contact_group_survives_api_storage_and_link_resolution
     script.write_text(
         CATALOG_BOOTSTRAP
         + "import assert from 'node:assert/strict';\n"
-        + "const {ResourceIndex}=await import(" + json.dumps((STATIC / "resource_index.js").as_uri()) + ");\n"
+        + "const {ResourceIndex}=await import("
+        + json.dumps((STATIC / "resource_index.js").as_uri())
+        + ");\n"
         + "const {scanResourceOccurrences:scan,resourceToolContext}=await import("
-        + json.dumps((STATIC / "resource_occurrences.js").as_uri()) + ");\n"
+        + json.dumps((STATIC / "resource_occurrences.js").as_uri())
+        + ");\n"
         + "const {resolveResourceOccurrenceAlternatives:resolve}=await import("
-        + json.dumps((STATIC / "resource_linkify.js").as_uri()) + ");\n"
-        + "const snapshot=" + json.dumps(snapshot, ensure_ascii=False) + ";\n"
-        + "const source=" + json.dumps(source) + ";\n"
+        + json.dumps((STATIC / "resource_linkify.js").as_uri())
+        + ");\n"
+        + "const snapshot="
+        + json.dumps(snapshot, ensure_ascii=False)
+        + ";\n"
+        + "const source="
+        + json.dumps(source)
+        + ";\n"
         + r"""
 const index=new ResourceIndex();
 await index.loadSnapshot(snapshot,()=>assert.fail('no network'));
@@ -74,7 +93,8 @@ assert.equal(resolved.status,'resolved');
 assert.equal(resolved.reference.referenceId,snapshot.items[0].referenceId);
 assert.equal(new URL(resolved.url).hostname,'cloudmonitor.console.aliyun.com');
 }
-""", encoding="utf-8",
+""",
+        encoding="utf-8",
     )
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert result.returncode == 0, result.stderr
@@ -82,21 +102,31 @@ assert.equal(new URL(resolved.url).hostname,'cloudmonitor.console.aliyun.com');
 
 def test_unicode_api_name_alias_keeps_locator_kind_and_visible_owner(tmp_path):
     references = extract_api_resource_references(
-        product="vpc", action="DescribeVpcs", params={"RegionId": "cn-hangzhou"},
+        product="vpc",
+        action="DescribeVpcs",
+        params={"RegionId": "cn-hangzhou"},
         body={"Vpcs": {"Vpc": [{"VpcId": "vpc-offline123456", "VpcName": "生产网络", "RegionId": "cn-hangzhou"}]}},
-        region_id="cn-hangzhou", tool_use_id="offline-tool", account_scope="fake-account", console_partition="aliyun",
+        region_id="cn-hangzhou",
+        tool_use_id="offline-tool",
+        account_scope="fake-account",
+        console_partition="aliyun",
     )
     script = tmp_path / "unicode-name-alias.mjs"
     script.write_text(
         CATALOG_BOOTSTRAP
         + "import assert from 'node:assert/strict';\n"
-        + "const {ResourceIndex}=await import(" + json.dumps((STATIC / "resource_index.js").as_uri()) + ");\n"
+        + "const {ResourceIndex}=await import("
+        + json.dumps((STATIC / "resource_index.js").as_uri())
+        + ");\n"
         + "const {scanResourceOccurrences:scan}=await import("
-        + json.dumps((STATIC / "resource_occurrences.js").as_uri()) + ");\n"
+        + json.dumps((STATIC / "resource_occurrences.js").as_uri())
+        + ");\n"
         + "const {resolveResourceOccurrenceAlternatives:resolve}=await import("
-        + json.dumps((STATIC / "resource_linkify.js").as_uri()) + ");\n"
+        + json.dumps((STATIC / "resource_linkify.js").as_uri())
+        + ");\n"
         + "const reference="
-        + json.dumps({"referenceId": "ref-unicode", **resource_fact_to_web(references[0])}, ensure_ascii=False) + ";\n"
+        + json.dumps({"referenceId": "ref-unicode", **resource_fact_to_web(references[0])}, ensure_ascii=False)
+        + ";\n"
         + r"""
 const index=new ResourceIndex();
 await index.loadSnapshot({schemaVersion:1,revision:1,items:[reference],bindings:[]},()=>assert.fail());
@@ -114,7 +144,8 @@ for(const text of ['生产网络','VpcName: 生产网络']) {
 }
 assert.equal(scan('生产网络',{index,context:{toolUseId:'another-tool'}}).length,0);
 assert.equal(scan('生产网络备份',{index,context:{toolUseId:'offline-tool'}}).length,0);
-""", encoding="utf-8",
+""",
+        encoding="utf-8",
     )
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert result.returncode == 0, result.stderr
@@ -125,9 +156,12 @@ def test_context_only_delta_refreshes_dependent_links_without_touching_other_tur
     script.write_text(
         CATALOG_BOOTSTRAP
         + "import assert from 'node:assert/strict';\n"
-        + "const {ResourceIndex}=await import(" + json.dumps((STATIC / "resource_index.js").as_uri()) + ");\n"
+        + "const {ResourceIndex}=await import("
+        + json.dumps((STATIC / "resource_index.js").as_uri())
+        + ");\n"
         + "const {createResourceLinkController}=await import("
-        + json.dumps((STATIC / "resource_linkify.js").as_uri()) + ");\n"
+        + json.dumps((STATIC / "resource_linkify.js").as_uri())
+        + ");\n"
         + r"""
 class Node {
   constructor(doc,tag,data=''){Object.assign(this,{ownerDocument:doc,nodeType:tag?1:3,
@@ -213,7 +247,8 @@ await index.loadSnapshot({schemaVersion:1,revision:++revision,items:[ref],bindin
 assert.equal(link(roots[0]).tagName,'A','context-only snapshots refresh dependents too');
 controller.dispose();
 for(const root of roots)assert.equal(root.textContent,'i-offline123456');
-""", encoding="utf-8",
+""",
+        encoding="utf-8",
     )
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert result.returncode == 0, result.stderr
@@ -223,7 +258,9 @@ def test_preview_keyboard_cannot_answer_pending_permission(tmp_path):
     script = tmp_path / "preview-keyboard.mjs"
     script.write_text(
         "import fs from 'node:fs'; import assert from 'node:assert/strict';\n"
-        + "const source=fs.readFileSync(" + json.dumps(str(STATIC / "components/blocking.js")) + ", 'utf-8');\n"
+        + "const source=fs.readFileSync("
+        + json.dumps(str(STATIC / "components/blocking.js"))
+        + ", 'utf-8');\n"
         + r"""
 const start=source.indexOf('function isEditableTarget(');
 const end=source.indexOf('\nif (typeof document',start);
@@ -261,9 +298,12 @@ def test_table_decoration_reads_field_records_once_per_pass(tmp_path):
     script.write_text(
         CATALOG_BOOTSTRAP
         + "import assert from 'node:assert/strict';\n"
-        + "const {ResourceIndex}=await import(" + json.dumps((STATIC / "resource_index.js").as_uri()) + ");\n"
+        + "const {ResourceIndex}=await import("
+        + json.dumps((STATIC / "resource_index.js").as_uri())
+        + ");\n"
         + "const {decorateResourceLinks}=await import("
-        + json.dumps((STATIC / "resource_linkify.js").as_uri()) + ");\n"
+        + json.dumps((STATIC / "resource_linkify.js").as_uri())
+        + ");\n"
         + r"""
 class Node {
  constructor(doc,tag,data=''){Object.assign(this,{ownerDocument:doc,nodeType:tag?1:3,
@@ -315,7 +355,8 @@ for(const columns of [3,2]){
  decorateResourceLinks(root,{index:new ResourceIndex(),complete:true});
  assert.equal(table.bodyReads,columns===2?2:0,'a later pass must read the changed table again');
 }
-""", encoding="utf-8",
+""",
+        encoding="utf-8",
     )
     result = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert result.returncode == 0, result.stderr
@@ -326,9 +367,15 @@ def test_identical_markdown_blocks_keep_their_actual_product_scope(tmp_path):
     script.write_text(
         CATALOG_BOOTSTRAP
         + "import assert from 'node:assert/strict';\n"
-        + "const rules=await import(" + json.dumps((STATIC / "resource_link_rules.js").as_uri()) + ");\n"
-        + "const {ResourceIndex}=await import(" + json.dumps((STATIC / "resource_index.js").as_uri()) + ");\n"
-        + "const {decorateResourceLinks}=await import(" + json.dumps((STATIC / "resource_linkify.js").as_uri()) + ");\n"
+        + "const rules=await import("
+        + json.dumps((STATIC / "resource_link_rules.js").as_uri())
+        + ");\n"
+        + "const {ResourceIndex}=await import("
+        + json.dumps((STATIC / "resource_index.js").as_uri())
+        + ");\n"
+        + "const {decorateResourceLinks}=await import("
+        + json.dumps((STATIC / "resource_linkify.js").as_uri())
+        + ");\n"
         + r"""
 class Node {
   constructor(doc,tag,data=''){Object.assign(this,{ownerDocument:doc,nodeType:tag?1:3,

@@ -371,20 +371,35 @@ def test_pipeline_clarification_wiki_input(tmp_path, monkeypatch, restart, use_o
             server.start()
             model.main_scripts.append({"calls": [("ask_user_question", question)]})
             events = server.send(original)
-            assert any(e["eventType"] == "input_required" and e["data"].get("kind") == "ask_user_question"
-                       for e in _envelopes(events))
+            assert any(
+                e["eventType"] == "input_required" and e["data"].get("kind") == "ask_user_question"
+                for e in _envelopes(events)
+            )
             assert model.wait_requests(helper=1, main=1)
             if restart:
                 server.stop()
                 server.start()
             model.helper_scripts.append({"keywords": ["B70"]})
-            model.main_scripts.extend([
-                {"calls": [("read_file", {"path": "knowledge://common/hardware/intel-arc-pro-b70.md"})]},
-                {"calls": [("complete_step", {"conclusion": {
-                    "status": "rejected",
-                    "rejection_reason": "This is a hardware consultation; no deployment is requested.",
-                }})]},
-            ])
+            model.main_scripts.extend(
+                [
+                    {"calls": [("read_file", {"path": "knowledge://common/hardware/intel-arc-pro-b70.md"})]},
+                    {
+                        "calls": [
+                            (
+                                "complete_step",
+                                {
+                                    "conclusion": {
+                                        "status": "rejected",
+                                        "rejection_reason": (
+                                            "This is a hardware consultation; no deployment is requested."
+                                        ),
+                                    }
+                                },
+                            )
+                        ]
+                    },
+                ]
+            )
             assert _conclusion(server.send("gpu" if use_option else reply))["status"] == "rejected"
             assert model.wait_requests(helper=2)
             helpers = [r["payload"] for r in model.requests if r["kind"] == "helper"]
@@ -393,8 +408,9 @@ def test_pipeline_clarification_wiki_input(tmp_path, monkeypatch, restart, use_o
             assert len(helpers) == 2, "one answer must not create duplicate Wiki queries"
             mains = [r["payload"] for r in model.requests if r["kind"] == "main"]
             assert any("intel-arc-pro-b70.md" in json.dumps(m["messages"]) for m in mains[1:])
-            assert any("\"free_text\"" in str(m["messages"]) or "selected_label" in str(m["messages"])
-                       for m in mains[1:]), "the existing tool-result answer protocol must remain intact"
+            assert any(
+                '"free_text"' in str(m["messages"]) or "selected_label" in str(m["messages"]) for m in mains[1:]
+            ), "the existing tool-result answer protocol must remain intact"
         finally:
             model.release_helper.set()
             server.stop()
@@ -608,17 +624,21 @@ def test_late_isolation(tmp_path, monkeypatch):
             )
             current = pool.submit(server.send, "Explain DescribePrice for ECS")
             assert model.wait_requests(helper=3, main=3)
-            _wait_for(lambda: any("describeprice" in s["pattern"].casefold() for s in _searches(tmp_path)),
-                      "current search")
+            _wait_for(
+                lambda: any("describeprice" in s["pattern"].casefold() for s in _searches(tmp_path)), "current search"
+            )
             # Grep has returned, but excerpt construction and metadata publication
             # may still be running. Release the model only after both searches settle.
-            _wait_for(lambda: prepared("Explain DescribePrice for ECS").get("status") == "ready",
-                      "current search prepared")
+            _wait_for(
+                lambda: prepared("Explain DescribePrice for ECS").get("status") == "ready", "current search prepared"
+            )
             old_gate.set()
-            _wait_for(lambda: any("tdx" in s["pattern"].casefold() for s in _searches(tmp_path)),
-                      "late search was discarded")
-            _wait_for(lambda: prepared("Explain TDX memory").get("status") in {"ready", "no_matches"},
-                      "late search prepared")
+            _wait_for(
+                lambda: any("tdx" in s["pattern"].casefold() for s in _searches(tmp_path)), "late search was discarded"
+            )
+            _wait_for(
+                lambda: prepared("Explain TDX memory").get("status") in {"ready", "no_matches"}, "late search prepared"
+            )
             current_gate.set()
             assert_success(current.result(20), "main answer")
             mains = [r["payload"] for r in model.requests if r["kind"] == "main"]
@@ -1013,9 +1033,16 @@ def test_request(tmp_path, monkeypatch, budget):
         keywords.append({"text": "TDX", "relevance": 0.7})
         for index in range(8):
             (root / f"page-{index}.md").write_text(
-                '# ' + "显卡" * 80 + '\n\n' + "相关证据" * 100
-                + " B70 SOURCE_LINE_MARKER " + "相关证据" * 100
-                + " TDX " + "相关证据" * 100 + "\nUNRELATED_FULL_BODY\n", encoding="utf-8"
+                "# "
+                + "显卡" * 80
+                + "\n\n"
+                + "相关证据" * 100
+                + " B70 SOURCE_LINE_MARKER "
+                + "相关证据" * 100
+                + " TDX "
+                + "相关证据" * 100
+                + "\nUNRELATED_FULL_BODY\n",
+                encoding="utf-8",
             )
         page = root / "page-0.md"
         kwargs["wiki_root"] = str(root)

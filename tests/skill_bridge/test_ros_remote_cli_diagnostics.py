@@ -71,7 +71,8 @@ def records(root):
 
 SSE_LOST = "Aliyun CLI call failed: failed to call tool: SSE connection lost"
 MCP_POLL_TIMEOUT = {
-    "summary": "Failed to call tool", "popRequestId": "fake-request-id",
+    "summary": "Failed to call tool",
+    "popRequestId": "fake-request-id",
     "detail": "Async task polling timeout after 600 seconds",
 }
 MCP_POLL_TIMEOUT_STDERR = "MCP Returned Error Result " + json.dumps(MCP_POLL_TIMEOUT)
@@ -166,51 +167,74 @@ def test_foreground_close_releases_suspended_output_reader(monkeypatch, tmp_path
 def test_foreground_stream_mailbox_rejects_other_api_operations():
     job = {"aliyunPath": "/fake/aliyun", "endpoint": "ros.aliyuncs.com", "sessionId": "session-1"}
     assert bridge._valid_foreground_command(["/fake/aliyun", "ros", "start-chat", "--query", "hello"], job)
-    assert bridge._valid_foreground_command([
-        "/fake/aliyun", "ros", "start-chat", "--body",
-        json.dumps({"StreamOptions.Action": "Reconnect", "StreamOptions.Cursor": "v1.current.1"}),
-    ], job)
+    assert bridge._valid_foreground_command(
+        [
+            "/fake/aliyun",
+            "ros",
+            "start-chat",
+            "--body",
+            json.dumps({"StreamOptions.Action": "Reconnect", "StreamOptions.Cursor": "v1.current.1"}),
+        ],
+        job,
+    )
     for operation in ("ListChatMessages", "StartChat", "StopChat", "DeleteStack"):
-        command = ["/fake/aliyun", "ros", operation, "--AgentVersion", "V2",
-                   "--SessionId", "session-1", "--RecoveryOnly", "true", "--endpoint", "ros.aliyuncs.com"]
+        command = [
+            "/fake/aliyun",
+            "ros",
+            operation,
+            "--AgentVersion",
+            "V2",
+            "--SessionId",
+            "session-1",
+            "--RecoveryOnly",
+            "true",
+            "--endpoint",
+            "ros.aliyuncs.com",
+        ]
         assert not bridge._valid_foreground_command(command, job)
     for command in (None, [], ["/fake/aliyun", "ros", None], ["/other/aliyun", "ros", "start-chat"]):
         assert not bridge._valid_foreground_command(command, job)
 
 
-@pytest.mark.parametrize("diagnostic", [
-    SSE_LOST,
-    "Error: failed to call tool: SSE connection lost\n",
-    json.dumps({"summary": "Failed to call tool", "detail": "SSE connection lost"}),
-    json.dumps({"error": "failed to call tool: SSE connection lost"}),
-    json.dumps({"error": {"message": SSE_LOST}}),
-    json.dumps(MCP_POLL_TIMEOUT),
-    MCP_POLL_TIMEOUT_STDERR,
-    json.dumps({"error": MCP_POLL_TIMEOUT}),
-])
+@pytest.mark.parametrize(
+    "diagnostic",
+    [
+        SSE_LOST,
+        "Error: failed to call tool: SSE connection lost\n",
+        json.dumps({"summary": "Failed to call tool", "detail": "SSE connection lost"}),
+        json.dumps({"error": "failed to call tool: SSE connection lost"}),
+        json.dumps({"error": {"message": SSE_LOST}}),
+        json.dumps(MCP_POLL_TIMEOUT),
+        MCP_POLL_TIMEOUT_STDERR,
+        json.dumps({"error": MCP_POLL_TIMEOUT}),
+    ],
+)
 def test_remote_stream_interruption_recognizes_only_transport_envelopes(diagnostic):
     assert bridge.is_remote_cli_stream_interruption(diagnostic)
 
 
-@pytest.mark.parametrize("diagnostic", [
-    "HIL 上下文已过期（父命令已结束）",
-    "permission denied",
-    "some other connection lost",
-    "The prompt says SSE connection lost, please explain",
-    json.dumps({"Code": "StreamExpired", "Message": "SSE connection lost"}),
-    json.dumps({"code": "InvalidStreamCursor", "message": "SSE connection lost"}),
-    json.dumps({"statusCode": 403, "message": "SSE connection lost"}),
-    json.dumps({"error": {"code": "Unauthorized", "message": SSE_LOST}}),
-    json.dumps({"id": "v1.business.1", "message": SSE_LOST}),
-    json.dumps({"result": {"message": SSE_LOST}}),
-    MCP_POLL_TIMEOUT["detail"],  # Only the known MCP transport envelope is recoverable.
-    json.dumps({"summary": "Unknown failure", "detail": MCP_POLL_TIMEOUT["detail"]}),
-    json.dumps({"summary": "Failed to call tool", "detail": "Async task polling timeout after unknown seconds"}),
-    json.dumps({"id": "v1.business.1", "data": MCP_POLL_TIMEOUT}),
-    json.dumps({"result": MCP_POLL_TIMEOUT}),
-    "MCP Returned Error Result " + json.dumps(dict(MCP_POLL_TIMEOUT, code="StreamExpired")),
-    "MCP Returned Error Result " + json.dumps(dict(MCP_POLL_TIMEOUT, statusCode=403)),
-])
+@pytest.mark.parametrize(
+    "diagnostic",
+    [
+        "HIL 上下文已过期（父命令已结束）",
+        "permission denied",
+        "some other connection lost",
+        "The prompt says SSE connection lost, please explain",
+        json.dumps({"Code": "StreamExpired", "Message": "SSE connection lost"}),
+        json.dumps({"code": "InvalidStreamCursor", "message": "SSE connection lost"}),
+        json.dumps({"statusCode": 403, "message": "SSE connection lost"}),
+        json.dumps({"error": {"code": "Unauthorized", "message": SSE_LOST}}),
+        json.dumps({"id": "v1.business.1", "message": SSE_LOST}),
+        json.dumps({"result": {"message": SSE_LOST}}),
+        MCP_POLL_TIMEOUT["detail"],  # Only the known MCP transport envelope is recoverable.
+        json.dumps({"summary": "Unknown failure", "detail": MCP_POLL_TIMEOUT["detail"]}),
+        json.dumps({"summary": "Failed to call tool", "detail": "Async task polling timeout after unknown seconds"}),
+        json.dumps({"id": "v1.business.1", "data": MCP_POLL_TIMEOUT}),
+        json.dumps({"result": MCP_POLL_TIMEOUT}),
+        "MCP Returned Error Result " + json.dumps(dict(MCP_POLL_TIMEOUT, code="StreamExpired")),
+        "MCP Returned Error Result " + json.dumps(dict(MCP_POLL_TIMEOUT, statusCode=403)),
+    ],
+)
 def test_remote_stream_interruption_does_not_reclassify_business_or_fatal_errors(diagnostic):
     assert not bridge.is_remote_cli_stream_interruption(diagnostic)
 
@@ -218,25 +242,33 @@ def test_remote_stream_interruption_does_not_reclassify_business_or_fatal_errors
 @pytest.mark.parametrize("diagnostic", [SSE_LOST, MCP_POLL_TIMEOUT_STDERR])
 def test_remote_stream_interruption_does_not_override_structured_expiry_in_same_attempt(diagnostic):
     assert not bridge.is_remote_cli_stream_interruption(
-        diagnostic, json.dumps({"error": {"code": "StreamExpired", "message": "replay window expired"}}),
+        diagnostic,
+        json.dumps({"error": {"code": "StreamExpired", "message": "replay window expired"}}),
     )
 
 
-@pytest.mark.parametrize("failure", [
-    {"summary": "Failed to call tool", "detail": "HIL context expired"},
-    {"Code": "StreamExpired", "Message": "replay window expired", "statusCode": 410},
-    {"code": "InvalidStreamCursor", "message": "invalid cursor"},
-    {"code": "Unauthorized", "message": "permission denied", "statusCode": 403},
-    {"summary": "Failed to call tool", "detail": "an unknown failure"},
-])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        {"summary": "Failed to call tool", "detail": "HIL context expired"},
+        {"Code": "StreamExpired", "Message": "replay window expired", "statusCode": 410},
+        {"code": "InvalidStreamCursor", "message": "invalid cursor"},
+        {"code": "Unauthorized", "message": "permission denied", "statusCode": 403},
+        {"summary": "Failed to call tool", "detail": "an unknown failure"},
+    ],
+)
 def test_remote_reconnect_fatal_error_is_not_masked_by_previous_sse_diagnostic(monkeypatch, tmp_path, failure):
     calls = []
 
     def launch(command, **_kwargs):
         calls.append(command)
         if len(calls) == 1:
-            return Process(json.dumps({"id": "v1.fatal.1", "data": payload("TASK_STATE_WORKING")})
-                           + "\n" + json.dumps({"error": SSE_LOST}), 1)
+            return Process(
+                json.dumps({"id": "v1.fatal.1", "data": payload("TASK_STATE_WORKING")})
+                + "\n"
+                + json.dumps({"error": SSE_LOST}),
+                1,
+            )
         assert len(calls) == 2
         return Process(json.dumps(failure), 1)
 
@@ -253,14 +285,25 @@ def test_remote_reconnect_fatal_error_is_not_masked_by_previous_sse_diagnostic(m
 @pytest.mark.parametrize("debug", [False, True])
 @pytest.mark.parametrize("transport_error", [SSE_LOST, MCP_POLL_TIMEOUT])
 def test_remote_sse_loss_reconnects_from_durable_anchor_without_query(
-    monkeypatch, tmp_path, buffered_job, channel, exit_code, debug, transport_error,
+    monkeypatch,
+    tmp_path,
+    buffered_job,
+    channel,
+    exit_code,
+    debug,
+    transport_error,
 ):
     buffer, _append, job_path, spool = buffered_job
     calls = []
     first = [{"id": "v1.batch.{}".format(i), "data": payload("TASK_STATE_WORKING")} for i in range(1, 4)]
-    error = json.dumps(transport_error if isinstance(transport_error, dict) else {
-        "summary": "Failed to call tool", "detail": transport_error,
-    })
+    error = json.dumps(
+        transport_error
+        if isinstance(transport_error, dict)
+        else {
+            "summary": "Failed to call tool",
+            "detail": transport_error,
+        }
+    )
     if channel == "json-error":
         error = json.dumps({"error": transport_error})
 
@@ -278,7 +321,8 @@ def test_remote_sse_loss_reconnects_from_durable_anchor_without_query(
         assert "--query" not in command
         assert "--session-id" in command and command[command.index("--session-id") + 1] == "session-1"
         assert json.loads(command[command.index("--body") + 1]) == {
-            "StreamOptions.Action": "Reconnect", "StreamOptions.Cursor": "v1.batch.3",
+            "StreamOptions.Action": "Reconnect",
+            "StreamOptions.Cursor": "v1.batch.3",
         }
         # Replayed events do not duplicate the durable event spool.
         return Process(json.dumps(first[-1:] + [{"id": "v1.batch.4", "data": payload("TASK_STATE_COMPLETED")}]))
@@ -293,7 +337,8 @@ def test_remote_sse_loss_reconnects_from_durable_anchor_without_query(
     assert len(calls) == 2
     assert buffer.committed_count == 4
     assert [json.loads(line)["streamEventId"] for line in spool.read_text(encoding="utf-8").splitlines()] == [
-        "v1.batch.1", "v1.batch.4",
+        "v1.batch.1",
+        "v1.batch.4",
     ]  # Identical working projections are folded; replay adds no duplicate.
     if debug:
         decision = [item for item in records(tmp_path) if item["kind"] == "recovery-decision"]
@@ -306,7 +351,9 @@ def test_remote_sse_loss_reconnects_from_durable_anchor_without_query(
 
 @pytest.mark.parametrize("known_session", [None, "session-1"])
 def test_remote_sse_loss_before_current_request_anchor_reports_unknown_without_resubmission(
-    monkeypatch, tmp_path, known_session,
+    monkeypatch,
+    tmp_path,
+    known_session,
 ):
     calls = []
 
@@ -335,7 +382,10 @@ def test_remote_sse_loss_before_current_request_anchor_reports_unknown_without_r
 @pytest.mark.parametrize("advance", [False, True])
 @pytest.mark.parametrize("diagnostic", [SSE_LOST, MCP_POLL_TIMEOUT_STDERR])
 def test_remote_sse_loss_bounds_no_progress_and_resets_budget_after_committed_events(
-    monkeypatch, tmp_path, advance, diagnostic,
+    monkeypatch,
+    tmp_path,
+    advance,
+    diagnostic,
 ):
     calls = []
     cursors = []
@@ -385,11 +435,17 @@ def test_remote_sse_loss_after_terminal_event_preserves_authoritative_outcome(mo
 
 @pytest.mark.parametrize("mode", ["normal", "pipeline"])
 @pytest.mark.parametrize(
-    "state", ["TASK_STATE_COMPLETED", "TASK_STATE_FAILED", "TASK_STATE_CANCELED", "TASK_STATE_REJECTED"],
+    "state",
+    ["TASK_STATE_COMPLETED", "TASK_STATE_FAILED", "TASK_STATE_CANCELED", "TASK_STATE_REJECTED"],
 )
 @pytest.mark.parametrize("tail", ["", ',{"id":"v1.final.2","data":'])
 def test_remote_array_truncation_after_committed_terminal_never_reconnects(
-    monkeypatch, tmp_path, buffered_job, mode, state, tail,
+    monkeypatch,
+    tmp_path,
+    buffered_job,
+    mode,
+    state,
+    tail,
 ):
     buffer, _append, job_path, _spool = buffered_job
     buffer.mode = mode
@@ -562,9 +618,15 @@ def test_remote_projection_permission_clear_flushes_but_repeated_metadata_does_n
     buffer, append, job_path, _spool = buffered_job
     assert append(1)
     pending = [{"inputId": "permission-1", "permissionClass": "sub_pipeline"}]
-    monkeypatch.setattr(bridge, "_project_managed_stream_event", lambda *_args: {
-        "type": "status", "requestSeq": 1, "pendingPermissions": list(pending),
-    })
+    monkeypatch.setattr(
+        bridge,
+        "_project_managed_stream_event",
+        lambda *_args: {
+            "type": "status",
+            "requestSeq": 1,
+            "pendingPermissions": list(pending),
+        },
+    )
     assert append(2)
     assert bridge._load_state_json(job_path)["streamCursor"] == "v1.batch.2"
     assert append(3)
@@ -617,16 +679,21 @@ def test_remote_truncated_batch_flushes_durable_cursor_before_reconnect(monkeypa
     assert [record["committedEventCount"] for record in records(tmp_path) if record["kind"] == "end"] == [20, 1]
 
 
-@pytest.mark.parametrize('strategy', ['per-event', 'batched'])
+@pytest.mark.parametrize("strategy", ["per-event", "batched"])
 @pytest.mark.timeout(120)
 def test_remote_real_subprocess_truncation_with_slow_durable_writes(
-    monkeypatch, tmp_path, buffered_job, strategy, record_property,
+    monkeypatch,
+    tmp_path,
+    buffered_job,
+    strategy,
+    record_property,
 ):
     buffer, _append, job_path, _spool = buffered_job
     # A real subprocess returns 524 complete events, half of event 525 and a
     # successful exit status. Its reconnect returns event 525 authoritatively.
-    fake_cli = tmp_path / 'truncating_aliyun.py'
-    fake_cli.write_text('''import json, sys
+    fake_cli = tmp_path / "truncating_aliyun.py"
+    fake_cli.write_text(
+        """import json, sys
 def event(sequence, state):
     return {'id': 'v1.batch.%d' % sequence, 'data': {'result': {'statusUpdate': {
         'taskId': 'task-1', 'contextId': 'session-1', 'status': {'state': state}}}}}
@@ -635,56 +702,63 @@ if '--query' in sys.argv:
           + ',{"id":"v1.batch.525","data":', end='', flush=True)
 else:
     print(json.dumps([event(525, 'TASK_STATE_COMPLETED')]), flush=True)
-''', encoding='utf-8')
+""",
+        encoding="utf-8",
+    )
     atomic = bridge._atomic_json
     real_popen = subprocess.Popen
-    delay = float(os.environ.get('ROS_AGENT_TEST_DURABLE_WRITE_SECONDS', '0.005'))
+    delay = float(os.environ.get("ROS_AGENT_TEST_DURABLE_WRITE_SECONDS", "0.005"))
     writes = []
     calls = []
 
     def slow_write(path, value, *arguments):
         if path == job_path:
             time.sleep(delay)
-            writes.append(value['streamCursor'])
+            writes.append(value["streamCursor"])
         return atomic(path, value, *arguments)
 
     def launch(command, **kwargs):
         calls.append(command)
         if len(calls) == 2:
-            assert bridge._load_state_json(job_path)['streamCursor'] == 'v1.batch.524'
-            assert json.loads(command[command.index('--body') + 1])['StreamOptions.Cursor'] == 'v1.batch.524'
-            assert '--query' not in command
-        assert len(calls) <= 2, 'Unexpected extra reconnect or repeated original Query.'
+            assert bridge._load_state_json(job_path)["streamCursor"] == "v1.batch.524"
+            assert json.loads(command[command.index("--body") + 1])["StreamOptions.Cursor"] == "v1.batch.524"
+            assert "--query" not in command
+        assert len(calls) <= 2, "Unexpected extra reconnect or repeated original Query."
         return real_popen([sys.executable, str(fake_cli), *command[1:]], **kwargs)
 
     def per_event(event_id, event, summary, _already_applied):
-        projection = bridge._project_managed_stream_event(event, summary, 'normal', 1, 'primary', None)
-        return bridge._append_projection('a' * 32, projection, event_id)
+        projection = bridge._project_managed_stream_event(event, summary, "normal", 1, "primary", None)
+        return bridge._append_projection("a" * 32, projection, event_id)
 
-    monkeypatch.setattr(bridge, 'resolve_aliyun', lambda _path: sys.executable)
-    monkeypatch.setattr(bridge, '_atomic_json', slow_write)
-    monkeypatch.setattr(bridge.subprocess, 'Popen', launch)
+    monkeypatch.setattr(bridge, "resolve_aliyun", lambda _path: sys.executable)
+    monkeypatch.setattr(bridge, "_atomic_json", slow_write)
+    monkeypatch.setattr(bridge.subprocess, "Popen", launch)
     started_at = time.monotonic()
     result = bridge._consume_start_chat(
-        args(), tmp_path, 'offline-only', None, [], on_payload=buffer if strategy == 'batched' else per_event,
+        args(),
+        tmp_path,
+        "offline-only",
+        None,
+        [],
+        on_payload=buffer if strategy == "batched" else per_event,
     )
     elapsed = time.monotonic() - started_at
-    assert result['state'] == 'turn-completed', result
-    assert result['eventCount'] == 525
+    assert result["state"] == "turn-completed", result
+    assert result["eventCount"] == 525
     assert len(calls) == 2
-    assert ['--query' in command for command in calls] == [True, False]
-    assert bridge._load_state_json(job_path)['streamCursor'] == 'v1.batch.525'
-    if strategy == 'batched':
-        assert writes == ['v1.batch.1', 'v1.batch.257', 'v1.batch.513', 'v1.batch.524', 'v1.batch.525']
+    assert ["--query" in command for command in calls] == [True, False]
+    assert bridge._load_state_json(job_path)["streamCursor"] == "v1.batch.525"
+    if strategy == "batched":
+        assert writes == ["v1.batch.1", "v1.batch.257", "v1.batch.513", "v1.batch.524", "v1.batch.525"]
         assert buffer.committed_count == 525
         assert buffer.flush_count == 5
     else:
-        assert writes == ['v1.batch.{}'.format(index) for index in range(1, 526)]
-    ends = [record for record in records(tmp_path) if record['kind'] == 'end']
-    assert [record['errorCode'] for record in ends] == ['cli_output_truncated', None]
-    record_property('durable_write_delay_seconds', delay)
-    record_property('durable_commits', len(writes))
-    record_property('elapsed_seconds', round(elapsed, 3))
+        assert writes == ["v1.batch.{}".format(index) for index in range(1, 526)]
+    ends = [record for record in records(tmp_path) if record["kind"] == "end"]
+    assert [record["errorCode"] for record in ends] == ["cli_output_truncated", None]
+    record_property("durable_write_delay_seconds", delay)
+    record_property("durable_commits", len(writes))
+    record_property("elapsed_seconds", round(elapsed, 3))
 
 
 def test_remote_bootstrap_ack_never_precedes_its_batched_durable_checkpoint(monkeypatch, tmp_path, buffered_job):
@@ -702,8 +776,11 @@ def test_remote_bootstrap_ack_never_precedes_its_batched_durable_checkpoint(monk
         invocation_id = kwargs["env"][bridge.REMOTE_BOOTSTRAP_INVOCATION_ENV]
         events = [
             {"id": "v1.batch.1", "data": payload("TASK_STATE_WORKING")},
-            {"invocationId": invocation_id, "sessionId": "session-1",
-             "event": {"id": "v1.batch.2", "data": payload("TASK_STATE_WORKING")}},
+            {
+                "invocationId": invocation_id,
+                "sessionId": "session-1",
+                "event": {"id": "v1.batch.2", "data": payload("TASK_STATE_WORKING")},
+            },
             {"id": "v1.batch.3", "data": payload("TASK_STATE_COMPLETED")},
         ]
         return Process("\n".join(json.dumps(event) for event in events))
@@ -728,7 +805,11 @@ def test_remote_cli_mailbox_is_private_local_temp_while_job_state_stays_durable(
     job_root, job_path, _spool = bridge._job_paths(job_id)
     bridge._atomic_json(job_path, {"sessionId": "durable-session", "streamEventId": "durable-cursor"})
     process = bridge._ForegroundCLIProcess(
-        job_id, ["/fake/aliyun", "ros", "start-chat"], {"STAROPS_HIL": "never-persist-hil"}, io.BytesIO(), "primary",
+        job_id,
+        ["/fake/aliyun", "ros", "start-chat"],
+        {"STAROPS_HIL": "never-persist-hil"},
+        io.BytesIO(),
+        "primary",
     )
     ipc_root = process.path.parent
     assert local_temp in ipc_root.parents
@@ -767,7 +848,11 @@ def test_remote_cli_refuses_a_symlinked_temporary_mailbox(monkeypatch, tmp_path)
 def test_remote_cli_drains_stdout_if_result_is_published_just_after_eof(monkeypatch, tmp_path):
     monkeypatch.setenv(bridge.STATE_DIR_ENV, str(tmp_path / "state"))
     process = bridge._ForegroundCLIProcess(
-        "a" * 32, ["/fake/aliyun", "ros", "start-chat"], {}, io.BytesIO(), "primary",
+        "a" * 32,
+        ["/fake/aliyun", "ros", "start-chat"],
+        {},
+        io.BytesIO(),
+        "primary",
     )
     output = json.dumps([{"id": "v1.debug.1", "data": payload("TASK_STATE_COMPLETED")}])
     published = []
@@ -796,7 +881,11 @@ def test_remote_cli_mailbox_accepts_aggregate_json_larger_than_sse_line_limit(mo
     output = json.dumps(batch, ensure_ascii=False).encode("utf-8")
     assert bridge.MAX_SSE_LINE_BYTES < len(output) < bridge.MAX_CLI_BATCH_BYTES
     process = bridge._ForegroundCLIProcess(
-        "a" * 32, ["/fake/aliyun", "ros", "start-chat"], {}, io.BytesIO(), "primary",
+        "a" * 32,
+        ["/fake/aliyun", "ros", "start-chat"],
+        {},
+        io.BytesIO(),
+        "primary",
     )
     try:
         process.output.write_bytes(output)
@@ -813,7 +902,11 @@ def test_remote_cli_mailbox_still_enforces_cli_batch_limit(monkeypatch, tmp_path
     monkeypatch.setattr(bridge.tempfile, "gettempdir", lambda: str(tmp_path))
     monkeypatch.setattr(bridge, "MAX_CLI_BATCH_BYTES", 256)
     process = bridge._ForegroundCLIProcess(
-        "a" * 32, ["/fake/aliyun", "ros", "start-chat"], {}, io.BytesIO(), "primary",
+        "a" * 32,
+        ["/fake/aliyun", "ros", "start-chat"],
+        {},
+        io.BytesIO(),
+        "primary",
     )
     try:
         process.output.write_bytes(b"x" * (bridge.MAX_CLI_BATCH_BYTES + extra_bytes))
@@ -853,13 +946,24 @@ def test_remote_debug_reads_a_fresh_descriptor_instead_of_the_writer_view(monkey
     monkeypatch.setenv(bridge.STATE_DIR_ENV, str(tmp_path / "state"))
     job_id = "a" * 32
     _root, job_path, _spool = bridge._job_paths(job_id)
-    bridge._atomic_json(job_path, {
-        "transport": "aliyun_cli", "aliyunCLIExecutionMode": "remote", "aliyunPath": "/fake/aliyun",
-        "workspace": str(tmp_path), "debug": True, "activeRequestSeq": 1,
-    })
+    bridge._atomic_json(
+        job_path,
+        {
+            "transport": "aliyun_cli",
+            "aliyunCLIExecutionMode": "remote",
+            "aliyunPath": "/fake/aliyun",
+            "workspace": str(tmp_path),
+            "debug": True,
+            "activeRequestSeq": 1,
+        },
+    )
     process = bridge._ForegroundCLIProcess(
-        job_id, ["/fake/aliyun", "ros", "start-chat"],
-        {bridge.REMOTE_BOOTSTRAP_INVOCATION_ENV: "fake-invocation"}, io.BytesIO(), "primary", True,
+        job_id,
+        ["/fake/aliyun", "ros", "start-chat"],
+        {bridge.REMOTE_BOOTSTRAP_INVOCATION_ENV: "fake-invocation"},
+        io.BytesIO(),
+        "primary",
+        True,
     )
     request = bridge._load_state_json(process.path)
     request["ownerPid"] = os.getpid()
@@ -896,7 +1000,7 @@ def test_remote_debug_reads_a_fresh_descriptor_instead_of_the_writer_view(monkey
 
     monkeypatch.setattr(Path, "open", stale_open)
     monkeypatch.setattr(bridge.subprocess, "Popen", popen)
-    invocation_id = process.path.name.split(".")[0][len("remote-cli-"):]
+    invocation_id = process.path.name.split(".")[0][len("remote-cli-") :]
     assert bridge.run_remote_cli(job_id, invocation_id) == 0
     assert "".join(process) == output
     process.close()
@@ -986,7 +1090,7 @@ def test_array_parser_keeps_jsonl_and_bootstrap_output_compatible(chunk_size):
     second = {"id": "v1.debug.2", "data": payload("TASK_STATE_COMPLETED")}
     bootstrap = {"invocationId": "invocation-1", "event": first, "sessionId": "session-1"}
     output = json.dumps(bootstrap) + "\n[]\n" + json.dumps([first, second], indent=2) + "\n" + json.dumps(second)
-    chunks = [output[start:start + chunk_size] for start in range(0, len(output), chunk_size)]
+    chunks = [output[start : start + chunk_size] for start in range(0, len(output), chunk_size)]
     events = list(bridge.iter_cli_plugin_payloads(chunks))
     assert [event["id"] for event in events] == ["v1.debug.1", "v1.debug.1", "v1.debug.2", "v1.debug.2"]
     assert events[0]["bootstrap"] == bootstrap
@@ -1019,11 +1123,13 @@ def test_80k_truncated_arrays_reconnect_from_last_complete_event_without_repeati
     for event in (first, second, third):
         event["data"]["padding"] = "x" * (40 * 1024)
     completed = {"id": "v1.debug.4", "data": payload("TASK_STATE_COMPLETED")}
-    outputs = iter([
-        json.dumps([first, second, third, completed], indent=2)[:80 * 1024],
-        json.dumps([second, third, completed], indent=2)[:80 * 1024],
-        json.dumps([third, completed], indent=2)[:80 * 1024],
-    ])
+    outputs = iter(
+        [
+            json.dumps([first, second, third, completed], indent=2)[: 80 * 1024],
+            json.dumps([second, third, completed], indent=2)[: 80 * 1024],
+            json.dumps([third, completed], indent=2)[: 80 * 1024],
+        ]
+    )
     commands = []
     applied = []
 
@@ -1047,7 +1153,8 @@ def test_80k_truncated_arrays_reconnect_from_last_complete_event_without_repeati
     for sequence, command in enumerate(commands[1:], start=1):
         assert "--query" not in command
         assert json.loads(command[command.index("--body") + 1]) == {
-            "StreamOptions.Action": "Reconnect", "StreamOptions.Cursor": "v1.debug.{}".format(sequence),
+            "StreamOptions.Action": "Reconnect",
+            "StreamOptions.Cursor": "v1.debug.{}".format(sequence),
         }
         assert command[command.index("--session-id") + 1] == "session-1"
     ends = [record for record in records(tmp_path) if record["kind"] == "end"]
@@ -1098,10 +1205,17 @@ def test_truncation_stall_budget_resets_when_a_complete_batch_advances_the_curso
     second = json.dumps({"id": "v1.debug.2", "data": payload("TASK_STATE_WORKING")})
     completed = json.dumps({"id": "v1.debug.3", "data": payload("TASK_STATE_COMPLETED")})
     incomplete = '{"id":"v1.debug.9","data":'
-    outputs = iter([
-        "[" + first + "," + incomplete, "[" + incomplete, "[" + incomplete,
-        "[" + second + "]", "[" + incomplete, "[" + incomplete, "[" + completed + "]",
-    ])
+    outputs = iter(
+        [
+            "[" + first + "," + incomplete,
+            "[" + incomplete,
+            "[" + incomplete,
+            "[" + second + "]",
+            "[" + incomplete,
+            "[" + incomplete,
+            "[" + completed + "]",
+        ]
+    )
     commands = []
 
     def popen(command, **_kwargs):
@@ -1114,8 +1228,9 @@ def test_truncation_stall_budget_resets_when_a_complete_batch_advances_the_curso
     result = bridge._consume_start_chat(args(), tmp_path, "hello", None, [])
     assert result["state"] == "turn-completed"
     assert result["eventCount"] == 3
-    assert [json.loads(command[command.index("--body") + 1])["StreamOptions.Cursor"]
-            for command in commands[1:]] == ["v1.debug.1"] * 3 + ["v1.debug.2"] * 3
+    assert [json.loads(command[command.index("--body") + 1])["StreamOptions.Cursor"] for command in commands[1:]] == [
+        "v1.debug.1"
+    ] * 3 + ["v1.debug.2"] * 3
 
 
 def test_credentials_and_starops_hil_are_redacted(monkeypatch, tmp_path):
@@ -1534,10 +1649,12 @@ def test_debug_attempt_metrics_reset_and_distinguish_replay_from_cursor_progress
     monkeypatch.setattr(bridge.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
     first = {"id": "v1.debug.1", "data": payload("TASK_STATE_WORKING")}
     completed = {"id": "v1.debug.3", "data": payload("TASK_STATE_COMPLETED")}
-    outputs = iter([
-        json.dumps([first, first, {"data": {"object": "heartbeat"}}, "malformed"])[:-1] + ',{"unfinished',
-        json.dumps([first, completed]),
-    ])
+    outputs = iter(
+        [
+            json.dumps([first, first, {"data": {"object": "heartbeat"}}, "malformed"])[:-1] + ',{"unfinished',
+            json.dumps([first, completed]),
+        ]
+    )
     monkeypatch.setattr(bridge, "resolve_aliyun", lambda _: "/fake/aliyun")
     monkeypatch.setattr(bridge.subprocess, "Popen", lambda *_args, **_kw: Process(next(outputs)))
     original_parsed_event = bridge._RemoteCLIDebugLog.parsed_event
@@ -1610,13 +1727,24 @@ def test_managed_debug_queue_to_actual_cli_launch(monkeypatch, tmp_path, debug, 
     job_id = "a" * 32
     root, job_path, _spool = bridge._job_paths(job_id)
     bridge._secure_directory(root)
-    bridge._atomic_json(job_path, {
-        "transport": "aliyun_cli", "aliyunCLIExecutionMode": "remote", "aliyunPath": "/fake/aliyun",
-        "workspace": str(tmp_path), "debug": debug, "activeRequestSeq": 1,
-    })
+    bridge._atomic_json(
+        job_path,
+        {
+            "transport": "aliyun_cli",
+            "aliyunCLIExecutionMode": "remote",
+            "aliyunPath": "/fake/aliyun",
+            "workspace": str(tmp_path),
+            "debug": debug,
+            "activeRequestSeq": 1,
+        },
+    )
     process = bridge._ForegroundCLIProcess(
-        job_id, ["/fake/aliyun", "ros", "start-chat", "--query", "never-log-the-input-prompt"],
-        {bridge.REMOTE_BOOTSTRAP_INVOCATION_ENV: "fake-invocation"}, io.BytesIO(), "primary", debug,
+        job_id,
+        ["/fake/aliyun", "ros", "start-chat", "--query", "never-log-the-input-prompt"],
+        {bridge.REMOTE_BOOTSTRAP_INVOCATION_ENV: "fake-invocation"},
+        io.BytesIO(),
+        "primary",
+        debug,
     )
     request = bridge._load_state_json(process.path)
     assert ("queuedAtUnixMs" in request) is debug
@@ -1631,7 +1759,7 @@ def test_managed_debug_queue_to_actual_cli_launch(monkeypatch, tmp_path, debug, 
         return cli
 
     monkeypatch.setattr(bridge.subprocess, "Popen", popen)
-    invocation_id = process.path.name.split(".")[0][len("remote-cli-"):]
+    invocation_id = process.path.name.split(".")[0][len("remote-cli-") :]
     assert bridge.run_remote_cli(job_id, invocation_id) == 0
     process.close()
     if debug:
@@ -1650,10 +1778,17 @@ def test_slow_debug_does_not_block_truncation_reconnect_or_lose_cleaned_output(m
     job_id = "a" * 32
     root, job_path, _spool = bridge._job_paths(job_id)
     bridge._secure_directory(root)
-    bridge._atomic_json(job_path, {
-        "transport": "aliyun_cli", "aliyunCLIExecutionMode": "remote", "aliyunPath": "/fake/aliyun",
-        "workspace": str(tmp_path), "debug": True, "activeRequestSeq": 1,
-    })
+    bridge._atomic_json(
+        job_path,
+        {
+            "transport": "aliyun_cli",
+            "aliyunCLIExecutionMode": "remote",
+            "aliyunPath": "/fake/aliyun",
+            "workspace": str(tmp_path),
+            "debug": True,
+            "activeRequestSeq": 1,
+        },
+    )
     first = json.dumps({"id": "v1.debug.1", "data": payload("TASK_STATE_WORKING")}, indent=2)
     completed = json.dumps({"id": "v1.debug.2", "data": payload("TASK_STATE_COMPLETED")}, indent=2)
     outputs = iter(["[\n" + first + ',\n{"id":"unfinished', "[\n" + completed + "\n]"])
@@ -1694,7 +1829,7 @@ def test_slow_debug_does_not_block_truncation_reconnect_or_lose_cleaned_output(m
             request = bridge._load_state_json(self.path)
             request["ownerPid"] = os.getpid()
             bridge._atomic_json(self.path, request)
-            invocation_id = self.path.name.split(".")[0][len("remote-cli-"):]
+            invocation_id = self.path.name.split(".")[0][len("remote-cli-") :]
             is_first = not owners
             if is_first:
                 first_path.append(self.path)

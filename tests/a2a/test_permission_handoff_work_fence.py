@@ -25,9 +25,7 @@ async def test_committed_permission_owner_rejects_new_business_work(tmp_path, mo
                 fixture.control.register_spawned_task(task, kind="business")
         else:
             with pytest.raises(ExecutionControlConflictError, match="recovery admission"):
-                activity = await fixture.control.begin_activity(
-                    "business", check_gate=False, may_spawn_subprocess=True
-                )
+                activity = await fixture.control.begin_activity("business", check_gate=False, may_spawn_subprocess=True)
         assert fixture.control.input_handoff_ready()
         assert await fixture.reserve() is not None
     finally:

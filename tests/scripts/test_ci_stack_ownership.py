@@ -9,15 +9,25 @@ from scripts.ci.stack_ownership import case_pipeline_dirs, creation_receipts
 def write_receipt(directory: Path, *, action: str = "CreateStack", name: str = "model-chosen-network") -> dict:
     directory.mkdir(parents=True, exist_ok=True)
     resource = {
-        "provider": "ros", "resource_type": "stack", "resource_id": "owned-stack-id",
-        "resource_name": name, "region_id": "cn-hangzhou", "source_step_id": "deploying",
-        "source_attempt_id": "att_001", "observed_action": action,
+        "provider": "ros",
+        "resource_type": "stack",
+        "resource_id": "owned-stack-id",
+        "resource_name": name,
+        "region_id": "cn-hangzhou",
+        "source_step_id": "deploying",
+        "source_attempt_id": "att_001",
+        "observed_action": action,
         "metadata": {"tool_name": "ros_stack", "tool_use_id": "tool-create-1"},
     }
     (directory / "cleanup.yaml").write_text(yaml.safe_dump({"observed_resources": [resource]}), encoding="utf-8")
-    (directory / "meta.yaml").write_text(yaml.safe_dump({
-        "attempts": {"items": {"att_001": {"step_id": "deploying"}}},
-    }), encoding="utf-8")
+    (directory / "meta.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "attempts": {"items": {"att_001": {"step_id": "deploying"}}},
+            }
+        ),
+        encoding="utf-8",
+    )
     return resource
 
 
@@ -46,9 +56,14 @@ def test_incomplete_receipt_fails_closed(tmp_path, field):
 
 def test_attempt_from_another_step_cannot_authorize_deletion(tmp_path):
     write_receipt(tmp_path)
-    (tmp_path / "meta.yaml").write_text(yaml.safe_dump({
-        "attempts": {"items": {"att_001": {"step_id": "confirm_and_select"}}},
-    }), encoding="utf-8")
+    (tmp_path / "meta.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "attempts": {"items": {"att_001": {"step_id": "confirm_and_select"}}},
+            }
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError, match="does not belong"):
         creation_receipts([tmp_path])
 

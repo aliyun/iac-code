@@ -142,10 +142,9 @@ class TestSkillReferences:
         references = _reference_target(PIPELINE_DIR / "skills" / skill_name / "references")
         assert references is not None
 
-        relative_files = sorted({
-            path.relative_to(BUNDLED_REFERENCES)
-            for path in BUNDLED_REFERENCES.rglob("*") if path.is_file()
-        })
+        relative_files = sorted(
+            {path.relative_to(BUNDLED_REFERENCES) for path in BUNDLED_REFERENCES.rglob("*") if path.is_file()}
+        )
         for relative in relative_files:
             path = references / relative
             canonical = _canonical_for(relative)
@@ -170,8 +169,11 @@ class TestSkillReferences:
         links = {match.group(1) for match in REFERENCE_LINK_PATTERN.finditer(text)}
         assert links
         for link in links:
-            target = (Path(resolve_read_path(link, str(PROJECT_ROOT))) if link.startswith("knowledge://")
-                      else references / Path(link).relative_to("references"))
+            target = (
+                Path(resolve_read_path(link, str(PROJECT_ROOT)))
+                if link.startswith("knowledge://")
+                else references / Path(link).relative_to("references")
+            )
             assert target.exists(), f"{skill_name}: {link}"
 
     def test_step_one_links_product_guides_without_template_references(self):

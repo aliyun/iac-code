@@ -211,7 +211,8 @@ class A2APersistenceStore:
             updated_at=float(updated_at) if isinstance(updated_at, (int, float)) else time.time(),
             expected_permission_backup_generation=expected_generation,
             artifacts=[cast(dict[str, Any], item) for item in raw_artifacts if isinstance(item, dict)]
-            if isinstance(raw_artifacts, list) else [],
+            if isinstance(raw_artifacts, list)
+            else [],
         )
 
     @staticmethod
