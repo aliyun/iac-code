@@ -1,5 +1,7 @@
 import json
+import stat
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -119,8 +121,6 @@ def test_ensure_session_owned_dir_rejects_symlink_parent(tmp_path: Path) -> None
 
 
 def test_ensure_session_owned_dir_rejects_reparse_point(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import iac_code.services.session_layout as session_layout
-
     session_dir = tmp_path / "projects" / "proj" / "s1"
     write_session_metadata(
         session_dir,
@@ -129,10 +129,93 @@ def test_ensure_session_owned_dir_rejects_reparse_point(tmp_path: Path, monkeypa
     target = session_dir / "tool-results"
     target.mkdir()
 
-    monkeypatch.setattr(session_layout, "_is_reparse_point", lambda path: path == target)
+    original_lstat = Path.lstat
+
+    def lstat(path):
+        info = original_lstat(path)
+        if path == target:
+            return SimpleNamespace(st_mode=info.st_mode, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        return info
+
+    monkeypatch.setattr(Path, "lstat", lstat)
 
     with pytest.raises(UnsupportedSessionLayoutError, match="session-owned path"):
         ensure_session_owned_dir(session_dir, target)
+
+
+def test_validate_missing_session_directory_does_not_create_it(tmp_path: Path) -> None:
+    session_dir = tmp_path / "session"
+    write_session_metadata(
+        session_dir, SessionMetadata(session_id="s1", cwd="/repo", layout_version=SESSION_LAYOUT_VERSION_V2)
+    )
+    target = session_dir / "pipeline" / "transcripts" / "transcript_one" / "tool-results"
+
+    assert ensure_session_owned_dir(session_dir, target, create=False) == target
+    assert not (session_dir / "pipeline").exists()
+    assert ensure_session_owned_dir(session_dir, target) == target
+    assert target.is_dir()
+
+
+@pytest.mark.parametrize("dangling", [False, True])
+def test_validate_optional_session_directory_rejects_links(tmp_path: Path, dangling: bool) -> None:
+    session_dir = tmp_path / "session"
+    write_session_metadata(
+        session_dir, SessionMetadata(session_id="s1", cwd="/repo", layout_version=SESSION_LAYOUT_VERSION_V2)
+    )
+    outside = tmp_path / "outside"
+    if not dangling:
+        outside.mkdir()
+    _symlink_or_skip(outside, session_dir / "pipeline", target_is_directory=True)
+
+    with pytest.raises(UnsupportedSessionLayoutError, match="session-owned path"):
+        ensure_session_owned_dir(session_dir, session_dir / "pipeline" / "tool-results", create=False)
+
+
+def test_optional_directory_is_revalidated_when_created(tmp_path: Path) -> None:
+    session_dir = tmp_path / "session"
+    write_session_metadata(
+        session_dir, SessionMetadata(session_id="s1", cwd="/repo", layout_version=SESSION_LAYOUT_VERSION_V2)
+    )
+    target = session_dir / "tool-results"
+    ensure_session_owned_dir(session_dir, target, create=False)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _symlink_or_skip(outside, target, target_is_directory=True)
+
+    with pytest.raises(UnsupportedSessionLayoutError, match="session-owned path"):
+        ensure_session_owned_dir(session_dir, target)
+    assert list(outside.iterdir()) == []
+
+
+def test_existing_directory_uses_one_metadata_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    session_dir = tmp_path / "session"
+    write_session_metadata(
+        session_dir, SessionMetadata(session_id="s1", cwd="/repo", layout_version=SESSION_LAYOUT_VERSION_V2)
+    )
+    target = session_dir / "tool-results"
+    target.mkdir()
+    calls = []
+    depth = 0
+
+    def spy_stat(name):
+        original = getattr(Path, name)
+
+        def stat_path(path, *args, **kwargs):
+            nonlocal depth
+            if depth == 0 and path == target:
+                calls.append(False if name == "lstat" else kwargs.get("follow_symlinks", True))
+            depth += 1
+            try:
+                return original(path, *args, **kwargs)
+            finally:
+                depth -= 1
+
+        return stat_path
+
+    monkeypatch.setattr(Path, "stat", spy_stat("stat"))
+    monkeypatch.setattr(Path, "lstat", spy_stat("lstat"))
+    ensure_session_owned_dir(session_dir, target)
+    assert calls == [False]
 
 
 @pytest.mark.parametrize(

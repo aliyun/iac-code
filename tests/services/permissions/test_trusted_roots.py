@@ -33,6 +33,7 @@ def test_build_session_trusted_read_directories_includes_session_scoped_artifact
         str(session_dir / "tool-results"),
         str(session_dir / "image-cache"),
     ]
+    assert not session_dir.exists()
 
 
 def test_build_session_trusted_read_directories_ignores_mock_session_dir(monkeypatch, tmp_path):

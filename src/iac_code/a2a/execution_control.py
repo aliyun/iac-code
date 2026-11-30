@@ -15,7 +15,7 @@ import os
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from contextlib import asynccontextmanager, suppress
+from contextlib import ExitStack, asynccontextmanager, suppress
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
@@ -37,6 +37,7 @@ from iac_code.a2a.execution_owner import ExecutionOwnerIdentity
 from iac_code.a2a.input_handoff import HandoffCommitResult, InputHandoffStore, RecoverableInputHandoffProof
 from iac_code.a2a.permission_handoff import SuspendedPermissionHandoff
 from iac_code.a2a.permission_pause import PendingPermissionPauseReferences
+from iac_code.services.first_token_timing import timed_phase, timing_phase
 from iac_code.services.permission_wait import PermissionWaitCheckpointStore
 from iac_code.services.session_backup import BackupReason, BackupResult
 from iac_code.services.session_storage import SessionStorage
@@ -349,6 +350,7 @@ class _RecoverableInputAdmissionStore:
     def reserve(self, admission: _RecoverableInputAdmission) -> bool:
         return self.reserve_result(admission).admitted
 
+    @timed_phase("recovery_admission_store")
     def reserve_result(self, admission: _RecoverableInputAdmission) -> RecoverableInputAdmissionResult:
         if self._root is None:
             if admission.permission_handoff is not None:
@@ -358,28 +360,31 @@ class _RecoverableInputAdmissionStore:
             self._remember(admission)
             return RecoverableInputAdmissionResult(token=admission.token, reason="ADMITTED")
         path = self._admission_path(admission.context_id)
-        with cross_process_file_lock(self._lock_path(admission.context_id)):
-            existing = self._load_document(path)
-            if existing is not None and not self._expired(existing):
-                return RecoverableInputAdmissionResult(reason="ADMISSION_BUSY")
-            control = self._load_document(self._root / f"{admission.context_id}.json")
-            if control is not None:
-                handoff = control.get("inputHandoff")
-                admission = replace(
-                    admission,
-                    expected_execution_id=control.get("executionId"),
-                    expected_revision=control.get("revision"),
-                    boundary_generation=handoff.get("boundaryGeneration") if isinstance(handoff, dict) else None,
-                )
-            if not self._persisted_control_allows_recovery(admission):
-                reason = "RECOVERY_PROOF_MISSING"
+        with ExitStack() as locks:
+            with timing_phase("recovery_file_lock_wait"):
+                locks.enter_context(cross_process_file_lock(self._lock_path(admission.context_id)))
+            with timing_phase("recovery_state_read"):
+                existing = self._load_document(path)
+                if existing is not None and not self._expired(existing):
+                    return RecoverableInputAdmissionResult(reason="ADMISSION_BUSY")
+                control = self._load_document(self._root / f"{admission.context_id}.json")
                 if control is not None:
                     handoff = control.get("inputHandoff")
-                    if isinstance(handoff, dict) and handoff.get("phase") == "PREPARING":
-                        reason = "HANDOFF_NOT_COMMITTED"
-                    elif control.get("phase") == "running" and handoff is None:
-                        reason = "LIVE_OWNER"
-                return RecoverableInputAdmissionResult(reason=reason)
+                    admission = replace(
+                        admission,
+                        expected_execution_id=control.get("executionId"),
+                        expected_revision=control.get("revision"),
+                        boundary_generation=handoff.get("boundaryGeneration") if isinstance(handoff, dict) else None,
+                    )
+                if not self._persisted_control_allows_recovery(admission):
+                    reason = "RECOVERY_PROOF_MISSING"
+                    if control is not None:
+                        handoff = control.get("inputHandoff")
+                        if isinstance(handoff, dict) and handoff.get("phase") == "PREPARING":
+                            reason = "HANDOFF_NOT_COMMITTED"
+                        elif control.get("phase") == "running" and handoff is None:
+                            reason = "LIVE_OWNER"
+                    return RecoverableInputAdmissionResult(reason=reason)
             if existing is not None:
                 path.unlink(missing_ok=True)
             atomic_write_json(path, admission.as_document())
@@ -3815,6 +3820,7 @@ class ExecutionControlService:
         )
         return result.token
 
+    @timed_phase("recovery_admission")
     async def reserve_recoverable_input_continuation_result(
         self, *, context_id: str, task_id: str, owner: str, permission_checkpoint: dict[str, Any] | None = None
     ) -> RecoverableInputAdmissionResult:
@@ -3864,10 +3870,11 @@ class ExecutionControlService:
                 local_server_instance_id=self.server_instance_id if local_only else None,
                 permission_handoff=permission_handoff,
             )
-            return await run_sync_fenced(
-                self._recoverable_input_admissions.reserve_result,
-                admission,
-            )
+            with timing_phase("recovery_admission_dispatch"):
+                return await run_sync_fenced(
+                    self._recoverable_input_admissions.reserve_result,
+                    admission,
+                )
 
     async def require_recoverable_permission_admission(self, token: str, checkpoint: dict[str, Any]) -> bool:
         try:

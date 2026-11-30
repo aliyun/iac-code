@@ -50,7 +50,7 @@ from starlette.routing import Route
 from iac_code.a2a.agent_card import build_agent_card, build_extended_agent_card
 from iac_code.a2a.app import normalize_v03_jsonrpc_version
 from iac_code.a2a.artifacts import A2AArtifactStore
-from iac_code.a2a.backup import SessionBackupCoordinator
+from iac_code.a2a.backup import SessionBackupCoordinator, await_fenced
 from iac_code.a2a.event_filter_sets import (
     A2AEventDeliveryFilter,
     filter_set_message_request,
@@ -81,6 +81,7 @@ from iac_code.a2a.pipeline_executor import (
     terminal_task_state_from_sidecar,
     waiting_input_task_id_from_sidecar,
 )
+from iac_code.a2a.pipeline_performance import a2a_extreme_performance_enabled
 from iac_code.a2a.pipeline_transport_delivery import (
     acknowledge_pipeline_transport_delivery,
     bind_pipeline_transport_delivery_route,
@@ -120,6 +121,7 @@ from iac_code.a2a.task_store import A2ATaskStore
 from iac_code.a2a.types import TASK_STATE_CANCELED
 from iac_code.i18n import _
 from iac_code.pipeline.config import RunMode
+from iac_code.services.first_token_timing import mark_timing, timed_phase
 from iac_code.services.permission_wait import PermissionWaitCheckpointStore
 from iac_code.services.session_backup import SessionBackupPublishing, SessionBackupService
 from iac_code.services.session_backup_staging import (
@@ -328,6 +330,10 @@ class A2ARuntimeComponents:
     backup_coordinator: SessionBackupCoordinator | None = None
 
     async def start_background_services(self) -> None:
+        from iac_code.a2a.warmup import warmup_enabled, warmup_runtime
+
+        if warmup_enabled():
+            await asyncio.to_thread(warmup_runtime)
         if self.backup_staging_process is not None:
             self.backup_staging_process.start()
         if self.backup_coordinator is not None:
@@ -573,6 +579,7 @@ class IacCodeRequestHandler(DefaultRequestHandler):
         self._validate_extensions(context)
         return await super().on_list_tasks(params, context)
 
+    @timed_phase("sdk_task_prepare")
     async def _setup_active_task(self, params: SendMessageRequest, call_context):
         active_task, request_context = await super()._setup_active_task(params, call_context)
         PipelineLifecycleEventQueueCarrier.attach(request_context)
@@ -800,8 +807,9 @@ class IacCodeRequestHandler(DefaultRequestHandler):
         return result
 
     async def on_message_send(self, params: SendMessageRequest, context):
+        mark_timing("a2a_handler_entered", once=True)
         self._validate_extensions(context)
-        self._validate_pipeline_message_request(params)
+        await self._prepare_message_request(params)
         permission_response = parse_permission_response(params.message)
         resource_selection_response = parse_resource_selection_response(params.message)
         input_response = permission_response or resource_selection_response
@@ -877,8 +885,9 @@ class IacCodeRequestHandler(DefaultRequestHandler):
             await stream.aclose()
 
     async def _on_message_send_stream_unfiltered(self, params: SendMessageRequest, context):
+        mark_timing("a2a_handler_entered", once=True)
         self._validate_extensions(context)
-        self._validate_pipeline_message_request(params)
+        await self._prepare_message_request(params)
         permission_response = parse_permission_response(params.message)
         resource_selection_response = parse_resource_selection_response(params.message)
         input_response = permission_response or resource_selection_response
@@ -1424,6 +1433,7 @@ class IacCodeRequestHandler(DefaultRequestHandler):
                 )
             message.task_id = task_id
 
+    @timed_phase("pipeline_task_identity_resolve")
     async def _hydrate_pipeline_task_id_for_request(self, params: SendMessageRequest, context: Any) -> None:
         hydrate = self._hydrate_recoverable_pipeline_task_id
         if len(inspect.signature(hydrate).parameters) == 1:
@@ -1431,6 +1441,7 @@ class IacCodeRequestHandler(DefaultRequestHandler):
             return
         await hydrate(params, context)
 
+    @timed_phase("pipeline_recovery_route")
     async def _reconcile_recoverable_pipeline_task(self, params: SendMessageRequest, context) -> str | None:
         if resolve_request_run_mode(params.message) is not RunMode.PIPELINE or not isinstance(
             self.task_store, A2ATaskStore
@@ -1826,6 +1837,38 @@ class IacCodeRequestHandler(DefaultRequestHandler):
     ) -> None:
         self._validate_extensions(context)
         await super().on_delete_task_push_notification_config(params, context)
+
+    async def _prepare_message_request(self, params: SendMessageRequest) -> None:
+        store = getattr(self, "task_store", None)
+        persistence = store._persistence if isinstance(store, A2ATaskStore) else None
+        context_id = getattr(params.message, "context_id", None)
+        prefetch = None
+        if (
+            a2a_extreme_performance_enabled()
+            and resolve_request_run_mode(params.message) is RunMode.PIPELINE
+            and persistence is not None
+            and context_id
+            and isinstance(store, A2ATaskStore)
+            and context_id not in store._contexts
+        ):
+            # Submit immediately: create_task(to_thread(...)) would not run until
+            # synchronous workspace validation has already finished.
+            from contextvars import copy_context
+
+            try:
+                prefetch = asyncio.get_running_loop().run_in_executor(
+                    None, copy_context().run, persistence.prefetch_context, context_id
+                )
+            except RuntimeError:
+                pass
+        try:
+            self._validate_pipeline_message_request(params)
+        finally:
+            if prefetch is not None:
+                try:
+                    await await_fenced(prefetch)
+                except Exception:
+                    pass
 
     def _validate_pipeline_message_request(self, params: SendMessageRequest) -> None:
         if resolve_request_run_mode(params.message) != RunMode.PIPELINE:

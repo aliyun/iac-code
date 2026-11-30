@@ -23,6 +23,33 @@ from iac_code.services.request_progress import notify_progress
 logger = logging.getLogger(__name__)
 _SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.:/+-]{1,256}$")
 _MAX_TIMELINE_EVENTS = 512
+# Internal diagnostics retain aggregate costs without repeating per-operation
+# events and milestones in every summary. Keep the main request, recovery,
+# Wiki, model and delivery phases available for interval-based analysis.
+_SUMMARY_ONLY_PHASES = frozenset(
+    {
+        "state_file_write",
+        "task_snapshot_load",
+        "context_snapshot_load",
+        "context_snapshot_prefetch",
+        "sdk_task_prepare",
+        "pipeline_task_identity_resolve",
+        "context_channel_resolve",
+        "pipeline_recovery_route",
+        "recovery_admission_store",
+        "recovery_file_lock_wait",
+        "recovery_state_read",
+        "recovery_admission_dispatch",
+        "recovery_local_reservation",
+        "recovery_predecessor_wait",
+        "runtime_provider_prepare",
+        "runtime_tools_prepare",
+        "runtime_model_configure",
+        "runtime_cloud_tools_refresh",
+        "runtime_close",
+        "backup_prepare",
+    }
+)
 # Emit each milestone once; new sessions also snapshot model content and its delivery.
 # Repeated phases, LLM attempts, and pipeline steps remain in the summary only.
 _CHAT_LOG_STAGES = frozenset(
@@ -79,6 +106,7 @@ _FIELDS = frozenset(
         "first_event_type",
         "first_content_type",
         "first_model_content_type",
+        "file_kind",
     }
 )
 _current: contextvars.ContextVar[RequestTiming | None] = contextvars.ContextVar("iac_first_token_timing", default=None)
@@ -119,6 +147,7 @@ class RequestTiming:
         self.identity["request_id_source"] = "upstream" if safe_id(request_id) else "local"
         self.milestones: dict[str, float] = {}
         self.phase_totals_ms: dict[str, float] = {}
+        self.state_io_totals: dict[str, dict[str, int | float]] = {}
         self.timeline: list[dict[str, Any]] = []
         self.timeline_events_dropped = 0
         self._open_phases: dict[str, tuple[str, int]] = {}
@@ -187,6 +216,33 @@ class RequestTiming:
                     "first_model_content_summary", "first_model_content_received", elapsed, now, self._open_phases
                 )
                 self._finish_new_session_observation()
+
+    def record_state_io(
+        self, kind: str, *, elapsed_ms: float = 0, fsync_ms: float = 0, succeeded: bool = True, skipped: bool = False
+    ) -> None:
+        # Fixed categories only; never retain paths, data, or per-file cardinality.
+        if kind not in {
+            "task",
+            "context",
+            "execution_control",
+            "pipeline_snapshot",
+            "backup",
+            "permission",
+            "session_metadata",
+            "other",
+        }:
+            kind = "other"
+        with self._lock:
+            if not self.active:
+                return
+            totals = self.state_io_totals.setdefault(
+                kind, {"writes": 0, "skipped": 0, "failed": 0, "elapsed_ms": 0.0, "fsync_ms": 0.0}
+            )
+            totals["skipped" if skipped else "writes"] += 1
+            if not succeeded:
+                totals["failed"] += 1
+            totals["elapsed_ms"] = round(totals["elapsed_ms"] + elapsed_ms, 3)
+            totals["fsync_ms"] = round(totals["fsync_ms"] + fsync_ms, 3)
 
     def _write(self, fields: dict[str, Any]) -> None:
         try:
@@ -325,6 +381,7 @@ class RequestTiming:
                 "first_text_observation_complete": observation_complete,
                 "milestones_ms": dict(self.milestones),
                 "phase_totals_ms": dict(self.phase_totals_ms),
+                "state_io_totals": {kind: dict(totals) for kind, totals in self.state_io_totals.items()},
                 "timeline": list(self.timeline),
                 "timeline_events_dropped": self.timeline_events_dropped,
                 "in_progress_phases": [
@@ -395,7 +452,9 @@ def timing_phase(stage: str, *, first_only: bool = False, **fields: Any) -> Iter
     token = _phase_stack.set((*_phase_stack.get(), stage))
     with timing._lock:
         timing._open_phases[phase_id] = (stage, started)
-    timing.record(stage + "_started", phase_id=phase_id, **details)
+    detailed = stage not in _SUMMARY_ONLY_PHASES
+    if detailed:
+        timing.record(stage + "_started", phase_id=phase_id, **details)
     result = "completed"
     try:
         yield details
@@ -411,7 +470,8 @@ def timing_phase(stage: str, *, first_only: bool = False, **fields: Any) -> Iter
             if timing.active:
                 timing.phase_totals_ms[stage] = round(timing.phase_totals_ms.get(stage, 0) + duration, 3)
         details["result"] = result
-        timing.record(stage + "_completed", phase_id=phase_id, duration_ms=duration, **details)
+        if detailed:
+            timing.record(stage + "_completed", phase_id=phase_id, duration_ms=duration, **details)
 
 
 @asynccontextmanager
