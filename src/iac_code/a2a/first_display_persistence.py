@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
-import time
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from itertools import count
 from typing import Any
 
 from iac_code.a2a.backup import await_fenced
@@ -20,12 +20,15 @@ _MAX_DELAY_SECONDS = 5.0
 _current: ContextVar[FirstDisplayPersistence | None] = ContextVar("a2a_first_display_persistence", default=None)
 _routes: dict[tuple[int, str, str], FirstDisplayPersistence] = {}
 _route_lock = threading.RLock()
+_creation_order = count()
 
 
 class FirstDisplayPersistence:
     def __init__(self) -> None:
         self.loop = asyncio.get_running_loop()
-        self.created_ns = time.monotonic_ns()
+        # Clock readings can tie; request routing needs a strict creation order.
+        with _route_lock:
+            self._creation_order = next(_creation_order)
         self.active = True
         self._lock = threading.RLock()
         self._flush_lock = asyncio.Lock()
@@ -41,7 +44,7 @@ class FirstDisplayPersistence:
         with _route_lock:
             previous = _routes.get(key)
             # A resident producer may retain the preceding HTTP request's context.
-            if previous is None or previous.created_ns <= self.created_ns:
+            if previous is None or previous._creation_order <= self._creation_order:
                 _routes[key] = self
                 self._bindings.add(key)
 

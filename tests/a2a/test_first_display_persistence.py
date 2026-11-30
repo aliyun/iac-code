@@ -54,7 +54,9 @@ async def test_disabled_mode_never_creates_a_deferral_window(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_latest_request_route_wins_over_resident_producers_and_close():
+async def test_latest_request_route_wins_over_resident_producers_and_close(monkeypatch):
+    # Consecutive windows can receive the same timestamp on a coarse clock.
+    monkeypatch.setattr("time.monotonic_ns", lambda: 1)
     with persistence.first_display_persistence_scope() as old:
         old.bind("task", "ctx")
         with persistence.first_display_persistence_scope() as new:
