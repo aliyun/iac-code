@@ -1401,6 +1401,58 @@ def test_pipeline_publisher_uses_session_a2a_artifact_store_when_session_availab
     assert publisher.flow_monitor.identity.session_id == session_id
 
 
+@pytest.mark.parametrize("journal_step", [None, "solution_planning_and_selection"])
+@pytest.mark.parametrize("step_attempt", [1, 2])
+def test_recovered_pipeline_publisher_uses_persisted_step_before_any_new_step_started(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    journal_step: str | None,
+    step_attempt: int,
+) -> None:
+    from iac_code.types.stream_events import ToolUseEndEvent
+
+    monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
+    cwd = str(tmp_path / "workspace")
+    session_id = "recovered-session"
+    session_dir = SessionStorage().ensure_v2_session_dir_for_new_session(cwd, session_id)
+    pipeline = FakePipeline([], session_dir=session_dir / "pipeline")
+    pipeline.state_machine = SimpleNamespace(
+        is_complete=False,
+        current_step=SimpleNamespace(step_id="materialize_selected_candidate"),
+    )
+    pipeline._current_step_attempt = lambda _step_id: step_attempt
+    if journal_step:
+        A2APipelineJournal(session_dir / "a2a" / "pipeline").append(
+            {
+                "taskId": "task-1",
+                "contextId": "ctx-1",
+                "sequence": 7,
+                "eventType": "input_received",
+                "step": {"id": journal_step, "attempt": 1},
+            }
+        )
+    publisher = _pipeline_executor()._publisher(
+        event_queue=FakeEventQueue(),
+        pipeline=pipeline,
+        task_id="task-1",
+        context_id="ctx-1",
+        session_id=session_id,
+        cwd=cwd,
+    )
+    # The runner resumes RUNNING steps without another step_started. Its saved
+    # state may already be ahead of the last published journal coordinate.
+    [event] = publisher.translator.translate(
+        ToolUseEndEvent(
+            tool_use_id="materialize",
+            name="write_file",
+            input={"path": "main.yml", "content": "template"},
+        )
+    )
+    assert event["step"]["id"] == "materialize_selected_candidate"
+    assert event["step"]["attempt"] == step_attempt
+    assert event["sequence"] == (8 if journal_step else 1)
+
+
 def test_pipeline_artifact_store_uses_global_store_for_legacy_session(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

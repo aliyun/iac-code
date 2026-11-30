@@ -3098,6 +3098,12 @@ class IacCodeA2APipelineExecutor:
             translator.hydrate_from_events(journal.read_all_repairing_tail())
         except Exception:
             logger.warning("Failed to hydrate A2A pipeline translator from journal", exc_info=True)
+        state_machine = getattr(pipeline, "state_machine", None)
+        if state_machine is not None and not state_machine.is_complete:
+            # A crash can persist RUNNING before step_started reaches the journal.
+            # Resuming that attempt emits no new start; use its saved coordinate.
+            step_id = state_machine.current_step.step_id
+            translator.restore_parent_step(step_id, attempt=pipeline._current_step_attempt(step_id))
         artifact_store = self._artifact_store_for_session(cwd=cwd, session_id=session_id)
         flow_monitor = _pipeline_flow_monitor_for_session(
             cwd=cwd,
