@@ -137,7 +137,7 @@ def test_backup_preparation_creates_only_directories_and_stable_locks(monkeypatc
     lock.write_text("stable lock contents", encoding="utf-8")
     identity = lock.stat().st_ino
     coordinator.prepare_session("/workspace", "session")
-    assert lock.stat().st_ino == identity and lock.read_text() == "stable lock contents"
+    assert lock.stat().st_ino == identity and lock.read_text(encoding="utf-8") == "stable lock contents"
     assert coordinator._committed_revisions == {}
 
 
@@ -169,13 +169,13 @@ def test_backup_preparation_rejects_symlinked_directory_and_lock(monkeypatch, tm
     coordinator.prepare_session("/workspace", "session")
     directory = tmp_path / "state/session-backup-coordinator/project/session"
     target = tmp_path / "outside"
-    target.write_text("unchanged")
+    target.write_text("unchanged", encoding="utf-8")
     lock = directory / "coordinator.lock"
     lock.unlink()
     lock.symlink_to(target)
     with pytest.raises(OSError):
         coordinator.prepare_session("/workspace", "session")
-    assert target.read_text() == "unchanged"
+    assert target.read_text(encoding="utf-8") == "unchanged"
     link = tmp_path / "directory-link"
     link.symlink_to(directory, target_is_directory=True)
     with pytest.raises(OSError):
@@ -313,9 +313,9 @@ async def test_prepared_backup_still_requires_exact_durable_capture_and_receipt(
     snapshots = fixture.worker.scan_snapshots()
     assert len(snapshots) == 1
     fixture.worker.publish_snapshot(snapshots[0])
-    assert (
-        fixture.backup_root / "projects" / fixture.session_dir.parent.name / "s1" / "session.jsonl"
-    ).read_text() == ("prepared-boundary\n")
+    assert (fixture.backup_root / "projects" / fixture.session_dir.parent.name / "s1" / "session.jsonl").read_text(
+        encoding="utf-8"
+    ) == ("prepared-boundary\n")
 
 
 @pytest.mark.asyncio

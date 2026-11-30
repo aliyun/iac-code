@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -40,6 +41,14 @@ def restrict_file_permissions(path: Path, *, directory: bool) -> None:
 
 def ensure_private_dir(path: Path) -> Path:
     """Create a directory and restrict it to owner-only access."""
+    if not _IS_WINDOWS and os.name == "posix":
+        try:
+            info = path.lstat()
+        except OSError:
+            pass
+        else:
+            if stat.S_ISDIR(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o700 and info.st_uid == os.geteuid():
+                return path
     path.mkdir(parents=True, exist_ok=True)
     restrict_file_permissions(path, directory=True)
     return path

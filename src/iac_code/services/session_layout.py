@@ -73,16 +73,23 @@ def is_supported_session_dir_for_id(session_dir: Path | str, session_id: str) ->
     return True
 
 
-def ensure_session_owned_dir(session_dir: Path | str, path: Path | str) -> Path:
+def ensure_session_owned_dir(session_dir: Path | str, path: Path | str, *, create: bool = True) -> Path:
+    """Validate existing components, optionally creating missing directories.
+
+    With ``create=False``, a missing component ends the walk. Actual writers
+    must validate again when creating the directory; no filesystem state is cached.
+    """
     session_root = Path(session_dir)
     target = Path(path)
     require_supported_session_layout(session_root)
     relative = _session_owned_relative_path(session_root, target)
-    _ensure_directory_entry_is_safe(session_root)
+    if not _ensure_directory_entry_is_safe(session_root, create=create):
+        return target
     current = session_root
     for part in relative.parts:
         current = current / part
-        _ensure_directory_entry_is_safe(current)
+        if not _ensure_directory_entry_is_safe(current, create=create):
+            break
     return target
 
 
@@ -102,27 +109,23 @@ def _session_owned_relative_path(session_dir: Path, path: Path) -> Path:
     return relative
 
 
-def _ensure_directory_entry_is_safe(path: Path) -> None:
-    if path.is_symlink() or _is_reparse_point(path):
-        raise UnsupportedSessionLayoutError(_("Unsafe session-owned path: {path}").format(path=path))
-    if not path.exists():
-        from iac_code.utils.file_security import ensure_private_dir
-
-        ensure_private_dir(path)
+def _ensure_directory_entry_is_safe(path: Path, *, create: bool = True) -> bool:
     try:
-        mode = path.stat(follow_symlinks=False).st_mode
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            if not create:
+                return False
+            from iac_code.utils.file_security import ensure_private_dir
+
+            ensure_private_dir(path)
+            info = path.lstat()
     except OSError as exc:
         raise UnsupportedSessionLayoutError(_("Unsafe session-owned path: {path}").format(path=path)) from exc
-    if not stat.S_ISDIR(mode):
+    attributes = getattr(info, "st_file_attributes", 0)
+    if not stat.S_ISDIR(info.st_mode) or attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400):
         raise UnsupportedSessionLayoutError(_("Unsafe session-owned path: {path}").format(path=path))
-
-
-def _is_reparse_point(path: Path) -> bool:
-    try:
-        attributes = getattr(path.stat(follow_symlinks=False), "st_file_attributes", 0)
-    except OSError:
-        return False
-    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+    return True
 
 
 def _validate_transcript_id(transcript_id: str) -> str:

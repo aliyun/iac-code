@@ -35,7 +35,6 @@ from iac_code.services.session_layout import (
     SESSION_LAYOUT_VERSION_V2,
     SessionPaths,
     ensure_session_owned_dir,
-    ensure_session_owned_parent,
     require_supported_session_layout,
 )
 from iac_code.services.session_prompt_time import SessionPromptTime
@@ -752,15 +751,17 @@ class StepExecutor:
                 result_storage_dir = ensure_session_owned_dir(
                     root_session_dir,
                     session_paths.transcript_tool_results_dir(transcript_id),
+                    create=False,
                 )
                 transcript_image_cache_dir = ensure_session_owned_dir(
                     root_session_dir,
                     session_paths.transcript_image_cache_dir(transcript_id),
+                    create=False,
                 )
                 audit_log_path = session_paths.transcript_permission_audit_path(transcript_id)
                 usage_path = session_paths.transcript_usage_path(transcript_id)
-                ensure_session_owned_parent(root_session_dir, audit_log_path)
-                ensure_session_owned_parent(root_session_dir, usage_path)
+                # The transcript directory already exists. Auxiliary writers
+                # create and revalidate their own paths when they are used.
                 assert transcript_dir == session_paths.transcript_dir(transcript_id)
                 session_usage_store = SessionUsageStore(path_provider=lambda _cwd, _sid, path=usage_path: path)
         step_skill_roots = self._resolve_step_skill_roots(step)
