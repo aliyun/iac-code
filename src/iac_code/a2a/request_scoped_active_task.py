@@ -25,6 +25,7 @@ from a2a.utils.errors import InvalidParamsError
 
 from iac_code.a2a.backup import await_fenced
 from iac_code.a2a.execution_control import RecoverableInputAdmissionCarrier
+from iac_code.services.first_token_timing import timed_phase
 from iac_code.utils.public_errors import sanitize_strict_text
 
 if TYPE_CHECKING:
@@ -534,6 +535,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
                 )
             )
 
+    @timed_phase("recovery_local_reservation")
     async def _reserve_recovery_replacement(self, task_id: str) -> RequestScopedActiveTask | None:
         async with self._lock:
             if task_id in self._recoveries_in_progress:
@@ -612,6 +614,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
                     self._active_tasks.pop(task_id, None)
             self._recoveries_in_progress.discard(task_id)
 
+    @timed_phase("recovery_predecessor_wait")
     async def _drain_accepted_recovery_predecessors(
         self,
         scoped: RequestScopedActiveTask,

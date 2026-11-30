@@ -72,6 +72,16 @@ class A2APersistenceStore:
         self.contexts_dir = self.root / "contexts"
         self.routes_path = self.root / "routes.json"
 
+    @timed_phase("context_snapshot_prefetch")
+    def prefetch_context(self, context_id: str) -> None:
+        """Warm filesystem caches only; callers still load and validate fresh state."""
+        try:
+            stem = _protocol_id_file_stem(context_id)
+            with (self.contexts_dir / f"{stem}.json").open("rb") as handle:
+                handle.read(65536)
+        except (OSError, ValueError):
+            pass
+
     def save_task(self, snapshot: A2ATaskSnapshot) -> None:
         task_id = validate_protocol_id(snapshot.task_id)
         self.tasks_dir.mkdir(parents=True, exist_ok=True)
