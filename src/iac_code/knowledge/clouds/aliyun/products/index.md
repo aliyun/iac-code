@@ -6,6 +6,7 @@
 - [REDIS（r-kvstore)](knowledge://clouds/aliyun/products/redis/redis.md)
 - [SLB（CLB / ALB / NLB / 负载均衡)](knowledge://clouds/aliyun/products/slb/slb.md)
 - [VPC（EIP / 弹性公网IP / 交换机 / VSwitch)](knowledge://clouds/aliyun/products/vpc/vpc.md)
+- [CEN（云企业网 / 企业版转发路由器）](knowledge://clouds/aliyun/products/cen/cen.md)
 - [OSS（对象存储)](knowledge://clouds/aliyun/products/oss/oss.md)
 - [GA（全球加速 / Anycast)](knowledge://clouds/aliyun/products/ga/ga.md)
 - [ROS（资源编排 / ROS 与 Terraform 模板 / 参数规范）](knowledge://clouds/aliyun/products/ros/ros.md)
