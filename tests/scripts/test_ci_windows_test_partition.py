@@ -14,6 +14,7 @@ import yaml
         "tests/skill_bridge/test_alicloud_ros_agent_bridge.py",
         "tests/skill_bridge/test_ros_remote_cli_diagnostics.py",
         "tests/services/test_permission_wait.py",
+        "tests/a2a/test_transport_dispatcher.py",
     ],
 )
 def test_windows_io_cases_run_once_outside_xdist(test_path: str) -> None:

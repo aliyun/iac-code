@@ -162,6 +162,11 @@ class PipelineEventTranslator:
     def context(self) -> PipelineA2AContext:
         return self._context
 
+    def restore_parent_step(self, step_id: str, *, attempt: int) -> None:
+        """Restore the runner's durable coordinate without publishing a new start."""
+        self._current_parent_step_id = step_id
+        self._parent_step_attempts[step_id] = attempt
+
     def hydrate_from_events(self, events: list[dict[str, Any]]) -> None:
         latest_parent_step_sequence = -1
         for event in events:

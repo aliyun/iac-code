@@ -267,6 +267,7 @@ jobs:
           tests/a2a/test_permission_execution_control.py
           tests/a2a/test_permission_prompt_e2e.py
           tests/a2a/test_pipeline_continuation.py
+          tests/a2a/test_transport_dispatcher.py
           -v --no-header
 
       - name: Run A2A execution-control process tests serially
@@ -295,6 +296,7 @@ jobs:
           --ignore=tests/a2a/test_permission_execution_control.py
           --ignore=tests/a2a/test_permission_prompt_e2e.py
           --ignore=tests/a2a/test_pipeline_continuation.py
+          --ignore=tests/a2a/test_transport_dispatcher.py
           --ignore=tests/a2a_e2e/test_execution_control_scenarios.py
           --ignore=tests/skill_bridge/test_alicloud_ros_agent_bridge.py
           --ignore=tests/skill_bridge/test_ros_remote_cli_diagnostics.py

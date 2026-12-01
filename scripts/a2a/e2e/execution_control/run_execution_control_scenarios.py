@@ -21,6 +21,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from iac_code.a2a.pipeline_journal import A2APipelineJournal
 from iac_code.services.session_backup import SessionBackupError, SessionBackupService
 from iac_code.services.session_storage import SessionStorage
 
@@ -1337,7 +1338,7 @@ class _Scenario:
         projects = self.run_dir / "config" / "projects"
         events: list[dict[str, Any]] = []
         for path in projects.rglob("a2a/pipeline/a2a-events.jsonl"):
-            events.extend(_read_jsonl(path))
+            events.extend(A2APipelineJournal(path.parent).read_all_strict())
         return events
 
     def _counts(self) -> dict[str, int]:

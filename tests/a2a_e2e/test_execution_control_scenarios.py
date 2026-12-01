@@ -11,6 +11,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from iac_code.a2a.pipeline_journal import A2APipelineJournal, A2APipelineJournalReadError
 from iac_code.services.session_backup import SessionBackupService
 from iac_code.services.session_storage import SessionStorage
 from scripts.a2a.e2e.execution_control import run_execution_control_scenarios as runner
@@ -204,10 +205,49 @@ def test_legacy_cancel_waits_for_drain_before_validating_idle_exit(monkeypatch, 
     assert json.loads((tmp_path / "task-final.json").read_text(encoding="utf-8")) == final
 
 
+@pytest.mark.parametrize("grouped", [False, True])
+def test_pipeline_evidence_reads_single_and_grouped_events(tmp_path: Path, grouped: bool) -> None:
+    journal = A2APipelineJournal(tmp_path / "config" / "projects" / "fixture" / "session" / "a2a" / "pipeline")
+    events = [
+        {"eventType": "message_started", "sequence": 1},
+        {"eventType": "usage", "sequence": 2},
+        {"eventType": "step_completed", "sequence": 3},
+        {"eventType": "pipeline_completed", "sequence": 4},
+    ]
+    journal.append(events[0])
+    if grouped:
+        journal.append_many(events[1:3])
+    else:
+        for event in events[1:3]:
+            journal.append(event)
+    journal.append(events[3])
+
+    scenario = _SharedPublication.scenario(tmp_path)
+    assert scenario._pipeline_events() == events
+    assert scenario._counts()["pipeline_step_completed"] == 1
+
+
+@pytest.mark.parametrize(
+    "corrupt_record",
+    [b"not-json\n", b'{"sequence":2}', b'{"__iac_code_record_type":"event_group","events":[null]}\n'],
+)
+def test_pipeline_evidence_rejects_corrupt_journal(tmp_path: Path, corrupt_record: bytes) -> None:
+    journal = A2APipelineJournal(tmp_path / "config" / "projects" / "fixture" / "session" / "a2a" / "pipeline")
+    journal.append({"eventType": "message_started", "sequence": 1})
+    with journal.path.open("ab") as handle:
+        handle.write(corrupt_record)
+    with pytest.raises(A2APipelineJournalReadError):
+        _SharedPublication.scenario(tmp_path)._pipeline_events()
+
+
 @pytest.mark.integration
 @pytest.mark.timeout(TEST_TIMEOUT)
 @pytest.mark.parametrize(("scenario", "mode"), CASES, ids=["{}-{}".format(*case) for case in CASES])
-def test_execution_control_scenario(tmp_path: Path, scenario: str, mode: str) -> None:
+def test_execution_control_scenario(tmp_path: Path, monkeypatch, scenario: str, mode: str) -> None:
+    if mode == "pipeline" and scenario in {"warm-resume-pausing", "warm-resume-paused"}:
+        # Override the unit suite's opt-out: public E2E uses the product default,
+        # which persists the pre-display events in journal groups.
+        monkeypatch.setenv("IAC_CODE_A2A_EXTREME_PERFORMANCE", "1")
     repo_root = Path(__file__).resolve().parents[2]
     run_dir = tmp_path / "{}-{}".format(scenario, mode)
     runner = repo_root / "scripts" / "a2a" / "e2e" / "execution_control" / "run_execution_control_scenarios.py"
