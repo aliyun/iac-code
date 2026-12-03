@@ -127,6 +127,60 @@ uv run --no-sync python scripts/ci/run_e2e.py --case ssf-a2a-happy-multi-plan \
 
 ## CI 接入
 
+### 单独执行一个 Pipeline 步骤
+
+用 `--pipeline <目录名> --step <步骤 id>` 替代套件选择。从 JSON 文件注入前置结论，
+复用生产 PipelineRunner、当前 surface 的提示词、skill、工具和 hook；不运行前序步骤，
+在目标步骤完成、未配置回复的用户输入、请求权限或回退时结束，也不执行下一步或回退目标。
+
+例如注入脱敏后的原场景 Step1 结论，只运行 Step2：
+
+```bash
+uv run --no-sync python scripts/ci/run_e2e.py \
+  --pipeline selling_solution_first --step materialize_selected_candidate \
+  --context-file scripts/ci/cases/cdn_oss_step2/fixtures/cdn_oss_step2.json \
+  --credential-source-dir /path/to/test-only-config \
+  --text-model deepseek-v4.1-flash-1017 --jobs 1 --retries 0 \
+  --run-dir /tmp/cdn-step2-check
+```
+
+`--step-surface` 可选 `repl/web/a2a/a2a_rich`（默认 `a2a`）；
+`--step-prompt` 覆盖 fixture 中的输入，`--step-timeout` 默认 900 秒。
+可加 `--expect-outcome completed|waiting_input|rollback|permission_required` 固定预期边界。
+缺少域名等外部输入时可能等待澄清；不能完整实现时应解释并回退，不能将单源站模板算作成功交付。
+
+fixture 字段均可省略，但目标步骤依赖的上游结论必须齐全：
+
+```json
+{
+  "context": {"solution_selection": {"selected_candidate": {"name": "example"}}},
+  "prompt": "实现用户选中的方案",
+  "files": {"templates/existing.yml": "模板文本，可选"}
+}
+```
+
+可选的 `question_answers` 配置模拟用户自由输入，例如
+`[{"match_terms":["domain","域名"],"free_text":"cdn-ci.example.com"}]`。
+仅在真实 `ask_user_question` 的问题包含匹配词且允许自由输入时，通过其回复通道提交；每条配置最多消费一次。
+未匹配的问题继续等待，不自动同意部署、权限或资源选择，回答正文只保存在私有运行记录中。
+
+`context` 的键是 `pipeline.yaml` 中的结论字段，不是步骤 id；可带当前步骤的已有结论，
+用于复测参数调整等情形。`files` 是工作目录内的相对路径与 UTF-8 文本内容。
+每次使用新的运行目录，工作区不会复用旧文件。只选择仓库内已定义的顶层步骤；并行步骤的子流程仍由生产引擎执行。
+
+沿用 CI 的隔离配置、模型池和凭证 helper，但不接受 `--allow-cloud-write`。
+文件生成、文档和只读查询可正常执行；不会自动确认云写操作，部署与 shell 工具禁用。
+`summary.json` 中的通过表示到达预期执行边界，**不等于模板业务验收通过**。
+完整上下文、待回答问题与模板留在私有用例目录的 `step-result.json` 和 `workspace/`，须复核功能与连接关系。
+执行异常的详细原因保存在同目录的私有 `error.txt`。公开报告不导出这些正文，不要上传配置、会话或原始日志。
+
+### Step2 CDN 方案完整性回归
+
+CDN 用例的驱动、验收、数据和运行说明集中在
+[cases/cdn_oss_step2/](cases/cdn_oss_step2/README.md)。
+真实回归仍使用 `--case ssf-step2-cdn-topology`；离线验收测试使用
+`--case ssf-step2-materialize-boundary-contract`。
+
 `coupon-budget-a2a` 使用真实模型、HTTP/SSE A2A 和只读云 API，验证默认月费、明确小时与时长后的估价，以及当前部署中的优惠券查询不被分流。它也验证优惠券指南中的两条 API、字段与分页，不购买资源或实际使用优惠券：
 
 ```bash

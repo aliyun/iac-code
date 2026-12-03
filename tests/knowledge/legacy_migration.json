@@ -488,6 +488,70 @@
         "url": "https://help.aliyun.com/zh/ecs/user-guide/build-an-sgx-encrypted-computing-environment/",
         "verified_at": "2026-11-02"
       }
+    ],
+    "clouds/aliyun/products/cdn/cdn.md": [
+      {
+        "url": "https://help.aliyun.com/zh/cdn/user-guide/refresh-and-prefetch-resources/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/test-whether-a-domain-name-is-accessible",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/product-overview/product-function-node-cdn",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/product-overview/what-is-alibaba-cloud-cdn",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/getting-started/getting-started",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/user-guide/configure-the-cdn-cache-expiration-time",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/user-guide/grant-alibaba-cloud-cdn-access-permissions-on-private-oss-buckets",
+        "verified_at": "2026-12-03"
+      }
+    ],
+    "clouds/aliyun/products/cdn/origins.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/user-guide/configure-the-default-origin-host",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/user-guide/specify-an-origin-host-for-each-origin",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/user-guide/configure-an-origin-server/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/user-guide/configure-a-conditional-origin/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/user-guide/grant-alibaba-cloud-cdn-access-permissions-on-private-oss-buckets",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-cdn-domainconfig/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/cdn/developer-reference/parameters-for-configuring-features-for-domain-names",
+        "verified_at": "2026-12-03"
+      }
     ]
   },
   "template_documents": [
