@@ -1,5 +1,9 @@
 # 阿里云 OSS 对象存储指南
 
+## 相关知识
+
+- [CDN 多源站、条件回源与私有 OSS 鉴权](knowledge://clouds/aliyun/products/cdn/origins.md)：区分源站分流、回源鉴权与访问鉴权，按 ROS 资源组合实现完整链路。
+
 ## 存储类型
 
 | 类型 | 访问频率 | 最低存储时间 | 适用场景 |

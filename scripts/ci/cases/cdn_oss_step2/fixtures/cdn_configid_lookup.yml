@@ -1,0 +1,84 @@
+CdnConfigReadRole:
+  Type: ALIYUN::RAM::Role
+  Properties:
+    RoleName: !Sub 'cdn-config-read-${ALIYUN::StackId}'
+    AssumeRolePolicyDocument:
+      Version: '1'
+      Statement:
+        - Effect: Allow
+          Action: sts:AssumeRole
+          Principal:
+            Service: [oos.aliyuncs.com]
+    Policies:
+      - PolicyName: ReadCdnConfig
+        PolicyDocument:
+          Version: '1'
+          Statement:
+            - Effect: Allow
+              Action: [cdn:DescribeCdnDomainConfigs]
+              Resource:
+                - !Sub 'acs:cdn:*:${ALIYUN::AccountId}:domain/${SiteDomainName}'
+RuleConfigIdLookup:
+  Type: ALIYUN::OOS::Execution
+  DependsOn: StaticRule
+  Properties:
+    Parameters:
+      DomainName: !Ref SiteDomainName
+      OOSAssumeRole: !GetAtt CdnConfigReadRole.RoleName
+    ResourceOptions:
+      SuccessStatuses: [Success]
+      FailureStatuses: [Failed, Cancelled]
+      Timeout: 300
+    TemplateContent: |
+      FormatVersion: OOS-2019-06-01
+      Parameters:
+        DomainName:
+          Type: String
+        OOSAssumeRole:
+          Type: String
+      RamRole: '{{ OOSAssumeRole }}'
+      Tasks:
+        - Name: lookup
+          Action: ACS::WaitFor
+          DelayType: Constant
+          Delay: 5
+          Retries: 24
+          Properties:
+            Service: CDN
+            API: DescribeCdnDomainConfigs
+            Parameters:
+              DomainName: '{{ DomainName }}'
+              FunctionNames: condition
+            PropertySelector: >-
+              [.DomainConfigs.DomainConfig[]? | select(.FunctionName == "condition" and .Status == "success") |
+              select(any(.FunctionArgs.FunctionArg[]?; .ArgName == "rule" and
+              ((.ArgValue | fromjson?).name == "media-route")))] | length == 1
+            DesiredValues: [true]
+          Outputs:
+            ConfigId:
+              Type: String
+              ValueSelector: >-
+                [.DomainConfigs.DomainConfig[]? | select(.FunctionName == "condition" and .Status == "success") |
+                select(any(.FunctionArgs.FunctionArg[]?; .ArgName == "rule" and
+                ((.ArgValue | fromjson?).name == "media-route")))][0].ConfigId | tostring
+      Outputs:
+        ConfigId:
+          Type: String
+          Value: '{{ lookup.ConfigId }}'
+StaticOriginConfig:
+  Type: ALIYUN::CDN::DomainConfig
+  Properties:
+    DomainNames: !Ref SiteDomainName
+    FunctionList:
+      - FunctionName: origin_dns_host
+        ParentId: !Select [ConfigId, !GetAtt RuleConfigIdLookup.Outputs]
+        FunctionArgs:
+          - ArgName: ali_origin_dns_host
+            ArgValue: !GetAtt MediaBucket.DomainName
+      - FunctionName: origin_host
+        ParentId: !Select [ConfigId, !GetAtt RuleConfigIdLookup.Outputs]
+        FunctionArgs:
+          - ArgName: origin
+            ArgValue: !GetAtt MediaBucket.DomainName
+          - ArgName: host
+            ArgValue: ali_follow_origin
