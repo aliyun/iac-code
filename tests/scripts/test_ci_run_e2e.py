@@ -168,10 +168,10 @@ def test_default_selection_is_allowlisted_and_credential_free() -> None:
 def test_catalog_includes_headless_surfaces_and_excludes_browser_desktop() -> None:
     full = run_e2e.select_cases(run_e2e.parse_args(["--suite", "full", "--list"]))
     live = run_e2e.select_cases(run_e2e.parse_args(["--suite", "live", "--list"]))
-    assert len(full) == 86
+    assert len(full) == 87
     assert any(case.name == "ros-agent-handoff-reply-contract" for case in full)
-    assert len(live) == 165
-    assert len(run_e2e.CASES) == 251
+    assert len(live) == 166
+    assert len(run_e2e.CASES) == 253
     assert {case.name for case in full if case.name.startswith("output-limit-")} == {
         "output-limit-" + scenario for scenario in run_e2e.OUTPUT_LIMIT_SCENARIOS
     }
@@ -988,7 +988,7 @@ def test_unexpected_case_exception_still_writes_report(tmp_path: Path, monkeypat
     assert (tmp_path / "report.md").is_file()
 
 
-@pytest.mark.parametrize("runner", ["selector", "repl", "agui_selector"])
+@pytest.mark.parametrize("runner", ["selector", "repl", "agui_selector", "pipeline_step", "materialize_boundary"])
 def test_live_adapter_uses_isolated_credentials_and_sanitized_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, runner: str
 ) -> None:
