@@ -85,13 +85,21 @@ def forbidden(*args, **kwargs):
     raise AssertionError('public warmup must not access user state, clients or external services')
 
 original_popen_init = subprocess.Popen.__init__
-def local_architecture_probe(self, args, *positional, **kwargs):
+def local_runtime_probe(self, args, *positional, **kwargs):
     # Tablestore uses platform.architecture(), which probes the Python binary.
     if (isinstance(args, (tuple, list)) and len(args) == 3
             and list(args[:2]) == ['file', '-b']
             and Path(args[2]).resolve() == Path(sys.executable).resolve()):
         return original_popen_init(self, args, *positional, **kwargs)
     if args == ['uname', '-p']:
+        return original_popen_init(self, args, *positional, **kwargs)
+    # ctypes/cffi discover native crypto libraries through the local linker cache.
+    if args == ['/sbin/ldconfig', '-p']:
+        return original_popen_init(self, args, *positional, **kwargs)
+    # Python 3.10 platform.win32_ver() queries the local command interpreter.
+    if sys.platform == 'win32' and kwargs.get('shell') is True and args in (
+        'ver', 'command /c ver', 'cmd /c ver',
+    ):
         return original_popen_init(self, args, *positional, **kwargs)
     return forbidden()
 
@@ -100,7 +108,15 @@ with patch.object(config, 'get_config_dir', forbidden), \
      patch.object(httpx.Client, '__init__', forbidden), \
      patch.object(httpx.AsyncClient, '__init__', forbidden), \
      patch.object(socket.socket, 'connect', forbidden), \
-     patch.object(subprocess.Popen, '__init__', local_architecture_probe):
+     patch.object(subprocess.Popen, '__init__', local_runtime_probe):
+    # The exceptions above must not permit unrelated or mutating subprocesses.
+    for args in (['curl', 'https://example.invalid'], ['/sbin/ldconfig'], 'cmd /c echo unsafe'):
+        try:
+            subprocess.Popen(args, shell=isinstance(args, str))
+        except AssertionError:
+            pass
+        else:
+            raise AssertionError('unexpected subprocess was allowed')
     warmup_runtime()
     warmup_runtime()
 
