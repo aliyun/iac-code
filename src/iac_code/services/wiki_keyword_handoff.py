@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 METADATA_KEY = "wikiKeywordPreparation"
+HISTORY_EXTRACTOR_VERSION = 5
 _CURRENT: ContextVar[KeywordHandoff | None] = ContextVar("wiki_keyword_handoff", default=None)
 _PENDING: dict[tuple[str, str], KeywordHandoff] = {}
 _BACKGROUND: set[asyncio.Task] = set()
@@ -27,7 +28,8 @@ def _identity(value: Any) -> tuple[str, str] | None:
 
     if (
         isinstance(value, dict)
-        and value.get("extractorVersion") == EXTRACTOR_VERSION
+        and value.get("extractorVersion")
+        == (HISTORY_EXTRACTOR_VERSION if value.get("historyAware") is True else EXTRACTOR_VERSION)
         and isinstance(value.get("id"), str)
         and re.fullmatch(r"[a-f0-9]{32}", value["id"])
         and isinstance(value.get("inputFingerprint"), str)
@@ -41,6 +43,7 @@ def _identity(value: Any) -> tuple[str, str] | None:
 class HandedKeywords:
     weights: dict[str, float]
     source: str
+    context_fingerprint: str | None = None
 
 
 class KeywordHandoff:
@@ -54,10 +57,23 @@ class KeywordHandoff:
         self.local: asyncio.Task | None = None
         self.used = False
         self.closed = False
+        self.history_aware = value.get("historyAware") is True
+        self.expected_context_fingerprint: str | None = None
         self.offer(value, source="upstream_inline")
 
     def matches(self, query: str, recent: list[str]) -> bool:
-        return self.identity[1] == input_fingerprint(query, recent)
+        expected = input_fingerprint(query, recent)
+        if not self.history_aware:
+            return self.identity[1] == expected
+        # The ROS history read is auxiliary and may finish after dispatch. Bind
+        # the slot to this exact query now, and validate its eventual history
+        # against the authoritative local transcript before adopting the result.
+        self.expected_context_fingerprint = expected
+        if self.identity[1] != input_fingerprint(query, []):
+            return False
+        if self.result.done() and isinstance(result := self.result.result(), HandedKeywords):
+            return result.context_fingerprint == expected
+        return True
 
     def offer(self, value: Any, *, source: str = "upstream_push") -> bool:
         if self.local is not None and self.local.done() and not self.result.done():
@@ -66,13 +82,23 @@ class KeywordHandoff:
             return False
         if not isinstance(value, dict) or "keywords" not in value:
             return False
+        context_fingerprint = value.get("contextFingerprint") if self.history_aware else None
+        if self.history_aware and (
+            not isinstance(context_fingerprint, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", context_fingerprint)
+            or (
+                self.expected_context_fingerprint is not None
+                and context_fingerprint != self.expected_context_fingerprint
+            )
+        ):
+            return False
         from iac_code.services.wiki_auto_search import _group_keywords
 
         try:
             weights = _group_keywords(value["keywords"])
         except (TypeError, ValueError):
             return False
-        self.result.set_result(HandedKeywords(weights, source))
+        self.result.set_result(HandedKeywords(weights, source, context_fingerprint))
         return True
 
     def ready(self, query: str, recent: list[str]) -> bool:
