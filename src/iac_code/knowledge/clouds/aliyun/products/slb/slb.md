@@ -74,9 +74,9 @@
 
 - 单服务器组转发场景必填 `ListenerProtocol`、`LoadBalancerId`、`ServerGroupId`；完整必填集合以目标官方 schema 为准。
 - `ListenerProtocol` 枚举 `TCP`/`UDP`/`TCPSSL`。单端口 `ListenerPort` 为 Integer，范围 1..65535；本版本另有 `ListenerPort=0` 配合 `StartPort`/`EndPort` 的端口范围监听能力，启用条件以目标版本官方 schema 为准，不得写成 NLB 永远禁止端口 0。
-- 协议配对：不要假设「服务器组协议必须与监听协议一致」。`TCP` 监听配 `TCP` 服务器组，`UDP` 监听配 `UDP` 组；`TCPSSL` 在监听侧终止 TLS 且后端走明文 TCP 时，服务器组 `Protocol` 应选 `TCP` 而非 `TCPSSL`。
+- 协议配对：不要假设「服务器组协议必须与监听协议一致」。`TCP` 监听配 `TCP` 服务器组，`UDP` 监听配 `UDP` 组；`TCPSSL` 在监听侧终止 TLS 且后端走明文 TCP 时，服务器组 `Protocol` 选 `TCP`，并关闭该组的 `PreserveClientIpEnabled`。
 - 证书：`TCPSSL` 监听用 `CertificateIds`（证书 ID 字符串列表），列表项可 `Ref` 外部必填证书参数（证书预先上传至阿里云证书管理服务 CAS）；不使用 ALB 的 `Certificates` 对象列表。
-- `Enable`、`ProxyProtocolEnabled`：Boolean；`IdleTimeout`：Integer，范围 1..900（秒），长连接场景按用户要求显式设置合适取值，不依赖隐含默认值。
+- `Enable`、`ProxyProtocolEnabled`：Boolean；`IdleTimeout` 为整数，单位为秒。2026-12-06 查询的 GetResourceType 范围为 1–900，公开 ROS 属性说明为 1–60。按目标协议、地域和部署版本的约束设置。
 - 输出属性 `ListenerId`、`ListenerPort`；`Ref` 返回监听 ID。
 
 ### 健康检查（ServerGroup.Properties.HealthCheckConfig）
@@ -84,9 +84,9 @@
 NLB 健康检查配置在服务器组的 `Properties.HealthCheckConfig` 嵌套对象内，不在监听上：
 - `HealthCheckEnabled`：Boolean；需要健康检查时显式写 `true`。
 - `HealthCheckType`：枚举 `Tcp`/`Http`。
-- HTTP 检查字段为 `HealthCheckUrl`、`HttpCheckMethod`、`HealthCheckConnectPort`，不要套用 ALB 的 `HealthCheckProtocol`/`HealthCheckPath`/`HealthCheckMethod`。所读离线 metadata 将 `HttpCheckMethod` 标为 Required：HTTP 检查应显式设置方法（如 `GET`），不依赖隐含默认值；该要求不适用于 `Tcp` 检查。
+- HTTP 检查字段为 `HealthCheckUrl`、`HttpCheckMethod`、`HealthCheckConnectPort`，不要套用 ALB 的 `HealthCheckProtocol`/`HealthCheckPath`/`HealthCheckMethod`。`HttpCheckMethod` 为可选，仅在 `HealthCheckType=Http` 时生效。公开 ROS 文档列出 `GET`（默认）和 `HEAD`。
 - `HealthCheckConnectPort`：Integer，0..65535；`0` 表示沿用后端服务器端口，是合法语义而非无效值；用户指定检查端口时按用户值填写。
-- `HealthCheckConnectTimeout`：Integer，1..300；`HealthCheckInterval`：Integer，1..50；`HealthyThreshold`/`UnhealthyThreshold`：Integer，2..10。
+- `HealthCheckConnectTimeout`：Integer，1..300；`HealthCheckInterval` 为整数，单位为秒。2026-12-06 查询的 GetResourceType 范围为 1–50，公开 ROS 属性说明为 5–50，默认值为 10。`HealthyThreshold`/`UnhealthyThreshold`：Integer，2..10。
 - `HealthCheckHttpCode`：String 列表；`HealthCheckDomain`：String。
 - 检查路径、端口、阈值、间隔等按用户需求填写，本文不固化任何示例业务值。
 
@@ -106,6 +106,7 @@ NLB 健康检查配置在服务器组的 `Properties.HealthCheckConfig` 嵌套�
 - https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-loadbalancer
 - https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-servergroup
 - https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-listener
+- https://www.alibabacloud.com/help/en/slb/network-load-balancer/use-cases/obtain-client-ip-addresses
 - https://help.aliyun.com/zh/ros/user-guide/associationproperty-and-associationpropertymetadata/
 
 以上字段、枚举与范围绑定所引官方文档及离线 metadata 快照；地域与版本差异按目标环境另行核验。
