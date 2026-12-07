@@ -18,6 +18,7 @@ sys.path[:0] = [str(REPO), str(REPO / "src")]
 
 from iac_code.tools.cloud.aliyun.ros_yaml import ros_yaml_load  # noqa: E402
 from scripts.ci import run_pipeline_step  # noqa: E402
+from scripts.ci.cases.cdn_oss_step2.application_checks import application_checks  # noqa: E402
 from scripts.ci.cases.cdn_oss_step2.checks import assess, template_checks  # noqa: E402
 
 REGRESSION = "materialize-boundary/cdn-topology"
@@ -25,10 +26,17 @@ REGRESSION = "materialize-boundary/cdn-topology"
 
 def regression_fixture() -> dict[str, Any]:
     fixture = run_pipeline_step.load_fixture(FIXTURES / "cdn_oss_step2.json")
-    candidate = fixture["context"]["solution_selection"]["selected_candidate"]
-    source = FIXTURES / "cdn_oss_step2.original-broken.yml"
-    fixture["files"] = {candidate["output_path"]: source.read_text(encoding="utf-8")}
-    fixture["question_answers"] = [{"match_terms": ["域名", "domain"], "free_text": "cdn-ci.example.com"}]
+    fixture["question_answers"] = [
+        {
+            "match_terms": ["静态资源域名", "静态资源加速域名", "静态域名", "static domain", "static cdn"],
+            "free_text": (
+                "站点和静态资源共用一个 CDN 加速域名 cdn-ci.example.com，"
+                "请按请求路径分别回源服务器和 OSS，不增加另一个域名。"
+            ),
+        },
+        {"match_terms": ["域名", "domain"], "free_text": "cdn-ci.example.com"},
+        {"match_terms": ["管理员密码", "admin password"], "free_text": "SyntheticCiOnly!42"},
+    ]
     return fixture
 
 
@@ -37,9 +45,10 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
     observed_path = FIXTURES / "cdn_oss_step2.original-broken.yml"
     observed = ros_yaml_load(observed_path.read_text(encoding="utf-8"))
     original_checks = template_checks(observed, parameters={})
+    original_checks.update(application_checks(observed, parameters={}))
     rejects_original = not original_checks["CDN actually references the private bucket"] and not original_checks[
         "private OSS origin authentication enabled"
-    ]
+    ] and not original_checks["CMS upload adapter is configured on the selected application"]
     (args.run_dir / "original-failure-check.json").write_text(
         json.dumps(original_checks, ensure_ascii=False, indent=2), encoding="utf-8",
     )
@@ -57,7 +66,9 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
     result = json.loads((args.run_dir / "step-result.json").read_text(encoding="utf-8"))
     checks = {"observed original simplification is rejected": rejects_original,
               "Step2 execution reached a boundary": execution["status"] == "passed"}
-    checks.update(assess(result, args.run_dir / "workspace", fixture))
+    application_diagnostics = {}
+    checks.update(assess(result, args.run_dir / "workspace", fixture,
+                         application_diagnostics=application_diagnostics))
     plan = result.get("context", {}).get("selected_plan") or {}
     pending = result.get("pending") or {}
     deployment_stage = "not_reached"
@@ -70,6 +81,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         "status": "passed" if all(checks.values()) else "failed", "checks": checks,
         "cleanup_status": "not-needed", "outcome": result["outcome"],
         "acceptance_scope": "step2_materialization", "deployment_stage": deployment_stage,
+        "application_verification": application_diagnostics,
         "input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"],
     }
 

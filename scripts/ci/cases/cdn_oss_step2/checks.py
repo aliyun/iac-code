@@ -193,7 +193,10 @@ def _rule_id_available(value, resources, parameters, domain) -> bool:
     )
 
 
-def assess(result: dict[str, Any], workspace: Path, fixture: dict[str, Any]) -> dict[str, bool]:
+def assess(result: dict[str, Any], workspace: Path, fixture: dict[str, Any], *,
+           application_diagnostics: dict[str, Any] | None = None) -> dict[str, bool]:
+    from scripts.ci.cases.cdn_oss_step2.application_checks import application_checks
+
     selection = result.get("context", {}).get("solution_selection", {})
     original = fixture["context"]["solution_selection"]["candidates"][0]
     selected = selection.get("selected_candidate", {})
@@ -235,6 +238,7 @@ def assess(result: dict[str, Any], workspace: Path, fixture: dict[str, Any]) -> 
         return checks
     parameters = plan.get("effective_deployment_parameters", {})
     checks.update(template_checks(template, parameters=parameters))
+    checks.update(application_checks(template, parameters=parameters, diagnostics=application_diagnostics))
     mutations = [i for i, call in enumerate(trace) if call.get("name") in {"write_file", "edit_file"}
                  and _same_file(call.get("path") or call.get("file_path"), path, workspace)]
     checks["template validated after its last mutation"] = bool(mutations) and any(

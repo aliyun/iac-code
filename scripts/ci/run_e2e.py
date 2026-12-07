@@ -591,6 +591,8 @@ def _case_env(case_dir: Path, case: Case, user_id: str) -> dict[str, str]:
     if font_path:
         env["IAC_CODE_E2E_FONT_PATH"] = font_path
     env["IAC_CODE_CONFIG_DIR"] = str(case_dir / "config")
+    if case.suite == "live":
+        env["IAC_CODE_WIKI_AUTO_SEARCH"] = "true"
     env[E2E_USER_ID_ENV] = user_id
     if (case.suite != "live" and case.script in LOCAL_TELEMETRY_SCRIPTS
         or case.name in LOCAL_TELEMETRY_LIVE_CASES):

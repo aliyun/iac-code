@@ -2,6 +2,7 @@
 
 ## 相关知识
 
+- [应用接入 OSS](knowledge://clouds/aliyun/products/oss/application-integration.md)：应用读写身份、存储配置、对象路径与访问地址，以及初始化和验证边界。
 - [CDN 多源站、条件回源与私有 OSS 鉴权](knowledge://clouds/aliyun/products/cdn/origins.md)：区分源站分流、回源鉴权与访问鉴权，按 ROS 资源组合实现完整链路。
 
 ## 存储类型

@@ -534,7 +534,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     if not config.resolve().is_relative_to(args.run_dir.resolve()):
         raise ValueError("Use isolated configuration through run_e2e.py")
     configure_permissions(config)
-    auto = getattr(args, "wiki_auto_search", False)
+    auto = getattr(args, "wiki_auto_search", False) or os.environ.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true"
     if auto:
         os.environ["IAC_CODE_WIKI_AUTO_SEARCH"] = "true"
         os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = "SPAN_ONLY"

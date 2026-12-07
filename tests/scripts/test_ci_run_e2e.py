@@ -830,6 +830,7 @@ def test_child_environment_removes_cloud_and_provider_credentials(
     monkeypatch.setenv("IAC_CODE_API_KEY", "fake-secret")
     monkeypatch.setenv("AKLESS_BOOTSTRAP_TOKEN", "fake-secret")
     monkeypatch.setenv("IAC_CODE_E2E_PROVIDER_CAPTURE", "inherited-fixture")
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "false")
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://telemetry.example.com")
     user_id = "iac_user_e2e_" + "a" * 32
     env = run_e2e._case_env(tmp_path, run_e2e.EXECUTION_CASES[0], user_id)
@@ -844,8 +845,10 @@ def test_child_environment_removes_cloud_and_provider_credentials(
     assert "IAC_CODE_TELEMETRY_LOCAL_ONLY" not in env
     local_env = run_e2e._case_env(tmp_path, run_e2e.FAST_CASES[0], user_id)
     assert local_env["IAC_CODE_TELEMETRY_LOCAL_ONLY"] == "1"
+    assert "IAC_CODE_WIKI_AUTO_SEARCH" not in local_env
     for case in run_e2e.LIVE_CASES:
         live_env = run_e2e._case_env(tmp_path, case, user_id)
+        assert live_env["IAC_CODE_WIKI_AUTO_SEARCH"] == "true"
         assert (live_env.get("IAC_CODE_TELEMETRY_LOCAL_ONLY") == "1") == (
             case.name in run_e2e.LOCAL_TELEMETRY_LIVE_CASES
         )

@@ -36,6 +36,12 @@
   "simulated_user_replies": {
     "domain": "cdn-ci.example.com",
     "delivery": "Only after a matching ask_user_question event; not injected into the original prompt or conclusion",
-    "purpose": "Reserved example domain for read-only Step2 preview and pricing; never deployed"
+    "purpose": "Reserved example domain for read-only Step2 preview and pricing; never deployed",
+    "single_domain_preference": {
+      "trigger": "A matching question requests a separate static-resource domain",
+      "choice": "The test user chooses one shared CDN domain, cdn-ci.example.com, with path-based routing to the application and OSS",
+      "origin": "User-specified test interaction on 2026-12-07; not part of the historical Step1 conclusion",
+      "scope": "A preference for this test, not a product-wide restriction on multi-domain solutions"
+    }
   }
 }
