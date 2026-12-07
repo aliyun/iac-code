@@ -117,7 +117,7 @@ def _php_options(
         if heredoc:
             written.add(_expand(heredoc[1], variables))
         command = re.sub(r"^\s*(?:if\s+)?(?:\w+=\$\()?", "", line)
-        call = re.match(r"((?:\w+=(?:\"[^\"]*\"|'[^']*'|[^\s]+)\s+)*)php\s+([^\s;)]+)", command)
+        call = re.match(r"((?:\w+=(?:\"[^\"]*\"|'[^']*'|[^\s\"']+)\s+)*)php\s+([^\s;)]+)", command)
         if not call:
             continue
         path = _expand(call[2].strip("\"'"), variables)
@@ -552,7 +552,7 @@ def application_checks(
         checks["CMS initialization reports critical failures"] = (errexit or guarded) and not re.search(
             r'(?m)(?:^\s*|[";(]\s*)(?:wp|ossfs|php|mount)\s+[^\n]*\|\|\s*(?:true|:)(?:\s|$)', script,
         ) and not re.search(
-            r'''(?m)^\s*(?:\w+=(?:"[^"]*"|'[^']*'|\S+)\s+)+(?:wp|ossfs|php|mount)\s+'''
+            r'''(?m)^\s*(?:\w+=(?:"[^"]*"|'[^']*'|[^\s"']+)\s+)+(?:wp|ossfs|php|mount)\s+'''
             r"[^\n]*\|\|\s*(?:true|:)(?:\s|$)", script,
         )
         for optional in re.finditer(r"(?ms)if\s+command\s+-v\s+wp\b[^\n]*?then(.*?)^\s*fi\b", script):
