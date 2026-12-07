@@ -5,6 +5,8 @@ from __future__ import annotations
 import copy
 import json
 import re
+import subprocess
+import sys
 from argparse import Namespace
 
 import pytest
@@ -215,6 +217,31 @@ def test_cms_contract_inspects_applied_configuration_and_actual_resource_binding
     fixture, result = result_for()
     save_template(tmp_path, fixture, template)
     assert all(assess(result, tmp_path, fixture).values())
+
+
+@pytest.mark.parametrize("quote", ['"', "'"])
+def test_initializer_checks_finish_on_long_quoted_assignment_prefixes(quote):
+    template = cms_template()
+    line = "0=" + (quote * 2 + " 0=") * 128 + "not-a-command"
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    command["Fn::Sub"] += "\n" + line + "\n"
+    # A separate process bounds regressions even on Windows, where a thread
+    # timeout cannot interrupt a regular expression holding the GIL.
+    code = """
+import json
+import sys
+from scripts.ci.cases.cdn_oss_step2.application_checks import _php_options, application_checks
+payload = json.load(sys.stdin)
+assert _php_options([(payload["line"], {})], {}) == ({}, "", False)
+checks = application_checks(payload["template"], parameters={})
+assert all(checks.values()), checks
+"""
+    subprocess.run(
+        [sys.executable, "-c", code],
+        input=json.dumps({"line": line, "template": template}),
+        text=True, encoding="utf-8", capture_output=True, check=True, timeout=20,
+        cwd=run_materialize_boundary.REPO,
+    )
 
 
 @pytest.mark.parametrize("mutation,failed", [

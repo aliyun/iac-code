@@ -153,7 +153,7 @@ class TestIacSkill:
         cloud_dir = IAC_SKILL_ROOT / "references" / "cloud-products"
         assert not cloud_dir.exists() and not cloud_dir.is_symlink()
         assert {p.name for p in products.iterdir() if p.is_dir()} == {
-            "ecs", "swas", "rds", "redis", "slb", "vpc", "oss", "ga", "ros", "bss",
+            "ecs", "swas", "rds", "redis", "slb", "vpc", "oss", "ga", "ros", "bss", "cdn",
         }
         for product in products.iterdir():
             if product.is_dir():
