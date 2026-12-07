@@ -41,6 +41,10 @@ async def test_fresh_recovery_keeps_clarification_results_paired_when_reusing_wi
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setenv("IAC_CODE_CONFIG_BACKUP_DIR", str(tmp_path / "backup"))
     monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "true")
+    monkeypatch.setattr("iac_code.services.wiki_auto_search.get_iac_code_application_root", lambda: tmp_path)
+    knowledge = tmp_path / "knowledge"
+    knowledge.mkdir()
+    (knowledge / "gpu.md").write_text("# GPU models\n\nB70 is the clarification fixture.\n", encoding="utf-8")
 
     class Provider:
         def __init__(self):
@@ -52,8 +56,9 @@ async def test_fresh_recovery_keeps_clarification_results_paired_when_reusing_wi
         def for_side_call(self, policy):
             return self
 
-        async def complete(self, **kwargs):
-            return SimpleNamespace(text='{"keywords":["B70"]}', usage=Usage(), usage_attribution=None)
+        async def complete(self, messages, **kwargs):
+            keywords = ["B70"] if json.loads(messages[0].content)["input"] == "B70" else []
+            return SimpleNamespace(text=json.dumps({"keywords": keywords}), usage=Usage(), usage_attribution=None)
 
         async def stream(self, messages, system, tools=None):
             self.requests.append(copy.deepcopy(messages))
@@ -100,11 +105,23 @@ async def test_fresh_recovery_keeps_clarification_results_paired_when_reusing_wi
         if isinstance(event, AskUserQuestionEvent):
             answered += 1
             event.response_future.set_result({"free_text": "B70"})
+        if isinstance(event, ToolResultEvent) and event.tool_name == "ask_user_question":
+            # The fake model can finish recovery before asynchronous Wiki search completes.
+            # Wait here so the test exercises reuse of a completed clarification search.
+            loop = executor.current_agent_loop
+            assert loop is not None
+            work = loop._wiki_work
+            assert work is not None and work.task is not None
+            assert work.snapshot["dispatch_mode"] == "async"
+            await work.task
+            assert work.snapshot["status"] == "ready"
         if isinstance(event, StepResult):
             results.append(event)
     assert answered == 1
     assert len(provider.requests) == 8
-    assert str(provider.requests[-1]).count("<knowledge_search_results") == 1
+    recovery_request = str(provider.requests[-1])
+    assert recovery_request.count("<knowledge_search_results") == 1
+    assert "clarification fixture" in recovery_request
     assert results[-1].status == StepStatus.COMPLETED
     assert results[-1].conclusion == {"result": "ok"}
 

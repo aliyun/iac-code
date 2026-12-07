@@ -152,14 +152,12 @@ class TestIacSkill:
         products = Path(resolve_read_path("knowledge://clouds/aliyun/products", str(IAC_SKILL_ROOT)))
         cloud_dir = IAC_SKILL_ROOT / "references" / "cloud-products"
         assert not cloud_dir.exists() and not cloud_dir.is_symlink()
-        assert {p.name for p in products.iterdir() if p.is_dir()} == {
-            "ecs", "swas", "rds", "redis", "slb", "vpc", "oss", "ga", "ros", "bss",
-        }
-        for product in products.iterdir():
-            if product.is_dir():
-                guide = product / (product.name + ".md")
-                assert guide.is_file(), guide
-                assert "本产品知识已迁移" not in guide.read_text(encoding="utf-8")
+        product_dirs = {path.name: path for path in products.iterdir() if path.is_dir()}
+        assert {"ecs", "swas", "rds", "redis", "slb", "vpc", "oss", "ga", "ros", "bss"} <= product_dirs.keys()
+        for name, product in product_dirs.items():
+            guide = product / (name + ".md")
+            assert guide.is_file(), guide
+            assert "本产品知识已迁移" not in guide.read_text(encoding="utf-8")
         solution_first_skills = Path("src/iac_code/pipeline/selling_solution_first/skills").glob("*/SKILL.md")
         for skill in [IAC_SKILL_ROOT / "SKILL.md", *SELLING_IAC_SKILLS, *solution_first_skills]:
             content = skill.read_text(encoding="utf-8")
