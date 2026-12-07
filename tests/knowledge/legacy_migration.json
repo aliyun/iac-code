@@ -489,6 +489,48 @@
         "verified_at": "2026-11-02"
       }
     ],
+    "clouds/aliyun/products/oss/application-integration.md": [
+      {
+        "url": "https://help.aliyun.com/zh/oss/developer-reference/advanced-configurations",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/oss/developer-reference/ossfs-overview",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/oss/user-guide/permissions-and-access-control-overview",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/oss/user-guide/ram-policy/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/oss/developer-reference/oss-php-configure-access-credentials",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/oss/user-guide/form-upload",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/oss/user-guide/object-overview",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-runcommand",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-swas-runcommand",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/user-guide/overview-10",
+        "verified_at": "2026-12-03"
+      }
+    ],
     "clouds/aliyun/products/cdn/cdn.md": [
       {
         "url": "https://help.aliyun.com/zh/cdn/user-guide/refresh-and-prefetch-resources/",
@@ -550,6 +592,48 @@
       },
       {
         "url": "https://help.aliyun.com/zh/cdn/developer-reference/parameters-for-configuring-features-for-domain-names",
+        "verified_at": "2026-12-03"
+      }
+    ],
+    "common/applications/wordpress.md": [
+      {
+        "url": "https://make.wordpress.org/cli/handbook/guides/installing/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://developer.wordpress.org/apis/wp-config-php/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://developer.wordpress.org/advanced-administration/security/https/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://developer.wordpress.org/reference/functions/wp_upload_dir/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://developer.wordpress.org/cli/commands/core/is-installed/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://developer.wordpress.org/cli/commands/option/update/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://developer.wordpress.org/cli/commands/config/set/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://developer.wordpress.org/cli/commands/search-replace/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://wordpress.org/plugins/oss-aliyun/",
+        "verified_at": "2026-12-03"
+      },
+      {
+        "url": "https://github.com/sy-records/aliyun-oss-wordpress/blob/master/aliyun-oss-wordpress.php",
         "verified_at": "2026-12-03"
       }
     ]

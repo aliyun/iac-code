@@ -36,6 +36,8 @@ uv run --no-sync python scripts/ci/run_e2e.py \
 
 真实 LLM 与云资源用例显式运行：
 
+真实 E2E 子进程统一显式设置 `IAC_CODE_WIKI_AUTO_SEARCH=true`，包含单步 Pipeline 回归；不依赖父进程开关能穿过环境隔离。确定性契约测试仍使用各自隔离的配置，专门验证开关关闭行为的测试不受影响。
+
 ```bash
 uv run --no-sync python scripts/ci/run_e2e.py --suite live --jobs 4 \
   --credential-source-dir /path/to/test-only-config \
@@ -306,7 +308,7 @@ uv run python scripts/ci/run_e2e.py --case ssf-step1-followup-a2a --case ssf-ste
 
 产品知识、ROS／Terraform 模板及参数规范统一使用 `knowledge://` 地址，Wiki 与 Skill 均直接引用。优惠券指南位于 `knowledge://clouds/aliyun/products/bss/coupons.md`，预定义方案说明与 YAML 位于 `knowledge://clouds/aliyun/solutions/`，各保留一份。参数推荐流程与执行脚本按原目录维护，Desktop 使用已有的 `iac-code-tf2ros` helper。
 
-新增自动搜索的用例设计见 [Wiki 自动搜索 E2E 用例设计](wiki_auto_search_e2e_plan.md)：8 个确定性进程用例、4 组四文本模型真实验收，以及现有 CLI／Web 的展示恢复检查。覆盖首轮串行、后续异步、空关键词、晚到结果与恢复去重；允许辅助快照丢失，不增加补备份或补偿机制。自动搜索已接入 AgentLoop、步骤配置、CLI／Web 进度和历史。8 个 `wiki-auto-*-contract` 已注册，共 31 个子样本覆盖恢复、异步错误和澄清回复提词，均已实际通过。4 个 `wiki-auto-*-a2a` 已注册到 live-readonly，使用 `--wiki-auto-search` 在隔离服务端显式开启；四模型首轮 16 个组合已执行，仍有模型漏读／事实依据不足等未通过项，详见用例设计的验收记录；既有五个 case 默认行为不变。
+新增自动搜索的用例设计见 [Wiki 自动搜索 E2E 用例设计](wiki_auto_search_e2e_plan.md)：8 个确定性进程用例、4 组四文本模型真实验收，以及现有 CLI／Web 的展示恢复检查。覆盖首轮串行、后续异步、空关键词、晚到结果与恢复去重；允许辅助快照丢失，不增加补备份或补偿机制。自动搜索已接入 AgentLoop、步骤配置、CLI／Web 进度和历史。8 个 `wiki-auto-*-contract` 已注册，共 31 个子样本覆盖恢复、异步错误和澄清回复提词，均已实际通过。4 个 `wiki-auto-*-a2a` 已注册到 live-readonly；四模型首轮 16 个组合已执行，仍有模型漏读／事实依据不足等未通过项，详见用例设计的验收记录。当前真实 E2E 统一开启 auto wiki，既有 `knowledge-wiki-*-a2a` 用例也沿用这一设置。
 
 五个 `knowledge-wiki-*-a2a` 用例归入 `live-readonly`，通过真实 HTTP/SSE A2A 与真实模型执行，不创建云资源：
 
