@@ -9,6 +9,7 @@ from typing import Any
 
 from iac_code.a2a.display_timing import DisplayEventClassifier
 from iac_code.a2a.first_display_persistence import first_display_persistence_scope
+from iac_code.a2a.memory_gc import active_request_scope
 from iac_code.services.first_token_timing import (
     RequestTiming,
     bind_timing,
@@ -328,6 +329,7 @@ class FirstTokenTimingMiddleware:
                 observer.buffer.clear()
 
         with (
+            active_request_scope(),
             use_request_timing(timing),
             first_display_persistence_scope(enabled=self.protocol == "a2a") as persistence_window,
         ):

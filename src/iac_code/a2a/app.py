@@ -494,6 +494,20 @@ def create_app(
     async def get_readiness(request: Request) -> JSONResponse:
         return JSONResponse(configuration_readiness(model=model))
 
+    async def receive_wiki_keywords(request: Request) -> JSONResponse:
+        from iac_code.services.wiki_keyword_handoff import offer_keywords
+
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > 8192:
+                return JSONResponse({"accepted": False}, status_code=413)
+        try:
+            payload = json.loads(body)
+        except (ValueError, UnicodeDecodeError):
+            return JSONResponse({"accepted": False}, status_code=400)
+        return JSONResponse({"accepted": offer_keywords(payload)})
+
     async def ensure_session_restored(request: Request) -> JSONResponse:
         try:
             payload = await request.json()
@@ -834,6 +848,7 @@ def create_app(
         Route("/health", health, methods=["GET"]),
         Route(AGENT_CARD_WELL_KNOWN_PATH, get_agent_card, methods=["GET"]),
         Route("/iac-code/readiness", get_readiness, methods=["GET"]),
+        Route("/iac-code/wiki/keywords", receive_wiki_keywords, methods=["POST"]),
         Route("/iac-code/session/ensure-restored", ensure_session_restored, methods=["POST"]),
         Route("/iac-code/pipeline/state", get_pipeline_state, methods=["GET"]),
         Route("/iac-code/execution/pause", pause_execution, methods=["POST"]),

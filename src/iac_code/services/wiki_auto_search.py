@@ -422,6 +422,46 @@ async def _extract_keywords(manager: Any, query: str, recent: list[str], work: W
             side.release_request(lease)
 
 
+async def _prepare_keywords(manager, query, recent, work, record_usage):
+    from iac_code.services.first_token_timing import bind_timing
+    from iac_code.services.wiki_keyword_handoff import HandedKeywords, current_handoff, retain_background
+
+    handoff = current_handoff()
+    if handoff is None or handoff.used or not handoff.matches(query, recent):
+        bind_timing(wiki_keyword_source="local")
+        return await _extract_keywords(manager, query, recent, work)
+    if handoff.ready(query, recent):
+        result = handoff.result.result()
+        if isinstance(result, HandedKeywords):
+            handoff.used = True
+            bind_timing(wiki_keyword_source=result.source)
+            return result
+    local = asyncio.create_task(_extract_keywords(manager, query, recent, work))
+    try:
+        result = await handoff.race(local, query, recent)
+    except BaseException:
+        if not local.done():
+            local.cancel()
+
+        async def settle():
+            try:
+                result = await local
+                record_usage(result.response.usage, result.response.usage_attribution)
+            except (asyncio.CancelledError, Exception):
+                pass
+
+        # Cancellation keeps the existing recovery fence. Only a successful
+        # upstream winner may detach a still-running, read-only inference.
+        await await_task_to_completion(asyncio.create_task(settle()))
+        raise
+    if isinstance(result, HandedKeywords):
+        retain_background(local, record_usage)
+        bind_timing(wiki_keyword_source=result.source)
+    else:
+        bind_timing(wiki_keyword_source="local")
+    return result
+
+
 class KeywordPreparation:
     """Own a worker-started inference task on the request event loop."""
 
@@ -445,11 +485,11 @@ class KeywordPreparation:
 
         async def extract(work: WikiWork):
             if request_headers is None:
-                return await _extract_keywords(manager, query, [], work)
+                return await _prepare_keywords(manager, query, [], work, record_usage)
             from iac_code.providers.request_headers import use_provider_request_headers
 
             with use_provider_request_headers(request_headers):
-                return await _extract_keywords(manager, query, [], work)
+                return await _prepare_keywords(manager, query, [], work, record_usage)
 
         def start() -> None:
             if self.closed or self.prefetch is not None:
@@ -507,7 +547,7 @@ async def _close_keyword_prefetch(prefetch: _KeywordPrefetch, record_usage: Call
             return None
 
     result = await await_task_to_completion(asyncio.create_task(settle()))
-    if result is not None and not prefetch.used:
+    if isinstance(result, _KeywordResult) and not prefetch.used:
         try:
             record_usage(result.response.usage, result.response.usage_attribution)
         except Exception:
@@ -522,7 +562,9 @@ async def prefetch_wiki_keywords(manager: Any, query: str, record_usage: Callabl
     The owner drains cancellation before publishing a recoverable execution boundary.
     """
     work = WikiWork({})
-    prefetch = _KeywordPrefetch(manager, query, asyncio.create_task(_extract_keywords(manager, query, [], work)), work)
+    prefetch = _KeywordPrefetch(
+        manager, query, asyncio.create_task(_prepare_keywords(manager, query, [], work, record_usage)), work
+    )
     token = _KEYWORD_PREFETCH.set(prefetch)
     try:
         # Dispatch inference before synchronous Pipeline preparation begins.
@@ -662,15 +704,22 @@ class WikiAutoSearch:
                         finally:
                             work.model_request_adapter = prefetch.work.model_request_adapter
                     else:
-                        extracted = await _extract_keywords(self.manager, query, recent, work)
-                    if extracted.policy:
-                        snapshot["request_policy"] = extracted.policy
-                    response = extracted.response
-                    try:
-                        record_usage(response.usage, response.usage_attribution)
-                    except Exception:
-                        pass
-                    weights = parse_keyword_weights(response.text)
+                        extracted = await _prepare_keywords(self.manager, query, recent, work, record_usage)
+                    from iac_code.services.wiki_keyword_handoff import HandedKeywords
+
+                    if isinstance(extracted, HandedKeywords):
+                        weights = extracted.weights
+                        snapshot["keyword_source"] = extracted.source
+                    else:
+                        if extracted.policy:
+                            snapshot["request_policy"] = extracted.policy
+                        response = extracted.response
+                        try:
+                            record_usage(response.usage, response.usage_attribution)
+                        except Exception:
+                            pass
+                        weights = parse_keyword_weights(response.text)
+                        snapshot["keyword_source"] = "local"
                     terms = list(weights)
                 except asyncio.CancelledError:
                     raise
