@@ -11,6 +11,7 @@
 | 为新建或既有集群添加节点池 | `ALIYUN::CS::ClusterNodePool` | `NodePoolId` |
 | 获取集群访问凭证（kubeconfig） | `DATASOURCE::CS::ClusterUserKubeconfig` | `ClusterId`、`Config`、`Expiration` |
 | 按条件查询既有集群 | `DATASOURCE::CS::KubernetesClusters` | `ClusterIds`、`Clusters` |
+| 查询既有集群的节点池列表 | `DATASOURCE::CS::ClusterNodePools` | `NodePoolIds`、`NodePools` |
 
 托管集群优先使用专用类型 `ALIYUN::CS::ManagedKubernetesCluster`。另有通用类型 `ALIYUN::CS::Cluster`，通过 `ClusterType` 选择集群形态（如 `ManagedKubernetes` 表示托管形态）；用户明确指定该类型时按用户指定生成，并查询该类型自身的官方属性表。不同资源类型的属性集与返回值不同，不要把本页约束跨类型套用。
 
@@ -180,6 +181,63 @@ Properties:
 - `Clusters`（List）：集群详情列表，元素含 `ClusterId`、`Name`、`RegionId`、`State`、`ClusterType`、`ClusterSpec`、`Profile`、`VpcId`、`VSwitchId`、`SecurityGroupId`、`CurrentVersion`、`DeletionProtection` 等字段，完整字段以官方文档为准。
 - 该数据源没有 `Names` 返回值；不得对未在官方文档列出的属性使用 `Fn::GetAtt`。如需按 ID 查询单个集群详情，先查官方数据源列表确认对应类型与字段，不要凭惯例臆造类型名。
 
+### DATASOURCE::CS::ClusterNodePools（集群节点池列表查询）
+
+用途：按集群 ID 查询该集群下已有节点池的列表，用于核对或输出既有 ACK 集群当前的节点池 ID 与详情。典型场景：目标 ACK 集群已存在（不在本模板新建），在为其新增节点池、引用既有节点池或输出节点池清单前，先取得其节点池 ID 与详情。只读，不创建、修改或删除节点池；创建与管理节点池仍用 `ALIYUN::CS::ClusterNodePool`（见上文，字段明细见 [ClusterNodePool 字段明细](knowledge://clouds/aliyun/products/cs/cluster-node-pool.md)），二者是不同资源类型，属性集与返回结构不得混用。与 `DATASOURCE::CS::KubernetesClusters`（查集群列表）也不同：本数据源必须提供 `ClusterId`，查询范围限定在单个集群内。本数据源适用于以节点池管理工作节点的 ACK 集群；ASK（Serverless）形态不管理 ECS 工作节点、不需要节点池（见上文 ASKCluster 一节），不要把该查询当作 ASK 的节点信息来源。
+
+查询前提与取值顺序：
+
+- 目标集群必须已存在且其 ID 可取得：用户已给出集群 ID 或要求以参数传入时，直接声明 String 参数并 `Ref`，不追加多余的集群查询；只给出名称等筛选条件、需要先定位集群时，先经 `DATASOURCE::CS::KubernetesClusters` 查得集群 ID 再引用其结果，不臆造集群 ID；同模板新建集群时，`Ref` 集群资源逻辑 ID 或 `Fn::GetAtt` 取其 `ClusterId`，引用即形成隐式依赖，未直接引用时须显式 `DependsOn` 指向集群资源（`DependsOn` 只能指向本模板已声明资源）。集群 ID 来自参数（既有集群）时，集群不在本模板内，不需要也不能对其写 `DependsOn`。
+- 查询需覆盖同模板新建的节点池时，查询必须发生在节点池创建之后：未直接引用节点池资源时，须显式 `DependsOn` 指向相应节点池资源。
+- 查询发生在资源栈执行时：仅生成模板与离线校验不代表已取得节点池列表，不得预设节点池数量、状态或具体 ID 等云端结果。
+
+属性（相对 `Properties`，官方属性表仅以下两项，不要按其他数据源惯例臆造 `Ids` / `NameRegex` 之类过滤字段）：
+
+| 属性 | 类型 | 必填 | 说明与约束 |
+| --- | --- | --- | --- |
+| `ClusterId` | String | 是 | 待查询集群的 ID；`Ref` 既有集群参数或本模板集群资源，也可 `Fn::GetAtt` 取集群资源的 `ClusterId` |
+| `RefreshOptions` | String | 否 | 栈更新时数据源刷新策略：`Never`（不刷新）/ `Always`（刷新）；仅在用户明确要求时写入，不主动补齐默认值，默认行为以目标官方 schema 为准 |
+
+返回属性（`Fn::GetAtt`，大小写敏感，官方返回列表共两项）：
+
+- `NodePoolIds`（List）：该集群下节点池 ID 列表；可配合 `Fn::Select` 取出单个节点池 ID 供后续引用。
+- `NodePools`（List）：节点池详情列表。元素的嵌套字段本页未逐项列出；需要具体详情字段时，按「字段查询顺序」查官方数据源文档或 `ROS/GetResourceType` 核实字段名与层级后再引用，不得凭 `ALIYUN::CS::ClusterNodePool` 的 `Properties` 或 API/SDK 参数推断数据源返回结构。
+- 不得对官方文档未列出的返回属性（如单数形式 `NodePoolId` 或 `Names`）使用 `Fn::GetAtt`；单数 `NodePoolId` 是 `ALIYUN::CS::ClusterNodePool` 资源的返回属性，属不同 schema。
+
+输出核对方式：先静态核对 `ClusterId` 的引用可解析（目标为已声明参数或资源）、`Fn::GetAtt` 的被取资源已在本模板声明且属性名在 `NodePoolIds`/`NodePools` 之内；实际取值在栈执行时才产生。部署后如需核对查询内容，将栈输出与集群详情页或节点池列表 API 的实际返回对照确认；该步属真实环境确认，不在模板生成与离线校验的验证范围内。
+
+#### 查询既有集群的节点池列表（完整 JSON 示例）
+
+适用场景：集群已存在，集群 ID 由调用方通过参数提供（不设 `Default`），查询该集群的节点池 ID 列表并输出。模板仅声明一个 `DATASOURCE::CS::ClusterNodePools` 数据源资源（逻辑 ID `Primary`），明示其 `Properties`，仅使用下列参数、属性与输出。输入说明：
+
+- `PrimaryClusterId`（String）：既有 ACK 集群的 ID，经 `Ref` 写入 `ClusterId`，由调用方提供。
+
+输出 `PrimaryResult` 通过 `{"Fn::GetAtt": ["Primary", "NodePoolIds"]}` 取数据源返回属性 `NodePoolIds`；`Fn::GetAtt` 的被取属性对象是已声明的数据源资源 `Primary`，参数与伪参数不能充当该对象。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryClusterId": {"Type": "String"}
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "DATASOURCE::CS::ClusterNodePools",
+      "Properties": {
+        "ClusterId": {"Ref": "PrimaryClusterId"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Fn::GetAtt": ["Primary", "NodePoolIds"]}
+    }
+  }
+}
+```
+
+资源逻辑 ID `Primary`、参数名 `PrimaryClusterId` 与输出名 `PrimaryResult` 按本示例要求逐字使用；复用到其他任务时，逻辑 ID、参数名与输出名以用户指定为准逐字保留（见「通用生成约束」），不得改名、添加后缀或沿用示例名称替代。本示例只证明模板结构与引用关系正确（JSON 可解析、引用可解析）；集群是否存在、账号权限与节点池列表的实际内容需在资源栈执行时结合真实环境确认，不代表已取得任何云端查询结果。
+
 ## 控制台选择器元数据（AssociationProperty）
 
 `AssociationProperty` 与 `AssociationPropertyMetadata` 写在 `Parameters` 下对应参数定义内（与 `Type` 同级），用于控制台关联选择既有资源；只按用户明确指定的字段和值填写，不主动追加未要求的元数据，用户明确指定的选择器取值逐字写入。联动筛选（如按 VPC、可用区过滤交换机）通过 `AssociationPropertyMetadata` 中的固定值或 `${参数名}` 变量引用其他参数实现。已对照官方取值表核实的常用值：
@@ -227,6 +285,7 @@ Properties:
 - ASKCluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-askcluster
 - DATASOURCE::CS::ClusterUserKubeconfig：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/datasource-cs-clusteruserkubeconfig ）
 - DATASOURCE::CS::KubernetesClusters：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/datasource-cs-kubernetesclusters ）
+- DATASOURCE::CS::ClusterNodePools：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7
 - AssociationProperty 取值表：https://help.aliyun.com/zh/ros/cs-resources 、https://help.aliyun.com/zh/ros/ecs-resources 、https://help.aliyun.com/zh/ros/vpc-resources
 - AssociationProperty 与 AssociationPropertyMetadata：https://help.aliyun.com/zh/ros/user-guide/associationproperty-and-associationpropertymetadata
 - 伪参数：https://help.aliyun.com/zh/ros/user-guide/pseudo-parameters
