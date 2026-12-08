@@ -10,6 +10,7 @@
 | 新建 ASK（Serverless）集群 | `ALIYUN::CS::ASKCluster` | `ClusterId`、`TaskId` |
 | 用户明确要求使用通用类型创建集群 | `ALIYUN::CS::AnyCluster` | `ClusterId`、`TaskId` |
 | 为新建或既有集群添加节点池 | `ALIYUN::CS::ClusterNodePool` | `NodePoolId` |
+| 为 RAM 子账号授予集群访问权限 | `ALIYUN::CS::GrantPermissions` | 无（官方返回值 `Fn::GetAtt` 为「无」，输出用 `Ref` 引用资源本身） |
 | 获取集群访问凭证（kubeconfig） | `DATASOURCE::CS::ClusterUserKubeconfig` | `ClusterId`、`Config`、`Expiration` |
 | 按条件查询既有集群 | `DATASOURCE::CS::KubernetesClusters` | `ClusterIds`、`Clusters` |
 | 查询既有集群的节点池列表 | `DATASOURCE::CS::ClusterNodePools` | `NodePoolIds`、`NodePools` |
@@ -50,6 +51,7 @@ Properties:
 - 元数据与文档查询可能出现瞬时故障（服务暂不可用、DNS 解析失败、超时）：短暂等待后重试同一查询一次；仍失败则报告临时故障并改用官方文档页或随附离线资料核对，不要据此判定 API 不受支持，更不要臆造字段值。确定性错误（资源类型名或字段名不存在、请求参数不合法）不是瞬时故障，应先对照官方 schema 修正查询本身，不做无意义重试。
 - 凭据安全：`KeyPair` 与 `LoginPassword` 二选一；凭据类输入通过参数引用传入，不硬编码明文密码或 kubeconfig。
 - 用户逐项指定的引用表达式、`Conditions`、参数元数据等须逐项核对落实（含指定的函数与操作数顺序）；即使本页示例使用另一种有效写法，也按用户约束输出。
+- 最小变更与引用目标替换：用户只要求改某个属性的引用目标或取值时（例如把 `ALIYUN::CS::GrantPermissions` 的 `Permissions` 改为引用另一个已声明的 `Json` 参数），只改这一处表达式，新目标仍须符合上文 `Ref` / `Fn::GetAtt` 各自的合法目标规则；其余参数、资源、输出、条件及其取值与 `NoEcho` 等元数据逐字保留，其他资源对各自参数的引用不动。因替换而不再被引用的参数或条件仍保留声明（与未被引用的 `Conditions` 保留规则一致），除非用户明确要求删除；也不新增用户未要求的参数、资源、条件或输出。替换后按「交付前离线核对清单」重新核对引用可解析与必填属性齐全。
 - `Conditions` 与条件化部署（仅在用户要求按条件创建资源或输出时使用）：条件在模板顶层 `Conditions` 段声明（与 `Parameters`、`Resources`、`Outputs` 同级），每项由条件名与条件定义组成，条件名不得重复；条件用 `Fn::Equals`、`Fn::And`、`Fn::Or`、`Fn::Not` 定义。`Fn::Equals` 比较两个任意类型的值并返回 `true`/`false`，用于在 `Conditions` 中定义条件；两个操作数的内容与先后顺序按用户指定逐字写入（例如用户要求第一操作数为 `{"Ref": "<参数名>"}`、第二操作数为指定取值时，不得颠倒、省略或改写）。
 - 条件的引用与边界：资源与输出经其定义内的 `Condition` 字段关联条件，属性值中也可用 `Fn::If` 按条件取值；`Condition` 只能引用本模板 `Conditions` 中已声明的条件名。用户要求声明的条件即使暂未被任何资源或输出引用，也须逐项声明并核对，不得省略。条件只决定资源栈执行时是否创建该资源、是否输出该值，不豁免属性约束：条件成立而创建资源时，该资源的必填与条件必填属性仍须齐全。条件判定与资源创建发生在栈执行时，仅生成模板与离线校验不代表已按条件创建任何云端资源（官方来源见文末 Conditions 与 Fn::Equals 条目）。
 - 校验边界：模板生成与离线校验（JSON/YAML 可解析、引用可解析、属性符合官方 schema）只证明模板本身正确，不证明云端库存、权限、部署结果或运行时健康。
@@ -189,6 +191,72 @@ Properties:
 
 资源逻辑 ID `Primary`、参数名 `PrimaryClusterConfig` 与输出名 `PrimaryResult` 按任务要求逐字使用；复用到其他任务时，逻辑 ID、参数名与输出名以用户指定为准逐字保留（见「通用生成约束」），不得改名、添加后缀或用示例名称替代。本示例只证明模板结构与引用关系正确（JSON 可解析、引用可解析）；`ClusterConfig` 内部字段的有效性、网络归属与网段冲突、账号权限、库存与部署结果需在部署前结合真实环境确认，不在模板生成与离线校验的验证范围内，也不代表云端已创建集群。
 
+## ALIYUN::CS::GrantPermissions（为 RAM 用户授予集群访问权限）
+
+用途与适用条件：为指定 RAM 用户（子账号）授予 ACK 集群的访问权限，按预置角色或自定义 ClusterRole 授权。典型场景：模板中已有 `ALIYUN::CS::ASKCluster` 或 `ALIYUN::CS::ManagedKubernetesCluster` 新建的集群（或既有集群 ID 经参数传入），需要为 RAM 子账号追加集群访问权限——此时以最小变更仅在 `Resources` 中新增本资源（及用户明确要求的参数与输出），引用既有集群；既有集群等资源的字段、取值、逻辑 ID 与引用关系一律保持不变，也不得因本资源的约束删改模板中既有的其他非目标资源。本资源只做授权声明，不创建、修改或删除集群，与集群资源属不同资源类型、不同 schema，属性集与返回列表不得跨类型套用。以下约束依据官方 ROS 资源文档与随附离线属性摘要核对（链接见文末官方来源）。
+
+属性（相对本资源 `Properties`，本类型仅以下两个属性，均必填、允许更新）：
+
+- `Permissions`（List，必填）：授予 RAM 用户的权限列表；随附离线属性摘要（`ROS/GetResourceType`）标注列表长度 0~20（Min 0 / Max 20）。每个列表项描述一条授权，内部字段见下表。用户要求整体经 `Json` 参数 `Ref` 传入时，`Permissions` 直接写 `{"Ref": "<参数名>"}`，列表内容由调用方提供并核对，模板不替调用方展开或补值，也不预设授权内容。
+- `UserId`（String，必填）：被授权 RAM 用户（子账号）的 ID，可 `Ref` 引用已声明参数或按用户给定值写入，不得猜测或虚构账号 ID。文档措辞差异：官方中文页描述为「RAM角色的 ID」，随附离线摘要描述为 The ID of the RAM user，两者不一致；是否按 RAM 角色授权由列表项 `IsRamRole` 控制，涉及 RAM 角色授权时按目标官方 schema 核实后再写入，不臆测取值。
+
+`Permissions` 列表项字段（属列表元素内部，不是资源 `Properties` 顶层属性，不得上提或凭字段名、API/SDK 参数推断层级）：
+
+| 字段 | 类型 | 必填 | 说明与约束 |
+| --- | --- | --- | --- |
+| `ClusterId` | String | 是 | 授权目标集群 ID；`RoleType` 为 `all-clusters` 时传空字符串。目标集群在本模板新建时，可 `Ref` 集群资源逻辑 ID 或 `Fn::GetAtt` 取其 `ClusterId`（属性名须在对应集群类型的官方返回列表内，见上文各集群一节；引用即形成隐式依赖，无需再写 `DependsOn`）；集群已存在且 ID 经参数传入时，`Ref` 已声明参数，不为既有集群声明创建资源，也不对模板外资源写 `DependsOn` |
+| `RoleName` | String | 是 | 预置角色名：`admin`（管理员）/ `ops`（运维人员）/ `dev`（开发人员）/ `restricted`（受限用户），或自定义的 ClusterRole 名称 |
+| `RoleType` | String | 是 | 授权类型：`cluster`（集群维度）/ `namespace`（命名空间维度）/ `all-clusters`（所有集群维度） |
+| `IsCustom` | Boolean | 否 | 该授权是否为自定义授权：`true` 自定义授权 / `false` 非自定义授权 |
+| `IsRamRole` | Boolean | 否 | 是否是 RAM 角色授权：`true` 是 / `false` 否 |
+| `Namespace` | String | 否 | 命名空间名称；集群维度授权时默认为空 |
+
+可选字段仅在用户要求或条件满足时写入，不主动补齐默认值；`RoleType` 为 `namespace` 时的命名空间取值等条件约束以目标官方 schema 为准。
+
+写法选用（按列表项 `ClusterId` 的来源决定；`Permissions` 整体二选一：要么整体 `Ref` 参数，要么在模板内写内联列表）：
+
+- 集群 ID 由调用方在参数取值中直接给出（既有集群 ID，或调用方已知的集群 ID）时，`Permissions` 整体经 `Json` 参数 `Ref` 传入，模板只写 `{"Ref": "<参数名>"}`，列表内容由调用方按上表提供并核对；下文完整示例即这种写法。
+- 需要让列表项的 `ClusterId` 引用同模板已声明的集群资源（如 `ALIYUN::CS::ASKCluster`、`ALIYUN::CS::ManagedKubernetesCluster`）时，把该列表项写在资源 `Properties.Permissions` 的内联列表中，使 `Ref` / `Fn::GetAtt` 出现在模板正文里，形如 `{"ClusterId": {"Ref": "<集群资源逻辑ID>"}, "RoleName": "<预置角色名或自定义 ClusterRole 名>", "RoleType": "<授权类型>"}`（占位符按用户指定与上表取值填写）。模板函数写在模板正文的资源属性中；参数取值由调用方提供，不作为书写模板函数的位置。其余列表项字段仍按上表核对，用户未要求的可选字段不补。
+
+输出：官方文档本类型的返回值 `Fn::GetAtt` 为「无」，即没有可用的 `Fn::GetAtt` 返回属性；不得按其他 CS 资源的惯例臆造 `ClusterId`、`PermissionId` 之类返回属性名，也不得把 `ASKCluster`、`ManagedKubernetesCluster` 等类型的返回列表套用到本资源。需要输出时按任务要求用 `{"Ref": "<本资源逻辑ID>"}` 引用资源本身；`Ref` 的目标是已声明资源，符合「通用生成约束」中 `Ref` 的合法目标规则。任务确需其他返回属性时，先按「字段查询顺序」查本类型官方 schema 或 `ROS/GetResourceType` 核实。
+
+校验边界：模板生成与离线校验只证明模板结构与引用关系正确，不代表云端授权已生效；RAM 用户是否存在、授权内容是否合法以及操作账号是否具备授权权限，需在部署前结合真实环境确认。
+
+### 用 ROS 模板为 RAM 子账号授予集群访问权限（完整 JSON 示例）
+
+适用场景：为 RAM 子账号授予集群访问权限，权限列表与被授权用户 ID 全部由调用方通过参数提供（均不设 `Default`）。模板仅声明一个 `ALIYUN::CS::GrantPermissions` 资源（逻辑 ID `Primary`），明示其 `Properties`，仅使用下列参数、属性与输出。输入说明：
+
+- `PrimaryPermissions`（Json，`NoEcho: true`）：权限列表的 JSON 数组，经 `{"Ref": "PrimaryPermissions"}` 写入必填属性 `Permissions`；列表项字段（`ClusterId`、`RoleName`、`RoleType` 等）由调用方按上表提供，其中 `ClusterId` 指向要授权的集群。按要求为该参数设置 `NoEcho: true`，查询资源栈参数时不回显其取值。
+- `PrimaryUserId`（String）：被授权 RAM 子账号的 ID，经 `{"Ref": "PrimaryUserId"}` 写入必填属性 `UserId`。
+
+输出 `PrimaryResult` 按任务要求使用 `{"Ref": "Primary"}` 引用已声明资源 `Primary`；本类型官方返回值 `Fn::GetAtt` 为「无」，不得改用臆造的返回属性名。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryPermissions": {"Type": "Json", "NoEcho": true},
+    "PrimaryUserId": {"Type": "String"}
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::CS::GrantPermissions",
+      "Properties": {
+        "Permissions": {"Ref": "PrimaryPermissions"},
+        "UserId": {"Ref": "PrimaryUserId"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Ref": "Primary"}
+    }
+  }
+}
+```
+
+资源逻辑 ID `Primary`、参数名 `PrimaryPermissions`/`PrimaryUserId` 与输出名 `PrimaryResult` 按本示例要求逐字使用；复用到其他任务时，逻辑 ID、参数名与输出名以用户指定为准逐字保留（见「通用生成约束」），不得改名、添加后缀或用示例名称替代。在既有集群模板上应用本写法时，仅新增授权资源及其参数、输出，并把权限列表中的集群 ID 指向既有集群（参数 `Ref` 或同模板集群资源引用），既有 `ASKCluster`、`ManagedKubernetesCluster` 等资源的字段与取值保持不变。本示例只证明模板结构与引用关系正确（JSON 可解析、引用可解析）；RAM 用户是否存在、授权能否生效与账号权限需在资源栈执行时结合真实环境确认，不在模板生成与离线校验的验证范围内，也不代表云端已授予任何权限。
+
 ## 数据源
 
 ### DATASOURCE::CS::ClusterUserKubeconfig（集群访问凭证）
@@ -320,6 +388,7 @@ Properties:
 8. 与官方文档标注不一致的用户指定取值在交付说明中注明差异，不擅自改写用户指定值。
 9. 条件核对（用户要求条件化部署时）：用户指定的条件在顶层 `Conditions` 中逐项声明，条件名不重复，判定函数与操作数顺序逐字一致；资源/输出的 `Condition` 指向已声明条件名；用户要求但未被引用的条件同样保留；条件成立而创建的资源其必填与条件必填属性齐全。
 10. 通用类型 `ALIYUN::CS::AnyCluster`（仅在用户明确指定该类型时）：`Properties` 含必填 `ClusterConfig`（Map）；用户要求整体以参数引用时只写该属性，不展开内部字段、不替调用方补值，内部键名与各集群形态的条件必填项按本类型官方 schema 核对，未覆盖字段在交付说明中说明缺口；`Fn::GetAtt` 的属性名须在该类型官方返回列表（11 项，如 `ClusterId`、`TaskId`）内，不与 `ASKCluster`、`ManagedKubernetesCluster`、`ClusterNodePool` 的属性集或返回列表混用。
+11. `ALIYUN::CS::GrantPermissions`（仅在任务要求授权时）：必填 `Permissions`（List，长度 0~20）与 `UserId`（String）齐全；`Permissions` 列表项字段位于列表元素内部（`ClusterId`/`RoleName`/`RoleType` 必填），不上提到 `Properties` 顶层；本类型无 `Fn::GetAtt` 返回属性，输出按任务要求用 `Ref` 引用资源本身；在既有集群模板上仅新增授权资源，既有集群资源的字段与取值未被改动。
 
 ## 部署前需结合真实环境确认的事项
 
@@ -337,6 +406,7 @@ Properties:
 - ClusterNodePool：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusternodepool （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-cs-clusternodepool ）
 - ASKCluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-askcluster
 - AnyCluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-anycluster#concept-2493842
+- GrantPermissions：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-grantpermissions
 - DATASOURCE::CS::ClusterUserKubeconfig：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/datasource-cs-clusteruserkubeconfig ）
 - DATASOURCE::CS::KubernetesClusters：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/datasource-cs-kubernetesclusters ）
 - DATASOURCE::CS::ClusterNodePools：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7
