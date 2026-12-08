@@ -7,6 +7,7 @@
 | 需求 | 资源类型 | 关键输出（Fn::GetAtt） |
 | --- | --- | --- |
 | 新建托管版集群 | `ALIYUN::CS::ManagedKubernetesCluster` | `ClusterId` |
+| 新建 ASK（Serverless）集群 | `ALIYUN::CS::ASKCluster` | `ClusterId`、`TaskId` |
 | 为新建或既有集群添加节点池 | `ALIYUN::CS::ClusterNodePool` | `NodePoolId` |
 | 获取集群访问凭证（kubeconfig） | `DATASOURCE::CS::ClusterUserKubeconfig` | `ClusterId`、`Config`、`Expiration` |
 | 按条件查询既有集群 | `DATASOURCE::CS::KubernetesClusters` | `ClusterIds`、`Clusters` |
@@ -73,6 +74,68 @@ Properties:
 - `ScalingGroup.InternetMaxBandwidthOut`：官方 ROS 文档标注取值范围 1~100 Mbit/s；用户明确指定超出该范围的值时逐字写入并在交付说明注明与文档的差异，不擅自改写，处理规则见细节页。
 - 指定 `KubernetesConfig` 时需提供 `Runtime` 与 `RuntimeVersion`，取值须与集群版本兼容。
 - 节点池标识输出用 `Fn::GetAtt` 的 `NodePoolId`。
+
+## ALIYUN::CS::ASKCluster（ASK / Serverless 集群）
+
+用途：创建 ASK（ACK Serverless）集群。ASK 为 Serverless 形态，不管理 ECS 工作节点，也不需要节点池，与「`ALIYUN::CS::ManagedKubernetesCluster` + `ALIYUN::CS::ClusterNodePool`」的托管集群组合是不同的资源选型。本资源的属性集、条件约束与返回属性和 `ManagedKubernetesCluster` 不同，属不同 schema，不得跨类型套用：本资源官方属性表未列出 `ContainerCidr`、`PodVswitchIds`、`KeyPair`、`LoginPassword` 及内联 `NodePools` 等托管集群字段，网络插件、节点认证与内联节点池等约束不得搬用；任务需要未覆盖字段时先查本类型官方 schema（链接见文末官方来源）。查询既有 ASK 集群时，`DATASOURCE::CS::KubernetesClusters` 的 `ClusterType`/`Profile` 取值取决于创建时指定的类型（见下文数据源一节）。字段明细、全部可选属性与返回属性说明见 [ASKCluster 字段明细](knowledge://clouds/aliyun/products/cs/ask-cluster.md)。以下约束依据官方 ROS 资源文档核对。
+
+必填与网络条件：
+
+- `Name`（String，必填）：集群名称，可含大小写英文字母、汉字、数字和短划线（-）；完整长度约束以官方文档为准。官方属性表中 `ClusterSpec`、`VpcId`、`VSwitchIds` 均为可选。
+- `VpcId`（String，可选）与 `VSwitchIds`（List，可选）：复用既有网络时两者必须同时指定，不得只设置其中一个；`VSwitchIds` 列表长度 1~3（官方约束 Min 1 / Max 3），引用的交换机必须属于 `VpcId` 所指的同一 VPC，通常选用不同可用区的交换机。`VSwitchIds` 留空时系统自动创建交换机；生成模板时优先显式引用既有或新建网络资源，只有需求明确允许自动新建网络时才同时留空，完整配对与自动创建约束以目标官方 schema 为准。
+
+规格与环境条件（仅在用户要求或满足启用条件时写入，不主动补齐可选默认值）：
+
+- `ClusterSpec`（String，可选）：`ack.pro.small`（专业版，ACK Pro）/ `ack.standard`（标准版）。用户指定规格时即使等于服务默认值也显式写入，默认取值以目标官方 schema 为准。
+- `ServiceCidr`（String，可选）：Service 网段，不得与 VPC 网段及容器网段冲突；未指定时的默认行为以官方 schema 为准。
+- `SnatEntry`（Boolean，可选）：是否为网络配置出公网 SNAT。VPC 已具备公网访问能力时设 `false`；既有 VPC 无法访问公网、需要公网出站时设 `true`。`EndpointPublicAccess`（Boolean，可选）控制 API Server 公网端点（`true` 开放，`false` 不开放）；两者是独立开关，分别按网络方案判断，互不替代。
+- `EncryptionProviderKey`（String，可选）：KMS 托管密钥 ID，用于加密数据盘；仅专业版集群（`ClusterSpec` 为 `ack.pro.small`）可用。
+- `IpStack`（String，可选）：`ipv4`（单栈，默认）/ `ipv6`（双栈）。
+- `ServiceDiscoveryTypes`（List，可选）：集群内服务发现方式，列表长度 1~2（官方约束 Min 1 / Max 2），取值含 `CoreDNS`（Kubernetes 原生标准服务发现），完整枚举以官方文档为准。`PrivateZone`（Boolean，可选）是另一个独立开关，控制是否启用 PrivateZone 服务发现。
+- 其他可选属性（`Addons`、`KubernetesVersion`、`SecurityGroupId`、`ResourceGroupId`、`ZoneId`、`TimeZone`、`Tags`、`MaintenanceWindow`、`DeletionProtection`、`DeleteOptions`（仅删除资源时生效）等）的类型与启用条件见细节页；嵌套结构不得凭字段名或 API/SDK 参数推断，使用前查官方 schema。
+
+返回属性（`Fn::GetAtt`，大小写与拼写敏感，官方列表共 11 项）：`APIServerSLBId`、`ClusterId`、`DefaultUserKubeConfig`、`IngressSLBId`、`Nodes`、`PrivateUserKubConfig`、`ScalingConfigurationId`、`ScalingGroupId`、`ScalingRuleId`、`TaskId`、`WorkerRamRoleName`。集群标识用 `ClusterId`；`TaskId` 为集群创建任务 ID，可用于输出创建任务标识。注意内网凭证属性的官方拼写为 `PrivateUserKubConfig`（无 e），与 `DefaultUserKubeConfig` 不同，不要自行“更正”为 `PrivateUserKubeConfig`。kubeconfig 类返回值（`DefaultUserKubeConfig`、`PrivateUserKubConfig`）属敏感凭证，仅在用户明确要求时写入 `Outputs` 并控制共享范围。
+
+### 用 ROS 模板创建 ASK 集群（完整 JSON 示例）
+
+适用场景：复用既有 VPC 与交换机创建一个 ASK 集群，集群名称、规格与网络信息全部由调用方通过参数提供（不设 `Default`）。模板仅声明一个 `ALIYUN::CS::ASKCluster` 资源（逻辑 ID `Primary`），明示其 `Properties`，仅使用下列参数、属性与输出。输入说明：
+
+- `PrimaryName`（String）：集群名称，经 `Ref` 写入 `Name`。
+- `PrimaryClusterSpec`（String）：集群规格，经 `Ref` 写入 `ClusterSpec`，取值 `ack.pro.small` / `ack.standard`，由调用方提供。
+- `PrimaryVSwitchIds`（Json，`NoEcho: true`）：交换机 ID 的 JSON 数组，经 `Ref` 写入 `VSwitchIds`（1~3 个，须与 `PrimaryVpcId` 所指 VPC 相同）；按要求为该参数设置 `NoEcho: true`，查询资源栈参数时不回显其取值。
+- `PrimaryVpcId`（String）：既有 VPC ID，经 `Ref` 写入 `VpcId`。
+
+输出 `PrimaryResult` 通过 `{"Fn::GetAtt": ["Primary", "TaskId"]}` 取资源返回属性 `TaskId`；`Fn::GetAtt` 的被取属性对象是已声明资源 `Primary`，参数与伪参数不能充当该对象。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryClusterSpec": {"Type": "String"},
+    "PrimaryName": {"Type": "String"},
+    "PrimaryVSwitchIds": {"Type": "Json", "NoEcho": true},
+    "PrimaryVpcId": {"Type": "String"}
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::CS::ASKCluster",
+      "Properties": {
+        "ClusterSpec": {"Ref": "PrimaryClusterSpec"},
+        "Name": {"Ref": "PrimaryName"},
+        "VSwitchIds": {"Ref": "PrimaryVSwitchIds"},
+        "VpcId": {"Ref": "PrimaryVpcId"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Fn::GetAtt": ["Primary", "TaskId"]}
+    }
+  }
+}
+```
+
+资源逻辑 ID `Primary`、各参数名与输出名 `PrimaryResult` 按任务要求逐字使用；复用到其他任务时，逻辑 ID、参数名与输出名以用户指定为准逐字保留，不得改名、添加后缀或沿用示例名称替代。本示例只证明模板结构与引用关系正确（JSON 可解析、引用可解析）；交换机与 VPC 的归属、网段冲突、账号权限、库存与部署结果需在部署前结合真实环境确认，不在模板生成与离线校验的验证范围内，也不代表云端已创建集群。
 
 ## 数据源
 
@@ -161,6 +224,7 @@ Properties:
 
 - ManagedKubernetesCluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-managedkubernetescluster （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-cs-managedkubernetescluster ）
 - ClusterNodePool：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusternodepool （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-cs-clusternodepool ）
+- ASKCluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-askcluster
 - DATASOURCE::CS::ClusterUserKubeconfig：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/datasource-cs-clusteruserkubeconfig ）
 - DATASOURCE::CS::KubernetesClusters：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/datasource-cs-kubernetesclusters ）
 - AssociationProperty 取值表：https://help.aliyun.com/zh/ros/cs-resources 、https://help.aliyun.com/zh/ros/ecs-resources 、https://help.aliyun.com/zh/ros/vpc-resources
