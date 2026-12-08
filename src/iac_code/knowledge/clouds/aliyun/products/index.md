@@ -11,5 +11,6 @@
 - [ROS（资源编排 / ROS 与 Terraform 模板 / 参数规范）](knowledge://clouds/aliyun/products/ros/ros.md)
 - [费用中心（BssOpenApi / 优惠券 / 代金券）](knowledge://clouds/aliyun/products/bss/bss.md)
 - [更多阿里云 ROS 产品](knowledge://clouds/aliyun/products/ros/product-catalog.md)
+- [私网连接（PrivateLink）](knowledge://clouds/aliyun/products/privatelink/privatelink.md)
 
 引入新的产品或资源类型时，先读取其产品与相关专题；EIP 归属 VPC。当前上下文已完整读取的可复用。
