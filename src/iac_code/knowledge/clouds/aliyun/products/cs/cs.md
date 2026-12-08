@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 新建托管版集群 | `ALIYUN::CS::ManagedKubernetesCluster` | `ClusterId` |
 | 新建 ASK（Serverless）集群 | `ALIYUN::CS::ASKCluster` | `ClusterId`、`TaskId` |
+| 用户明确要求使用通用类型创建集群 | `ALIYUN::CS::AnyCluster` | `ClusterId`、`TaskId` |
 | 为新建或既有集群添加节点池 | `ALIYUN::CS::ClusterNodePool` | `NodePoolId` |
 | 获取集群访问凭证（kubeconfig） | `DATASOURCE::CS::ClusterUserKubeconfig` | `ClusterId`、`Config`、`Expiration` |
 | 按条件查询既有集群 | `DATASOURCE::CS::KubernetesClusters` | `ClusterIds`、`Clusters` |
@@ -49,6 +50,8 @@ Properties:
 - 元数据与文档查询可能出现瞬时故障（服务暂不可用、DNS 解析失败、超时）：短暂等待后重试同一查询一次；仍失败则报告临时故障并改用官方文档页或随附离线资料核对，不要据此判定 API 不受支持，更不要臆造字段值。确定性错误（资源类型名或字段名不存在、请求参数不合法）不是瞬时故障，应先对照官方 schema 修正查询本身，不做无意义重试。
 - 凭据安全：`KeyPair` 与 `LoginPassword` 二选一；凭据类输入通过参数引用传入，不硬编码明文密码或 kubeconfig。
 - 用户逐项指定的引用表达式、`Conditions`、参数元数据等须逐项核对落实（含指定的函数与操作数顺序）；即使本页示例使用另一种有效写法，也按用户约束输出。
+- `Conditions` 与条件化部署（仅在用户要求按条件创建资源或输出时使用）：条件在模板顶层 `Conditions` 段声明（与 `Parameters`、`Resources`、`Outputs` 同级），每项由条件名与条件定义组成，条件名不得重复；条件用 `Fn::Equals`、`Fn::And`、`Fn::Or`、`Fn::Not` 定义。`Fn::Equals` 比较两个任意类型的值并返回 `true`/`false`，用于在 `Conditions` 中定义条件；两个操作数的内容与先后顺序按用户指定逐字写入（例如用户要求第一操作数为 `{"Ref": "<参数名>"}`、第二操作数为指定取值时，不得颠倒、省略或改写）。
+- 条件的引用与边界：资源与输出经其定义内的 `Condition` 字段关联条件，属性值中也可用 `Fn::If` 按条件取值；`Condition` 只能引用本模板 `Conditions` 中已声明的条件名。用户要求声明的条件即使暂未被任何资源或输出引用，也须逐项声明并核对，不得省略。条件只决定资源栈执行时是否创建该资源、是否输出该值，不豁免属性约束：条件成立而创建资源时，该资源的必填与条件必填属性仍须齐全。条件判定与资源创建发生在栈执行时，仅生成模板与离线校验不代表已按条件创建任何云端资源（官方来源见文末 Conditions 与 Fn::Equals 条目）。
 - 校验边界：模板生成与离线校验（JSON/YAML 可解析、引用可解析、属性符合官方 schema）只证明模板本身正确，不证明云端库存、权限、部署结果或运行时健康。
 
 ## ALIYUN::CS::ManagedKubernetesCluster（托管集群）
@@ -137,6 +140,54 @@ Properties:
 ```
 
 资源逻辑 ID `Primary`、各参数名与输出名 `PrimaryResult` 按任务要求逐字使用；复用到其他任务时，逻辑 ID、参数名与输出名以用户指定为准逐字保留，不得改名、添加后缀或沿用示例名称替代。本示例只证明模板结构与引用关系正确（JSON 可解析、引用可解析）；交换机与 VPC 的归属、网段冲突、账号权限、库存与部署结果需在部署前结合真实环境确认，不在模板生成与离线校验的验证范围内，也不代表云端已创建集群。
+
+## ALIYUN::CS::AnyCluster（通用集群，用户明确指定时使用）
+
+用途与适用条件：ACK 的通用集群资源类型。仅在用户明确要求使用 `ALIYUN::CS::AnyCluster` 创建集群时选用该类型，并按用户指定生成；托管版、ASK 等形态在未指定通用类型时仍按上文选型优先使用专用类型。集群形态与部署模式由 `ClusterConfig` 的内容决定，支持的部署模式与适用环境条件以该类型官方 schema 为准，不预设未核实的部署能力或云端执行结果。本资源不在 `Properties` 顶层铺开集群字段，而是以 `ClusterConfig` 承载完整集群配置；与 `ALIYUN::CS::ManagedKubernetesCluster`、`ALIYUN::CS::ASKCluster`、`ALIYUN::CS::ClusterNodePool` 属不同 schema，专用类型的顶层属性写法与条件约束不得直接套用到本资源。以下约束依据官方 ROS 资源文档与随附离线属性摘要核对（链接见文末官方来源）。
+
+必填属性与网络配置：
+
+- `ClusterConfig`（Map，必填）：集群配置对象，是随附离线官方资料核实到的本类型必填属性。网络属性（VPC、交换机、容器网段等）与其他部署模式字段位于 `ClusterConfig` 内部，而不是资源 `Properties` 的顶层同级属性；其内部键名、类型、枚举、嵌套层级与各集群形态的条件必填项未在随附资料中逐项列出，使用前按「字段查询顺序」查本类型官方文档或 `ROS/GetResourceType` 元数据核实。不得凭其他 CS 资源类型的顶层属性（如 `VpcId`、`VSwitchIds`、`Addons`、`ContainerCidr`）或 CreateCluster 等 API/SDK 参数推断 `ClusterConfig` 的内部结构，也不得把托管/ASK 集群的顶层网络属性直接写成本类型的顶层属性。离线资料未覆盖的内部字段在任务需要时先查官方 schema，无法确认时在交付说明中说明缺口，不预设未核实的参数值或部署结论。
+- 其他部署模式的条件必选项依据对应资源定义核对；属性补齐边界与「通用生成约束」一致：仅补充用户明确要求、官方必填或条件必填的属性，可选属性仅在用户要求或条件满足时写入，不主动补齐可选默认值。用户要求整体以参数引用 `ClusterConfig` 时，`Properties` 只写 `ClusterConfig` 一个属性，不主动展开其内部字段或替调用方补值。
+- 凭据安全：集群配置中如含密码、kubeconfig 等敏感内容，经参数引用传入，不硬编码明文；参数的 `NoEcho` 等元数据按用户明确要求写入，不主动追加。
+
+返回属性（`Fn::GetAtt`，大小写与拼写敏感，官方列表共 11 项）：`APIServerSLBId`、`ClusterId`、`DefaultUserKubeConfig`、`IngressSLBId`、`Nodes`、`PrivateUserKubConfig`、`ScalingConfigurationId`、`ScalingGroupId`、`ScalingRuleId`、`TaskId`、`WorkerRamRoleName`。集群标识用 `ClusterId`；`TaskId` 为集群创建任务 ID，可用于输出创建任务标识。注意内网凭证属性的官方拼写为 `PrivateUserKubConfig`（无 e），与 `DefaultUserKubeConfig` 不同，不要自行“更正”为 `PrivateUserKubeConfig`。kubeconfig 类返回值（`DefaultUserKubeConfig`、`PrivateUserKubConfig`）属敏感凭证，仅在用户明确要求时写入 `Outputs` 并控制共享范围。
+
+输出属性的引用检查方式（逐项核对）：① `Fn::GetAtt` 的第一个元素是本模板 `Resources` 中已声明的资源逻辑 ID，且该资源类型为 `ALIYUN::CS::AnyCluster`；② 第二个元素在上述官方返回列表内且大小写一致（如 `TaskId`）；③ 参数与伪参数不能作为被取属性的对象——`Ref` 的合法目标（已声明资源、已声明参数或支持的伪参数）与 `Fn::GetAtt` 的合法目标集合不同，按「通用生成约束」分别核对，不得合并为同一组合法目标。实际属性值在资源栈执行时才产生，模板生成与离线校验不代表已创建集群或已取得任何返回值。
+
+条件化创建（仅在用户要求时）：用户要求按环境或其他条件决定是否创建本集群、是否输出结果时，按「通用生成约束」在顶层 `Conditions` 声明条件，并在资源与输出定义内写 `Condition` 指向已声明的条件名；条件名、判定函数、操作数顺序与判定取值均以用户指定为准，本页不预设环境取值、部署模式或条件命名。条件成立而创建集群时，`ClusterConfig` 仍为必填，其内部字段仍按目标集群形态的官方 schema 核对；条件不成立时该资源不创建，`Fn::GetAtt` 的静态引用核对仍按上述方式逐项进行，实际返回值在资源栈执行时才产生。
+
+### 用 ROS 模板创建 AnyCluster 集群（完整 JSON 示例）
+
+适用场景：用户明确要求使用 `ALIYUN::CS::AnyCluster`（逻辑 ID `Primary`），完整集群配置由调用方通过一个 `Json` 参数提供（不设 `Default`），模板不预设配置内容。模板仅声明该资源，明示其 `Properties`，仅使用下列参数、属性与输出。输入说明：
+
+- `PrimaryClusterConfig`（`Json`，`NoEcho: true`，无 `Default`）：完整集群配置 JSON 对象，经 `{"Ref": "PrimaryClusterConfig"}` 写入必填属性 `ClusterConfig`；按要求为该参数设置 `NoEcho: true`，查询资源栈参数时不回显其取值。配置对象的内部字段由调用方按目标集群形态的官方 schema 提供并核对，所有参数由调用方提供，本示例不预设任何未核实的内部键名或取值。
+
+输出 `PrimaryResult` 通过 `{"Fn::GetAtt": ["Primary", "TaskId"]}` 取资源返回属性 `TaskId`；被取属性对象是已声明资源 `Primary`，`TaskId` 在上述官方返回列表内，参数与伪参数不能充当该对象。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryClusterConfig": {"Type": "Json", "NoEcho": true}
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::CS::AnyCluster",
+      "Properties": {
+        "ClusterConfig": {"Ref": "PrimaryClusterConfig"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Fn::GetAtt": ["Primary", "TaskId"]}
+    }
+  }
+}
+```
+
+资源逻辑 ID `Primary`、参数名 `PrimaryClusterConfig` 与输出名 `PrimaryResult` 按任务要求逐字使用；复用到其他任务时，逻辑 ID、参数名与输出名以用户指定为准逐字保留（见「通用生成约束」），不得改名、添加后缀或用示例名称替代。本示例只证明模板结构与引用关系正确（JSON 可解析、引用可解析）；`ClusterConfig` 内部字段的有效性、网络归属与网段冲突、账号权限、库存与部署结果需在部署前结合真实环境确认，不在模板生成与离线校验的验证范围内，也不代表云端已创建集群。
 
 ## 数据源
 
@@ -267,6 +318,8 @@ Properties:
 6. 网络核对：`ContainerCidr`、`ServiceCidr`、VPC 网段与既有集群网段互不冲突；Terway 的 Pod 交换机覆盖每个节点交换机可用区、独立且不与节点交换机重复。
 7. 认证核对：`KeyPair` 与 `LoginPassword` 未同时指定；无硬编码凭据。
 8. 与官方文档标注不一致的用户指定取值在交付说明中注明差异，不擅自改写用户指定值。
+9. 条件核对（用户要求条件化部署时）：用户指定的条件在顶层 `Conditions` 中逐项声明，条件名不重复，判定函数与操作数顺序逐字一致；资源/输出的 `Condition` 指向已声明条件名；用户要求但未被引用的条件同样保留；条件成立而创建的资源其必填与条件必填属性齐全。
+10. 通用类型 `ALIYUN::CS::AnyCluster`（仅在用户明确指定该类型时）：`Properties` 含必填 `ClusterConfig`（Map）；用户要求整体以参数引用时只写该属性，不展开内部字段、不替调用方补值，内部键名与各集群形态的条件必填项按本类型官方 schema 核对，未覆盖字段在交付说明中说明缺口；`Fn::GetAtt` 的属性名须在该类型官方返回列表（11 项，如 `ClusterId`、`TaskId`）内，不与 `ASKCluster`、`ManagedKubernetesCluster`、`ClusterNodePool` 的属性集或返回列表混用。
 
 ## 部署前需结合真实环境确认的事项
 
@@ -283,10 +336,13 @@ Properties:
 - ManagedKubernetesCluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-managedkubernetescluster （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-cs-managedkubernetescluster ）
 - ClusterNodePool：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusternodepool （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-cs-clusternodepool ）
 - ASKCluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-askcluster
+- AnyCluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-anycluster#concept-2493842
 - DATASOURCE::CS::ClusterUserKubeconfig：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/datasource-cs-clusteruserkubeconfig ）
 - DATASOURCE::CS::KubernetesClusters：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters （英文：https://www.alibabacloud.com/help/en/ros/developer-reference/datasource-cs-kubernetesclusters ）
 - DATASOURCE::CS::ClusterNodePools：https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7
 - AssociationProperty 取值表：https://help.aliyun.com/zh/ros/cs-resources 、https://help.aliyun.com/zh/ros/ecs-resources 、https://help.aliyun.com/zh/ros/vpc-resources
 - AssociationProperty 与 AssociationPropertyMetadata：https://help.aliyun.com/zh/ros/user-guide/associationproperty-and-associationpropertymetadata
 - 伪参数：https://help.aliyun.com/zh/ros/user-guide/pseudo-parameters
+- Conditions（条件）：https://help.aliyun.com/zh/ros/user-guide/conditions
+- Fn::Equals：https://help.aliyun.com/zh/ros/user-guide/function-equals
 - 官方模板示例：https://github.com/aliyun/ros-templates/blob/master/resources/cs/managed-kubernetes-cluster-case2.yml 、https://github.com/aliyun/ros-templates/blob/master/resources/cs/cluster-node-pool-case1.yml
