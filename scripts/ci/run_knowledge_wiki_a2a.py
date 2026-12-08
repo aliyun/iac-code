@@ -118,15 +118,20 @@ def auto_evidence(config: Path, records: list[dict] | None = None) -> dict[str, 
             "async_queries": sum(q.get("dispatch_mode") == "async" for q in queries.values())}
 
 
-def auto_checks(evidence: dict[str, Any]) -> dict[str, bool]:
+def auto_checks(evidence: dict[str, Any], *, boundaries: bool = False) -> dict[str, bool]:
     requests = evidence["requests"]
     mains = [r for r in requests if r["kind"] == "main"]
-    return {
+    checks = {
         "real keyword helper requests captured": any(r["kind"] == "helper" for r in requests),
-        "real main request consumed search navigation": any(r["reference_blocks"] == 1 for r in mains),
         "request navigation never enters system or accumulates": bool(mains) and all(
             not r["system_has_results"] and r["reference_blocks"] <= 1 for r in mains),
     }
+    if boundaries:
+        checks["Wiki miss and unrelated requests contain no search navigation"] = bool(mains) and all(
+            r["reference_blocks"] == 0 for r in mains)
+    else:
+        checks["real main request consumed search navigation"] = any(r["reference_blocks"] == 1 for r in mains)
+    return checks
 
 
 def wiki_evidence(calls: list[dict], outcomes: dict[str, dict]) -> dict[str, Any]:
@@ -628,6 +633,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 if args.scenario == "boundaries":
                     context = task = ""  # Domain-boundary questions are independent contexts.
                 before = {call["id"] for call in tool_inputs(config)}
+                boundary_miss = args.scenario == "boundaries" and number == 0
+                prior_query_ids = {
+                    query["query_id"] for query in auto_evidence(config)["queries"]
+                } if auto and boundary_miss else set()
                 name = f"repeat-{repetition + 1}-turn-{number + 1}"
                 no_inherited_body = not _normal_has_wiki_body(config, context)
                 prior_normal_hardware = _normal_has_wiki_body(config, context, hardware=True)
@@ -735,6 +744,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                             and outcomes.get(c["id"], {}).get("content", "").strip() == "No matches"
                             for c in calls
                         )
+                        # The first input in this fresh context searches synchronously;
+                        # its persisted no_matches result need not be repeated with grep.
+                        if auto:
+                            missed |= any(
+                                query["query_id"] not in prior_query_ids
+                                and query.get("status") == "no_matches"
+                                and bool(query.get("keywords"))
+                                and not query.get("hits")
+                                for query in auto_evidence(config)["queries"]
+                            )
                         fallback = any(
                             c["name"] in {"web_fetch", "web_search", "aliyun_doc_search"} for c in calls
                         ) or bool(re.search(r"无法.{0,8}(?:核实|确认)|未能.{0,8}查证", answer))
@@ -835,7 +854,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                         checks[name + ": actual B70 body available"] = item["hardware_body_available"]
                 if info["handoff"]:
                     checks[name + ": fresh normal source after handoff"] = info["fresh"] and source
-            checks.update(auto_checks(automatic))
+            checks.update(auto_checks(automatic, boundaries=args.scenario == "boundaries"))
             if args.scenario == "handoff":
                 normal_queries = [q for q in automatic["queries"] if str(q.get("scope_id", "")).endswith(":normal")]
                 if normal_queries:

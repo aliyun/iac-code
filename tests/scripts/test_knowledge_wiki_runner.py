@@ -15,6 +15,7 @@ from scripts.ci import run_e2e
 from scripts.ci.run_knowledge_wiki_a2a import (
     P19,
     _normal_has_wiki_body,
+    auto_checks,
     auto_evidence,
     b70_identity_confirmed,
     b70_used_correctly,
@@ -79,6 +80,21 @@ def test_injected_excerpts_need_matching_source_text_in_an_actual_main_request(t
     assert not auto_evidence(tmp_path, [request(missing)])["requests"][0]["excerpt_pages"]
     assert not auto_evidence(tmp_path, [request(block, "Wiki keyword extraction")])["requests"][0]["excerpt_pages"]
     assert not auto_evidence(tmp_path, [request(str(root / "gpu.md"))])["requests"][0]["excerpt_pages"]
+
+
+@pytest.mark.parametrize(
+    "blocks,system,helper,boundaries,passed",
+    [(0, False, True, True, True), (1, False, True, True, False),
+     (0, True, True, True, False), (0, False, False, True, False),
+     (0, False, True, False, False), (1, False, True, False, True),
+     (2, False, True, False, False)],
+)
+def test_auto_navigation_checks_respect_wiki_boundary(blocks, system, helper, boundaries, passed):
+    requests = [{"kind": "main", "reference_blocks": blocks, "system_has_results": system}]
+    if helper:
+        requests.append({"kind": "helper"})
+    checks = auto_checks({"requests": requests}, boundaries=boundaries)
+    assert all(checks.values()) is passed
 
 
 def test_wiki_read_evidence_requires_successful_actual_body():
@@ -925,6 +941,11 @@ def scripted_runner(tmp_path, monkeypatch):
         "sent": [],
         "pipeline_state": {},
         "snapshots_fetched": [],
+        "wiki_queries": [],
+        "wiki_requests": [
+            {"kind": "helper"},
+            {"kind": "main", "reference_blocks": 1, "system_has_results": False},
+        ],
     }
 
     class Server:
@@ -967,15 +988,14 @@ def scripted_runner(tmp_path, monkeypatch):
         runner,
         "auto_evidence",
         lambda *args: {
-            "queries": [],
-            "requests": [
-                {"kind": "helper"},
-                {"kind": "main", "reference_blocks": 1, "system_has_results": False},
-            ],
+            "queries": state["wiki_queries"],
+            "requests": state["wiki_requests"],
         },
     )
 
-    def run(story, *, scenario, automatic=False):
+    def run(story, *, scenario, automatic=False, prior_queries=()):
+        state["wiki_queries"] = list(prior_queries)
+
         def stream(**kwargs):
             index = len(state["sent"])
             turn = story[index]
@@ -984,6 +1004,8 @@ def scripted_runner(tmp_path, monkeypatch):
             (kwargs["run_dir"] / (kwargs["name"] + ".events.jsonl")).write_text("", encoding="utf-8")
             state["answer"] = turn.get("answer", "fixture answer")
             state["pipeline_state"] = turn.get("pipeline_state", {})
+            state["wiki_queries"] = turn.get("wiki_queries", state["wiki_queries"])
+            state["wiki_requests"] = turn.get("wiki_requests", state["wiki_requests"])
             state["calls"].extend(turn.get("calls", []))
             state["outcomes"].update(turn.get("outcomes", {}))
             return SimpleNamespace(
@@ -1055,6 +1077,36 @@ def test_wiki_miss_allows_general_knowledge_but_requires_actual_miss_and_answer(
     assert report["checks"]["repeat-1-turn-1: Wiki miss still receives an answer"] is bool(answer.strip())
     assert report["turns"][0]["fallback_or_uncertainty"] is ("无法" in answer)
     assert report["checks"]["repeat-1-turn-2: unrelated request avoids Wiki tools"]
+
+
+@pytest.mark.parametrize(
+    "status,keywords,hits,old,passed",
+    [("no_matches", ["RVV"], [], False, True),
+     ("no_matches", ["RVV"], [], True, False),
+     ("no_matches", [], [], False, False),
+     ("no_matches", ["RVV"], [{"path": "unexpected.md"}], False, False),
+     ("skipped", [], [], False, False), ("failed", ["RVV"], [], False, False),
+     ("pending", ["RVV"], [], False, False),
+     ("ready", ["RVV"], [{"path": "unexpected.md"}], False, False)],
+)
+def test_boundary_accepts_only_new_automatic_search_miss(scripted_runner, status, keywords, hits, old, passed):
+    query = {"query_id": "rvv-query", "status": status, "keywords": keywords, "hits": hits}
+    first = {
+        "answer": "RVV 的 VLEN 由实现决定；AVX-512 的向量寄存器是 512 位。",
+        "wiki_queries": [query],
+        "wiki_requests": [
+            {"kind": "helper"},
+            {"kind": "main", "reference_blocks": 0, "system_has_results": False},
+        ],
+    }
+    report, _ = scripted_runner(
+        [first, {"answer": "Happy birthday!"}], scenario="boundaries", automatic=True,
+        prior_queries=[query] if old else [],
+    )
+    assert report["status"] == ("passed" if passed else "failed")
+    assert report["checks"]["repeat-1-turn-1: actual Wiki search miss observed"] is passed
+    assert report["checks"]["Wiki miss and unrelated requests contain no search navigation"]
+    assert "real main request consumed search navigation" not in report["checks"]
 
 
 @pytest.mark.parametrize("defect", [None, "undisclosed", "confirmed", "quantity", "candidate_lost"])
