@@ -19,6 +19,12 @@
 - `VersioningConfiguration.Status: Enabled`：开启版本控制，防误删
 - `ServerSideEncryptionRule.SSEAlgorithm: AES256`：服务端加密
 
+## 存储空间公共访问阻止
+
+使用 `ALIYUN::OSS::BucketPublicAccessBlock` 可独立配置目标 Bucket 的公共访问阻止。它管理公共 Bucket Policy 和公共 ACL 的阻止开关。必填的 `Properties.Bucket` 接收 Bucket 名称，可由 `String` 参数提供，也可从同栈的 `ALIYUN::OSS::Bucket` 通过 `Fn::GetAtt` 取 `Name`。必填的 `Properties.BlockPublicAccess` 接收布尔值，设置为 `true` 时启用阻止。查询配置输出时，使用该资源的 `Fn::GetAtt` 属性 `BlockPublicAccess`。
+
+使用 `ALIYUN::OSS::Bucket` 管理 Bucket 本体时，也可直接使用其 `Properties.BlockPublicAccess` 管理同一开关。 [BucketPublicAccessBlock](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketpublicaccessblock) · [Bucket](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
+
 ## 访问控制
 
 ### 访问权限级别

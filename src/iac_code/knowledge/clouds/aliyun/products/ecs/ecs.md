@@ -43,6 +43,14 @@
 - 执行 `curl -s https://api.ipify.org` 取当前公网 IP，写成 `<ip>/32`
 - 获取失败 → 请用户提供白名单 IP，不得回退到 `0.0.0.0/0`
 
+## 批量配置安全组出方向规则
+
+`ALIYUN::ECS::SecurityGroupEgresses` 为目标安全组批量声明出方向规则。必填的 `Properties.SecurityGroupId` 既可引用已有安全组 ID 参数，也可引用同栈的安全组资源。必填的 `Properties.Permissions` 是规则对象列表，最多 100 项，可以直接填写或整体引用 `Json` 参数。
+
+- 每项必填 `Permissions[].IpProtocol` 和 `Permissions[].PortRange`。协议可选 `tcp`、`udp`、`icmp`、`gre`、`all` 或 `icmpv6`。TCP/UDP 端口范围使用 `起始端口/结束端口`，例如 `443/443`。
+- 按目标类型使用 `Permissions[].DestCidrIp`（IPv4）、`Ipv6DestCidrIp`（IPv6）、`DestGroupId` 或 `DestPrefixListId`。`SourceCidrIp` 与 `SourcePortRange` 用于五元组的源端约束。
+- 当前 ROS schema 未声明可通过 `Fn::GetAtt` 读取的返回属性。需要输出目标安全组 ID 时，可复用 `SecurityGroupId` 的输入表达式。 [SecurityGroupEgresses](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-securitygroupegresses)
+
 ## 登录凭证
 
 **默认不写入 Password 和 KeyPairName**——模板中保持二者均不设置，应用部署通过 RunCommand/Invocation 执行命令，无需登录凭证。

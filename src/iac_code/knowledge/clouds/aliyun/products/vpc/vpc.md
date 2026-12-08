@@ -50,6 +50,21 @@ VPC: 10.0.0.0/16
 - 公网访问：ECS 无公网 IP 时，通过 NAT 网关（`ALIYUN::VPC::NatGateway`）SNAT 访问公网
 - 公网入站：通过 DNAT 规则映射端口到内网（不推荐，优先用 SLB）
 
+## 增强型公网 NAT 网关的 ROS 资源组合
+
+复用已有 VPC、交换机和弹性公网 IP 时，按网关、EIP 绑定、SNAT 或 DNAT 的关系配置资源。目标输入可由参数提供。以下名称均为资源 `Properties` 下的字段或 `Fn::GetAtt` 返回属性。
+
+| 资源 | 关键属性和引用 |
+| --- | --- |
+| `ALIYUN::VPC::NatGateway` | `VpcId` 和 `VSwitchId` 必填。增强型公网按量网关可设置 `NatType: Enhanced`、`NetworkType: internet`、`InstanceChargeType: PostPaid`、`InternetChargeType: PayByLcu`。返回 `NatGatewayId`、`SNatTableId` 和 `ForwardTableId`。 |
+| `ALIYUN::VPC::EIPAssociation` | `AllocationId` 填已有 EIP 的 ID，`InstanceId` 可通过 `Fn::GetAtt` 取待绑定网关的 `NatGatewayId`。返回 `EipAddress` 和 `AllocationId`。 |
+| `ALIYUN::VPC::SnatEntry` | `SnatTableId` 读取网关返回的 `SNatTableId`，`SnatIp` 读取绑定结果的 `EipAddress`。多个 EIP 用半角逗号分隔为一个字符串。`SourceVSwitchIds` 与 `SourceCIDR` 二选一。返回 `SnatEntryIds`。 |
+| `ALIYUN::VPC::ForwardEntry` | `ForwardTableId` 读取网关对应返回值，`ExternalIp` 读取绑定结果的 `EipAddress`，`InternalIp` 指向实际私网目标。`IpProtocol` 支持 `TCP`、`UDP`、`Any`；外部和内部端口都是字符串，使用 `Any` 协议时两个端口都使用 `Any`。DNAT 与 SNAT 共用一个公网 IP，且 DNAT 需要使用大于 1024 的端口时，设置 `PortBreak: true`。返回 `ForwardEntryId`。 |
+
+`NatGateway.EipBindMode` 配置网关的 EIP 绑定模式，支持 `MULTI_BINDED` 和 `NAT`。`EIPAssociation.Mode` 是绑定资源自己的配置属性，按绑定目标和场景核对适用值。变更现有栈前，应查证目标 ROS 属性的更新能力，例如 `SnatIp` 可更新，`SnatTableId` 不可更新。
+
+[NatGateway](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-natgateway) · [EIPAssociation](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eipassociation) · [SnatEntry](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-snatentry) · [ForwardEntry](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-forwardentry)
+
 ## 网络访问控制建议
 
 - **最小权限原则**：安全组只开放必要端口和来源

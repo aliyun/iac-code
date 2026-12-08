@@ -34,15 +34,15 @@
 | 属性路径 | 类型 | 约束与说明 |
 | --- | --- | --- |
 | `Properties.BizTypeName` | string | 业务场景名称；不超过 32 个字符，仅限英文字母、数字、下划线 |
-| `Properties.CiteTemplate` | boolean | 是否导入行业模板配置；默认 `false`，`true` 表示导入行业模板配置。完整取值语义在离线摘要中被截断，需要精确语义时查询官方文档 |
+| `Properties.CiteTemplate` | boolean | 是否导入行业模板配置。须显式填写布尔值，取 `true` 时还必须提供 `IndustryInfo` |
 
 可选属性（仅在用户要求或任务条件需要时启用，不主动补默认值）：
 
 | 属性路径 | 类型 | 约束与说明 |
 | --- | --- | --- |
-| `Properties.BizTypeImport` | string | 创建时作为导入来源的已有业务场景名称。其与 `CiteTemplate`、`IndustryInfo` 的联动约束摘要未完整给出，使用前查询官方 schema |
-| `Properties.Description` | string | 业务场景描述；允许中文、英文、数字、下划线组合；长度上限在摘要中截断，需要时查询官方 schema |
-| `Properties.IndustryInfo` | string | 行业分类；具体取值见 CreateBizType API 文档（链接见[官方来源](#官方来源)） |
+| `Properties.BizTypeImport` | string | 创建时作为导入来源的已有业务场景名称。同模板声明来源场景时，引用来源资源的 `BizTypeName` 输出以建立依赖 |
+| `Properties.Description` | string | 业务场景描述，最多 32 个字符，可用中文、英文、数字和下划线 |
+| `Properties.IndustryInfo` | string | 行业分类，`CiteTemplate: true` 时必填。分类取值见 [BizType 官方资源文档](#官方来源) |
 
 `Fn::GetAtt` 可用输出：`BizTypeName`、`CiteTemplate`、`Description`、`IndustryInfo`。易错点：`BizTypeImport` 是输入属性但不在输出列表中，不能对其使用 `Fn::GetAtt`。
 
@@ -63,7 +63,7 @@
 
 | 属性路径 | 类型 | 约束与说明 |
 | --- | --- | --- |
-| `Properties.CryptType` | integer | 加密算法，用于校验回调请求确实由阿里云内容安全服务发往业务服务；`AllowedValues: [0, 1]`；各取值含义在摘要中截断，使用前查询官方 schema |
+| `Properties.CryptType` | integer | 用于校验回调来源的签名算法。整数 `0` 表示 HMAC-SHA256，整数 `1` 表示国密 SM3 |
 
 `Fn::GetAtt` 可用输出：`CallbackId`、`CallbackName`、`CallbackSuggestions`、`CallbackTypes`、`CallbackUrl`、`CryptType`。易错点：`CallbackId` 仅为创建后的输出属性，不是 `Properties` 可写属性，不能写入输入，常用于 Outputs。
 
@@ -71,42 +71,37 @@
 
 ## 典型场景：同一模板创建业务场景与审核回调
 
-在同一 ROS 模板中并列声明一个 `BizType` 与一个 `Callback`：业务场景名称与是否引用行业模板通过参数传入，回调按必填属性配置。以下为占位符最短局部示例，不是完整模板答案（完整模板还需 `ROSTemplateFormatVersion: "2015-09-01"`）；尖括号占位符须替换为实际名称，用户指定的逻辑 ID、参数名与输出名必须逐字使用；枚举取值仅为示意，实际取值按任务要求与上文约束确定。
+下例分别创建业务场景与审核结果回调。按需导入行业模板时，将 `CiteTemplate` 设为 `true`，同时提供有效的 `IndustryInfo`。
 
 ```json
 {
+  "ROSTemplateFormatVersion": "2015-09-01",
   "Parameters": {
-    "<BizTypeNameParam>": { "Type": "String" },
-    "<CiteTemplateParam>": { "Type": "Boolean" },
-    "<CallbackNameParam>": { "Type": "String" },
-    "<CallbackSuggestionsParam>": { "Type": "Json" },
-    "<CallbackUrlParam>": { "Type": "String" }
+    "BizTypeName": {"Type": "String", "Label": {"en": "Scenario name", "zh-cn": "业务场景名称"}},
+    "CallbackName": {"Type": "String", "Label": {"en": "Callback name", "zh-cn": "回调名称"}},
+    "CallbackUrl": {"Type": "String", "Label": {"en": "Callback URL", "zh-cn": "回调地址"}}
   },
   "Resources": {
-    "<BizTypeLogicalId>": {
+    "GreenScenario": {
       "Type": "ALIYUN::Aligreen::BizType",
       "Properties": {
-        "BizTypeName": { "Ref": "<BizTypeNameParam>" },
-        "CiteTemplate": { "Ref": "<CiteTemplateParam>" }
+        "BizTypeName": {"Ref": "BizTypeName"},
+        "CiteTemplate": false
       }
     },
-    "<CallbackLogicalId>": {
+    "GreenCallback": {
       "Type": "ALIYUN::Aligreen::Callback",
       "Properties": {
-        "CallbackName": { "Ref": "<CallbackNameParam>" },
-        "CallbackSuggestions": { "Ref": "<CallbackSuggestionsParam>" },
+        "CallbackName": {"Ref": "CallbackName"},
+        "CallbackSuggestions": ["block", "review"],
         "CallbackTypes": ["machineScan"],
-        "CallbackUrl": { "Ref": "<CallbackUrlParam>" }
+        "CallbackUrl": {"Ref": "CallbackUrl"}
       }
     }
   },
   "Outputs": {
-    "<BizTypeNameOutput>": {
-      "Value": { "Fn::GetAtt": ["<BizTypeLogicalId>", "BizTypeName"] }
-    },
-    "<CallbackIdOutput>": {
-      "Value": { "Fn::GetAtt": ["<CallbackLogicalId>", "CallbackId"] }
-    }
+    "BizTypeName": {"Label": "业务场景名称", "Value": {"Fn::GetAtt": ["GreenScenario", "BizTypeName"]}},
+    "CallbackId": {"Label": "回调 ID", "Value": {"Fn::GetAtt": ["GreenCallback", "CallbackId"]}}
   }
 }
 ```
@@ -120,7 +115,7 @@
 
 ## 引用与命名通用规则
 
-- 用户明确指定的资源逻辑 ID 应逐字保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。不固化具体场景的 ID 不代表可以忽略当前用户的命名要求；用户指定的命名及未授权改动的部分必须保留。本页占位符仅用于说明结构，不能覆盖用户命名。
+- 用户明确指定的资源逻辑 ID 应逐字保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。不固化具体场景的 ID 不代表可以忽略当前用户的命名要求；用户指定的命名及未授权改动的部分必须保留。示例名称按实际场景调整。
 - `Ref` 与 `Fn::GetAtt` 的合法目标集合不同，不得合并为同一组规则：
   - `Ref`：可以引用已声明资源、已声明参数或支持的 ROS 伪参数（以 ROS 官方模板语法为准）。
   - `Fn::GetAtt`：只能获取已声明资源的合法属性；第一个元素必须是 `Resources` 中已声明的资源逻辑 ID，参数或伪参数不能作为被取属性的资源；第二个元素必须在该资源的可用输出列表内。
@@ -131,7 +126,8 @@
 
 - `BizTypeName` 与 `CallbackName` 字符集和长度不同：前者不超过 32 字符、不含中文；后者不超过 20 字符、可含中文。不要互相套用。
 - `CallbackSuggestions` 与 `CallbackTypes` 枚举与长度上限不同（3 与 2），只能使用各自枚举值；空数组或超长不合法，不得混用取值。
-- `CryptType` 为 integer，仅允许 0、1，不是字符串。
+- `CiteTemplate` 是必填 Boolean，选择导入行业模板时还要设置 `IndustryInfo`。
+- `CryptType` 为 integer，取值为 0 或 1。
 
 ## 模板编写与必要校验
 
@@ -155,4 +151,4 @@
 - `ALIYUN::Aligreen::Callback` 官方资源文档：<https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback>
 - CreateBizType API 文档（`IndustryInfo` 行业分类取值）：<https://help.aliyun.com/document_detail/210982.html>
 
-本页属性约束按上述官方文档的离线摘要核实；摘要中被截断的部分（`CiteTemplate` 完整取值语义、`Description` 长度上限、`CryptType` 各取值含义、`BizTypeImport` 与 `CiteTemplate` 联动）已在正文标注，使用前应通过官方文档或 ROS `GetResourceType` schema 核实。
+`CiteTemplate` 的条件约束及回调签名算法见上述 ROS 官方文档，属性必填性和列表长度约束可通过 ROS `GetResourceType` 查询。
