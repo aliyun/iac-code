@@ -2,6 +2,8 @@
 
 本页 Wiki 读取路径：`knowledge://clouds/aliyun/products/cloudstoragegateway/cloudstoragegateway.md`。覆盖阿里云 ROS 资源 `ALIYUN::CloudStorageGateway::Gateway` 与数据源 `DATASOURCE::CloudStorageGateway::StorageBundle`，用于生成或复核原生 ROS 模板。字段依据随附离线官方摘要（ROS 资源目录 / GetResourceType 属性摘要）与「官方来源」章节所列链接；摘要截断处已逐处标注，启用前须查询目标官方 schema，不得猜测取值。本页仅支撑模板编写与离线校验，不宣称云端库存、权限、部署或运行时健康已验证；数据源查询的 StorageBundle 是否真实存在只能在部署时确认。
 
+本页同时覆盖列表查询数据源 `DATASOURCE::CloudStorageGateway::StorageBundles`（字段依据同一离线官方摘要，来源见「官方来源」）。单数 `StorageBundle` 与复数 `StorageBundles` 是不同资源类型，输入与输出属性均不同，选型与引用时不得混用。
+
 ## 导航
 
 - 资源与数据源速查、资源关系与典型场景（先查已有 StorageBundle，再声明 Gateway）
@@ -11,11 +13,13 @@
 - 引用与命名通用规则
 - 易错点与必要校验
 - 查询顺序与重试、官方来源
+- StorageBundles 列表数据源输入与输出、完整模板示例与最小条件控制模式
 
 ## 官方来源
 
 - Gateway 资源文档：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudstoragegateway-gateway
 - StorageBundle 数据源文档：https://help.aliyun.com/zh/ros/developer-reference/datasource-cloudstoragegateway-storagebundle
+- StorageBundles 列表数据源文档：https://help.aliyun.com/zh/ros/developer-reference/datasource-cloudstoragegateway-storagebundles
 - 字段类型、必填性、枚举与范围来自随附离线官方摘要；URL 仅记录出处，不需要网络访问。摘要中被截断的描述见「查询顺序与重试」，启用前须查官方 schema 确认。
 
 ## 资源与数据源速查
@@ -24,11 +28,14 @@
 | --- | --- | --- | --- |
 | `ALIYUN::CloudStorageGateway::Gateway` | 创建网关 | `Category`、`Location`、`Name`、`Type` | `GatewayId` |
 | `DATASOURCE::CloudStorageGateway::StorageBundle` | 查询已有网关集群（只读，不创建资源，目标集群须已存在） | `StorageBundleId` | `CreateTime`、`Description`、`StorageBundleId`、`StorageBundleName` |
+| `DATASOURCE::CloudStorageGateway::StorageBundles` | 查询已有网关集群列表（只读，不创建资源，目标集群须已存在） | 离线摘要未列必填属性；已确认输入仅可选 `RefreshOptions` | `StorageBundleIds`、`StorageBundles` |
 
 ## 资源关系与典型场景
 
 - 数据源用于查询**已有**网关集群：输入 `Properties.StorageBundleId`（必填）由调用方提供已知集群 ID，查询结果经输出属性暴露；本页不覆盖集群创建类资源，需要时查询官方资源目录。
+- 列表查询用 `DATASOURCE::CloudStorageGateway::StorageBundles`：不必提供集群 ID，经 `Fn::GetAtt` 输出 `StorageBundleIds`、`StorageBundles`，适合盘点已有集群或把结果交给后续编排；已知单个集群 ID 并需要其详情时用单数 `StorageBundle`。两类数据源的属性名不可互换（见下文各自章节）。
 - Gateway 的 `Properties.StorageBundleId` 虽标记可选，但为**条件必填**：未指定 `Properties.ResourceRegionId` 时必须指定 `Properties.StorageBundleId`。
+- `Gateway.Properties.StorageBundleId` 取单个集群 ID（string），不能整体接收列表数据源的 `StorageBundleIds` 输出；需要单个 ID 时改用单数数据源查询、由调用方参数直接提供，或按 ROS 官方文档确认的列表元素选择方式处理（元素结构未确认时先查官方 schema）。
 - 典型编排：同一模板 `Resources` 中先声明数据源查询已有 StorageBundle，再声明 Gateway，让 Gateway 的 `Properties.StorageBundleId` 通过 `Fn::GetAtt` 引用数据源的 `StorageBundleId` 输出，形成隐式依赖（先查询、后创建）；集群 ID 也可由调用方参数经 `Ref` 直接提供。引用表达式：`{"Fn::GetAtt": ["<数据源逻辑ID>", "StorageBundleId"]}`。
 - 数据源输出属性经 `Fn::GetAtt` 获取，不属于 `Properties`，可用于 `Outputs` 或其他资源属性，合法属性清单见上表。
 - 条件化启用/跳过：需要按参数取值启用或跳过资源/输出时，在 `Conditions` 中用 `Fn::Equals` 定义条件（第一操作数 `{"Ref": "<参数名>"}`，第二操作数为对应字面值），并在资源或输出上写 `"Condition": "<条件名>"`。输出引用被条件化的资源时，应为输出设置相同条件，避免条件不成立时引用未创建的资源。用户要求为每个取值定义条件时，须逐一声明全部条件，包括未挂到任何资源或输出的条件，不得只声明被引用的条件。
@@ -71,6 +78,21 @@
 
 注意：`StorageBundleId` 既是必填输入也是输出属性；输入写在 `Properties`，输出经 `Fn::GetAtt` 读取，二者层级不同，输出同名不代表可省略输入。
 
+## DATASOURCE::CloudStorageGateway::StorageBundles 属性与输出
+
+`DATASOURCE::CloudStorageGateway::StorageBundles` 用于查询**已有**网关集群（StorageBundle）的列表，只读、不创建资源，目标集群须已存在。它与上文单集群数据源 `DATASOURCE::CloudStorageGateway::StorageBundle` 是**不同资源类型**：单数类型按必填输入 `StorageBundleId` 查询单个集群，输出 `CreateTime`/`Description`/`StorageBundleId`/`StorageBundleName`；复数类型做列表查询，输出 `StorageBundleIds`/`StorageBundles`。类型名与输出属性名不得混用（`StorageBundleId` ≠ `StorageBundleIds`）。官方来源：https://help.aliyun.com/zh/ros/developer-reference/datasource-cloudstoragegateway-storagebundles 。
+
+输入字段均为该数据源 `Properties` 下的顶层属性，无嵌套配置对象或列表项：
+
+- `Properties.RefreshOptions`（string，可选）：栈更新时数据源的刷新策略。AllowedValues：`Always`、`Never`（逐字一致）。`Never` 表示栈更新时不刷新数据源（官方描述在离线摘要中截断）；`Always` 的完整语义摘要未给出，启用前查官方文档确认。
+- 离线官方摘要未列出该类型的必填输入属性，`RefreshOptions` 为公开示例使用的属性。其他查询/过滤字段未被摘要覆盖，需要时先查目标官方 schema（`GetResourceType`）确认字段名与层级后再写入，不得从单数数据源或 API/SDK 参数推断 ROS `Properties` 结构，也不得臆造必填项。
+
+输出属性（`Fn::GetAtt`）：`StorageBundleIds`、`StorageBundles`。
+
+- `StorageBundleIds`：查询到的网关集群 ID 列表，可整体作为输出值，如 `{"Fn::GetAtt": ["<数据源逻辑ID>", "StorageBundleIds"]}`（见下方完整模板示例的 `PrimaryResult`）。
+- `StorageBundles`：查询到的网关集群信息列表。离线摘要未给出两个输出的具体类型，也未给出 `StorageBundles` 元素的嵌套字段清单；需要逐项引用其内部字段或确认元素类型时，先查官方 schema/文档，不得凭字段名推断嵌套层级。
+- 输出属性不属于 `Properties`；`Fn::GetAtt` 只能以已声明的该数据源逻辑 ID 为目标，不能对参数或伪参数取属性。
+
 ## 模板示例（占位符，最短局部）
 
 下例为 `Resources` 节选，演示「数据源查询已有 StorageBundle → Gateway 引用其输出」的依赖与引用方式。逻辑 ID、参数名均为占位符，实际编写时替换为用户指定名称并逐字保留；被 `Ref` 引用的参数须在模板 `Parameters` 中声明。示例仅含必填与条件必填属性，不代填可选默认值，仅证明 JSON 语法与引用结构，不证明可部署；云网关的 `VSwitchId` 等网络参数实际使用前须按官方约束补齐。
@@ -98,6 +120,79 @@
 
 输出网关 ID 的表达式：`{"Fn::GetAtt": ["<网关逻辑ID>", "GatewayId"]}`。示例因「查询已有集群」场景写入 `StorageBundleId`；实际模板按用户要求与必填/条件必填约束补充属性，用户明确限定清单时以用户清单为准（见「引用与命名通用规则」）。
 
+## StorageBundles 完整模板示例（查询已有网关集群列表）
+
+下例为完整原生 ROS JSON 模板，适用于「只读盘点已有网关集群并输出集群 ID 列表」的场景：仅声明一个数据源资源 `Primary`（`DATASOURCE::CloudStorageGateway::StorageBundles`），其 `Properties.RefreshOptions` 通过 `Ref` 引用 String 参数 `PrimaryRefreshOptions`；输出 `PrimaryResult` 通过 `{"Fn::GetAtt": ["Primary", "StorageBundleIds"]}` 返回查询到的集群 ID 列表，不创建 Gateway。本例的逻辑 ID `Primary`、参数名 `PrimaryRefreshOptions`、输出名 `PrimaryResult` 及上述引用表达式为该公开需求逐字指定，须原样保留，不得改名、加后缀或用其他名称替代；它们也不构成其他场景的默认命名。
+
+输入说明：`PrimaryRefreshOptions` 由调用方提供，不写 `Default`（ROS 以「无默认值」表达必填，调用方必须传值），取值受官方枚举 `Always`/`Never` 约束。本例未写参数级 `AllowedValues` 与 `AssociationProperty`：参数全部由调用方提供时不主动施加额外取值约束，产品级关联值未经官方确认不得臆造（决断规则见「易错点与必要校验」）；可按通用参数规范补充 `Label`、`ParameterGroups` 等控制台元数据。`RefreshOptions` 本身是可选属性，本例因需求明确要求而显式写入；除指定的资源、属性与输出外不添加其他内容，也不代填可选默认值。示例仅证明 JSON 语法与引用结构（离线），云端库存、查询权限、部署与运行时健康只能在部署时确认。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryRefreshOptions": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "DATASOURCE::CloudStorageGateway::StorageBundles",
+      "Properties": {
+        "RefreshOptions": {"Ref": "PrimaryRefreshOptions"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Fn::GetAtt": ["Primary", "StorageBundleIds"]}
+    }
+  }
+}
+```
+
+### 最小条件控制与输出引用模式（占位符）
+
+若用户要求按参数取值启用或跳过该列表查询，在上述完整示例基础上按以下最小模式改动（占位符须替换为用户指定名称并逐字保留，被 `Ref` 引用的参数须在 `Parameters` 中声明；条件化通用规则见「资源关系与典型场景」）：
+
+1. 在 `Conditions` 中声明条件：`"<条件名>": {"Fn::Equals": [{"Ref": "<开关参数>"}, "<启用取值>"]}`，第一操作数为 `Ref`，第二操作数为对应字面值；用户指定操作数顺序时按其要求逐项核对。
+2. 数据源资源挂条件：在数据源资源定义中加 `"Condition": "<条件名>"`（与 `Type`、`Properties` 同级），`Properties` 保持 `{"RefreshOptions": {"Ref": "<刷新策略参数>"}}`。
+3. 输出挂相同条件：在输出定义中加 `"Condition": "<条件名>"`，`Value` 保持 `{"Fn::GetAtt": ["<数据源逻辑ID>", "StorageBundleIds"]}`。条件不成立时资源不创建、输出也不评估，避免引用未创建的资源。
+
+最小骨架（`Conditions` / `Resources` / `Outputs` 片段，非完整模板；完整模板仍以上方公开示例为准，占位符须替换为用户指定名称并逐字保留）：
+
+```json
+{
+  "Conditions": {
+    "<条件名>": {"Fn::Equals": [{"Ref": "<开关参数>"}, "<启用取值>"]}
+  },
+  "Resources": {
+    "<数据源逻辑ID>": {
+      "Type": "DATASOURCE::CloudStorageGateway::StorageBundles",
+      "Condition": "<条件名>",
+      "Properties": {
+        "RefreshOptions": {"Ref": "<刷新策略参数>"}
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": {"Fn::GetAtt": ["<数据源逻辑ID>", "StorageBundleIds"]}
+    }
+  }
+}
+```
+
+套用前核对输入与适用条件：
+
+- `<开关参数>`、`<刷新策略参数>` 都须在 `Parameters` 中声明（`Type` 为 `String`）并由调用方提供、不写 `Default`；条件化不免除参数声明，`Ref` 仍只能指向已声明参数、已声明资源或支持的 ROS 伪参数。
+- 资源的 `Condition` 与 `Type`、`Properties` 同级；输出的 `Condition` 写在 `Outputs` 下对应输出定义内、与 `Value` 同级；条件名与 `Conditions` 中的键逐字一致。
+- `RefreshOptions` 仍是可选属性，取值仍受官方枚举 `Always`/`Never` 约束；`Condition` 只决定资源是否创建、输出是否评估，不放宽必填性、枚举与范围约束，也不改变 `Properties` 层级。
+- 条件不成立时该数据源不创建、不查询，挂同一条件的输出不评估，故输出须与资源同条件；`Fn::GetAtt` 第一个元素仍是 `Resources` 中已声明的数据源逻辑 ID（被条件化的资源同样须声明），第二个元素 `StorageBundleIds` 属该类型官方输出清单，不得换成单数属性 `StorageBundleId`，也不得对参数或伪参数取属性。
+
+
+该模式仅在用户要求条件化时使用；上方完整示例按公开需求不含 `Conditions`，不得主动添加。用户要求为每个取值定义条件时，须逐一声明全部条件（含未被引用的条件），与既有条件化规则一致。
+
 ## 引用与命名通用规则
 
 - **逻辑 ID 逐字保留**：用户明确指定的资源逻辑 ID 必须原样保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。本页不固化任何具体场景 ID，示例中的逻辑 ID 仅为占位符，不构成默认命名。
@@ -117,7 +212,10 @@
 - `Location` 决定可选字段适用性：`On_Premise` 时 `PublicNetworkBandwidth` 不适用、`GatewayClass`/`VSwitchId` 可忽略；`Cloud` 时 `PublicNetworkBandwidth` 范围 5–200。
 - `Category` 文档虽给默认值 `Cloud`，仍属必填，应显式写入；`PostPaid` 默认 `false` 属可选，不主动补。
 - `Fn::GetAtt` 属性名必须来自官方输出清单：Gateway 仅 `GatewayId`；数据源为 `CreateTime`/`Description`/`StorageBundleId`/`StorageBundleName`。
+- 单数与复数数据源输出清单不同：`StorageBundle` 为 `CreateTime`/`Description`/`StorageBundleId`/`StorageBundleName`；`StorageBundles` 为 `StorageBundleIds`/`StorageBundles`。不得对 `StorageBundles` 取 `StorageBundleId` 等单数属性，也不得对单数数据源取 `StorageBundleIds`；类型名末尾的 `s` 与输出属性名须与该资源自身官方清单逐字对应，漏写或多写 `s` 都会导致引用错误。
+- 术语限定：上文「数据源的 `StorageBundleId` 恒必填」以及把 `CreateTime`、`Description`、`StorageBundleId`、`StorageBundleName` 泛称为「数据源」输出清单的两处表述，仅适用于单数 `DATASOURCE::CloudStorageGateway::StorageBundle`；复数 `DATASOURCE::CloudStorageGateway::StorageBundles` 没有 `StorageBundleId` 输入（离线摘要已确认的输入只有可选 `RefreshOptions`），其输出按上一条与「DATASOURCE::CloudStorageGateway::StorageBundles 属性与输出」章节核对，不得套用单数清单。
 - 通用参数元数据（`AssociationProperty`、`Label` 等）按通用模板参数规范编写，见 [template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)。本页离线摘要未给两类资源提供产品级 `AssociationProperty` 取值，不得臆造产品特定的关联值。通用规范「所有参数必须添加 `AssociationProperty`」与取值未确认冲突时按此决断：先查官方 schema/文档确认产品级取值；查询临时失败且重试一次后仍不可用时，省略 `AssociationProperty`，保留 `Label` 与 `ParameterGroups` 分组，并在交付说明中注明产品级关联值未确认；省略该控制台元数据不影响 JSON 语法与引用结构的离线检查，不得为凑齐元数据而编造取值。
+- 参数元数据的层级与填写范围：`AssociationProperty` 与 `AssociationPropertyMetadata` 位于 `Parameters` 下对应参数定义内（与 `Type`、`Default`、`AllowedValues` 同级），属参数级控制台元数据，不写入资源 `Properties`，也不得凭资源属性名或 API/SDK 参数推断其内部结构；仅按用户明确指定的字段和值填写，不主动补写未要求的元数据键，产品级取值未确认时按上一条决断处理。
 - 参数级 `AllowedValues` 区分两种来源：用户明确指定某参数的取值列表时（含自定义选择类参数，其取值并非产品属性枚举），按用户给出的取值与顺序逐字写入，不增删、不改名，不受下句「仅官方枚举」限制；自行主动添加的 `AllowedValues` 属可选增强，仅可复用官方已给出的属性枚举（如 `Location` 的 `Cloud`/`On_Premise`、`Type` 的 `File`/`Iscsi`），官方未枚举取值的属性（如 `Category`）不得编造参数级取值列表。用户未要求且参数全部由调用方提供时可不写 `AllowedValues`，避免对调用方取值施加额外约束。
 
 必要离线检查（逐项核对）：
@@ -128,6 +226,7 @@
 4. 引用表达式：`Ref` 目标为已声明资源/参数/支持的伪参数；`Fn::GetAtt` 目标为已声明资源且属性在其可用输出列表中；用户指定逻辑 ID 逐字保留。
 5. 资源/输出上的 `Condition` 名称已在 `Conditions` 中声明；引用被条件化资源属性的表达式应置于匹配的条件下；用户要求声明的条件全部存在（含未被引用的条件）。
 6. 若环境未提供 `aliyun_api`/`ros_stack` 在线工具，`ValidateTemplate` 无法执行：完成本节离线检查，并在交付说明中注明未做在线校验。离线校验只证明语法与引用正确，不等同于云端验证：库存、权限、部署与运行时健康未经部署验证，不得宣称已验证。
+7. 数据源输出引用配对：`Fn::GetAtt` 的第一个元素是已声明资源的逻辑 ID（逐字保留用户指定名称），第二个元素在该资源类型的官方输出清单内；复数与单数数据源的清单分别核对，不混用。
 
 ## 查询顺序与重试
 
@@ -136,3 +235,5 @@
 3. 元数据查询（如 `GetResourceType`）返回「临时不可用」时，短暂等待后重试同一调用一次；仍失败则报告临时故障，不得据此判定 API 或资源类型不受支持。
 4. 文档搜索出现网络/DNS 临时错误（如 name resolution 失败）时同样至多重试一次，优先使用已提供的离线官方产品知识，避免重复无效搜索；仍失败则按已核实来源编写并显式标注未确认项，不臆造取值。
 5. 摘要中被截断、启用前须查官方 schema/文档确认的字段：`Name` 完整命名规则、`Category` 允许值、`GatewayClass` 云上取值、`VSwitchId` 的「同一…」网络约束、`ReleaseAfterExpiration` 的 `false` 语义、`PublicNetworkBandwidth` 其余配置说明、`RefreshOptions` 的完整语义、数据源输出属性类型。
+6. 数据源选型与核对顺序：先判断需要「单个已知集群」还是「集群集合」→ 选定单数 `StorageBundle` 或复数 `StorageBundles` → 查该类型的官方输出清单 → 再写 `Fn::GetAtt`；不要先写表达式再反找属性，也不要跨类型套用属性名。
+7. `StorageBundles` 数据源未确认项：离线摘要仅确认 `RefreshOptions`（含 `Always`/`Never` 枚举）与输出属性名 `StorageBundleIds`、`StorageBundles`；其他过滤输入、输出类型与列表元素结构未覆盖，引用前须按第 2 条工具顺序查官方 schema，临时失败按第 3、4 条至多重试一次并标注未确认项。
