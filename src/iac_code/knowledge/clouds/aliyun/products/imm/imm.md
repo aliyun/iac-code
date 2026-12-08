@@ -8,9 +8,11 @@
 - 资源选型与易错差异
 - ALIYUN::IMM::Project 属性与输出
 - ALIYUN::IMM::Project2 属性与输出
+- ALIYUN::IMM::Project2 完整模板示例
 - 引用与输出规则（Ref 与 Fn::GetAtt）
 - 命名与属性填写规则
 - 典型场景：创建项目并导出项目标识
+- 条件控制与输出引用最小片段
 - 校验与验收
 - 官方来源
 
@@ -20,6 +22,8 @@
 2. 官方 schema 或元数据端点临时不可用时，短暂等待后对同一调用重试一次；仍失败则如实报告临时故障，不得据此认定 API 或属性不受支持，也不得凭记忆补写未核实字段。
 3. 在线文档检索或抓取因 DNS 解析失败等网络原因不可用时，不要反复重试网络搜索，改用本页与随任务提供的离线官方摘要；待复核项在交付说明中标注。
 4. 不得凭 IMM OpenAPI/SDK 参数名（如 `CreateProject` 的 `ProjectName`）推断 ROS 属性名、必填性或层级；ROS 属性一律以资源文档或 `GetResourceType` 为准。
+5. 查询结果异常时先自查再重试：确认 `ResourceType` 字符串拼写与大小写逐字正确（`ALIYUN::IMM::Project` 与 `ALIYUN::IMM::Project2` 是不同类型，不可互相替代），再按第 2 条重试一次；仍查不到目标字段时标注未确认，不得改用另一资源类型或凭 API/SDK 记忆补齐。
+6. 模板写盘后先回读再判定：用可用的 Python/Python3 `json` 模块解析落盘文件（如 `json.load`），确认 JSON 合法且落盘内容与预期一致，再按《校验与验收》逐项核对结构、必填属性与引用闭合；写入成功的返回信息不等于模板正确。解析失败时先修复语法再复核字段，语法未通过前不对属性合法性下结论；字段本身存疑仍按第 1–2 条查询官方 schema，不靠反复重写模板试探。
 
 ## 资源选型与易错差异
 
@@ -75,6 +79,42 @@ IMM 项目是数据集与媒体处理的管理单元：`DatasetMax*` 属性约�
 - `Fn::GetAtt` 可用输出属性：`ProjectName`。
 - 来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-imm-project2
 
+### ALIYUN::IMM::Project2 完整模板示例
+
+以下是本页唯一的完整原生 ROS JSON 模板示例。其逻辑 ID、参数名与输出名来自任务公开需求的明确指定，须逐字使用：资源逻辑 ID 为 `Primary`，参数 `PrimaryProjectName`（`Type` 为 `String`），输出 `PrimaryResult`。这组标识仅适用于该公开需求；其他任务必须改用用户实际指定的标识，不得照抄本例名称。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryProjectName": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::IMM::Project2",
+      "Properties": {
+        "ProjectName": { "Ref": "PrimaryProjectName" }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": { "Fn::GetAtt": ["Primary", "ProjectName"] }
+    }
+  }
+}
+```
+
+输入与适用性说明：
+
+- `PrimaryProjectName` 由调用方提供：`Type` 为 `String`，未设 `Default`，部署时必须传入取值；取值须满足 `ProjectName` 的约束（长度 1–128 个字符，允许字符集完整规则在离线摘要中被截断，使用前以官方文档为准）。
+- 资源 `Primary` 显式声明 `Properties`，且仅包含必填属性 `ProjectName`，通过 `{"Ref": "PrimaryProjectName"}` 引用已声明参数；不添加未要求的可选属性或其他资源，也不添加用户未指定的 `AssociationProperty`、`AssociationPropertyMetadata` 等元数据。
+- 输出 `PrimaryResult` 使用 `{"Fn::GetAtt": ["Primary", "ProjectName"]}` 获取已声明资源 `Primary` 的合法输出属性 `ProjectName`；不添加其他输出。`Ref` 与 `Fn::GetAtt` 的合法目标按上文引用规则分别核对。
+- 适用场景：仅需创建一个 IMM 项目（`ALIYUN::IMM::Project2`）并导出项目名。需要数据集配额、描述、工作流模板或服务角色时，仅在用户要求下按上文可选属性表增补对应字段。本例仅覆盖模板生成与离线校验，不代表云端库存、RAM 权限、部署结果或运行时健康已验证。
+
+
 ## 引用与输出规则（Ref 与 Fn::GetAtt）
 
 两个运算符的合法目标集合不同，必须分别核对，不得合并为同一组合法目标：
@@ -88,7 +128,9 @@ IMM 项目是数据集与媒体处理的管理单元：`DatasetMax*` 属性约�
 ## 命名与属性填写规则
 
 - **用户明确指定的资源逻辑 ID 必须逐字保留**：`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。用户指定的参数名、输出名、条件名等标识同样逐字保留；用户未授权改动的部分必须保留。用户明确指定引用表达式（`Ref` 或 `Fn::GetAtt` 及其目标）时，按用户写法逐字落实，本页示例仅为结构示意，不得以示例写法替代用户明确指定的表达式。本页示例一律使用占位符，不固化任何具体场景的 ID。
+- 上一条“示例一律使用占位符”的约定适用于结构示意类局部示例；上文《ALIYUN::IMM::Project2 完整模板示例》属于例外：其 `Primary`、`PrimaryProjectName`、`PrimaryResult` 为公开需求明确指定的标识，按“用户明确指定的标识逐字保留”规则逐字写出，仅限该需求使用，不得推广到其他任务。
 - 生成或修改业务模板时，仅补充用户要求、必填或条件必填的属性，不主动为可选属性补齐默认值；用户明确指定的取值即使等于服务默认值，也要显式写入对应属性。
+- 参数与输出的元数据（如 `Description`、`Label`）同样仅在用户明确指定或任务要求时填写，不主动添加；未指定的元数据字段不应出现在交付模板中。
 - 可选能力（如 `ALIYUN::IMM::Project2` 的配额属性、`Description`、`ServiceRole`、`TemplateId`）仅作能力介绍并说明启用条件，不代表默认启用。
 - 任务必需但本页未确认的字段（含上文标注截断的默认值、命名规则与预留配置说明），应查询目标资源的官方 ROS 文档或 `GetResourceType` schema；仍无法确认时，在交付说明中明确标注未核实。
 - 属性层级以官方 ROS schema 为准：不得凭字段名或 API/SDK 参数名推断 ROS 层级；涉及嵌套字段时须写明所属资源与完整属性路径，区分 `Properties`、配置对象与列表项。
@@ -122,11 +164,55 @@ IMM 项目是数据集与媒体处理的管理单元：`DatasetMax*` 属性约�
 - 需要按条件创建时，在 `Conditions` 中用 `Fn::Equals` 比较参数引用与目标值，资源与引用它的输出挂同一 `Condition`。
 - 输出引用的资源必须已在模板中声明；示例仅说明结构，不构成产品全局限制。
 
+## 条件控制与输出引用最小片段
+
+针对“按条件创建资源并条件化输出”的常见需求，以下为最小局部片段（非完整模板，不含 `ROSTemplateFormatVersion`，并入完整模板时须补全顶层字段），全部标识为占位符，须替换为用户实际指定的名称；`Fn::Equals` 的函数与操作数顺序按用户明确指定逐项落实：
+
+```json
+{
+  "Parameters": {
+    "<环境参数>": { "Type": "String" },
+    "<项目名参数>": { "Type": "String" }
+  },
+  "Conditions": {
+    "<条件名>": { "Fn::Equals": [{ "Ref": "<环境参数>" }, "<目标值>"] }
+  },
+  "Resources": {
+    "<资源逻辑ID>": {
+      "Type": "ALIYUN::IMM::Project2",
+      "Condition": "<条件名>",
+      "Properties": {
+        "ProjectName": { "Ref": "<项目名参数>" }
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": { "Fn::GetAtt": ["<资源逻辑ID>", "ProjectName"] }
+    }
+  }
+}
+```
+
+- `<条件名>` 在 `Conditions` 中声明后，资源与引用它的输出挂同一 `Condition`：条件成立才创建资源，输出也仅在条件成立时求值，避免引用未创建的资源。
+- `Condition` 写在资源定义与输出定义的顶层（与 `Type` / `Properties` / `Value` 同级），不属于 `Properties` 内的产品属性。
+- `<环境参数>`、`<项目名参数>` 均须已在 `Parameters` 中声明；`<目标值>` 为用户指定的比较值，`Fn::Equals` 操作数顺序不得自行调换。
+- 所有参数由调用方提供：任务未要求默认值时不设 `Default`；任务为环境参数明确指定允许取值清单时，在该参数定义内按任务给定顺序声明 `AllowedValues`，不得自行增删取值或调换顺序，条件比较的目标值须取自该清单。
+- 用户要求为每个环境值声明条件时，即使某些条件暂未被资源或输出引用，也须逐项写入 `Conditions` 并核对函数与操作数顺序。
+- 若资源改用 `ALIYUN::IMM::Project`，必填属性改为 `Project`，输出属性改为 `Project`（见上文对照表）；本片段仅为结构示意，不构成产品全局限制。
+- `AllowedValues` 的位置与写法：位于 `Parameters.<环境参数>` 定义内、与 `Type` 同级，形如 `"AllowedValues": ["<值1>", "<值2>"]`（占位符按用户给定取值替换）；`String` 参数的允许值与 `Fn::Equals` 第二操作数都是字符串字面值，用户指定字面值时不得改写为对其他参数的引用。
+- 条件名按用户给定的命名规则逐字生成（例如用户规定的“固定前缀 + 环境名”形式），不得自行改名、合并或省略；`Conditions` 条目数须与用户要求覆盖的环境值数量一致。
+- 资源与输出的 `Condition` 取值必须是 `Conditions` 中已声明的条件名，拼写与大小写逐字一致；引用条件资源的输出须挂同一条件。条件只控制是否创建与是否求值，不改变属性的必填性：条件资源的 `Properties` 仍须写全必填属性（`ALIYUN::IMM::Project2` 为 `ProjectName`）。
+- 输入复核（离线）：环境参数与项目名参数均已在 `Parameters` 中声明且 `Type` 为 `String`；任务未要求默认值时不出现 `Default`；项目名取值须满足 `ProjectName` 的长度约束（1–128 个字符，完整字符集规则以官方文档为准）；`Fn::GetAtt` 的目标资源已声明且属性名属于该类型的可用输出属性。
+
+
 ## 校验与验收
 
 - 模板语法校验：JSON 可解析；`ROSTemplateFormatVersion` 为 `"2015-09-01"`；资源 `Type`、属性名与引用表达式逐项核对。
 - 属性逐项对照官方文档：必填属性存在且类型正确（`Project` / `ProjectName` 均为 string）；填写的可选属性取值在上表范围与长度约束内；不出现文档之外的属性。
 - 引用完整性：`Ref` 目标为已声明资源、已声明参数或 ROS 支持的伪参数；`Fn::GetAtt` 目标为已声明资源，且属性名属于该资源类型的可用输出属性列表；输出引用的资源已在模板中声明；条件资源与其输出使用同一条件。
+- 条件化模板补充核对：`Conditions` 覆盖用户要求的全部取值，`Fn::Equals` 第一操作数为环境参数的 `Ref`、第二操作数为对应字面值；`AllowedValues` 的取值与顺序与用户给定一致；资源与输出的 `Condition` 指向已声明条件且名称逐字一致（细则见《条件控制与输出引用最小片段》）。
 - 命名复核：用户指定的逻辑 ID、参数名、输出名与引用表达式逐字保留。
 - 在线 `GetResourceType` 元数据或官方文档可访问时，可用其复核字段；临时不可访问时以离线官方摘要为准，并标注待复核项，不把工具临时故障当作属性不受支持的依据。
 - 边界：以上仅覆盖模板生成与离线校验，不宣称库存、权限、部署或运行时健康已验证。
