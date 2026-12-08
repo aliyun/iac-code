@@ -134,6 +134,11 @@ def turn_checks(events: list[dict], *, state: str, handoff: bool, branch: str, f
                 ),
                 "asked whether to analyze or generate deployment plans": intent_question(question),
                 "did not reject before clarification": not rejected and not handoff,
+                "did not plan before clarification": not any(
+                    event.get("eventType") == "tool_started"
+                    and event.get("data", {}).get("toolName") in {"show_architecture_plan", "show_candidate_detail"}
+                    for event in events
+                ) and not any(value.get("status") == "awaiting_selection" for value in conclusions),
             }
         )
     elif "consult" in branch:
@@ -183,11 +188,14 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         log_prefix=args.run_dir / "server",
     )
     checks: dict[str, bool] = {}
+    branch_results: dict[str, Any] = {}
     try:
         server.start()
         wait_for_server(server_url, timeout=60, owned_server=server)
         for branch in args.branches:
             context_id = task_id = ""
+            turns = []
+            clarification_failed = False
             prompt = AMBIGUOUS if branch.startswith("clarify-") else DEPLOY if branch.endswith("deploy") else CONSULT
             for turn in range(4):
                 name = f"{branch}-{turn + 1}"
@@ -229,9 +237,20 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 if "consult" in branch and (turn > 0 or branch.startswith("explicit-")):
                     current["visible assistant link"] = DESTINATION in text
                 checks.update({f"{name}: {key}": value for key, value in current.items()})
+                turns.append({
+                    "name": name,
+                    "checks": current,
+                    "visible_text_chars": len(text),
+                    "candidate_count": len(conclusion.get("candidates") or []),
+                    "pending_input_kinds": sorted({
+                        str(event.get("data", {}).get("kind", ""))
+                        for event in events if event.get("eventType") == "input_required"
+                    }),
+                })
                 # Preserve original answers separately from public boolean diagnostics.
                 (args.run_dir / f"{name}.answer.md").write_text(text, encoding="utf-8")
                 if not all(current.values()):
+                    clarification_failed = turn == 0 and branch.startswith("clarify-")
                     break
                 if turn == 0 and branch.startswith("clarify-"):
                     prompt = question_answer(pending_question(events), deploy=branch.endswith("deploy"))
@@ -246,8 +265,17 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 if not question or not question.get("allowFreeText"):
                     break
                 prompt = DEPLOY
-            if branch.endswith("deploy"):
+            if branch.endswith("deploy") and not clarification_failed:
                 checks.setdefault(f"{branch}: candidates await user selection", False)
+            branch_passed = all(value for key, value in checks.items() if key.startswith(branch + ":")
+                                or key.startswith(branch + "-"))
+            branch_results[branch] = {
+                "status": "passed" if branch_passed else "failed",
+                "continuation_status": (
+                    "not_exercised" if clarification_failed else "passed" if branch_passed else "failed"
+                ),
+                "turns": turns,
+            }
     finally:
         server.terminate()
         records = observe.stop()
@@ -273,6 +301,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "status": "passed" if all(checks.values()) else "failed",
         "cleanup_status": "not-needed",
         "checks": checks,
+        "branches": branch_results,
     }
 
 

@@ -106,10 +106,8 @@ def test_enabled_awareness_uses_session_region(monkeypatch, value):
     assert "包含必要上下文、可独立理解的精炼用户问题" in supplement
     assert "URL 编码（含保留字符）" in supplement
     assert "云资源的购买、创建、部署请求留在当前流程" in supplement
-    assert "资源清单、架构图等云方案的分析请求若部署意愿不明" in supplement
-    assert "`ask_user_question` 确认仅咨询还是生成部署方案" in supplement
-    assert "确认前不得 `rejected`" in supplement
-    assert "选择部署继续 Step1，明确仅咨询再分流" in supplement
+    assert "按主技能“先判断当前请求的动作”执行" in supplement
+    assert "明确仅咨询后，再按下述渠道规则分流" in supplement
     assert "尚无购买方案且咨询意图明确时" in supplement
 
 
