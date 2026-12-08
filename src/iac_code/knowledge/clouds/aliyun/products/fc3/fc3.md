@@ -23,6 +23,7 @@ FC 3.0 与 FC 2.0 是两套资源体系：FC 3.0 使用 `ALIYUN::FC3::*`，函�
 | `ALIYUN::FC3::FunctionVersion` | 发布函数版本 |
 | `ALIYUN::FC3::FunctionInvoker` | 部署时主动执行函数 |
 | `ALIYUN::FC3::VpcBinding` | 官方类型页存在；字段未在本页核对，使用前查官方 Schema |
+| `ALIYUN::FC3::LayerVersion` | 创建层版本（FC3 命名空间；字段未在本页核对，使用前查官方 Schema） |
 
 选型要点：
 
@@ -30,6 +31,8 @@ FC 3.0 与 FC 2.0 是两套资源体系：FC 3.0 使用 `ALIYUN::FC3::*`，函�
 - `Trigger`、`AsyncInvokeConfig`、`ConcurrencyConfig` 都只通过 `FunctionName` 定位目标函数，不要求函数在同一栈内创建：面向已有函数时，函数名通常由参数传入并用 `Ref` 引用，不要虚构 Function 资源；面向同栈新建函数时，用 `Fn::GetAtt` 读取函数资源的 `FunctionName`。
 - 触发器与配置资源只声明入口或策略；实际调用权限、用户代码行为与网络可达性由部署方在目标账号验证，模板生成与离线校验不能替代这些验证。
 - 只需读取已有服务下的别名名称（服务与函数已存在、不在本栈创建）时用 `DATASOURCE::FC::Aliases`；不要为查询而声明服务或函数管理资源，也不要把管理资源的属性名当作数据源的返回值。
+- 需要把公共依赖打包成层供函数复用时，先确认目标命名空间：旧版体系用 `ALIYUN::FC::Layer`（见下文该资源章节），FC3 命名空间下的层版本类型是 `ALIYUN::FC3::LayerVersion`（字段未在本页核对）。函数侧的层引用写在 `ALIYUN::FC3::Function` 的 `Properties.Layers`，其列表项格式以该资源官方 Schema 为准，不要用层资源的输入字段替代。
+- 用户明确要求创建旧版 FC 2.0 层（Layer）时，使用 `ALIYUN::FC::Layer`（见下文专节）；层资源独立声明，创建层不需要为其声明 Service，也不要把 FC3 属性结构套用到该类型。
 
 ## 通用模板规则
 
@@ -49,6 +52,51 @@ FC 3.0 与 FC 2.0 是两套资源体系：FC 3.0 使用 `ALIYUN::FC3::*`，函�
   "AssociationProperty": "<关联属性，如 ALIYUN::FC3::Function::FunctionName>"
 }
 ```
+
+## 条件控制与输出引用（最小片段）
+
+需要按调用方输入决定是否创建资源、是否输出某个值，或让属性取值随环境切换时，用模板顶层 `Conditions` 定义条件，再在资源或输出处关联。规则（官方 ROS 条件与 `Fn::If` 文档）：
+
+- 每个条件在 `Conditions` 下以字符串条件名定义，同名条件在一个模板内不能重复；条件定义的最外层函数只能是 `Fn::Equals`、`Fn::And`、`Fn::Or`、`Fn::Not` 之一，条件内部可引用其他条件、参数值或映射。
+- `Fn::If`、`Fn::Select`、`Fn::Join`、`Fn::Calculate`、`Ref` 等不能作为条件定义的最外层函数。`Fn::If` 用在 `Resources` 与 `Outputs` 的属性值处，声明为 `{"Fn::If": ["<条件名>", <条件为真的值>, <条件为假的值>]}`，三个元素依次是条件名、真值、假值；不需要该属性时对应分支写 `{"Ref": "ALIYUN::NoValue"}` 以删除该属性。
+- 资源与输出都支持 `Condition` 字段，值为已定义的条件名：条件为假时该资源不创建、该输出不输出。
+- 条件不改变引用合法性：`Ref` 仍只能引用已声明资源、已声明参数或支持的伪参数，`Fn::GetAtt` 仍只能取已声明资源在官方返回值列表中的属性，不能把条件名、参数或伪参数当作被取属性的资源。若输出引用的资源带 `Condition`，该输出应带同一条件，或用 `Fn::If` 给出条件为假时的分支，避免条件为假时引用未创建的资源。
+- 条件名、函数名与操作数顺序按用户要求逐字保留（例如用户指定 `Fn::Equals` 的两个操作数顺序时不要自行调换）；用户未要求时不主动添加条件、环境分支或 `Default`；用户要求为每个环境值声明条件时，即使没有资源或输出引用该条件，也逐项声明并核对。
+- 条件成立与否依赖调用方传入的参数值，离线校验只能核对条件表达式结构与引用，不能证明部署时走哪个分支。
+- 环境开关参数：用户要求用必填字符串参数在若干固定取值中选择环境时，`Required: true` 与 `AllowedValues` 都写在 `Parameters` 下该参数自己的定义内；`AllowedValues` 按用户给出的取值与顺序逐项列出，部署时传入列表外的值会被拒绝。它们是参数级输入约束，不替代资源属性自身的长度、正则等约束，用户未要求必填时不主动写 `Required: true`。
+- `Fn::Equals` 只比较两个操作数是否相等，操作数先后不影响相等判断本身，两种顺序都合法；但用户指定顺序时必须逐字按用户要求写，不要参照任何示例自行调换。
+
+最小局部片段（占位符，非完整模板；逻辑 ID、参数名、条件名、资源类型与取值一律按用户要求填写）：
+
+```json
+{
+  "Parameters": {
+    "<开关参数名>": {"Type": "String"}
+  },
+  "Conditions": {
+    "<条件名>": {"Fn::Equals": ["<期望取值>", {"Ref": "<开关参数名>"}]}
+  },
+  "Resources": {
+    "<资源逻辑ID>": {
+      "Type": "<资源类型>",
+      "Condition": "<条件名>",
+      "Properties": {
+        "<必填属性名>": {"Ref": "<属性参数名>"}
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": {"Fn::GetAtt": ["<资源逻辑ID>", "<该资源官方返回值属性>"]}
+    }
+  }
+}
+```
+
+上例中输出与资源使用同一个条件，因此条件为假时二者同时不生效；若希望输出始终存在，可去掉输出的 `Condition`，把 `Value` 改为 `{"Fn::If": ["<条件名>", {"Fn::GetAtt": ["<资源逻辑ID>", "<该资源官方返回值属性>"]}, "<条件为假时的替代值>"]}`，替代值只能来自参数、字面量或其他已声明资源的合法引用。
+
+来源：[条件（Conditions）](https://help.aliyun.com/zh/ros/user-guide/conditions)、[Fn::If](https://help.aliyun.com/zh/ros/user-guide/function-if)、[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
 
 ## ALIYUN::FC3::Function（函数本体）
 
@@ -204,6 +252,8 @@ Project 与 Logstore 是独立的 SLS 资源，需预先存在或随栈创建；
 - 属性摘要中没有函数名属性：不要按 FC3 的 `FunctionName` 习惯或 FC API/SDK 请求参数添加未列出的字段；摘要未覆盖的过滤维度使用前查该数据源官方类型页，无法确认时如实标注。
 - 数据源资源同样必须显式写出 `Properties`。服务名由调用方提供时声明 `String` 参数并用 `Ref` 引用，不要为查询虚构服务或函数资源。
 - 配套管理资源 `ALIYUN::FC::Service` 的官方属性表中 `ServiceName`（String）必填、长度 1~128，其 `Fn::GetAtt` 返回值包括 `ServiceId`、`ServiceName` 等；这些是 Service 管理资源的输入约束与输出，不是本数据源的输入约束或输出，本数据源 `ServiceName` 的精确边界仍以该数据源官方类型页为准。
+- `ALIYUN::FC::Service` 的可用 `Fn::GetAtt` 输出属性完整列表（官方属性摘要核对）：`InternetAccess`、`LogProject`、`Logstore`、`Role`、`ServiceId`、`ServiceName`、`Tags`、`VpcId`。对 Service 资源写 `Fn::GetAtt` 时属性只能取自该列表，第一个元素必须是已声明的 Service 资源逻辑 ID，不能是参数名或伪参数；这些输出属于 Service 管理资源，不能当作 `DATASOURCE::FC::Aliases` 的返回值。只读查询别名的模板不声明 Service 资源，也就没有 Service 输出可引用；需要服务名本身时 `Ref` 传入的参数。
+- `ALIYUN::FC::Service` 自身的常用可选输入（官方属性摘要核对，均位于 Service 资源 `Properties` 顶层，仅在用户要求时写入，不主动补齐）：`Description`（String，服务描述）；`InternetAccess`（Boolean，设为 true 开启公网访问）；`Role`（String，授予函数计算访问用户云资源（如向用户日志库推送日志）权限的角色）；`LogConfig`、`NasConfig`、`VpcConfig`、`OssMountConfig`、`TracingConfig`（均为 Map，分别为日志投递、NAS 挂载、VPC 网络（在指定 VPC 内创建 ENI）、OSS 挂载与链路追踪配置，子字段未在本页展开，需要时查 Service 官方类型页，不得凭 FC API/SDK 参数名推断层级）；`DeletionForce`（Boolean，官方默认 false；仅在指定 `VpcConfig` 时有意义，为 true 时删除服务不等待网络接口清理）；`Tags`（List，官方约束 `Length.Max = 20`，最多 20 项，每项含 `Key`（必填）与 `Value` 两个属性）；`VpcBindings`（List，官方约束 `Length.Max = 20`，最多 20 项，限定函数仅能通过指定 VPC 调用；默认未绑定时可通过公网与内网端点调用）。这些是 Service 管理资源的输入约束，不是本数据源的输入，也不得套用到 `ALIYUN::FC3::*` 资源上；FC3 模板中不声明 Service（见“资源边界与选型”）。
 
 可引用输出（`Fn::GetAtt`）：`AliasNames`（别名名称列表）、`Aliases`（别名详情列表）。只需要名称时用 `AliasNames`；`Aliases` 列表项的内部字段未在属性摘要中展开，需要其中字段时先查官方类型页确认结构，不要凭 FC API 返回体推断。别名数量、顺序与是否存在由账号现状决定，不要在模板中硬编码索引或假定列表非空，输出为空列表不代表模板错误。
 
@@ -244,6 +294,90 @@ Project 与 Logstore 是独立的 SLS 资源，需预先存在或随栈创建；
 
 来源：[DATASOURCE::FC::Aliases](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-aliases#concept-2c05bf4)、[ALIYUN::FC::Service](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-service#concept-186414)。
 
+## ALIYUN::FC::Layer（旧版命名空间的层资源）
+
+`ALIYUN::FC::Layer` 用于创建层，把公共依赖、自定义运行时或工具库打包后供函数复用。它位于 `ALIYUN::FC` 命名空间（与 `ALIYUN::FC::Service` 同一套旧版类型体系），属性结构与 `ALIYUN::FC3::*` 不可混用；用户明确指定该类型时按该类型生成，不要因为“FC3 模板只用 `ALIYUN::FC3::*`”而改名或换类型。层代码包由调用方准备，模板只引用其位置或内联内容；层能否被目标函数运行时正确加载属运行时事实，模板生成与离线校验不能证明。层资源独立声明，创建层不需要为其声明 Service。下文离线核对清单中“资源类型名属于 `ALIYUN::FC3::*`”一条针对 FC3 业务管理模板，按用户明确指定使用本类型不受该条限制（与只读数据源的例外同理）。
+
+输入属性（均位于资源 `Properties` 顶层，按官方属性表核对）：
+
+| 属性（Properties 下） | 类型 | 必须 | 约束 |
+|---|---|---|---|
+| `Code` | Map | 是 | 层代码包，嵌套字段见下 |
+| `CompatibleRuntime` | List | 是 | 层支持的运行时环境列表，官方约束 `Length.Min = 1`（至少 1 项）；官方文档举例 `nodejs12`、`nodejs10`、`nodejs8`、`nodejs6`、`python3`、`python2.7`，取值随产品演进，写入前以目标官方 Schema 和目标函数运行时为准 |
+| `LayerName` | String | 是 | 长度 1~64，且匹配 `^[a-zA-Z][_a-zA-Z0-9-]+$`：必须以字母开头，其后只能是字母、数字、下划线（_）或短划线（-） |
+| `Description` | String | 否 | 层描述；用户未要求时不写 |
+
+`Code` 嵌套字段（完整路径在 `Properties.Code` 下，均为 String）：
+
+- `Code.ZipFile`：代码 ZIP 包的 Base64 编码。
+- `Code.OssBucketName` 与 `Code.OssObjectName`：存放代码 ZIP 包的 OSS Bucket 名称与 Object 名称，两者必须同时指定。
+- 优先级与必填性：`ZipFile` 优先级高于 `OssBucketName`/`OssObjectName`，同时提供时 `Code` 取 `ZipFile`；三个子字段在官方属性表中各自标注为非必填，但 `Code` 本身必填，因此至少提供一种代码来源，且不要写入官方未列出的子字段。
+
+可引用输出（`Fn::GetAtt`）：`Arn`（层的 ARN）、`LayerName`（层名称）、`Version`（层版本）。把层交给其他资源或输出时写 `{"Fn::GetAtt": ["<层资源逻辑ID>", "Arn"]}`，第一个元素必须是已声明的层资源逻辑 ID，不能是参数名或伪参数；需要名称或版本号时分别取 `LayerName`、`Version`，不要套用其他资源的返回值属性名。函数引用层时通常使用层的 `Arn`；绑定字段与格式属对应函数资源的定义，按该函数资源官方 Schema 核对，不要写到本资源上。旧版 `ALIYUN::FC::Layer` 与 FC3 函数之间的跨版本挂接兼容性未在本页核实，以目标官方 Schema 与产品文档为准，不要凭类型名推断。
+
+完整示例（适用于层代码包、兼容运行时列表与层名称全部由调用方提供、本栈只创建层的场景）：资源逻辑 ID 为 `Primary`，类型 `ALIYUN::FC::Layer`，显式写出 `Properties`；`LayerName` 通过 `{"Ref": "PrimaryLayerName"}` 引用 `String` 参数，`Code` 通过 `{"Ref": "PrimaryCode"}` 引用 `Json` 参数，`CompatibleRuntime` 通过 `{"Ref": "PrimaryCompatibleRuntime"}` 引用 `Json` 参数，两个 `Json` 参数均设 `NoEcho: true`；输出 `PrimaryResult` 使用 `{"Fn::GetAtt": ["Primary", "Arn"]}`。本例的逻辑 ID、参数名与输出名仅按本例要求逐字使用，不是其他场景的默认名称；三个参数都不设 `Default`，取值由调用方提供，可选的 `Description` 未主动补齐：
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryCode": {
+      "Type": "Json",
+      "NoEcho": true
+    },
+    "PrimaryCompatibleRuntime": {
+      "Type": "Json",
+      "NoEcho": true
+    },
+    "PrimaryLayerName": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::FC::Layer",
+      "Properties": {
+        "LayerName": {
+          "Ref": "PrimaryLayerName"
+        },
+        "CompatibleRuntime": {
+          "Ref": "PrimaryCompatibleRuntime"
+        },
+        "Code": {
+          "Ref": "PrimaryCode"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Primary",
+          "Arn"
+        ]
+      }
+    }
+  }
+}
+```
+
+输入与适用性说明：
+
+- `PrimaryCode`（`Json`）：调用方传入 `Code` 对象本身，例如 `{"OssBucketName": "...", "OssObjectName": "..."}` 或 `{"ZipFile": "..."}`；用 `Json` 参数整体传入可避免把代码来源写死在模板里。`Ref` 该参数即得到完整的 `Code` 映射，仍受上表子字段组合与优先级约束。
+- `PrimaryCompatibleRuntime`（`Json`）：调用方传入运行时字符串列表（至少 1 项），`Ref` 后作为 `CompatibleRuntime` 的 List 值；列表内容需与目标函数运行时匹配。
+- `PrimaryLayerName`（`String`）：层名称，需满足长度 1~64 与 `^[a-zA-Z][_a-zA-Z0-9-]+$`；参数类型不替代资源属性约束，取值不合规仍会在部署时失败。
+- `NoEcho: true` 是参数定义内的可选属性，用于掩码参数值回显（官方参数属性表把它列为可选，常用于敏感信息）；它不改变参数类型与 `Ref` 引用方式，是否设置按用户要求，不主动为其他参数添加。
+- 官方 Layer 示例同样把 `Code`、`CompatibleRuntime` 的入参声明为 `Json` 类型参数并用 `Ref` 引用；该示例中的 `AssociationProperty`、`AssociationPropertyMetadata`、`MinLength` 等属示例参数元数据，只在用户明确要求时写入。
+- 本例只证明结构与引用正确：代码包是否可读、运行时是否兼容、层能否被函数加载需在目标账号核实。
+
+字段核对顺序、条件控制与输出引用的配合方式、校验要点见[层资源细节页](knowledge://clouds/aliyun/products/fc3/fc-layer.md)。
+按调用方开关决定是否创建层、并让输出随之生效的最小条件片段（`Conditions` 定义 + 资源与输出 `Condition`、可选属性用 `Fn::If` 与 `ALIYUN::NoValue`、输出取 `Arn`/`LayerName`/`Version`）见[层资源细节页“条件控制与输出引用”](knowledge://clouds/aliyun/products/fc3/fc-layer.md)；仅在用户要求条件控制时使用，不主动为模板添加条件或环境分支。
+按必填环境开关参数（`Required: true` 与依序 `AllowedValues`）为每个环境值各声明一个 `Fn::Equals` 条件（未被资源或输出引用的条件也逐项声明）、层与输出共用对应条件的最小环境切换片段，见[层资源细节页“条件控制与输出引用”](knowledge://clouds/aliyun/products/fc3/fc-layer.md)；`Fn::Equals` 两个操作数的内容与顺序按用户要求逐字保留，仅在用户要求环境切换时使用。
+把 `Fn::If` 用在资源属性值（可选 `Description` 不需要时写 `{"Ref": "ALIYUN::NoValue"}`）与输出 `Value`（层带 `Condition`、输出不带 `Condition` 而用 `Fn::If` 给出假值替代值，使输出始终渲染）的最小条件片段与逐项输入核对，见[层资源细节页“条件控制与输出引用”](knowledge://clouds/aliyun/products/fc3/fc-layer.md)；仅在用户要求条件控制时使用，不主动添加条件、`Fn::If` 或环境分支。
+
+来源：[ALIYUN::FC::Layer](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-layer#concept-c972875)、[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
+
 ## 最小使用场景：异步调用配置与并发配置
 
 场景：为一个函数（名称由参数传入，或引用同栈函数）设置异步调用失败重试与失败目的地，并预留并发度。两个配置资源相互独立，按需只声明其中之一。以下为最短局部示例，尖括号为占位符，逻辑 ID 与取值以用户要求为准：
@@ -282,10 +416,16 @@ Resources:
 
 数据源类型的查询顺序与管理资源一致：先读本页与[服务别名数据源细节页](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)中已核对的字段；未覆盖时查该数据源官方类型页（见“官方来源”），或用 API 元数据工具按完整类型名（如 `DATASOURCE::FC::Aliases`）查询资源定义。元数据 “temporarily unavailable”、域名解析失败按上文第 5 条稍候重试同一调用一次，仍失败则如实报告瞬时故障，不要据此断言类型不存在，也不要改用未核实字段；类型名拼写错误、缺少查询参数属输入问题，修正后重查。
 
+旧版层资源（`ALIYUN::FC::Layer`）的查询顺序与管理资源一致：先读本页“ALIYUN::FC::Layer”章节与[层资源细节页](knowledge://clouds/aliyun/products/fc3/fc-layer.md)中已核对的字段；`Code` 子字段组合、`CompatibleRuntime` 取值、`LayerName` 正则与长度、返回值列表未覆盖或存在版本差异时，查该类型官方页，或用 API 元数据工具按完整类型名 `ALIYUN::FC::Layer` 查询资源定义。元数据 “temporarily unavailable”、域名解析失败按上文第 5 条稍候重试同一调用一次，仍失败则如实报告瞬时故障，不要据此断言类型不存在或改用未核实字段；类型名拼写错误、缺少查询参数属输入问题，修正后重查。FC3 命名空间的层版本类型 `ALIYUN::FC3::LayerVersion` 字段未在本页核对，需要时另查其官方类型页，不要套用 `ALIYUN::FC::Layer` 的字段。
+
 生成后离线核对清单（修正后重读模板逐项复核再交付）：
 
 - 资源类型名属于 `ALIYUN::FC3::*`，未混入 FC 2.0 类型；必填属性齐全（Function：`FunctionName`/`Runtime`/`Handler`，另按代码形态提供 `Code` 或 `CustomContainerConfig`，二者条件必填、二选一；Trigger：`FunctionName`/`TriggerName`/`TriggerType`/`TriggerConfig`；AsyncInvokeConfig：`FunctionName`；ConcurrencyConfig：`FunctionName`/`ReservedConcurrency`）。
 - 只读查询场景使用 `DATASOURCE::*` 类型（如 `DATASOURCE::FC::Aliases`），不受上一条管理资源类型限制；核对该数据源必填输入 `ServiceName` 已提供、`Properties` 已显式写出，且未主动添加 `Prefix`、`RefreshOptions` 等可选属性。
+- 用户明确指定旧版类型（如 `ALIYUN::FC::Layer`）时按用户指定的类型生成，上面“资源类型名属于 `ALIYUN::FC3::*`”一条针对 FC3 业务管理模板；两套体系的属性结构仍不可混用。
+- `ALIYUN::FC::Layer`：必填 `Code`、`CompatibleRuntime`、`LayerName` 齐全且显式写在 `Properties` 下；`LayerName` 长度 1~64 并匹配 `^[a-zA-Z][_a-zA-Z0-9-]+$`；`CompatibleRuntime` 为列表且至少 1 项；`Code` 至少提供 `ZipFile` 或成对的 `OssBucketName`+`OssObjectName`（同时提供时以 `ZipFile` 为准）；输出属性在 `Arn`、`LayerName`、`Version` 之内；未主动补齐 `Description` 等可选属性。
+- 条件控制：条件名在 `Conditions` 下唯一，定义的最外层函数是 `Fn::Equals`/`Fn::And`/`Fn::Or`/`Fn::Not`；资源与输出的 `Condition` 指向已定义条件名；`Fn::If` 只出现在 `Resources`/`Outputs` 的属性值处且三个元素依次为条件名、真值、假值；引用带条件资源的输出已带同一条件或给出 `Fn::If` 假值分支；用户指定的条件名与操作数顺序逐字保留。
+- 条件与环境开关的输入核对：用户要求为每个环境值声明的条件都在 `Conditions` 下逐项声明，包括没有任何资源或输出引用的条件；环境开关参数的 `Required: true` 与 `AllowedValues` 位于 `Parameters` 下该参数自己的定义内，取值与顺序逐项与用户要求一致；条件表达式与属性值中 `Ref` 的参数均已声明，`Fn::Equals` 两个操作数的内容与顺序逐字保留；带 `Condition` 的资源其必填属性（如 `ALIYUN::FC::Layer` 的 `Code`、`CompatibleRuntime`、`LayerName`）仍齐全，未被置为 `ALIYUN::NoValue`。
 - 数据源输出名在该类型官方返回值列表内（`DATASOURCE::FC::Aliases` 为 `AliasNames`、`Aliases`）；`Fn::GetAtt` 的第一个元素是已声明的数据源逻辑 ID，不是参数名或伪参数。
 - 触发器类型写在 `TriggerType`；`TriggerConfig` 内部字段为小驼峰且与触发器类型配套。
 - 嵌套层级与官方 Schema 一致：`InternetAccess` 在 Function `Properties` 顶层、`DestinationConfig.OnFailure.Destination` 等路径逐层核对；数值属性满足官方范围（如 `MaxAsyncEventAgeInSeconds` 1~604800）。
@@ -308,6 +448,11 @@ Resources:
 - [旧版 ALIYUN::FC::Function（从属于服务）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-function)
 - [DATASOURCE::FC::Aliases（只读查询服务别名）](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-aliases#concept-2c05bf4)
 - [ALIYUN::FC::Service（旧版服务）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-service#concept-186414)
+- [ALIYUN::FC::Layer（层）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-layer#concept-c972875)
+- [ALIYUN::FC3::LayerVersion（FC3 层版本）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-layerversion)
+- [条件（Conditions）](https://help.aliyun.com/zh/ros/user-guide/conditions)
+- [Fn::If](https://help.aliyun.com/zh/ros/user-guide/function-if)
+- [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)
 - [FC3 资源索引（含 AssociationProperty）](https://help.aliyun.com/zh/ros/fc3-resources)
 - [资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)
 - [TimerTriggerConfig 结构](https://help.aliyun.com/zh/functioncompute/api-fc-2023-03-30-struct-timertriggerconfig)
