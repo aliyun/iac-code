@@ -34,6 +34,7 @@ FC 3.0 与 FC 2.0 是两套资源体系：FC 3.0 使用 `ALIYUN::FC3::*`，函�
 - 需要把公共依赖打包成层供函数复用时，先确认目标命名空间：旧版体系用 `ALIYUN::FC::Layer`（见下文该资源章节），FC3 命名空间下的层版本类型是 `ALIYUN::FC3::LayerVersion`（字段未在本页核对）。函数侧的层引用写在 `ALIYUN::FC3::Function` 的 `Properties.Layers`，其列表项格式以该资源官方 Schema 为准，不要用层资源的输入字段替代。
 - 用户明确要求创建旧版 FC 2.0 层（Layer）时，使用 `ALIYUN::FC::Layer`（见下文专节）；层资源独立声明，创建层不需要为其声明 Service，也不要把 FC3 属性结构套用到该类型。
 - 用户明确要求为旧版 FC 2.0 已有函数创建预留实例配置时，使用 `ALIYUN::FC::ProvisionConfig`（见下文专节）；它通过 `ServiceName`/`FunctionName`/`Qualifier` 定位目标，与按 `FunctionName` 直连 FC3 函数的 `ALIYUN::FC3::ProvisionConfig` 是两套类型体系，字段不可混用。
+- 用户明确要求为旧版 FC 2.0 已有服务发布版本时，使用 `ALIYUN::FC::Version`（见下文专节）；它通过 `ServiceName` 定位目标服务，与 FC3 命名空间下发布函数版本的 `ALIYUN::FC3::FunctionVersion` 是两套类型体系，字段不可混用。
 
 ## 通用模板规则
 
@@ -541,6 +542,231 @@ Project 与 Logstore 是独立的 SLS 资源，需预先存在或随栈创建；
 
 来源：[ALIYUN::FC::Layer](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-layer#concept-c972875)、[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
 
+## ALIYUN::FC::Version（旧版命名空间的服务版本发布）
+
+`ALIYUN::FC::Version` 为旧版 FC 2.0 中指定的服务发布版本，供后续按版本引用；版本归属的服务由 `ServiceName` 定位。它位于旧版 `ALIYUN::FC` 命名空间（与 `ALIYUN::FC::Service`、`ALIYUN::FC::Function` 同一套旧版类型体系），属性结构与 `ALIYUN::FC3::*` 不可混用；FC 3.0 没有 Service 层级，面向函数发布版本的类型是 `ALIYUN::FC3::FunctionVersion`，两者是服务级与函数级两套版本类型，字段不可混用、不要互相替代。用户明确指定该类型时按该类型生成，不要因为“FC3 模板只用 `ALIYUN::FC3::*`”而改名或换类型；下文离线核对清单中“资源类型名属于 `ALIYUN::FC3::*`”一条针对 FC3 业务管理模板，按用户明确指定使用本类型不受该条限制（与旧版层、旧版预留配置、只读数据源的例外同理）。适用前提：`ServiceName` 指向的服务在部署时须真实存在于目标账号和地域——已存在时服务名由调用方参数传入并用 `Ref` 引用，同栈新建时用已声明 `ALIYUN::FC::Service` 资源的合法引用（如 `Fn::GetAtt` 取其 `ServiceName` 输出）；服务是否存在、版本能否发布成功、库存与权限属账号侧事实，模板生成与离线校验不能证明。
+
+输入属性（均位于资源 `Properties` 顶层，按官方属性摘要逐项核对）：
+
+| 属性（Properties 下） | 类型 | 必须 | 约束 |
+|---|---|---|---|
+| `ServiceName` | String | 是 | 服务名，官方约束 `Length.Min = 1`、`Length.Max = 128`（长度 1~128）；指向旧版 FC 2.0 的已有服务 |
+| `Description` | String | 否 | 版本描述，官方摘要未列长度或格式约束；仅在用户要求时写入，不主动补齐 |
+
+其他部署模式的条件必选项未在离线官方摘要中覆盖：使用前查目标官方类型页确认字段名、类型与嵌套层级，不得凭 FC API/SDK 参数名推断 ROS 层级，也不要套用 `ALIYUN::FC3::FunctionVersion` 的字段。
+
+可引用输出（`Fn::GetAtt`，官方属性摘要核对的完整列表）：`ServiceName`、`VersionId`。第一个元素必须是已声明的本资源逻辑 ID，不能是参数名或伪参数；属性只能取自该列表。`VersionId` 是发布出的版本标识，供输出或后续按版本引用；只需要传入的服务名本身时也可 `Ref` 入参，两者来源不同，按用户要求选择。这些输出属于本资源，不得套用到 `ALIYUN::FC::Service`（其返回值完整列表见“DATASOURCE::FC::Aliases”章节）、`ALIYUN::FC3::FunctionVersion` 或数据源上。
+
+完整示例（适用于服务已存在、服务名由调用方提供、本栈只发布服务版本的场景）：资源逻辑 ID 为 `Primary`，类型 `ALIYUN::FC::Version`，显式写出 `Properties`；`ServiceName` 通过 `{"Ref": "PrimaryServiceName"}` 引用 String 参数 `PrimaryServiceName`，该参数不设 `Default`，取值由调用方提供；输出 `PrimaryResult` 使用 `{"Fn::GetAtt": ["Primary", "VersionId"]}`。本例的逻辑 ID、参数名与输出名仅按本例要求逐字使用，不是其他场景的默认名称；实际任务中用户明确指定的逻辑 ID、参数名、输出名必须逐字保留，不得用本示例名称替代。仅使用指定的资源、属性与输出，可选的 `Description` 未主动补齐：
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryServiceName": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::FC::Version",
+      "Properties": {
+        "ServiceName": {
+          "Ref": "PrimaryServiceName"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Primary",
+          "VersionId"
+        ]
+      }
+    }
+  }
+}
+```
+
+输入与适用性说明：
+
+- `PrimaryServiceName`（String）：由调用方提供，不设 `Default`；`Ref` 后得到字符串写入 `Properties.ServiceName`。参数类型不替代资源属性约束，取值仍须满足长度 1~128，且指向的服务须已存在，不合规会在部署时失败。
+- 输出 `PrimaryResult` 取 `VersionId`，该属性在本类型官方返回值列表内；第一个元素 `Primary` 是已声明的资源逻辑 ID，不是参数名。
+- 本例只证明结构与引用正确：服务是否存在、版本是否发布成功需在目标账号核实。
+
+最小条件控制与输出引用片段（占位符，非完整模板；仅在用户要求条件控制时使用，不主动添加条件、环境分支或 `Default`）：由调用方开关参数决定是否发布版本，资源与输出共用同一条件，输出取 `VersionId`。条件定义、`Fn::If` 与 `ALIYUN::NoValue` 的通用规则见上文“条件控制与输出引用（最小片段）”；条件名、开关参数名、逻辑 ID、参数名、输出名与取值一律按用户要求逐字填写，本片段不是任何场景的默认命名：
+
+```json
+{
+  "Parameters": {
+    "<开关参数名>": {"Type": "String"},
+    "<服务名参数名>": {"Type": "String"}
+  },
+  "Conditions": {
+    "<条件名>": {"Fn::Equals": ["<期望取值>", {"Ref": "<开关参数名>"}]}
+  },
+  "Resources": {
+    "<版本资源逻辑ID>": {
+      "Type": "ALIYUN::FC::Version",
+      "Condition": "<条件名>",
+      "Properties": {
+        "ServiceName": {"Ref": "<服务名参数名>"}
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": {"Fn::GetAtt": ["<版本资源逻辑ID>", "VersionId"]}
+    }
+  }
+}
+```
+
+片段核对要点：`Fn::Equals` 两个操作数的内容与顺序在用户指定时逐字保留，本片段的操作数顺序不是默认顺序。上例中输出与资源使用同一个条件，条件为假时版本资源不创建、该输出也不输出，因此不会出现 `Fn::GetAtt` 指向未创建资源；若希望输出始终渲染，去掉输出的 `Condition`，把 `Value` 改为 `{"Fn::If": ["<条件名>", {"Fn::GetAtt": ["<版本资源逻辑ID>", "VersionId"]}, "<条件为假时的替代值>"]}`，替代值只能来自参数、字面量或其他已声明资源的合法引用。用户要求按条件写入可选 `Description` 时，把 `Fn::If` 用在该属性值处，不需要时对应分支写 `{"Ref": "ALIYUN::NoValue"}`；必填的 `ServiceName` 仍须齐全，不得置为 `ALIYUN::NoValue`。条件不放宽输入约束：条件为真而创建资源时 `ServiceName` 仍须满足长度 1~128；条件不改变引用合法性，输出 `Fn::GetAtt` 仍只能取本资源官方返回值列表 `ServiceName`、`VersionId` 中的属性，开关参数与服务名参数都须先在 `Parameters` 下声明后才可被 `Ref` 引用。离线校验只能核对条件表达式结构与引用，不能证明部署时走哪个分支。
+
+环境切换变体（占位符，非完整模板；仅在用户要求环境切换并为每个环境值声明条件时使用，不主动添加条件、环境分支或 `Default`）：由调用方必填字符串参数在固定环境值中选择环境，每个环境值在 `Conditions` 下各声明一个条件（包括未被任何资源或输出引用的条件），版本资源与输出共用所选环境对应的条件，输出取 `VersionId`。环境值、条件名、逻辑 ID、参数名、输出名与 `Fn::Equals` 两个操作数的顺序一律逐字按用户要求填写，本片段不给出任何场景的默认命名：
+
+```json
+{
+  "Parameters": {
+    "<环境开关参数名>": {
+      "Type": "String",
+      "Required": true,
+      "AllowedValues": ["<环境值1>", "<环境值2>"]
+    },
+    "<服务名参数名>": {"Type": "String"}
+  },
+  "Conditions": {
+    "<环境1条件名>": {"Fn::Equals": [{"Ref": "<环境开关参数名>"}, "<环境值1>"]},
+    "<环境2条件名>": {"Fn::Equals": [{"Ref": "<环境开关参数名>"}, "<环境值2>"]}
+  },
+  "Resources": {
+    "<版本资源逻辑ID>": {
+      "Type": "ALIYUN::FC::Version",
+      "Condition": "<环境1条件名>",
+      "Properties": {
+        "ServiceName": {"Ref": "<服务名参数名>"}
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<环境1条件名>",
+      "Value": {"Fn::GetAtt": ["<版本资源逻辑ID>", "VersionId"]}
+    }
+  }
+}
+```
+
+环境切换片段核对要点：
+
+- `Required: true` 与 `AllowedValues` 都写在 `Parameters` 下环境开关参数自己的定义内；`AllowedValues` 按用户给出的取值与顺序逐项列出，不自行增删或重排，部署时传入列表外的值会被拒绝；用户未要求必填时不主动写 `Required: true`。
+- 每个环境值对应 `Conditions` 下一个条件，条件名按用户要求命名；即使某个条件没有被任何资源或输出引用（如本片段中的 `<环境2条件名>`），也逐项声明并核对，不能因“未用到”而省略。
+- 本片段展示 `Fn::Equals` 先 `{"Ref": "<环境开关参数名>"}` 后环境字面量的写法，与上文先字面量后 `Ref` 的片段同为合法形式：相等判断不受操作数先后影响，但用户指定顺序时只能按用户顺序写，不要参照任何片段自行调换。
+- 版本资源与输出共用同一个环境条件：条件为假时版本不创建、该输出也不输出，`Fn::GetAtt` 不会指向未创建资源；输出属性仍限于本类型官方返回值列表 `ServiceName`、`VersionId`，需要服务名时替换属性名，条件约束不变。
+- 条件不放宽输入约束：条件为真而创建资源时，`ServiceName` 仍须满足长度 1~128 且指向已存在的旧版服务；必填的 `ServiceName` 不得置为 `ALIYUN::NoValue`；开关参数与服务名参数都须先在 `Parameters` 下声明后才可被 `Ref` 引用。离线校验只能核对条件表达式结构与引用，不能证明部署时走哪个分支。
+
+多分支并存的最小片段（占位符，非完整模板；仅在用户要求为每个环境值各发布一个版本时使用，不主动添加条件、环境分支或 `Default`）：每个环境值各声明一个条件、一个 `ALIYUN::FC::Version` 资源和一个输出，资源与输出成对使用同一个条件，输出取 `VersionId`。环境值、条件名、逻辑 ID、参数名、输出名与 `Fn::Equals` 两个操作数的顺序一律逐字按用户要求填写，本片段不给出任何场景的默认命名：
+
+```json
+{
+  "Parameters": {
+    "<环境开关参数名>": {
+      "Type": "String",
+      "Required": true,
+      "AllowedValues": ["<环境值1>", "<环境值2>"]
+    },
+    "<环境1服务名参数名>": {"Type": "String"},
+    "<环境2服务名参数名>": {"Type": "String"}
+  },
+  "Conditions": {
+    "<环境1条件名>": {"Fn::Equals": [{"Ref": "<环境开关参数名>"}, "<环境值1>"]},
+    "<环境2条件名>": {"Fn::Equals": [{"Ref": "<环境开关参数名>"}, "<环境值2>"]}
+  },
+  "Resources": {
+    "<环境1版本资源逻辑ID>": {
+      "Type": "ALIYUN::FC::Version",
+      "Condition": "<环境1条件名>",
+      "Properties": {
+        "ServiceName": {"Ref": "<环境1服务名参数名>"}
+      }
+    },
+    "<环境2版本资源逻辑ID>": {
+      "Type": "ALIYUN::FC::Version",
+      "Condition": "<环境2条件名>",
+      "Properties": {
+        "ServiceName": {"Ref": "<环境2服务名参数名>"}
+      }
+    }
+  },
+  "Outputs": {
+    "<环境1输出名>": {
+      "Condition": "<环境1条件名>",
+      "Value": {"Fn::GetAtt": ["<环境1版本资源逻辑ID>", "VersionId"]}
+    },
+    "<环境2输出名>": {
+      "Condition": "<环境2条件名>",
+      "Value": {"Fn::GetAtt": ["<环境2版本资源逻辑ID>", "VersionId"]}
+    }
+  }
+}
+```
+
+多分支片段核对要点：
+
+- 输出与资源按条件成对：每个输出的 `Fn::GetAtt` 第一个元素只能是与其 `Condition` 相同的那个版本资源逻辑 ID，不得指向带另一条件的资源，否则该条件为假时会引用未创建的资源。需要服务名时把 `VersionId` 换成 `ServiceName`，属性仍限于本类型官方返回值列表 `ServiceName`、`VersionId`。
+- 每个版本资源都显式写出 `Properties` 并各自提供必填 `ServiceName`；两个服务名参数都须先在 `Parameters` 下声明后才可被 `Ref` 引用，取值仍须满足长度 1~128 且指向已存在的旧版服务。未被选中环境的资源不创建，但其参数仍按用户要求声明，不因分支未选中而省略声明或改写参数名；`NoEcho`、`Default` 与参数元数据只在用户要求时写入。
+- 条件之间相互独立：每个 `Fn::Equals` 各自比较开关参数与一个环境字面量，同一时刻至多一个环境条件为真，是 `AllowedValues` 把开关参数限制为单个取值带来的结果，不是 `Conditions` 自带互斥机制；不要据此省略任一条件、合并条件或自行增删环境值。
+- 用户只要求一个版本资源、只让它的 `ServiceName` 随环境切换时，不给资源与输出加 `Condition`，把 `Fn::If` 用在该必填属性值处，两个分支都写合法引用（如 `{"Ref": "<环境1服务名参数名>"}` 与 `{"Ref": "<环境2服务名参数名>"}`），任一分支都不得写成 `{"Ref": "ALIYUN::NoValue"}`；此时资源始终创建，输出可直接 `Fn::GetAtt` 取 `VersionId`，不需要假值替代值。
+- 本片段与上文“资源与输出共用同一条件”“环境切换变体”“条件属性与常显输出”是可选写法，按用户要求选择其一，不叠加使用；用户未要求多分支时不主动把单资源扩成多资源。离线校验只能核对条件已定义、资源与输出条件配对、`Ref` 与 `Fn::GetAtt` 目标合法、必填属性齐全，不能证明部署时选中哪个环境，也不能证明服务存在或版本发布成功。
+- 需要交付完整模板时，把所选片段落到上文完整示例的同一骨架上（`ROSTemplateFormatVersion`、`Parameters`、`Conditions`、`Resources`、`Outputs`），只声明用户指定的资源、属性与输出，逻辑 ID、参数名、条件名、输出名与取值逐字沿用用户要求，不主动补齐可选 `Description`、未被引用的资源或 `Default`。本资源的完整示例只给出上文一个，其余条件写法均以占位符片段表示：片段中的名称不是任何场景的默认命名，也不要把片段结构当作必须叠加的固定套路。
+
+条件属性与常显输出的最小片段（占位符，非完整模板）：用户要求“版本按开关决定是否发布、可选 `Description` 按另一个开关决定是否写入、而输出始终渲染”时，把 `Fn::If` 分别放在资源属性值与输出 `Value` 处，按下例结构填写。本片段与上文“资源与输出共用同一条件”的片段是两种可选写法，按用户要求选择，不是叠加使用；条件名、开关参数名、逻辑 ID、参数名、输出名与取值一律逐字按用户要求填写，本片段不给出任何场景的默认命名。仅在用户要求条件控制时使用，不主动添加条件、`Fn::If`、环境分支或 `Default`：
+
+```json
+{
+  "Parameters": {
+    "<是否发布版本的开关参数名>": {"Type": "String"},
+    "<是否写描述的开关参数名>": {"Type": "String"},
+    "<服务名参数名>": {"Type": "String"},
+    "<版本描述参数名>": {"Type": "String"},
+    "<输出替代值参数名>": {"Type": "String"}
+  },
+  "Conditions": {
+    "<是否发布版本的条件名>": {"Fn::Equals": ["<期望取值1>", {"Ref": "<是否发布版本的开关参数名>"}]},
+    "<是否写描述的条件名>": {"Fn::Equals": ["<期望取值2>", {"Ref": "<是否写描述的开关参数名>"}]}
+  },
+  "Resources": {
+    "<版本资源逻辑ID>": {
+      "Type": "ALIYUN::FC::Version",
+      "Condition": "<是否发布版本的条件名>",
+      "Properties": {
+        "ServiceName": {"Ref": "<服务名参数名>"},
+        "Description": {"Fn::If": ["<是否写描述的条件名>", {"Ref": "<版本描述参数名>"}, {"Ref": "ALIYUN::NoValue"}]}
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Value": {"Fn::If": ["<是否发布版本的条件名>", {"Fn::GetAtt": ["<版本资源逻辑ID>", "VersionId"]}, {"Ref": "<输出替代值参数名>"}]}
+    }
+  }
+}
+```
+
+片段输入核对（通用条件规则见上文“条件控制与输出引用（最小片段）”，此处只列本片段逐项核对项）：
+
+- 两个条件都在模板顶层 `Conditions` 下声明，条件名唯一，定义的最外层函数都是 `Fn::Equals`，操作数内容与顺序按用户要求逐字保留。`<是否写描述的条件名>` 只被属性值处的 `Fn::If` 引用，没有任何资源或输出的 `Condition` 指向它，仍必须声明：`Fn::If` 的第一个元素只能是已定义的条件名。
+- 资源带 `Condition`、输出不带 `Condition` 而用 `Fn::If`：发布条件为假时版本资源不创建，输出仍渲染假值分支的替代值，因此不会让 `Fn::GetAtt` 指向未创建的资源。替代值只能来自已声明参数、字面量或其他已声明资源的合法引用；假值分支里不得写指向该带条件版本资源的 `Fn::GetAtt`。若不需要输出常显，改回上文输出与资源共用同一 `Condition` 的写法。
+- `Fn::If` 三个元素依次为条件名、真值、假值，只能出现在 `Resources`/`Outputs` 的属性值处，不能作为 `Conditions` 中条件定义的最外层函数。可选 `Description` 在不需要的分支用 `{"Ref": "ALIYUN::NoValue"}` 删除该属性；必填的 `ServiceName` 不能置为 `ALIYUN::NoValue`，否则资源缺少必填输入。`ALIYUN::NoValue` 是伪参数，只能以 `Ref` 形式用于属性值处，不能作为 `Fn::GetAtt` 的被取属性资源。
+- 输入核对：两个开关参数、服务名参数、版本描述参数与输出替代值参数均为 `String`，全部在 `Parameters` 下声明后才可被 `Ref` 引用；参数类型不替代资源属性约束，发布条件为真而创建资源时 `ServiceName` 仍须满足长度 1~128，且指向的服务须已存在于目标账号和地域。`NoEcho`、`Default`、`Required`、`AllowedValues` 与参数元数据只在用户要求时写入。
+- 离线校验只能核对条件名已定义、`Fn::If` 元素顺序、`Ref` 与 `Fn::GetAtt` 目标合法、输出属性在本资源官方返回值列表 `ServiceName`、`VersionId` 之内，不能证明部署时走哪个分支。`ALIYUN::NoValue` 用在输出 `Value` 处的行为本页未核实，需要时查官方 Conditions 与 `Fn::If` 文档确认后再用，不要凭推断书写。
+
+来源：[ALIYUN::FC::Version](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-version#concept-2454758)。
+
 ## 最小使用场景：异步调用配置与并发配置
 
 场景：为一个函数（名称由参数传入，或引用同栈函数）设置异步调用失败重试与失败目的地，并预留并发度。两个配置资源相互独立，按需只声明其中之一。以下为最短局部示例，尖括号为占位符，逻辑 ID 与取值以用户要求为准：
@@ -583,6 +809,8 @@ Resources:
 
 旧版预留配置（`ALIYUN::FC::ProvisionConfig`）的查询顺序与管理资源一致：先读本页“ALIYUN::FC::ProvisionConfig”章节中已核对的字段；四个必填属性、返回值列表或其他可选能力未覆盖或存在版本差异时，查该类型官方页（见“官方来源”），或用 API 元数据工具按完整类型名 `ALIYUN::FC::ProvisionConfig` 查询资源定义。元数据 “temporarily unavailable”、域名解析失败按上文第 5 条稍候重试同一调用一次，仍失败则如实报告瞬时故障，不要据此断言类型不存在或改用未核实字段；类型名拼写错误、缺少查询参数属输入问题，修正后重查。不要套用 `ALIYUN::FC3::ProvisionConfig` 的字段。
 
+旧版服务版本（`ALIYUN::FC::Version`）的查询顺序与管理资源一致：先读本页“ALIYUN::FC::Version”章节中已核对的字段；`ServiceName` 长度约束、`Description`、返回值列表或其他部署模式的条件必选项未覆盖或存在版本差异时，查该类型官方页（见“官方来源”），或用 API 元数据工具按完整类型名 `ALIYUN::FC::Version` 查询资源定义。元数据 “temporarily unavailable”、域名解析失败按上文第 5 条稍候重试同一调用一次，仍失败则如实报告瞬时故障，不要据此断言类型不存在或改用未核实字段；类型名拼写错误、缺少查询参数属输入问题，修正后重查。不要套用 `ALIYUN::FC3::FunctionVersion` 的字段。
+
 生成后离线核对清单（修正后重读模板逐项复核再交付）：
 
 - 资源类型名属于 `ALIYUN::FC3::*`，未混入 FC 2.0 类型；必填属性齐全（Function：`FunctionName`/`Runtime`/`Handler`，另按代码形态提供 `Code` 或 `CustomContainerConfig`，二者条件必填、二选一；Trigger：`FunctionName`/`TriggerName`/`TriggerType`/`TriggerConfig`；AsyncInvokeConfig：`FunctionName`；ConcurrencyConfig：`FunctionName`/`ReservedConcurrency`）。
@@ -590,8 +818,10 @@ Resources:
 - 用户明确指定旧版类型（如 `ALIYUN::FC::Layer`）时按用户指定的类型生成，上面“资源类型名属于 `ALIYUN::FC3::*`”一条针对 FC3 业务管理模板；两套体系的属性结构仍不可混用。
 - `ALIYUN::FC::Layer`：必填 `Code`、`CompatibleRuntime`、`LayerName` 齐全且显式写在 `Properties` 下；`LayerName` 长度 1~64 并匹配 `^[a-zA-Z][_a-zA-Z0-9-]+$`；`CompatibleRuntime` 为列表且至少 1 项；`Code` 至少提供 `ZipFile` 或成对的 `OssBucketName`+`OssObjectName`（同时提供时以 `ZipFile` 为准）；输出属性在 `Arn`、`LayerName`、`Version` 之内；未主动补齐 `Description` 等可选属性。
 - `ALIYUN::FC::ProvisionConfig`（用户明确指定时）：必填 `FunctionName`、`Qualifier`、`ServiceName`、`Target` 齐全且显式写在 `Properties` 顶层（`Qualifier` 即使取 `LATEST` 也不省略）；`ServiceName` 长度 1~128；`Target` 为整数（经 `Number` 参数 `Ref` 传入时核对传入值满足 Integer 约束，未写成字符串）；`Fn::GetAtt` 属性在 `FunctionName`、`Qualifier`、`Resource`、`ServiceName`、`Target` 之内；未混入 `ALIYUN::FC3::ProvisionConfig` 的字段，未主动添加未要求的可选属性或条件。
+- `ALIYUN::FC::Version`（用户明确指定时）：必填 `ServiceName` 齐全且显式写在 `Properties` 顶层，长度 1~128（经参数 `Ref` 传入时核对传入值满足该约束）；`Fn::GetAtt` 属性在 `ServiceName`、`VersionId` 之内；未混入 `ALIYUN::FC3::FunctionVersion` 的字段，未主动补齐 `Description` 等可选属性或条件。
 - 条件控制：条件名在 `Conditions` 下唯一，定义的最外层函数是 `Fn::Equals`/`Fn::And`/`Fn::Or`/`Fn::Not`；资源与输出的 `Condition` 指向已定义条件名；`Fn::If` 只出现在 `Resources`/`Outputs` 的属性值处且三个元素依次为条件名、真值、假值；引用带条件资源的输出已带同一条件或给出 `Fn::If` 假值分支；用户指定的条件名与操作数顺序逐字保留。
 - 条件与环境开关的输入核对：用户要求为每个环境值声明的条件都在 `Conditions` 下逐项声明，包括没有任何资源或输出引用的条件；环境开关参数的 `Required: true` 与 `AllowedValues` 位于 `Parameters` 下该参数自己的定义内，取值与顺序逐项与用户要求一致；条件表达式与属性值中 `Ref` 的参数均已声明，`Fn::Equals` 两个操作数的内容与顺序逐字保留；带 `Condition` 的资源其必填属性（如 `ALIYUN::FC::Layer` 的 `Code`、`CompatibleRuntime`、`LayerName`）仍齐全，未被置为 `ALIYUN::NoValue`。
+- 多分支条件配对：用户要求为每个环境值各声明资源与输出时，每个输出只 `Fn::GetAtt` 引用与其 `Condition` 相同的资源，不跨条件引用；`Fn::If` 用在必填属性（如 `ALIYUN::FC::Version` 的 `ServiceName`）时两个分支都是合法取值，不得为 `ALIYUN::NoValue`；用户只要求一个资源时不主动扩成多分支。
 - 数据源输出名在该类型官方返回值列表内（`DATASOURCE::FC::Aliases` 为 `AliasNames`、`Aliases`）；`Fn::GetAtt` 的第一个元素是已声明的数据源逻辑 ID，不是参数名或伪参数。
 - 触发器类型写在 `TriggerType`；`TriggerConfig` 内部字段为小驼峰且与触发器类型配套。
 - 嵌套层级与官方 Schema 一致：`InternetAccess` 在 Function `Properties` 顶层、`DestinationConfig.OnFailure.Destination` 等路径逐层核对；数值属性满足官方范围（如 `MaxAsyncEventAgeInSeconds` 1~604800）。
@@ -614,6 +844,7 @@ Resources:
 - [旧版 ALIYUN::FC::Function（从属于服务）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-function)
 - [DATASOURCE::FC::Aliases（只读查询服务别名）](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-aliases#concept-2c05bf4)
 - [ALIYUN::FC::Service（旧版服务）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-service#concept-186414)
+- [ALIYUN::FC::Version（旧版服务版本）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-version#concept-2454758)
 - [ALIYUN::FC::ProvisionConfig（旧版预留配置）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-provisionconfig#concept-2487597)
 - [ALIYUN::FC::Layer（层）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-layer#concept-c972875)
 - [ALIYUN::FC3::LayerVersion（FC3 层版本）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-layerversion)
