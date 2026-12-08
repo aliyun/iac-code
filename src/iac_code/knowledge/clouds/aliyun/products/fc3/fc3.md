@@ -8,6 +8,8 @@
 
 FC 3.0 与 FC 2.0 是两套资源体系：FC 3.0 使用 `ALIYUN::FC3::*`，函数直接作为顶层资源声明，没有 Service 层级；旧版使用 `ALIYUN::FC::*`（含 `ALIYUN::FC::Service`、`ALIYUN::FC::Function` 等），其中 `ALIYUN::FC::Function` 必须从属于 `ALIYUN::FC::Service`。两套类型的属性结构不可混用，也不要在 FC3 模板中声明 Service。FC3 的角色、日志、VPC 配置都落在 `ALIYUN::FC3::Function` 上；Trigger、AsyncInvokeConfig、ConcurrencyConfig 均通过 `FunctionName` 直连目标函数，不存在 Service 中转。
 
+只读查询用 `DATASOURCE::*` 数据源类型：它只读取账号中已有对象的信息，不创建或修改云资源，与 `ALIYUN::FC3::*`、`ALIYUN::FC::*` 管理资源不是同一层。`DATASOURCE::FC::Aliases` 属于 `DATASOURCE::FC` 命名空间，按 `ServiceName` 查询该服务下的别名；它不是 `ALIYUN::FC::*` 管理资源，因此“FC3 管理资源只用 `ALIYUN::FC3::*`、不要在 FC3 模板中声明 Service”的约束不适用于这类只读查询，但也不要在查询模板里顺带声明服务或函数管理资源。
+
 常用 FC3 资源类型（已按官方类型页核对，非穷尽清单；完整清单见 [FC3 资源索引](https://help.aliyun.com/zh/ros/fc3-resources)与[资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)）：
 
 | 资源类型 | 用途 |
@@ -27,6 +29,7 @@ FC 3.0 与 FC 2.0 是两套资源体系：FC 3.0 使用 `ALIYUN::FC3::*`，函�
 - 函数本体用 `Function`；定时或事件驱动调用函数用 `Trigger`；调整异步调用的重试与成功/失败回调行为用 `AsyncInvokeConfig`；限制/预留某函数的并发额度用 `ConcurrencyConfig`；消除冷启动的预留实例与弹性伸缩策略用 `ProvisionConfig`。
 - `Trigger`、`AsyncInvokeConfig`、`ConcurrencyConfig` 都只通过 `FunctionName` 定位目标函数，不要求函数在同一栈内创建：面向已有函数时，函数名通常由参数传入并用 `Ref` 引用，不要虚构 Function 资源；面向同栈新建函数时，用 `Fn::GetAtt` 读取函数资源的 `FunctionName`。
 - 触发器与配置资源只声明入口或策略；实际调用权限、用户代码行为与网络可达性由部署方在目标账号验证，模板生成与离线校验不能替代这些验证。
+- 只需读取已有服务下的别名名称（服务与函数已存在、不在本栈创建）时用 `DATASOURCE::FC::Aliases`；不要为查询而声明服务或函数管理资源，也不要把管理资源的属性名当作数据源的返回值。
 
 ## 通用模板规则
 
@@ -34,6 +37,7 @@ FC 3.0 与 FC 2.0 是两套资源体系：FC 3.0 使用 `ALIYUN::FC3::*`，函�
 - `Ref` 的合法目标：模板中已声明的资源、已声明的参数，以及支持的 ROS 伪参数；引用资源时返回该资源的默认返回值（如名称或 ID）。
 - `Fn::GetAtt` 只能获取已声明资源在官方 Schema“返回值 Fn::GetAtt”列表中列出的合法属性，不能把参数或伪参数作为被取属性的资源。两类运算符的合法目标集合不同，不可混为一谈。
 - 生成或修改业务模板时，仅补充用户要求、必填或条件必填的属性，不主动补齐可选属性的默认值；用户明确要求写出的模式、版本或规格即使等于服务默认值也应显式写入。本页介绍的常用可选能力仅在用户要求或启用条件满足时写入。
+- 只读数据源（`DATASOURCE::*`）同样是已声明资源：必须显式写出 `Properties` 并补齐必填输入；对其 `Fn::GetAtt` 只能取该类型官方返回值列表中的属性（如 `DATASOURCE::FC::Aliases` 的 `AliasNames`、`Aliases`），不能套用管理资源的属性名。数据源返回内容取决于账号现状，离线校验只能核对结构与引用，不能证明查询结果非空。
 - 参数元数据 `AssociationProperty` / `AssociationPropertyMetadata` 位于 `Parameters` 下对应参数的定义内，只按用户指定的字段和值填写。选择已有 FC 3.0 函数名可使用 `AssociationProperty: ALIYUN::FC3::Function::FunctionName`（控制台据此查询新版函数计算的函数信息；该关联属性支持 `RegionId`、`Prefix` 等元数据，见 FC3 资源索引）。
 - 嵌套字段必须按官方 ROS Schema 的层级书写：区分资源 `Properties` 顶层属性、配置对象（Map）子字段与列表项，不得凭字段名或 FC API/SDK 参数名推断 ROS 层级。任务必需但本页未覆盖或存在版本差异的字段，应查询目标官方 ROS Schema（见“查询顺序与离线核对清单”）；仍无法确认时在交付说明中如实注明，不得猜测取值或层级。
 
@@ -185,6 +189,61 @@ Project 与 Logstore 是独立的 SLS 资源，需预先存在或随栈创建；
 
 来源：[ALIYUN::FC3::ConcurrencyConfig](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-concurrencyconfig)。
 
+## DATASOURCE::FC::Aliases（只读查询服务别名列表）
+
+只读数据源，查询指定服务下已存在的别名，不创建、修改或删除别名，也不改动服务与函数。适用前提：服务与函数已在目标账号和地域中存在（不在本栈声明 `ALIYUN::FC::Service`、`ALIYUN::FC::Function`），模板只需要别名名称列表用于输出或后续引用，服务名由调用方提供。类型命名空间是 `DATASOURCE::FC`（不是 `FC3`），输入按服务名定位，属旧版 FC 2.0 体系（与 `ALIYUN::FC::Service` 配套）；FC 3.0 没有 Service 层级，面向 FC3 函数级对象时另行核对对应数据源类型与属性，不要套用本类型字段。服务是否存在、调用方有无读取权限、返回内容是否非空属账号侧事实，模板生成与离线校验不能证明。下文离线核对清单中“资源类型名属于 `ALIYUN::FC3::*`”一条针对 FC3 业务管理模板；按用户要求生成的只读数据源查询模板使用用户指定的数据源类型，不受该条限制，但两套体系的属性结构仍不可混用。
+
+输入属性（按官方属性摘要逐项核实，均位于资源 `Properties` 顶层）：
+
+| 属性（Properties 下） | 类型 | 必须 | 约束 |
+|---|---|---|---|
+| `ServiceName` | String | 是 | 服务名称，定位要查询的已有服务；属性摘要未列长度或字符限制，需要精确边界时查目标官方类型页 |
+| `Prefix` | String | 否 | 名称前缀过滤，返回的别名名称必须以 `Prefix` 开头（如 `Prefix` 为 `a` 时只返回以 `a` 开头的别名）；不需要过滤时不写 |
+| `RefreshOptions` | String | 否 | 栈更新时该数据源的刷新策略，允许值仅 `Always`、`Never`；`Never` 表示更新栈时不刷新数据源。默认值未在摘要中确认，用户未要求时不主动写入 |
+
+- 属性摘要中没有函数名属性：不要按 FC3 的 `FunctionName` 习惯或 FC API/SDK 请求参数添加未列出的字段；摘要未覆盖的过滤维度使用前查该数据源官方类型页，无法确认时如实标注。
+- 数据源资源同样必须显式写出 `Properties`。服务名由调用方提供时声明 `String` 参数并用 `Ref` 引用，不要为查询虚构服务或函数资源。
+- 配套管理资源 `ALIYUN::FC::Service` 的官方属性表中 `ServiceName`（String）必填、长度 1~128，其 `Fn::GetAtt` 返回值包括 `ServiceId`、`ServiceName` 等；这些是 Service 管理资源的输入约束与输出，不是本数据源的输入约束或输出，本数据源 `ServiceName` 的精确边界仍以该数据源官方类型页为准。
+
+可引用输出（`Fn::GetAtt`）：`AliasNames`（别名名称列表）、`Aliases`（别名详情列表）。只需要名称时用 `AliasNames`；`Aliases` 列表项的内部字段未在属性摘要中展开，需要其中字段时先查官方类型页确认结构，不要凭 FC API 返回体推断。别名数量、顺序与是否存在由账号现状决定，不要在模板中硬编码索引或假定列表非空，输出为空列表不代表模板错误。
+
+完整示例（只读查询，适用于服务与函数已存在、只需读取别名名称列表的场景）：参数 `PrimaryServiceName`（String）由调用方提供，不设 `Default`；资源逻辑 ID 为 `Primary`，`Properties.ServiceName` 通过 `{"Ref": "PrimaryServiceName"}` 引用该参数；输出 `PrimaryResult` 使用 `{"Fn::GetAtt": ["Primary", "AliasNames"]}` 返回别名名称列表。本例的逻辑 ID、参数名与输出名仅按本例要求逐字使用，不是其他场景的默认名称；仅使用指定的资源、属性与输出，可选的 `Prefix`、`RefreshOptions` 未主动补齐。示例只证明结构与引用正确，别名实际是否存在、列表是否非空需在目标账号核实：
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryServiceName": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "DATASOURCE::FC::Aliases",
+      "Properties": {
+        "ServiceName": {
+          "Ref": "PrimaryServiceName"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Primary",
+          "AliasNames"
+        ]
+      }
+    }
+  }
+}
+```
+
+字段语义、查询与排错顺序、离线核对要点见[服务别名数据源细节页](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)。
+
+来源：[DATASOURCE::FC::Aliases](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-aliases#concept-2c05bf4)、[ALIYUN::FC::Service](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-service#concept-186414)。
+
 ## 最小使用场景：异步调用配置与并发配置
 
 场景：为一个函数（名称由参数传入，或引用同栈函数）设置异步调用失败重试与失败目的地，并预留并发度。两个配置资源相互独立，按需只声明其中之一。以下为最短局部示例，尖括号为占位符，逻辑 ID 与取值以用户要求为准：
@@ -221,9 +280,13 @@ Resources:
 5. 先判断错误性质再决定是否重试：文档搜索域名解析失败、API 元数据 “temporarily unavailable” 属瞬时故障，按工具提示稍候重试同一调用一次；仍失败则如实报告瞬时故障，不要把接口当作不支持，也不要改用未经核实的替代结论。参数缺失、版本未指定、资源类型名或字段拼写错误、查询目标不存在属输入问题，重试同一调用无效，应修正输入后重查。权限、配额、账号内资源是否存在属账号侧前提，文档查询不能证明，交由部署方在目标账号核实。
 6. 任务必需字段仍无法确认时，在交付中明确标注未确认，不要猜测取值或层级。
 
+数据源类型的查询顺序与管理资源一致：先读本页与[服务别名数据源细节页](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)中已核对的字段；未覆盖时查该数据源官方类型页（见“官方来源”），或用 API 元数据工具按完整类型名（如 `DATASOURCE::FC::Aliases`）查询资源定义。元数据 “temporarily unavailable”、域名解析失败按上文第 5 条稍候重试同一调用一次，仍失败则如实报告瞬时故障，不要据此断言类型不存在，也不要改用未核实字段；类型名拼写错误、缺少查询参数属输入问题，修正后重查。
+
 生成后离线核对清单（修正后重读模板逐项复核再交付）：
 
 - 资源类型名属于 `ALIYUN::FC3::*`，未混入 FC 2.0 类型；必填属性齐全（Function：`FunctionName`/`Runtime`/`Handler`，另按代码形态提供 `Code` 或 `CustomContainerConfig`，二者条件必填、二选一；Trigger：`FunctionName`/`TriggerName`/`TriggerType`/`TriggerConfig`；AsyncInvokeConfig：`FunctionName`；ConcurrencyConfig：`FunctionName`/`ReservedConcurrency`）。
+- 只读查询场景使用 `DATASOURCE::*` 类型（如 `DATASOURCE::FC::Aliases`），不受上一条管理资源类型限制；核对该数据源必填输入 `ServiceName` 已提供、`Properties` 已显式写出，且未主动添加 `Prefix`、`RefreshOptions` 等可选属性。
+- 数据源输出名在该类型官方返回值列表内（`DATASOURCE::FC::Aliases` 为 `AliasNames`、`Aliases`）；`Fn::GetAtt` 的第一个元素是已声明的数据源逻辑 ID，不是参数名或伪参数。
 - 触发器类型写在 `TriggerType`；`TriggerConfig` 内部字段为小驼峰且与触发器类型配套。
 - 嵌套层级与官方 Schema 一致：`InternetAccess` 在 Function `Properties` 顶层、`DestinationConfig.OnFailure.Destination` 等路径逐层核对；数值属性满足官方范围（如 `MaxAsyncEventAgeInSeconds` 1~604800）。
 - `Ref` 目标均为已声明资源/参数/支持的伪参数；`Fn::GetAtt` 目标均为已声明资源且属性在该资源官方返回值列表内（AsyncInvokeConfig、ConcurrencyConfig 无返回属性，对它们写 `Fn::GetAtt` 属于模板错误）。
@@ -243,6 +306,8 @@ Resources:
 - [ALIYUN::FC3::VpcBinding](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-vpcbinding)
 - [ALIYUN::RAM::Role](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role)
 - [旧版 ALIYUN::FC::Function（从属于服务）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-function)
+- [DATASOURCE::FC::Aliases（只读查询服务别名）](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-aliases#concept-2c05bf4)
+- [ALIYUN::FC::Service（旧版服务）](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-service#concept-186414)
 - [FC3 资源索引（含 AssociationProperty）](https://help.aliyun.com/zh/ros/fc3-resources)
 - [资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)
 - [TimerTriggerConfig 结构](https://help.aliyun.com/zh/functioncompute/api-fc-2023-03-30-struct-timertriggerconfig)
