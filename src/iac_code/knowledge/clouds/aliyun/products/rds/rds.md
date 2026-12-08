@@ -68,6 +68,14 @@
 - 参数调优：生产环境根据业务调整 `innodb_buffer_pool_size` 等核心参数
 - 只读实例：读多写少场景添加只读实例分担压力
 
+## 既有 RDS SQL Server 实例接入 AD 域
+
+`ALIYUN::RDS::ADInfo` 为 RDS 实例配置 Active Directory 域信息。必填属性 `DBInstanceId`（实例 ID）、`ADAccountName`（域账号）、`ADDNS`（域名）、`ADPassword`（域账号密码）和 `ADServerIpAddress`（域控服务器 IP）均为字符串。按 ROS 资源文档要求，将域控和实例放在同一 VPC，并按 SQL Server 产品文档核对实例类型及网络连通性。使用无默认值的 `String` 参数传递密码，为该参数设置 `NoEcho: true`，输出只读取所需的信息。该资源可用 `Fn::GetAtt` 读取 `DBInstanceId` 和 `ADDNS`。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo) · [RDS SQL Server 实例接入自建域](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/connect-an-apsaradb-rds-for-sql-server-instance-to-a-self-managed-domain)
+
+## 通过 ROS 为数据库账号授权
+
+`ALIYUN::RDS::AccountPrivilege` 为数据库账号授予访问权限。必填的 `DBInstanceId`、`AccountName`、`DBName` 和 `AccountPrivilege` 均为字符串。一次指定多个数据库时，`DBName` 和 `AccountPrivilege` 各用半角逗号分隔，名称与权限按位置一一对应。权限可选 `ReadWrite`、`ReadOnly`、`DDLOnly` 和 `DMLOnly`，按目标引擎支持情况选择。同一栈创建 `ALIYUN::RDS::Database` 和 `ALIYUN::RDS::Account` 时，按官方资源约定让数据库通过 `DependsOn` 依赖账号，并在授权资源中引用所需数据库和账号。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
+
 ## 库存相关属性（模板中须参数化为 Parameters）
 
 | 属性 | 说明 |

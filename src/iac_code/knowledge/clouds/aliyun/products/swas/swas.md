@@ -55,6 +55,32 @@
 - 重要数据保留备份；重置系统前备份系统盘数据，重置会清除原有系统盘内容。
 - 持续监控资源使用情况，容量不足时考虑升级套餐。套餐仅支持升配、不支持降配，也不支持单独升级 CPU、内存、系统盘或带宽；需要更复杂资源配置时评估迁移到 ECS。
 
+## ROS 数据源查询单台实例
+
+`DATASOURCE::SWAS::Instance` 按当前地域中的实例 ID 读取轻量应用服务器详情。必填的 `Properties.InstanceId` 可引用调用方提供的 `String` 参数。可选的 `Properties.RefreshOptions` 决定资源栈更新时是否重新查询，支持 `Always` 和 `Never`，默认 `Never`。
+
+用 `Fn::GetAtt` 读取实例 ID、名称或状态时，使用 `InstanceId`、`InstanceName` 或 `Status`。其他常用返回属性包括 `PublicIpAddress`、`InnerIpAddress`、`RegionId`、`PlanId`、`Disks`、`Image`、`NetworkAttributes`、`ResourceSpec` 和 `Tags`。需要按环境查询时，可以在数据源定义和引用该数据源的输出上设置同一个 `Condition`。
+
+```yaml
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  TargetInstanceId:
+    Type: String
+Resources:
+  InstanceInfo:
+    Type: DATASOURCE::SWAS::Instance
+    Properties:
+      InstanceId:
+        Ref: TargetInstanceId
+Outputs:
+  InstanceStatus:
+    Label: 实例状态
+    Value:
+      Fn::GetAtt: [InstanceInfo, Status]
+```
+
+[DATASOURCE::SWAS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)
+
 ## 官方参考
 
 - [产品概述](https://help.aliyun.com/zh/simple-application-server/product-overview/what-is-simple-application-server)

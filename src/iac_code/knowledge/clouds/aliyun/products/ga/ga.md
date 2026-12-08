@@ -80,6 +80,14 @@ ROS 与 Terraform 的字段名和枚举不同，不能通过大小写或 snake_c
 | SSL-VPN | 监听协议和端口与 VPN 一致；GA 只加速传输，不替代 VPN 加密 |
 | 分房游戏、确定性端口映射 | 标准型自定义路由；仅在所选 IaC Schema 返回完整资源链时生成 |
 
+## EndpointGroups 批量终端节点组
+
+同一 GA 监听需要配置多个终端节点组时，可以使用 `ALIYUN::GA::EndpointGroups`。单组继续查询 `ALIYUN::GA::EndpointGroup`；基本型和自定义路由按各自的资源链和当前可用性选型。
+
+- `Properties.AcceleratorId` 和 `Properties.ListenerId` 均为必填字符串，分别填目标实例 ID 和所属监听 ID。终端节点组的地域写在各配置项的 `EndpointGroupRegion`。
+- `Properties.EndpointGroupConfigurations` 为必填列表，支持 1–10 项，可整体引用 `Json` 参数。每项必填 `EndpointGroupRegion`。使用 `EndpointGroupConfigurations[].EndpointConfigurations` 配置终端节点时，列表项填写 `Type`、`Endpoint` 与整数 `Weight`（0–255），端点类型及值以目标环境的 ROS schema 和可用性查询为准。
+- 用 `Fn::GetAtt` 取 `EndpointGroupIds`，得到该批次创建的终端节点组 ID。 [EndpointGroups](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)
+
 ## 客户端源 IP、安全与高可用
 
 - HTTP/HTTPS 通过 `X-Forwarded-For` 获取真实客户端 IP，后端正确解析代理链。

@@ -1,36 +1,46 @@
 # 容器计算服务 ACS（Container Compute Service）ROS 资源参考
 
-本页地址：`knowledge://clouds/aliyun/products/acs/acs.md`。适用于阿里云容器计算服务 ACS 的原生 ROS JSON 模板（`ROSTemplateFormatVersion: "2015-09-01"`）生成与离线校验，覆盖资源类型 `ALIYUN::ACS::Cluster` 与 `ALIYUN::ACS::ApplicationPod`。字段、类型、枚举、长度范围与输出依据官方资源目录及 ROS GetResourceType 属性摘要核实（来源见文末）；摘要存在截断，文中已标注，截断或未覆盖字段使用前应查询官方文档与实时 schema 确认。本页仅支撑模板生成与离线校验结论，不宣称库存、权限、部署或运行时健康已验证。
+本页地址：`knowledge://clouds/aliyun/products/acs/acs.md`。适用于阿里云容器计算服务 ACS 的原生 ROS JSON 模板（`ROSTemplateFormatVersion: "2015-09-01"`）生成与离线校验，覆盖资源类型 `ALIYUN::ACS::Cluster` 与 `ALIYUN::ACS::ApplicationPod`。字段、类型、枚举、长度范围与输出按 ROS 官方资源文档和 `GetResourceType` 核对。本页仅支撑模板生成与离线校验结论，不宣称库存、权限、部署或运行时健康已验证。
 
 导航：资源关系与典型场景 → Cluster 字段 → ApplicationPod 字段 → 引用与输出规则 → 通用模板规则 → 查询顺序与重试 → 易错差异 → 交付前校验 → 官方来源。
 
 ## 资源关系与典型场景
 
-- `ALIYUN::ACS::Cluster` 创建 ACS 集群；`ALIYUN::ACS::ApplicationPod` 部署应用 Pod。典型场景：单个 ROS 模板先创建集群、再在集群内部署应用 Pod。
-- 依赖顺序：在 Pod 资源上声明资源级 `DependsOn` 指向集群的逻辑 ID，保证集群先于 Pod 创建；`DependsOn` 与 `Type`、`Properties` 平级，值为其他资源逻辑 ID 或其列表。属性中对集群资源或其输出的合法 `Ref` / `Fn::GetAtt` 引用会形成隐式依赖。
-- 官方 ApplicationPod 属性摘要未列出集群绑定字段；若任务需要把集群标识传入 Pod，先经 ROS GetResourceType 确认字段名与嵌套层级后再使用，不得凭 API/SDK 参数臆造属性或部署能力。
+- `ALIYUN::ACS::Cluster` 创建 ACS 集群，`ALIYUN::ACS::ApplicationPod` 声明应用 Pod。两个资源可在同一个模板中声明。只有业务确实需要先后顺序时，才声明显式依赖。
+- 在 Pod 资源上声明资源级 `DependsOn` 可以等待集群资源就绪。它与 `Type`、`Properties` 平级，值可以是资源逻辑 ID 或列表。
+- 当前 `ApplicationPod` schema 未提供集群绑定属性。用 `DependsOn` 排序无法指定应用 Pod 的目标集群。需要向指定集群部署 Kubernetes 工作负载时，先确认支持指定该集群的交付方式与资源。
 - 集群标识可经 `Fn::GetAtt` 取 `ClusterId`、`TaskId` 等已文档化输出用于模板 `Outputs`（完整清单见 Cluster 章节）。
 
-最短局部示例（占位符仅示意结构与必填属性，逻辑 ID 与取值须按用户输入及下方字段表填写，非完整模板答案）：
+以下模板演示同栈声明集群、应用 Pod 及输出集群 ID。镜像和集群名由调用方传入。若需要明确的创建顺序，可在 `ApplicationPod` 上设置 `"DependsOn": "AcsCluster"`。
 
 ```json
 {
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "ClusterName": {"Type": "String", "Label": {"en": "Cluster name", "zh-cn": "集群名称"}},
+    "ContainerImage": {"Type": "String", "Label": {"en": "Container image", "zh-cn": "容器镜像"}}
+  },
   "Resources": {
-    "<集群逻辑ID>": {
+    "AcsCluster": {
       "Type": "ALIYUN::ACS::Cluster",
-      "Properties": { "Name": {"Ref": "<参数逻辑ID>"} }
+      "Properties": {"Name": {"Ref": "ClusterName"}}
     },
-    "<Pod逻辑ID>": {
+    "ApplicationPod": {
       "Type": "ALIYUN::ACS::ApplicationPod",
-      "DependsOn": "<集群逻辑ID>",
       "Properties": {
-        "ComputeClass": "<枚举值>",
-        "ComputeQos": "<枚举值>",
-        "CpuCoreNumber": "<字符串>",
-        "Image": "<容器镜像>",
-        "Kind": "<枚举值>",
-        "Memory": "<GB数值>"
+        "ComputeClass": "general-purpose",
+        "ComputeQos": "default",
+        "CpuCoreNumber": "1",
+        "Image": {"Ref": "ContainerImage"},
+        "Kind": "Deployment",
+        "Memory": 2
       }
+    }
+  },
+  "Outputs": {
+    "ClusterId": {
+      "Label": "集群 ID",
+      "Value": {"Fn::GetAtt": ["AcsCluster", "ClusterId"]}
     }
   }
 }
@@ -38,7 +48,7 @@
 
 ## ALIYUN::ACS::Cluster 字段
 
-集群资源。下列属性均直接位于资源的 `Properties` 下，完整路径为 `ALIYUN::ACS::Cluster.Properties.<属性名>`。官方摘要中必填属性仅 `Name`；其余均为可选，按需启用，不主动补齐默认值。
+集群资源。下列属性均直接位于资源的 `Properties` 下，完整路径为 `ALIYUN::ACS::Cluster.Properties.<属性名>`。必填属性仅 `Name`；其余均为可选，按需启用，不主动补齐默认值。
 
 必填属性：
 
@@ -51,31 +61,31 @@
 | 属性 | 类型 | 说明与约束 |
 | --- | --- | --- |
 | Addons | list | 集群安装的组件。 |
-| ClusterSpec | string | 托管集群规格；已文档化取值 `ack.pro.small`（专业托管集群，即 ACK Pro 版）、`ack.standard`（标准托管，描述截断），完整枚举查官方 schema。 |
+| ClusterSpec | string | 托管集群规格。专业托管为 `ack.pro.small`（默认），标准托管为 `ack.standard`。 |
 | ComputeClass | string | 集群计算类；仅用作 `ZoneIds` 的参数查询条件，不参与实际创建。 |
 | DeleteOptions | list | 删除选项，仅在删除资源时生效。 |
-| DeletionProtection | boolean | 删除保护；开启后集群不能被删除（完整限制范围截断，以官方文档为准）。 |
-| EndpointPublicAccess | boolean | 是否开启公网 API Server；`true` 表示开启（`false` 分支描述截断）。 |
+| DeletionProtection | boolean | 是否开启删除保护。开启后无法通过 ACK 控制台或 API 删除该集群。 |
+| EndpointPublicAccess | boolean | 是否提供公网 API Server。默认 `false`，只创建私网 API Server。 |
 | IpStack | string | 集群 IP 栈。 |
-| IsEnterpriseSecurityGroup | boolean | 是否创建企业级（高级）安全组；仅在 security_group_id 留空（未指定既有安全组）时生效。`security_group_id` 为 API 侧参数表述，摘要未列出对应 ROS 安全组属性名，勿自行推断，使用前查官方 schema。 |
+| IsEnterpriseSecurityGroup | boolean | 是否创建企业级安全组。服务说明中指定既有安全组时不生效。使用 Terway 的集群需要企业级安全组。当前 ROS 属性列表未提供对应的既有安全组 ID 入参。 |
 | KubernetesVersion | string | Kubernetes 集群版本。 |
-| LoadBalancerSpec | string | SLB 实例规格；已列出取值含 `slb.s1.small`、`slb.s2.small`、`slb.s2.medium`、`slb.s3.small`、`slb.s3.medium`（枚举截断，完整取值须核实）。 |
+| LoadBalancerSpec | string | SLB 规格，可取 `slb.s1.small`、`slb.s2.small`、`slb.s2.medium`、`slb.s3.small`、`slb.s3.medium`、`slb.s3.large`。 |
 | LoggingType | string | 日志类型；默认不使用日志服务；可设为 `SLS` 并联动 SlsProjectName。 |
 | MaintenanceWindow | map | 维护窗口。 |
 | PodPostpaidSpec | map | 询价用按量付费（后付费）Pod 规格。 |
-| PodVSwitchIds | list | Pod 虚拟交换机列表；为分配给节点的每个 vSwitch 须在同可用区至少指定一个 Pod vSwitch（描述截断）。 |
+| PodVSwitchIds | list | 选用 Terway 时必填。每个节点交换机所在可用区至少需一个独立的 Pod 交换机。 |
 | ResourceGroupId | string | 资源组 ID。 |
-| ServiceCidr | string | 服务网段，不得与 VPC 网段、容器网段冲突（描述截断）。 |
-| ServiceDiscoveryTypes | list | 集群内服务发现类型；长度 Min 1 / Max 2；已列出取值含 `CoreDNS`（Kubernetes 原生服务发现），完整枚举以官方文档为准。 |
+| ServiceCidr | string | 服务网段，不得与 VPC 或容器网段冲突。系统自动创建 VPC 时，默认服务网段为 `172.19.0.0/20`。 |
+| ServiceDiscoveryTypes | list | 长度 1–2。可配置 `CoreDNS` 或 `PrivateZone`，后者要求先开通 PrivateZone。默认关闭。 |
 | SlsProjectName | string | SLS Project 名称；LoggingType 为 `SLS` 且本字段为空时自动创建新 Project。 |
-| SnatEntry | boolean | 是否为网络配置 SNAT；VPC 已可访问公网时设为 `false`（其余条件截断，查官方 schema）。 |
+| SnatEntry | boolean | 是否配置 SNAT，默认 `true`。已有 VPC 可访问公网时设为 `false`。无公网出口的已有 VPC 可通过开启 SNAT 获得公网访问。 |
 | Tags | list | 集群标签。 |
 | TimeZone | string | 时区。 |
-| VSwitchIds | list | 虚拟交换机 ID 列表；长度 Min 1 / Max 3；留空时系统自动创建 VSwitch；摘要要求与 VpcId 配套指定（配套细节截断，成对填写规则以官方 schema 为准）。 |
+| VSwitchIds | list | 交换机 ID 列表，长度 1–3。它与 `VpcId` 同时提供或同时省略。省略时系统自动创建。 |
 | VpcId | string | VPC ID。 |
 | ZoneIds | list | 可用区 ID 列表；长度 Min 1 / Max 5。 |
 
-嵌套结构说明：`Addons`、`DeleteOptions`、`MaintenanceWindow`、`PodPostpaidSpec`、`Tags` 等 map/list 的内部子字段，以及 `ServiceDiscoveryTypes`、`PodVSwitchIds`、`VSwitchIds`、`ZoneIds` 的列表项结构，摘要均未提供；填写前查询官方 schema 确认完整属性路径，区分 Properties、配置对象与列表项，不得凭字段名或 API/SDK 参数推断 ROS 层级。
+集群配置的嵌套层级：`Properties.Addons[i]` 是对象，`Name` 必填，`Config`、`Version`（字符串）与 `Disabled`（布尔值）按需填写。`Properties.Tags[i]` 的 `Key` 必填，`Value` 可选。`Properties.MaintenanceWindow` 和 `Properties.PodPostpaidSpec` 是对象，`Properties.DeleteOptions` 是对象列表。这些结构的其他字段及取值见官方资源文档。
 
 可用输出属性（`Fn::GetAtt` 只能取下列已文档化属性，逐字使用）：`APIServerSLBId`、`ClusterId`、`DefaultUserKubeConfig`、`IngressSLBId`、`Nodes`、`PrivateUserKubConfig`、`ScalingConfigurationId`、`ScalingGroupId`、`ScalingRuleId`、`TaskId`、`WorkerRamRoleName`。
 
@@ -102,7 +112,7 @@
 
 | 属性 | 类型 | 约束 |
 | --- | --- | --- |
-| DiskConfig | map | 磁盘配置；内部结构摘要未提供，需要时查官方 schema。 |
+| DiskConfig | map | 启用磁盘时必须提供 `Properties.DiskConfig.DiskCategory`（字符串）和 `Properties.DiskConfig.Size`（数值，MB）。ESSD 可另填 `Properties.DiskConfig.PerformanceLevel`（字符串，例如 `PL2`）。 |
 | GpuCoreNumber | number | GPU 核数，使用 GPU 时适用。 |
 | GpuModelSeries | string | GPU 型号系列，使用 GPU 时适用。 |
 | GpuType | string | GPU 类型；官方默认 `nvidia.com/gpu`（属可选默认值，不主动补齐）。 |
@@ -111,8 +121,8 @@
 
 输出与集群关联：
 
-- 官方摘要未列出 ApplicationPod 的任何可用输出属性：不要对其使用 `Fn::GetAtt`，除非经官方 schema 确认存在合法属性。`Ref` 对已声明资源返回其主标识符（ROS 通用语义），但 ApplicationPod 主标识符的具体含义未在摘要中覆盖，用于 `Outputs` 前应先经官方文档确认。
-- 摘要未列出指向集群的属性（如集群 ID 字段）；模板内先后顺序依赖用 `DependsOn` 表达，仅当官方 schema 确认存在集群引用属性时，才可用 `Ref` / `Fn::GetAtt` 引用集群资源或其输出，不得臆造属性。
+- 当前 `ApplicationPod` 的 ROS `GetResourceType` 返回空的 Attributes。需要将 `Ref` 用作输出时，应先确认该资源的主标识符语义。
+- 需要通过集群输出核对集群 ID 时，对 `ALIYUN::ACS::Cluster` 使用 `Fn::GetAtt` 获取 `ClusterId`。
 
 ## 引用与输出规则
 
@@ -137,7 +147,7 @@
    }
    ```
 
-5. map/list 字段的子字段结构未在摘要中给出时，填写前查询官方 schema 确认完整属性路径，区分 Properties、配置对象与列表项，不得凭字段名或 API/SDK 参数推断 ROS 层级。
+5. 写入未列出的嵌套字段前，查询目标资源的 schema，确认属性所属的配置对象或列表项。
 6. 本页资源类型约束仅适用于涉及的 ACS 资源；修改既有模板时不据此删除非目标资源。用户指定的命名与未授权改动的部分必须保留；用户明确要求声明的参数、条件、资源与输出同样必须保留，不得因某条件暂未被资源或输出引用而擅自删除（逻辑 ID 规则见上节）。
 7. 模板 `ROSTemplateFormatVersion` 为 `"2015-09-01"`。
 
@@ -157,14 +167,14 @@
 - `ComputeClass` 同名不同义：在 Cluster 中可选、仅用于 `ZoneIds` 参数查询、不影响实际创建；在 ApplicationPod 中必填且受枚举 `general-purpose`/`performance`/`gpu` 约束，二者语义不同，不可混用。
 - 参数元数据易错：`AssociationProperty` 与参数 `Type` 是不同字段，不得混用或把 `Type` 值直接当作 `AssociationProperty` 取值填写；其合法取值与 `Label`、模板 `Metadata` 的结构（如字符串与多语言映射）均不在本页核实范围，未经 ROS 官方文档确认不得凭记忆填写、互换或臆造。
 - 条件必填：GPU 相关属性（`GpuCoreNumber`、`GpuModelSeries`、`GpuType`）仅在使用 GPU（如 ComputeClass 为 `gpu`）时填写；`SlsProjectName` 与 `LoggingType=SLS` 联动。
-- 集群网络字段存在成对/同可用区约束（`VpcId` 与 `VSwitchIds`、`PodVSwitchIds` 与节点交换机同区），摘要截断处填写前必须查官方 schema。
-- 摘要截断项（`LoadBalancerSpec` 完整枚举、`VSwitchIds` 配套要求、`SnatEntry` 与 `DeletionProtection` 完整条件、`ServiceDiscoveryTypes` 完整枚举、`ClusterSpec` 的 `ack.standard` 描述）使用前查官方 schema 或文档确认。
+- 自备网络时成对填写 `VpcId` 和 `VSwitchIds`。启用 Terway 时检查 Pod 与节点交换机同区且各自独立。
+- Pod 的 `Memory` 以 GB 为单位，`Properties.DiskConfig.Size` 以 MB 为单位。
 
 ## 交付前校验
 
 1. 模板可解析为 JSON（如 Python `json.load`），`ROSTemplateFormatVersion` 为 `"2015-09-01"`；语法校验通过不等于 ROS 校验通过，更不代表可部署。
 2. 资源类型拼写正确：`ALIYUN::ACS::Cluster`、`ALIYUN::ACS::ApplicationPod`；必填属性齐全，类型、枚举、列表长度符合上表约束。
-3. 依赖顺序正确：Pod 经 `DependsOn` 或经官方确认的引用字段依赖集群；`DependsOn` 与引用指向已声明的逻辑 ID；用户指定逻辑 ID 逐字保留。
+3. 根据场景判断是否需要额外的创建顺序。若设置 `DependsOn`，核对它指向已声明的资源逻辑 ID。
 4. `Ref` / `Fn::GetAtt` 目标分别符合各自合法目标规则；输出属性在对应资源官方列表内。
 5. 条件规则满足（如 `Replicas` 与 `Kind` 的对应关系、GPU 字段适用条件、`SlsProjectName` 与 `LoggingType` 的联动）。
 6. 未添加用户未要求的可选属性与参数/模板级可选元数据；用户要求声明的参数、条件、资源与输出齐全，暂未被引用的条件不擅自删除；未确认字段已查询官方 schema 或显式说明。
@@ -174,4 +184,4 @@
 
 - ALIYUN::ACS::Cluster：https://help.aliyun.com/zh/ros/developer-reference/aliyun-acs-cluster
 - ALIYUN::ACS::ApplicationPod：https://help.aliyun.com/zh/ros/developer-reference/aliyun-acs-applicationpod
-- 属性依据为离线提供的官方资源目录与 ROS GetResourceType 摘要；描述截断处已在文中标注，完整枚举、嵌套结构与版本差异以官方页面及 ROS GetResourceType 实时查询为准。
+- 属性、必填性、枚举及嵌套层级按 ROS 官方资源文档与当前 `GetResourceType` 核实。

@@ -12,7 +12,7 @@
 
 - 资源选择：`ALIYUN::ADB::Account` 为 AnalyticDB MySQL 版集群创建数据库账号；`ALIYUN::ADBLake::Account` 为 ADB 湖仓版（Lake）集群创建账号，额外必填 `Engine` 指定引擎。按目标集群形态选择，两者必填字段与可用输出不同，不得混用或凭资源名相近推断。
 - 两类账号资源都通过必填属性 `Properties.DBClusterId`（string）依附于一个已存在的集群，自身不创建集群，账号不能脱离集群独立创建。
-- 集群已在模板外存在时，`DBClusterId` 用 `{"Ref": "<集群ID参数>"}` 引用调用方提供的 String 参数，调用方须保证集群已存在；集群在同一模板中声明时，用 `Ref` 引用该集群资源的逻辑 ID，ROS 据此形成隐式依赖，先创建集群再创建账号。集群资源的类型与输出属性本页未覆盖，使用前查询官方 schema，不虚构资源类型名。
+- 集群已在模板外存在时，`DBClusterId` 用 `{"Ref": "<集群ID参数>"}` 引用调用方提供的 String 参数，调用方须保证集群已存在；集群在同一模板中声明时，引用其已核实的集群 ID，ROS 据此形成隐式依赖。集群资源的类型与输出属性本页未覆盖，使用前查询官方 schema，不虚构资源类型名。
 - 两个资源的属性均为 `Properties` 下的平铺 string 字段，无嵌套配置对象或列表项；不得凭字段名或 API/SDK 参数推断 ROS 层级。
 - 账号资源及其输出可按需用 `Condition` 条件创建：条件在 `Conditions` 中用 `Fn::Equals` 等函数声明，资源与对应输出引用同一条件名。这是 ROS 通用能力（见 ros-template.md），不是产品限制。
 
@@ -22,8 +22,8 @@
 
 | 属性 | 类型 | 必填 | 约束 |
 | --- | --- | --- | --- |
-| `AccountName` | string | 是 | 数据库账号名；官方摘要确认须以小写字母开头、结尾允许小写字母（`or` 之后的其余结尾选项被截断）；长度与完整字符集约束在摘要中被截断，使用前以官方文档或 `ROS/GetResourceType` 核实为准，不要臆测 |
-| `AccountPassword` | string | 是 | 由大写字母、小写字母、数字、特殊字符中任意三类组成；特殊字符完整清单与长度约束在摘要中被截断，需要时核对官方 schema |
+| `AccountName` | string | 是 | 长度 2–16，以小写字母开头、小写字母或数字结尾，中间可含小写字母、数字和下划线。避开 `root`、`admin`、`opsadmin` 等保留用户名 |
+| `AccountPassword` | string | 是 | 长度 8–32，从大写字母、小写字母、数字和特殊字符四类中选用至少三类。特殊字符见表后说明 |
 | `DBClusterId` | string | 是 | 账号所属 AnalyticDB MySQL 集群的 ID |
 | `AccountDescription` | string | 否 | 不能以 `http://` 或 `https://` 开头；最长 256 字符 |
 | `AccountType` | string | 否 | `Normal`（标准账号）、`Super`（特权账号）；AllowedValues 为 `["Normal", "Super"]` |
@@ -32,19 +32,21 @@
 
 来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543
 
+账号密码支持的特殊字符为 `!@#$%^&*()_+-=`。
+
 ## ALIYUN::ADBLake::Account 字段与约束
 
 属性均位于资源的 `Properties` 下：
 
 | 属性 | 类型 | 必填 | 约束 |
 | --- | --- | --- | --- |
-| `AccountName` | string | 是 | 长度 2–16；AllowedPattern 为 `^[a-z][a-z0-9_]{0,14}[a-z0-9]$`（小写字母开头，小写字母或数字结尾，中间允许小写字母、数字、下划线） |
-| `AccountPassword` | string | 是 | 长度 8–32；由任意三类字符组成，字符类别清单在摘要中被截断，完整规则以官方文档为准 |
+| `AccountName` | string | 是 | 长度 2–16，`AllowedPattern` 为 `^[a-z][a-z0-9_]{0,14}[a-z0-9]$`。避开 `root`、`admin`、`opsadmin` 等保留用户名 |
+| `AccountPassword` | string | 是 | 长度 8–32，字符类别与特殊字符集同上节 |
 | `AccountType` | string | 是 | `Normal`（普通账号）、`Super`（超级账号）；AllowedValues 为 `["Normal", "Super"]`；此处必填，与 `ALIYUN::ADB::Account` 不同 |
 | `DBClusterId` | string | 是 | ADB Lake 集群的 ID |
 | `Engine` | string | 是 | 账号引擎；AllowedValues 为 `["Clickhouse", "AnalyticDB"]`，合法值仅 `AnalyticDB` / `Clickhouse`，须与枚举完全一致（含大小写） |
 | `AccountDescription` | string | 否 | 不能以 `http://` 或 `https://` 开头；最长 256 字符 |
-| `RamUser` | string | 否 | 将 RAM 用户绑定到集群数据库普通账号；取值格式摘要未给出，需要时查官方文档，仅在用户要求该绑定时填写 |
+| `RamUser` | string | 否 | 绑定到数据库普通账号的 RAM 用户账号 ID，按需填写 |
 
 可用输出属性（`Fn::GetAtt`）：来源仅列出 `AccountName`。不要假定其他属性（如 `AccountType`、`DBClusterId`）可取；需要这些值时引用原参数或已声明资源，确需其他输出时先核对官方 schema。
 
@@ -54,13 +56,13 @@
 
 - `AccountType`：在 `ALIYUN::ADB::Account` 中可选，在 `ALIYUN::ADBLake::Account` 中必填，不要混用两资源的必填性。
 - `Engine`、`RamUser` 仅存在于 `ALIYUN::ADBLake::Account`（`Engine` 必填），不得给 `ALIYUN::ADB::Account` 类比添加 `Engine`；引擎合法值只有 `AnalyticDB` / `Clickhouse`，不要凭记忆或 API/SDK 参数填写其他引擎值。
-- 名称与密码约束不得互相套用：显式 `Length` / `AllowedPattern` 约束仅对 `ALIYUN::ADBLake::Account` 的 `AccountName`、`AccountPassword` 核实；`ALIYUN::ADB::Account` 对应字段的完整约束需查询官方 schema。
+- 两类账号的命名与密码约束见各自的 `GetResourceType` 描述。Lake 的 schema 还显式提供名称的 `Length`、`AllowedPattern`，以及密码的 `Length`。
 - 输出属性集合不同：`ALIYUN::ADB::Account` 可取 `AccountName` / `AccountType` / `DBClusterId`；`ALIYUN::ADBLake::Account` 仅 `AccountName`，对其 `Fn::GetAtt` `DBClusterId` 或 `AccountType` 不合法。
 - 两资源 `Ref` 的返回值未在已核实来源中覆盖；需要 `Ref` 返回值时查询官方资源文档，不要按属性名推断。
 
 ## 引用与命名通用规则
 
-- 用户明确指定的资源逻辑 ID、参数名、输出名必须逐字保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。禁止固化测试题 ID 不代表可以忽略当前用户的命名要求；用户指定的命名及未授权改动的部分必须保留。本页示例中的占位符仅示意结构，交付时一律替换为用户指定的实际 ID 与参数名。
+- 用户明确指定的资源逻辑 ID、参数名、输出名必须逐字保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。用户指定的命名及未授权改动的部分必须保留。
 - `Ref` 的合法目标：已声明的资源、已声明的参数，或支持的 ROS 伪参数（如 `ALIYUN::StackId`、`ALIYUN::Region`，以官方文档列出的伪参数为准）。
 - `Fn::GetAtt` 只能获取已声明资源的合法输出属性，写作 `{"Fn::GetAtt": ["<已声明资源逻辑ID>", "<属性名>"]}`，且属性必须在该资源的可用输出属性列表中；参数和伪参数不能作为被取属性的资源。
 - 以上两个运算符的合法目标集合分别适用，不得合并为同一组规则。
@@ -76,27 +78,37 @@
 
 ## 典型场景：为已有 AnalyticDB MySQL 集群创建数据库账号
 
-前提：集群已存在，集群 ID、账号名、密码由调用方提供。最短局部示例（尖括号项为占位符，须替换为用户实际指定的名称；仅示意结构，不是完整模板）：
+集群须已存在。集群 ID、账号名和密码由调用方提供。
 
 ```json
 {
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "ClusterId": {"Type": "String", "Label": {"en": "Cluster ID", "zh-cn": "集群 ID"}},
+    "AccountName": {"Type": "String", "Label": {"en": "Account name", "zh-cn": "账号名称"}},
+    "AccountPassword": {
+      "Type": "String",
+      "NoEcho": true,
+      "Label": {"en": "Account password", "zh-cn": "账号密码"}
+    }
+  },
   "Resources": {
-    "<账号资源逻辑ID>": {
+    "DatabaseAccount": {
       "Type": "ALIYUN::ADB::Account",
       "Properties": {
-        "AccountName": {"Ref": "<账号名String参数>"},
-        "AccountPassword": {"Ref": "<密码String参数>"},
-        "DBClusterId": {"Ref": "<集群IDString参数>"}
+        "AccountName": {"Ref": "AccountName"},
+        "AccountPassword": {"Ref": "AccountPassword"},
+        "DBClusterId": {"Ref": "ClusterId"}
       }
     }
   },
   "Outputs": {
-    "<输出名>": {"Value": {"Fn::GetAtt": ["<账号资源逻辑ID>", "DBClusterId"]}}
+    "ClusterId": {"Label": "集群 ID", "Value": {"Fn::GetAtt": ["DatabaseAccount", "DBClusterId"]}}
   }
 }
 ```
 
-- 依赖关系：账号资源经必填 `DBClusterId` 依附已有集群；集群不在模板内声明时，由 String 参数传入其 ID；集群在同一模板内声明时，把 `DBClusterId` 的 `Ref` 目标换成该集群资源的逻辑 ID，创建顺序由 ROS 隐式依赖处理。
+- 依赖关系：账号资源经必填 `DBClusterId` 依附已有集群；集群不在模板内声明时，由 String 参数传入其 ID；集群在同一模板内声明时，使用该集群资源经确认可返回集群 ID 的 `Ref` 或 `Fn::GetAtt` 表达式，建立隐式依赖。
 - 示例中三个属性均为必填；密码参数设置 `NoEcho: true`。
 - 可引用输出：`ALIYUN::ADB::Account` 的 `AccountName` / `AccountType` / `DBClusterId`；上例 `Fn::GetAtt` `DBClusterId` 仅对该资源类型合法，输出属性须逐项核对可用输出列表。
 - 湖仓版场景改用 `ALIYUN::ADBLake::Account`，补齐必填的 `AccountType` 与 `Engine`（`Engine` 可引用参数，也可按用户要求写字面枚举值），输出仅 `AccountName` 可取。
@@ -113,4 +125,4 @@
 
 - `ALIYUN::ADB::Account`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543
 - `ALIYUN::ADBLake::Account`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account
-- 以上 URL 仅记录来源出处，不代表实时在线核验；字段未覆盖或涉及版本差异时，应查询目标资源类型的官方 ROS 资源文档或 `GetResourceType`。
+- 两类账号的名称与密码约束，以及 Lake 的引擎枚举和必填性，以各自的 ROS `GetResourceType` 为准。

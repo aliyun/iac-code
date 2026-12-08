@@ -77,6 +77,12 @@
 - 监控内存使用率，超过 80% 及时扩容
 - 慢查询阈值设为 10 ms，定期分析优化
 
+## 审计日志保留时间
+
+`ALIYUN::REDIS::AuditLogConfig` 必填 `Properties.InstanceId`（实例 ID）和 `Properties.Retention`（审计日志保留天数，1–365 的整数）。参数化时分别使用 `String` 和 `Number`。使用 `Fn::GetAtt` 的 `InstanceId` 读取该配置关联的实例 ID。
+
+官方 ROS 文档说明，`Retention` 对当前地域的所有 Redis 实例生效。修改前应按地域核对其他实例的保留要求。 [AuditLogConfig](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-auditlogconfig)
+
 ## 库存相关属性（模板中须参数化为 Parameters）
 
 | 属性 | 说明 |

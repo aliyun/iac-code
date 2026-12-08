@@ -23,7 +23,7 @@
 
 - `TrailLogging.Name` 必须指向已存在的跟踪，其值须与目标跟踪名称一致：同一模板内用 `Fn::GetAtt` 取 `Trail` 的输出属性 `Name`，建立隐式依赖（跟踪先于启用日志创建）；跟踪在模板之外时，经已声明参数传入其名称（`Ref` 参数）并确保跟踪先就绪。
 - `TrailLogging` 不要求同模板必须声明 `Trail`，可单独用于启停云端已有跟踪；此时跟踪存在性无法离线校验，应向用户确认，不臆造跟踪已存在的结论。
-- 投递目标等前置依赖须先就绪：`Trail` 的 `OssBucketName` 与 `SlsProjectArn` 至少指定其一，对应 OSS 存储空间或 SLS Project 须已存在、可写入；同模板声明相应资源时应正确建立引用，投递到 SLS 时关注投递角色 `SlsWriteRoleArn`。跟踪的日志记录启停由 `TrailLogging` 的 `Enable` 控制。
+- 提前准备投递目标。OSS 投递需要可写入的存储空间。SLS 投递需要目标 Project 及同一 Project 下名为 `actiontrail_<跟踪名称>` 的 Logstore，并核对投递角色权限。同栈声明目标时，可通过属性引用建立依赖。
 - 上述引用关系与“至少其一”约束可在模板结构层面核对；目标是否真实存在、角色是否具备写入权限属运行时前提，本页不宣称已验证。
 
 ## ALIYUN::ACTIONTRAIL::Trail 关键属性
@@ -32,13 +32,13 @@
 
 | 属性 | 类型 | 必填 | 约束/说明 |
 | --- | --- | --- | --- |
-| `Name` | string | 必填 | 跟踪名称。长度 6–36 字符，必须以小写字母开头；允许字符集在官方摘要中被截断，完整规则使用前查询官方文档。 |
+| `Name` | string | 必填 | 跟踪名称。长度 6–36 字符，以小写字母开头，可含小写字母、数字、短划线（`-`）和下划线（`_`）。跟踪名称在同一账号下须唯一。 |
 | `EventRW` | string | 可选 | 投递事件的读写类型。枚举 `AllowedValues`：`All`、`Read`、`Write`；默认 `Write`。 |
-| `OssBucketName` | string | 可选（条件必填） | 投递目标 OSS 存储空间名称。长度 3–63 字符，必须以小写字母或数字开头；其余字符集摘要截断。与 `SlsProjectArn` 至少指定其一。 |
-| `OssKeyPrefix` | string | 可选 | 投递到 OSS 的对象名前缀。长度 6–32 字符，必须以字母开头；其余字符集约束摘要截断，使用前查询官方文档。 |
-| `RoleName` | string | 可选 | 操作审计关联角色名称，默认 `serviceroleforactiontrail`。 |
+| `OssBucketName` | string | 可选（条件必填） | 投递目标 OSS 存储空间名称。长度 3–63 字符，以小写字母或数字开头，可含小写字母、数字和短划线（`-`）。与 `SlsProjectArn` 至少指定其一。 |
+| `OssKeyPrefix` | string | 可选 | 投递到 OSS 的对象名前缀。长度 6–32 字符，以英文字母开头，可含英文字母、数字、短划线（`-`）、正斜线（`/`）和下划线（`_`）。 |
+| `RoleName` | string | 可选 | 操作审计关联角色名称。官方帮助页与 schema 描述使用不同的默认角色名。依赖特定角色时，先核对目标账号中的实际配置。 |
 | `SlsProjectArn` | string | 可选（条件必填） | 投递目标日志服务（SLS）Project 的 ARN。与 `OssBucketName` 至少指定其一。 |
-| `SlsWriteRoleArn` | string | 可选 | 向 SLS Project 投递操作事件时操作审计所扮演角色的 ARN。未指定时的默认行为摘要截断，查询官方文档确认。 |
+| `SlsWriteRoleArn` | string | 可选 | 操作审计向 SLS 投递时扮演的角色 ARN。省略时操作审计通过服务关联角色创建所需资源。显式指定时，同账号投递要配置对应的服务关联角色权限，跨账号投递要绑定投递所需的系统权限策略。 |
 
 条件必填规则（官方约束，来源见文末）：`OssBucketName` 与 `SlsProjectArn` 至少指定其一。两者单独看均为可选，但投递目标整体不可缺省。
 
@@ -52,45 +52,63 @@
 
 | 属性 | 类型 | 必填 | 约束/说明 |
 | --- | --- | --- | --- |
-| `Enable` | boolean | 必填 | 是否启用跟踪日志记录。 |
-| `Name` | string | 必填 | 目标跟踪名称，必须指向已存在的跟踪。长度 6–36 字符，可包含小写字母、数字、短划线（`-`）和下划线（`_`）；摘要在此后截断，完整字符集以官方文档为准。 |
+| `Enable` | boolean | 必填 | `true` 启用跟踪日志记录，`false` 停止记录。 |
+| `Name` | string | 必填 | 已存在的目标跟踪名称。长度 6–36 字符，以小写字母开头，可含小写字母、数字、短划线（`-`）和下划线（`_`）。 |
 
 可用输出属性（`Fn::GetAtt`）：`IsLogging`、`LatestDeliveryError`、`LatestDeliveryTime`、`StartLoggingTime`、`StopLoggingTime`（精确类型与语义以官方文档为准）。
 
-两个资源的 `Name` 约束分别以各自官方文档核实，不得跨资源套用：`Trail.Name` 明确要求以小写字母开头，`TrailLogging.Name` 摘要给出的是字符集描述。
+同栈让两个资源共享同一个名称参数时，使用资源级 `DependsOn` 保证跟踪先就绪。通过 `Fn::GetAtt` 引用跟踪的 `Name` 时，引用本身已建立依赖。
 
 ## 引用与命名规则（通用）
 
 - 命名保留：用户明确指定的资源逻辑 ID 必须逐字保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。用户指定的命名及未授权改动的内容必须保留。
 - `Ref` 的合法目标：已声明的资源、已声明的参数，或支持的 ROS 伪参数（如 `ALIYUN::StackId`）。
 - `Fn::GetAtt` 的合法目标：仅限已声明资源的合法输出属性（见上文各资源输出列表，如 `["<TrailLogicalId>", "Name"]`）；不能把参数或伪参数当作被取属性的资源。两个运算符的合法目标集合不同，不得合并为同一组规则。
-- 最小属性集：生成或修改业务模板时，仅补充用户要求、必填或条件必填的属性，不主动补齐可选默认值（如 `EventRW` 默认 `Write`、`RoleName` 默认 `serviceroleforactiontrail`，仅在用户要求时显式写入）；用户明确指定的取值、模式或规格须落实到对应 ROS 属性，即使等于服务默认值也显式写入。可选能力可介绍，但须说明启用条件。
+- 仅按需填写用户要求、必填及条件必填的属性。用户明确要求的取值应写入对应属性，包括与服务默认值相同的取值。
 - 任务约束优先：当任务明确限定资源、属性或输出集合时，按任务约束逐字生成，不为满足 schema 必填/条件必填项而添加未授权属性。对任务未覆盖的必填/条件必填约束（如 `Trail` 投递目标“至少其一”），须在交付说明中明确指出该偏差及其运行时影响，不静默省略，也不宣称已满足完整 schema；此优先规则不改变产品自身的必填约束。
-- 未确认字段：任务必需但本页未确认的字段（含上文标注截断的字符集与条件描述），应查询目标资源的官方 schema（官方资源文档或 `GetResourceType`）；无法确认时在交付中明确说明，不臆造。
+- 未确认字段：任务必需但本页未确认的字段，应查询目标资源的官方 schema（官方资源文档或 `GetResourceType`）；无法确认时在交付中明确说明，不臆造。
 - 不得凭字段名或 API/SDK 参数推断 ROS 属性层级；本页两个资源的属性均直接位于 `Properties` 下。
 - 适用范围：本页资源类型约束仅适用于涉及的 ActionTrail 资源，不据此删除模板中既有的非目标资源。
 
 ## 典型场景：创建跟踪并启用日志记录
 
-最短局部示例（`<...>` 均为占位符，须替换为用户指定的逻辑 ID 与实际取值，非完整模板答案；投递用 OSS 存储空间须已存在）：
+下例创建跟踪，将事件投递到调用方指定的已有 OSS 存储空间，并启用日志记录。
 
 ```json
 {
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "TrailName": {
+      "Type": "String",
+      "MinLength": 6,
+      "MaxLength": 36,
+      "AllowedPattern": "^[a-z][a-z0-9_-]{5,35}$",
+      "Label": {"en": "Trail name", "zh-cn": "跟踪名称"}
+    },
+    "ExistingBucketName": {
+      "Type": "String",
+      "Label": {"en": "Existing bucket", "zh-cn": "已有存储空间"}
+    }
+  },
   "Resources": {
-    "<TrailLogicalId>": {
+    "AuditTrail": {
       "Type": "ALIYUN::ACTIONTRAIL::Trail",
       "Properties": {
-        "Name": { "Ref": "<TrailNameParam>" },
-        "OssBucketName": { "Ref": "<ExistingBucketParam>" }
+        "Name": {"Ref": "TrailName"},
+        "OssBucketName": {"Ref": "ExistingBucketName"}
       }
     },
-    "<TrailLoggingLogicalId>": {
+    "AuditTrailLogging": {
       "Type": "ALIYUN::ACTIONTRAIL::TrailLogging",
       "Properties": {
-        "Name": { "Fn::GetAtt": ["<TrailLogicalId>", "Name"] },
+        "Name": {"Fn::GetAtt": ["AuditTrail", "Name"]},
         "Enable": true
       }
     }
+  },
+  "Outputs": {
+    "TrailName": {"Label": "跟踪名称", "Value": {"Fn::GetAtt": ["AuditTrail", "Name"]}},
+    "LoggingState": {"Label": "日志记录状态", "Value": {"Fn::GetAtt": ["AuditTrailLogging", "IsLogging"]}}
   }
 }
 ```
@@ -113,11 +131,11 @@
   - 用 `Fn::GetAtt` 取参数或伪参数的属性，或把 `Ref` 与 `Fn::GetAtt` 的合法目标混同。
   - 对用户指定的逻辑 ID 改名、加后缀或以示例名替代。
   - `TrailLogging.Name` 与已存在跟踪名称不一致，或跟踪尚未创建。
-  - 摘要截断字段（`Trail.Name`、`OssBucketName`、`OssKeyPrefix` 的字符集，`SlsWriteRoleArn` 的默认行为，`TrailLogging.Name` 字符集尾部）未查官方文档即臆造补全。
+  - 使用 SLS 投递时，核对目标 Project、Logstore 名称及投递角色权限。
 - 以上均为离线校验，不宣称库存、权限、部署或运行时结果已验证。
 
 ## 官方来源
 
 - `ALIYUN::ACTIONTRAIL::Trail`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-actiontrail-trail#concept-266635
 - `ALIYUN::ACTIONTRAIL::TrailLogging`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-actiontrail-traillogging#concept-266645
-- 字段摘要来源：编辑侧提供的离线官方产品知识（ROS 资源目录与 `GetResourceType` 属性摘要）；截断处已在正文标注，未臆造补全。
+- 属性类型、命名规则和角色语义见 ROS `GetResourceType`。SLS 投递前置条件见上方 `Trail` 官方文档。

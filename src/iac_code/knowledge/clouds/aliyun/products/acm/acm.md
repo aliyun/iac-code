@@ -19,13 +19,13 @@
 
 ## 资源关系与依赖
 
-- 数据源查询的是已有命名空间；离线摘要未提供可引用具体命名空间资源的过滤属性，无法通过属性引用建立两者依赖。
+- 数据源可独立查询已有命名空间。查询或引用已有命名空间时，无需再声明创建资源。该数据源没有按名称或 ID 查询的入参，输出是命名空间列表。
 - 同一模板先创建命名空间再查询列表时，为数据源资源声明对命名空间资源的显式 `DependsOn`，保证创建先于查询（ROS 通用模板能力，见 ros-template.md，非 ACM 专有核实字段）。`DependsOn` 仅保证执行顺序，查询实际返回内容取决于云端执行，本页不验证运行时结果，也不承诺查询结果的即时一致性。
-- 资源可用 `Condition` 控制是否创建；引用受条件控制资源属性的输出应声明相同条件，避免条件为假时引用未创建的资源（见 ros-template.md）。
+- 按环境控制资源是否创建或查询时，可在 `Conditions` 中用 `Fn::Equals` 比较参数与环境值。受条件控制的资源与引用它的输出应使用同一 `Condition`。如果数据源使用 `DependsOn` 等待同栈创建的命名空间，两个资源也应使用兼容的条件。
 
 ## 命名空间资源 ALIYUN::ACM::Namespace
 
-用途：创建一个 ACM 命名空间。
+用途：创建 ACM 命名空间，按环境隔离应用配置，例如为生产与测试环境分别创建命名空间。
 
 Properties（离线官方摘要覆盖的字段）：
 
@@ -48,7 +48,7 @@ Properties（离线官方摘要覆盖的字段）：
 
 | 属性路径 | 类型 | 必填 | 约束 |
 | --- | --- | --- | --- |
-| `Properties.RefreshOptions` | String | 否 | 资源栈更新时数据源资源的刷新策略。AllowedValues：`Always`、`Never`；官方摘要明确 `Never` 表示栈更新时从不刷新数据源。各枚举值的完整语义与默认值以官方 schema 为准。 |
+| `Properties.RefreshOptions` | String | 否 | 资源栈更新时数据源资源的刷新策略。`Always` 表示每次栈更新均刷新，`Never` 表示栈更新时不刷新，默认 `Never`。 |
 
 - `RefreshOptions` 可直接写枚举字符串，也可用 `{"Ref": "<String 参数>"}` 由调用方传值；无论哪种方式，实际取值必须落在 `Always` / `Never` 内。
 - 该属性可选，是否写入遵循下文「属性最小化」规则，不主动补默认值；仅当用户要求控制资源栈更新时的刷新行为再启用。
@@ -56,7 +56,7 @@ Properties（离线官方摘要覆盖的字段）：
 `Fn::GetAtt` 可用输出属性：
 
 - `NamespaceIds`：命名空间 ID 列表，常用于 Outputs。
-- `Namespaces`：命名空间详情列表，元素为列表项对象；列表项嵌套字段未包含在离线摘要中，使用前必须查询官方文档或 ROS `GetResourceType` 确认所属资源与完整属性路径，不得凭字段名或 API/SDK 参数推断 ROS 层级。
+- `Namespaces`：命名空间详情列表。列表项字段为 `NamespaceId`、`NamespaceName`（字符串），以及 `Type`、`Quota`、`ConfigCount`（整数）。`Type=1` 表示默认命名空间，`Type=2` 表示自定义命名空间。`Quota` 是配置数上限，`ConfigCount` 是当前配置数。这些字段属于列表项，通过 `Fn::GetAtt` 先获取 `Namespaces`，再读取列表项。
 
 离线摘要未列出名称过滤等其他查询入参字段；不要凭记忆添加未核实的查询参数。
 
@@ -81,7 +81,7 @@ Properties（离线官方摘要覆盖的字段）：
 
 ## 典型场景：创建命名空间后查询列表
 
-最短局部示例：先创建命名空间，再用数据源查询命名空间列表，输出新建命名空间 ID 与查询到的 ID 列表。以下逻辑 ID、参数名、输出名均为通用占位符，禁止固化到业务模板；实际生成时必须逐字使用用户指定的名称。该场景仅为示例，不构成产品全局限制。示例中每个资源显式声明 `Properties`（无待写属性时为空对象），参数按共享规范定义中英文 `Label`（见 template-parameters.md），输出按共享规范定义 `Label`（见 ros-template.md）。
+模板示例：先创建命名空间，再用数据源查询命名空间列表，输出新建命名空间 ID 与查询到的 ID 列表。以下逻辑 ID、参数名、输出名均为通用占位符，禁止固化到业务模板；实际生成时必须逐字使用用户指定的名称。该场景仅为示例，不构成产品全局限制。示例中每个资源显式声明 `Properties`（无待写属性时为空对象），参数按共享规范定义中英文 `Label`（见 template-parameters.md），输出按共享规范定义 `Label`（见 ros-template.md）。
 
 ```json
 {
@@ -127,8 +127,6 @@ Properties（离线官方摘要覆盖的字段）：
 离线官方摘要未覆盖以下内容，生成模板需要用到时，先查询对应官方文档或 ROS `GetResourceType`；无法确认时明确说明，不得猜测：
 
 - 两类资源 `Ref` 的返回值。
-- `Namespaces` 列表项的嵌套字段与完整属性路径。
-- `RefreshOptions` 各枚举值的完整官方语义与默认值（摘要仅给出 `Never` 的部分描述）。
 - `Properties.Name` 的命名约束（长度、字符集等）。
 - ACM 命名空间名称参数已核实的 `AssociationProperty` 取值（共享规范要求添加，离线材料未覆盖）。
 - 摘要未列出的其他 Properties 或输出属性（含数据源过滤类查询参数）。
@@ -150,4 +148,4 @@ Properties（离线官方摘要覆盖的字段）：
 
 - `ALIYUN::ACM::Namespace`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-acm-namespace#concept-2473472
 - `DATASOURCE::ACM::Namespaces`：https://help.aliyun.com/zh/ros/developer-reference/datasource-acm-namespaces#concept-086dee7
-- 来源 URL 仅记录出处；本页字段以随任务提供的离线官方摘要为准，不需要联网抓取。
+- 默认刷新行为和顶层输出以 ROS `GetResourceType` 为准。详情列表项结构见数据源官方文档。
