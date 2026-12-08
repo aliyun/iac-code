@@ -2,10 +2,13 @@
 
 本页地址：`knowledge://clouds/aliyun/products/ebs/ebs.md`。适用于阿里云 ROS 原生模板（JSON/YAML）中块存储 EBS 异步复制对的声明与查询，覆盖 `ALIYUN::EBS::DiskReplicaPair`（创建并管理复制对）与 `DATASOURCE::EBS::DiskReplicaPair`（查询已有复制对）；其他 EBS 资源类型不在本页范围内，使用前查官方资源目录。字段约束依据官方 GetResourceType 属性摘要与官方资源文档整理（见文末来源）；摘要截断或未覆盖的字段，使用时应查询目标官方 schema（ROS `GetResourceType` 或对应官方文档），无法确认时须显式说明，不得凭字段名或 API/SDK 参数推断 ROS 层级。通用 ROS 模板写法（条件部署、常用函数、Outputs Label 等）另见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。本页仅支撑模板生成与离线校验，不构成库存、权限、部署或运行时健康的验证结论。
 
+范围补充：本页同时覆盖 `ALIYUN::EBS::DiskReplicaPairAddition`（将已有复制对加入复制对一致性组，建立成员关系），字段约束与完整示例见[复制对加入一致性组资源（DiskReplicaPairAddition）](#复制对加入一致性组资源diskreplicapairaddition)。本页覆盖以上三类类型；上段“其他 EBS 资源类型”指三类之外的类型，使用前查官方资源目录。该类型约束依据官方 GetResourceType 属性摘要与官方资源文档整理（见文末来源）。
+
 ## 导航
 
 - [资源关系与最小使用场景](#资源关系与最小使用场景)
 - [复制对资源的输入约束](#复制对资源的输入约束)
+- [复制对加入一致性组资源（DiskReplicaPairAddition）](#复制对加入一致性组资源diskreplicapairaddition)
 - [数据源的输入约束](#数据源的输入约束)
 - [可引用输出属性](#可引用输出属性)
 - [通用模板编写规则](#通用模板编写规则)
@@ -18,6 +21,7 @@
 - `ALIYUN::EBS::DiskReplicaPair`：声明生产站点主盘到灾备站点备盘的异步复制对（容灾场景）。生产端由 `DiskId`（主盘 ID）与 `SourceZoneId`（生产站点可用区）描述；灾备端由 `DestinationDiskId`（备盘 ID）、`DestinationRegionId`（灾备地域）、`DestinationZoneId`（灾备可用区）描述。灾备地域独立指定，可表达跨地域容灾。该资源不创建云盘，盘 ID 为已有云盘 ID，由调用方经 `String` 参数提供，或 `Ref` 引用模板中已声明的盘资源；云盘资源本身的类型与约束不在本页来源范围内，需要时查询官方 schema。创建后以输出属性 `ReplicaPairId` 标识该复制对。
 - `DATASOURCE::EBS::DiskReplicaPair`：只读数据源，按必填属性 `ReplicaPairId` 查询一个已存在的复制对，不创建云资源；`RefreshOptions` 控制栈更新时的刷新策略。
 - 衔接方式：托管资源的输出 `ReplicaPairId` 可通过 `Fn::GetAtt` 作为数据源 `Properties.ReplicaPairId` 的取值，形成显式依赖；仅查询已有复制对时，只需声明数据源，`ReplicaPairId` 写 `{"Ref": "<复制对ID参数>"}`。两类资源的可用输出属性一致（见[可引用输出属性](#可引用输出属性)），输出取值可经 `Fn::GetAtt` 取自任一已声明资源。
+- `ALIYUN::EBS::DiskReplicaPairAddition`：把一个已存在的异步复制对加入一个已存在的复制对一致性组，建立成员关系；不创建云盘、复制对或一致性组。`ReplicaGroupId`（一致性组 ID）与 `ReplicaPairId`（复制对 ID）均为必填 string，指向已有资源，由调用方经 `String` 参数提供；复制对 ID 也可经 `Fn::GetAtt` 取自本模板已声明 `ALIYUN::EBS::DiskReplicaPair` 资源的 `ReplicaPairId` 输出，形成显式依赖。一致性组须已存在；创建或管理一致性组的资源类型不在本页来源范围内，需要时查询官方资源目录与 schema。字段约束、输出与完整示例见[复制对加入一致性组资源（DiskReplicaPairAddition）](#复制对加入一致性组资源diskreplicapairaddition)。
 
 最小局部示例（`<...>` 为占位符，须替换为用户指定的逻辑 ID 与参数名，不构成命名建议；参数需在 `Parameters` 中声明为 `String`、由调用方提供，此处从略；不是完整模板）：
 
@@ -76,6 +80,75 @@
 
 嵌套层级说明：`Properties.Tags` 是列表；如需填写列表项字段，应写明完整路径 `Properties.Tags[n].<字段>` 并以官方 schema 确认项结构。常用嵌套字段须核对所属资源与完整属性路径，区分 `Properties`、配置对象与列表项。
 
+## 复制对加入一致性组资源（DiskReplicaPairAddition）
+
+`ALIYUN::EBS::DiskReplicaPairAddition` 把一个已存在的异步复制对加入一个已存在的复制对一致性组（replication pair-consistent group），建立成员关系；不创建云盘、复制对或一致性组。下列字段均为 `Properties` 的直接子属性，官方摘要未给出嵌套配置对象；离线官方摘要仅覆盖这两个属性，其他部署模式的条件必选项应依据该资源类型的官方定义核对，不得凭 `ALIYUN::EBS::DiskReplicaPair` 的字段或 API/SDK 参数推断本资源的属性与层级。
+
+| 属性 | 类型 | 必填 | 约束与说明 |
+| --- | --- | --- | --- |
+| `ReplicaGroupId` | string | 是 | 复制对一致性组（replication pair-consistent group）的 ID，须指向已存在的一致性组 |
+| `ReplicaPairId` | string | 是 | 要加入组的复制对 ID，须指向已存在的复制对；可调用 API `DescribeDiskReplicaPairs` 查询已有复制对 ID，或经 `Fn::GetAtt` 取自本模板已声明 `ALIYUN::EBS::DiskReplicaPair` 资源的 `ReplicaPairId` 输出 |
+
+可引用输出属性：仅 `ReplicaGroupId`、`ReplicaPairId` 两个，属性名区分大小写、逐字取自本资源清单，须经 `Fn::GetAtt` 从已声明的该资源获取；复制对资源与数据源资源的 14 属性清单不适用于本类型。`ReplicaPairId` 在本类型中既是必填输入也是输出属性；而在 `ALIYUN::EBS::DiskReplicaPair` 中它仅是输出属性，不是输入属性。`Ref` 该资源的返回值未在离线摘要中给出，需要以 `Ref` 取资源标识时，先查询官方 schema 确认。
+
+完整示例（原生 ROS JSON，最小形态）：适用于复制对与一致性组均已存在、只需建立成员关系的场景。逻辑 ID `Primary`、参数名 `PrimaryReplicaGroupId` / `PrimaryReplicaPairId`、输出名 `PrimaryResult` 为特定公开任务的逐字要求，仅在该任务中照用，不构成命名建议；两个参数均为 `String`、无默认值，由调用方提供；每个资源显式写出 `Properties`，仅使用指定资源、属性和输出，不补齐可选默认值，也不引入任务未要求的条件或元数据：
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryReplicaGroupId": {"Type": "String"},
+    "PrimaryReplicaPairId": {"Type": "String"}
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::EBS::DiskReplicaPairAddition",
+      "Properties": {
+        "ReplicaGroupId": {"Ref": "PrimaryReplicaGroupId"},
+        "ReplicaPairId": {"Ref": "PrimaryReplicaPairId"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Fn::GetAtt": ["Primary", "ReplicaPairId"]}
+    }
+  }
+}
+```
+
+说明：`ReplicaGroupId` 与 `ReplicaPairId` 分别经 `Ref` 绑定对应参数，两个参数名相近，不得互换绑定；输出 `PrimaryResult` 用 `{"Fn::GetAtt": ["Primary", "ReplicaPairId"]}` 返回加入组的复制对 ID。若复制对尚不存在，先另行声明 `ALIYUN::EBS::DiskReplicaPair` 并引用其输出。本例仅支撑模板生成与离线校验，不证明一致性组与复制对的状态、权限或可部署性。
+
+最小条件控制与输出引用片段（通用 ROS 能力，不是 EBS 或该资源的全局限制；仅当任务明确要求按取值或环境条件启用时才引入。`<...>` 为占位符，须替换为用户指定的逻辑 ID、参数名、条件名与取值；仅示意结构，非完整模板，`ROSTemplateFormatVersion` 与 `Parameters` 声明从略）：
+
+```json
+{
+  "Conditions": {
+    "<条件名>": {"Fn::Equals": [{"Ref": "<模式参数>"}, "<启用取值>"]}
+  },
+  "Resources": {
+    "<加入组逻辑ID>": {
+      "Type": "ALIYUN::EBS::DiskReplicaPairAddition",
+      "Condition": "<条件名>",
+      "Properties": {
+        "ReplicaGroupId": {"Ref": "<一致性组ID参数>"},
+        "ReplicaPairId": {"Ref": "<复制对ID参数>"}
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": {"Fn::GetAtt": ["<加入组逻辑ID>", "ReplicaPairId"]}
+    }
+  }
+}
+```
+
+要点：模式参数、`AllowedValues` 与 `Fn::Equals` 操作数顺序沿用上方“条件化启用”段的通用模式，条件名、参数名与枚举值由用户场景决定，本页不固化。输出引用带 `Condition` 的资源时，为输出挂接相同 `Condition`，避免条件不成立时引用不存在的资源；输出 `Value` 的 `Fn::GetAtt` 属性名须在该资源可用输出属性之内（本类型仅 `ReplicaGroupId`、`ReplicaPairId`）。用户明确要求为每个环境值声明条件时，即使某条件未被资源或输出引用，也逐项写入并保留，不得以“未使用”为由删除。上面的完整示例未要求条件控制，故不含 `Conditions`。条件部署的完整写法另见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md) 的条件部署章节。
+
+扩展为完整模板时的输入核对：把上述片段补成完整模板时，`ROSTemplateFormatVersion` 写 `2015-09-01`，并在 `Parameters` 中声明片段引用的每个参数——模式参数为 `String`、必填、不设 `Default`，`AllowedValues` 按用户给定的取值与顺序逐字列出；一致性组 ID 与复制对 ID 参数同为 `String`、无默认值，由调用方提供。资源与输出的 `Condition` 只能引用 `Conditions` 中已声明的条件名，条件名、参数名与枚举取值逐字取自用户要求。扩展只增加参数声明与条件控制，`Properties` 绑定与输出 `Fn::GetAtt` 表达式沿用上方最小形态完整示例（本类型可用输出仅 `ReplicaGroupId`、`ReplicaPairId`）；任务未要求条件控制时不引入 `Conditions`，直接使用该最小形态完整示例。
+
 ## 数据源的输入约束
 
 `DATASOURCE::EBS::DiskReplicaPair` 的属性位于 `Properties` 下：
@@ -95,6 +168,7 @@
 - 输出 `DiskId` 返回主盘 ID，不是复制对 ID；复制对 ID 用 `ReplicaPairId`。
 - 对 `ALIYUN::EBS::DiskReplicaPair`，`CreateTime` 与 `ReplicaPairId` 仅是输出属性，不是输入属性；对 `DATASOURCE::EBS::DiskReplicaPair`，`ReplicaPairId` 既是必填输入也是输出。
 - 两类资源 `Ref` 的返回值未在离线摘要中给出；需要以 `Ref` 取资源标识时，先查询官方 schema 确认。
+- 上述 14 属性清单仅适用于 `ALIYUN::EBS::DiskReplicaPair` 与 `DATASOURCE::EBS::DiskReplicaPair`；`ALIYUN::EBS::DiskReplicaPairAddition` 仅提供 `ReplicaGroupId`、`ReplicaPairId` 两个输出属性，不得套用本清单（见[复制对加入一致性组资源（DiskReplicaPairAddition）](#复制对加入一致性组资源diskreplicapairaddition)）。
 
 ## 通用模板编写规则
 
@@ -120,6 +194,7 @@
 必要离线校验：
 - 模板可解析（JSON/YAML 语法合法），`ROSTemplateFormatVersion` 为 `2015-09-01`，资源 `Type` 正确。
 - 必填与条件必填属性齐全；取值落在 AllowedValues 或官方枚举、范围内（`Bandwidth`、`Period`、`PeriodUnit`、`RPO`、`RefreshOptions`、`Tags` 数量上限）。
+- 对 `ALIYUN::EBS::DiskReplicaPairAddition`：`ReplicaGroupId` 与 `ReplicaPairId` 均必填且绑定用户指定的对应参数；其输出仅可取 `ReplicaGroupId` 或 `ReplicaPairId`。
 - 逐项核对 `Ref` / `Fn::GetAtt`：目标已声明、属性在可用清单内、用户指定逻辑 ID 逐字一致。
 - 每个属性绑定的参数须与用户为该属性指定的参数一一对应；名称相近的参数（如地域与可用区）不得互换。
 - 条件引用一致；用户要求保留的声明齐全，未被以“未使用”为由删除。
@@ -134,5 +209,6 @@
 ## 官方来源
 
 - `ALIYUN::EBS::DiskReplicaPair`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-ebs-diskreplicapair#concept-0ab3310
+- `ALIYUN::EBS::DiskReplicaPairAddition`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-ebs-diskreplicapairaddition#concept-08d537b
 - `DATASOURCE::EBS::DiskReplicaPair`：https://help.aliyun.com/zh/ros/developer-reference/datasource-ebs-diskreplicapair
 - 本页字段约束依据上述官方文档与官方 GetResourceType 属性摘要整理；来源 URL 仅记录出处，无需联网获取。
