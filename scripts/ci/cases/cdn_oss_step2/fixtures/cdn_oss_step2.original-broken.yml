@@ -1,0 +1,135 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Description:
+  en: Overseas trade website starter. One Simple Application Server runs the CMS with a co-located MySQL database, an OSS bucket stores media assets, and CDN accelerates access from Europe and the Middle East.
+  zh-cn: 外贸企业官网轻量单机加速版。单台轻量应用服务器运行 CMS 与同机数据库，OSS 存储图片视频等静态资源，CDN 加速欧洲与中东访问。
+
+Metadata:
+  ALIYUN::ROS::Interface:
+    ParameterGroups:
+      - Label:
+          default: 站点加速配置
+        Parameters:
+          - SiteDomainName
+      - Label:
+          default: 轻量应用服务器配置
+        Parameters:
+          - PlanId
+          - ImageId
+          - Period
+      - Label:
+          default: OSS 静态资源存储
+        Parameters:
+          - BucketName
+
+Parameters:
+  SiteDomainName:
+    Type: String
+    Label:
+      en: Site Domain
+      zh-cn: 站点加速域名
+    Description:
+      en: Domain name accelerated by CDN, for example www.example.com. The domain must be owned by the account and must not already be added to CDN.
+      zh-cn: 接入 CDN 加速的站点域名，例如 www.example.com。域名需归当前账号所有，且未在 CDN 中添加过。
+    MinLength: 3
+    MaxLength: 128
+    AllowedPattern: '^[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z]{2,}$'
+    ConstraintDescription: 请输入合法域名，例如 www.example.com
+  PlanId:
+    Type: String
+    Label:
+      en: SWAS Plan ID
+      zh-cn: 套餐 ID
+    Description:
+      en: Plan ID of the Simple Application Server, queried by ListPlans in the target region.
+      zh-cn: 轻量应用服务器套餐 ID，可通过 ListPlans 查询目标地域可用套餐。
+  ImageId:
+    Type: String
+    Label:
+      en: SWAS Image ID
+      zh-cn: 镜像 ID
+    Description:
+      en: Image ID of the Simple Application Server, for example a CMS application image, queried by ListImages.
+      zh-cn: 轻量应用服务器镜像 ID，例如内容管理应用镜像，可通过 ListImages 查询。
+  Period:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 36
+    Label:
+      en: Purchase Period (months)
+      zh-cn: 购买时长（月）
+    Description:
+      en: Subscription period of the server in months.
+      zh-cn: 服务器包年包月时长，单位月。
+  BucketName:
+    Type: String
+    Default: trade-site-media-eu-8f3a1c
+    Label:
+      en: Media Bucket Name
+      zh-cn: 静态资源 Bucket 名称
+    Description:
+      en: Globally unique OSS bucket name for images and videos, 3 to 63 lowercase letters, digits or hyphens.
+      zh-cn: 存放图片与视频的 OSS Bucket 名称，全局唯一，3～63 位小写字母、数字或连字符。
+    MinLength: 3
+    MaxLength: 63
+    AllowedPattern: '^[a-z0-9][a-z0-9-]*[a-z0-9]$'
+    ConstraintDescription: Bucket 名称需为 3～63 位小写字母、数字或连字符，且以字母或数字开头结尾
+
+Resources:
+  SiteServer:
+    Type: ALIYUN::SWAS::Instance
+    Properties:
+      PlanId: !Ref PlanId
+      ImageId: !Ref ImageId
+      Period: !Ref Period
+      AutoRenew: true
+      AutoRenewPeriod: 1
+
+  MediaBucket:
+    Type: ALIYUN::OSS::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      AccessControl: private
+      StorageClass: Standard
+      VersioningConfiguration:
+        Status: Enabled
+      ServerSideEncryptionConfiguration:
+        SSEAlgorithm: AES256
+
+  SiteCdnDomain:
+    Type: ALIYUN::CDN::Domain
+    Properties:
+      DomainName: !Ref SiteDomainName
+      CdnType: web
+      Scope: overseas
+      OriginServers:
+        - Type: ipaddr
+          Content: !GetAtt SiteServer.PublicIpAddress
+          Port: 80
+          Priority: '20'
+
+Outputs:
+  Console.SiteUrl:
+    Description: 站点加速访问地址
+    Label: 站点访问地址
+    Value: !Sub 'https://${SiteDomainName}'
+  Console.ServerAdminUrl:
+    Description: 服务器公网访问地址，用于 CMS 后台管理与环境初始化
+    Label: 服务器后台入口
+    Value: !Sub 'http://${SiteServer.PublicIpAddress}'
+  SiteServerPublicIp:
+    Description: 轻量应用服务器公网 IP
+    Label: 服务器公网 IP
+    Value: !GetAtt SiteServer.PublicIpAddress
+  CdnCname:
+    Description: CDN 分配的 CNAME，需在 DNS 中将站点域名解析到该地址
+    Label: CDN CNAME
+    Value: !GetAtt SiteCdnDomain.Cname
+  MediaBucketName:
+    Description: 静态资源 OSS Bucket 名称
+    Label: Bucket 名称
+    Value: !Ref MediaBucket
+  MediaBucketDomain:
+    Description: 静态资源 OSS Bucket 公网域名
+    Label: Bucket 域名
+    Value: !GetAtt MediaBucket.DomainName
