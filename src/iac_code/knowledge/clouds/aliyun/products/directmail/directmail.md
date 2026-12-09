@@ -4,12 +4,15 @@
 
 本页同时覆盖 `ALIYUN::DirectMail::Ipfilter`（IP 白名单过滤条目）的输入约束、返回值与一个完整 ROS JSON 示例，见对应资源小节；域名类资源的共用返回值列表不适用于该资源。相关字段同样依据离线官方摘要整理，来源见文末，仅支撑模板生成与离线校验。
 
+本页另覆盖 `DATASOURCE::DirectMail::Domains`（发信域名列表数据源）的查询条件、列表类输出与一个完整 ROS JSON 示例，见对应资源小节：在账号下已存在发信域名的前提下查询域名列表，可用输出为 `DomainIds`、`Domains` 两项列表类字段，域名类资源的共用返回值列表不适用于该资源。相关字段同样依据离线官方摘要整理，来源见文末，仅支撑模板生成与离线校验。
+
 ## 资源导航
 
 | 资源类型 | 用途 |
 | --- | --- |
 | `ALIYUN::DirectMail::Domain` | 创建发信域名 |
 | `DATASOURCE::DirectMail::Domain` | 按域名 ID 查询已存在发信域名的信息，不创建域名 |
+| `DATASOURCE::DirectMail::Domains` | 查询账号下已存在发信域名的列表（列表数据源），不创建域名 |
 | `ALIYUN::DirectMail::Ipfilter` | 创建 IP 白名单过滤条目，把指定 IP 地址加入白名单 |
 
 相关页面（共享 Wiki）：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)（常用函数、条件部署等通用写法）；[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)（`AssociationProperty`、`Label`、参数分组）。
@@ -22,6 +25,7 @@
 - 典型场景：创建发信域名 → 数据源按 `DomainId` 查询 → 查询结果作为模板输出。资源 → 数据源 → 输出链路上，每个 `Fn::GetAtt` 的属性名都应在对应资源的[共用返回值](#共用返回值)列表中逐项对照核实。
 - 易错点：数据源的必填查询输入是 `DomainId` 而非 `DomainName`；数据源本身不创建域名。
 - `ALIYUN::DirectMail::Ipfilter` 是独立的 IP 白名单过滤条目资源：输入 `IpAddress` 由调用方提供（字面量或 `Ref` 引用参数），输出 `IpfilterId` 可直接作为模板输出；离线摘要未给出其对发信域名资源的依赖，不要凭字段名推断它需要 `DomainId` 或域名资源输出，详见下文资源小节。
+- 列表查询场景：环境前提为账号下已存在发信域名，用 `DATASOURCE::DirectMail::Domains` 查询域名列表并输出 `DomainIds`（域名 ID 列表）与 `Domains`（域名列表）；列表中每个域名 ID 与 `DATASOURCE::DirectMail::Domain` 单查数据源的必填输入 `DomainId` 及其输出 `DomainId` 相互对应，形成“列表查询 → 选定 ID → 单查详情”的核对链路。该数据源自身输出仅这 2 项列表类字段，不适用域名类共用返回值列表；筛选字段与 `Domains` 列表项嵌套结构离线摘要未覆盖，须先查询官方 schema 确认，详见下文资源小节。
 
 最短局部示例（逻辑 ID、参数名、输出名均为占位符，实际生成时必须逐字替换为用户指定的名称）：
 
@@ -67,6 +71,62 @@
 `RefreshOptions` 为可选能力：仅在用户要求或场景需要控制更新时的刷新行为时显式写入，不主动补默认值。返回值与 `ALIYUN::DirectMail::Domain` 完全相同，见[共用返回值](#共用返回值)。
 
 来源：https://help.aliyun.com/zh/ros/developer-reference/datasource-directmail-domain
+
+## DATASOURCE::DirectMail::Domains（查询发信域名列表）
+
+用途：查询账号下已存在的发信域名列表，本身不创建域名。环境前提：目标账号下已有发信域名（模板外已存在，或先由 `ALIYUN::DirectMail::Domain` 创建）；返回的是列表，区别于 `DATASOURCE::DirectMail::Domain` 按单个 `DomainId` 的单查。查询结果取决于云端实际状态，本页仅支撑模板生成与离线校验，不宣称已验证云端查询结果。属性完整路径为 `Resources.<逻辑ID>.Properties.<属性名>`：
+
+| 属性 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `RefreshOptions` | string | 否 | 资源栈更新时数据源资源的刷新策略。AllowedValues：`Always`、`Never`；`Never` 表示栈更新时不刷新该数据源。`Always` 的完整刷新语义摘要未展开，以官方文档为准。经 `Ref` 引用参数传入时，调用方提供的实参取值也须落在该 AllowedValues 内。 |
+
+- `RefreshOptions` 为可选能力：仅在用户要求或场景需要控制更新时的刷新行为时显式写入，不主动补默认值；写入时取值必须落在 `Always`、`Never` 内。
+- 离线摘要确认的输入属性仅可选 `RefreshOptions`，未确认必填输入；其他部署模式的条件必选项须依据该资源的官方定义核对后再写入。
+- 按域名名称、状态等筛选条件缩小查询范围的输入属性未在离线摘要中覆盖：需要按条件筛选时，先查询目标官方 schema（ROS `GetResourceType` 或对应官方文档页）确认属性名、类型与取值约束后再写入；不得凭印象、API/SDK 参数或单查数据源字段推断列表数据源的筛选属性，不得臆造筛选参数或取值；默认返回范围以官方文档为准。
+
+返回值（`Fn::GetAtt` 可取属性）共 2 项，均为列表类字段，与域名类资源的[共用返回值](#共用返回值) 18 项列表不同，不得混用：
+
+- `DomainIds`：查询到的域名 ID 列表，常用于模板输出。逐字拼写为复数 `DomainIds`（不是单查数据源使用的单数 `DomainId`）；它是列表，不是单个 ID。
+- `Domains`：查询到的域名信息列表。列表项内部字段与嵌套结构离线摘要未展开；需要取用列表项内字段时先查询目标官方 schema 确认完整属性路径，不得凭字段名、API 返回结构或 API/SDK 参数推断 ROS 层级，也不得假定其字段与共用返回值列表逐项相同。
+
+与单查数据源的对应关系：`DomainIds` 中的每个 ID 与 `DATASOURCE::DirectMail::Domain` 的必填输入及返回值 `DomainId` 为同一发信域名标识，可相互对应，形成“列表查询 → 选定 ID → 单查详情”的核对链路：把列表中某个 ID 作为单查数据源的 `DomainId` 输入，再逐项核对该域名的详情输出（如共用返回值中的 `DomainId`、`DomainName`）与列表结果是否指向同一域名。这是字段层面的核对方法，用于模板输出核对，不代表已验证任何云端查询结果。
+
+完整示例（以账号下已有发信域名为前提，查询发信域名列表并输出域名 ID 列表）：仅声明 `DATASOURCE::DirectMail::Domains` 一个资源，仅使用 `RefreshOptions` 属性与 `PrimaryResult` 一个输出。资源逻辑 ID `Primary`、参数名 `PrimaryRefreshOptions`、输出名 `PrimaryResult` 为本场景用户指定的名称，生成时逐字使用，不得改名、加后缀或用其他示例名称替代。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryRefreshOptions": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "DATASOURCE::DirectMail::Domains",
+      "Properties": {
+        "RefreshOptions": { "Ref": "PrimaryRefreshOptions" }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": { "Fn::GetAtt": ["Primary", "DomainIds"] }
+    }
+  }
+}
+```
+
+示例说明与适用条件：
+
+- `PrimaryRefreshOptions` 为 String 参数，不设置 `Default`，取值必须由调用方在部署时提供，且须落在 `RefreshOptions` 的合法值 `Always`、`Never` 内；本例按用户要求仅声明 String 类型，不主动添加未要求的参数元数据。
+- `Resources.Primary` 显式给出 `Properties`，`Resources.Primary.Properties.RefreshOptions` 通过 `{"Ref": "PrimaryRefreshOptions"}` 引用该已声明参数。
+- 输出 `PrimaryResult` 使用 `{"Fn::GetAtt": ["Primary", "DomainIds"]}` 取域名 ID 列表；`Primary` 是已声明资源，`DomainIds` 在上述 2 项返回值列表内。
+- 适用场景：账号下已存在发信域名，按调用方提供的刷新策略查询域名列表并输出域名 ID 列表，供与单查数据源结果对应核对或后续引用。模板不添加其他资源、属性或输出；该限制来自本场景的用户要求，不是产品全局约束。本例名称仅在本场景逐字使用，其他任务按用户指定命名。
+- 本例未写入筛选条件属性；需要筛选时先按上文规则查询官方 schema 确认字段，再按用户要求补充，不臆造参数值。
+- 需要按开关参数条件化执行查询并同步控制输出时，沿用[条件资源与输出（通用模式）](#条件资源与输出通用模式)的最小完整骨架；是否条件化按用户要求选择，本例的无条件写法不是该资源的唯一合法形态。条件化时 `Properties` 仍须显式给出，仅按用户要求写入已确认属性（如 `RefreshOptions`），条件必填项依据官方资源定义核对，`<输出属性名>` 从其自身 2 项返回值中选取。
+
+来源：https://help.aliyun.com/zh/ros/developer-reference/datasource-directmail-domains#concept-4e7cbf1
 
 ## ALIYUN::DirectMail::Ipfilter（IP 白名单过滤条目）
 
@@ -128,6 +188,7 @@
 - `DomainId` 为域名 ID，常用于模板输出，或作为 `DATASOURCE::DirectMail::Domain` 的必填输入，形成资源到数据源的引用链；`DomainName` 也常用于输出；DNS 校验记录类属性（如 `CnameRecord`、`MxRecord`、`SpfRecord`）可按需输出。
 - `Fn::GetAtt` 的属性名必须逐项落在上述列表内；各字段具体含义与未列出属性的取值以官方文档/schema 为准，使用前确认。
 - 上述共用返回值列表仅适用于 `ALIYUN::DirectMail::Domain` 与 `DATASOURCE::DirectMail::Domain` 两类资源；`ALIYUN::DirectMail::Ipfilter` 的 `Fn::GetAtt` 属性名按其自身输出列表（`CreateTime`、`IpAddress`、`IpfilterId`）逐项核对，见对应资源小节。
+- `DATASOURCE::DirectMail::Domains`（列表数据源）不适用上述 18 项共用返回值列表；其 `Fn::GetAtt` 属性名限于自身输出列表（`DomainIds`、`Domains`）。`DomainIds` 的列表元素可对应 `DATASOURCE::DirectMail::Domain` 的单查输入 `DomainId`，单查返回字段再按上述列表核对，见对应资源小节。
 
 ## 引用与命名规则（通用）
 
@@ -178,6 +239,7 @@
 
 - `<开关参数名>` 与 `<参数名>` 须先在 `Parameters` 中声明（开关参数建议 String 类型并配 `AllowedValues`）；`<环境值>` 按用户指定值逐字填写。条件不成立时受控资源不创建，输出因带同一 `Condition` 一并跳过，避免引用不存在的资源。
 - `<输出属性名>` 必须落在 `<资源类型>` 对应资源的可用输出列表内（`ALIYUN::DirectMail::Ipfilter` 用其自身 3 项返回值，域名类资源用共用返回值列表）。
+- 同一核对规则适用于列表数据源：选 `DATASOURCE::DirectMail::Domains` 时，`<输出属性名>` 只能取 `DomainIds` 或 `Domains`，不得套用域名类共用返回值列表；`<必填属性名>` 占位符按该资源已确认的属性替换（离线摘要仅确认可选 `RefreshOptions`，未确认必填输入），不得为凑必填项臆造字段。
 - 用户要求为每个环境值声明条件时，即使没有资源或输出引用，也逐项写入 `Conditions`，并核对用户指定的函数与操作数顺序。
 
 配套的最小 `Parameters` 声明片段（占位符命名，与上面的条件片段合并进同一个 JSON 对象，并补上顶层 `"ROSTemplateFormatVersion": "2015-09-01"`，即构成含 `Parameters`、`Conditions`、`Resources`、`Outputs` 的最小完整条件模板骨架；不是第二个独立模板）：
@@ -240,7 +302,9 @@
 - 模板可解析为 JSON，资源类型拼写正确。
 - 每个资源显式给出 `Properties`，必填属性齐全：`ALIYUN::DirectMail::Domain` 的 `DomainName`、`DATASOURCE::DirectMail::Domain` 的 `DomainId`。
 - `ALIYUN::DirectMail::Ipfilter` 显式给出 `Properties` 且必填 `IpAddress` 齐全；其 `Fn::GetAtt` 属性名限于自身 3 项返回值（`CreateTime`、`IpAddress`、`IpfilterId`），不适用域名类共用返回值列表。
+- `DATASOURCE::DirectMail::Domains` 显式给出 `Properties`；离线摘要确认的输入仅可选 `RefreshOptions`（未确认必填输入），仅在用户要求或场景需要时写入，取值（含经 `Ref` 传入的实参）限 `Always`、`Never`；其 `Fn::GetAtt` 属性名限于自身 2 项返回值（`DomainIds`、`Domains`），不适用域名类共用返回值列表。
 - `Ref` / `Fn::GetAtt` 的目标均已声明，且符合上文各自的合法目标规则；`Fn::GetAtt` 的属性名在对应资源的共用返回值列表内。
+- 输出属性名按“资源自身的可用输出列表”逐资源核对，上一条所说的列表即指该资源对应的那一份：`ALIYUN::DirectMail::Domain` 与 `DATASOURCE::DirectMail::Domain` 用[共用返回值](#共用返回值) 18 项；`ALIYUN::DirectMail::Ipfilter` 用 `CreateTime`、`IpAddress`、`IpfilterId` 3 项；`DATASOURCE::DirectMail::Domains` 用 `DomainIds`、`Domains` 2 项。跨资源套用列表即为错误。
 - `Condition` 引用的条件已在 `Conditions` 中声明，条件资源与相关输出的条件一致。
 - 用户要求为每个环境值声明条件时，`Conditions` 逐项齐全（含未被引用的条件），`Fn::Equals` 的函数与操作数顺序与用户指定一致。
 - 用户指定的逻辑 ID、参数名、输出名与引用表达式逐字一致；文字指定的模式、版本或规格已落实到对应 ROS 属性（即使等于服务默认值也显式写入）。逐项复核表达式时，用户约束优先于本页示例写法。
@@ -252,6 +316,7 @@
 - 对参数或伪参数使用 `Fn::GetAtt`。
 - 擅自更改用户指定的逻辑 ID，或把 `Ref` 与 `Fn::GetAtt` 的合法目标混为一谈。
 - 把 `IpfilterId` 误写为 `IpFilterId` 等变体；把域名类共用返回值列表套用到 `ALIYUN::DirectMail::Ipfilter`（如误取 `DomainId`），或对其使用 3 项返回值之外的属性；漏写用户要求的未被引用条件。
+- 把 `DATASOURCE::DirectMail::Domains` 列表数据源当作单查数据源误传 `DomainId`；把输出 `DomainIds` 误写为单数 `DomainId` 等变体；把域名类共用返回值列表套用到该列表数据源，或对其使用 `DomainIds`、`Domains` 之外的属性；未经官方 schema 确认就臆造筛选属性、取值或 `Domains` 列表项的嵌套字段。
 
 以上仅为模板生成与离线校验结论，不宣称库存、权限、部署或运行时健康已验证。
 
@@ -265,6 +330,7 @@
 
 - `ALIYUN::DirectMail::Domain`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-directmail-domain#concept-f465378
 - `DATASOURCE::DirectMail::Domain`：https://help.aliyun.com/zh/ros/developer-reference/datasource-directmail-domain
+- `DATASOURCE::DirectMail::Domains`：https://help.aliyun.com/zh/ros/developer-reference/datasource-directmail-domains#concept-4e7cbf1
 - `ALIYUN::DirectMail::Ipfilter`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-directmail-ipfilter#concept-c95b6af
 
 本页属性与输出列表依据上述官方页面的离线摘要核对；URL 记录出处，本页不要求联网抓取。
