@@ -575,6 +575,10 @@ def test_late_isolation(tmp_path, monkeypatch):
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
     (tmp_path / "workspace").mkdir()
     old_gate, current_gate = threading.Event(), threading.Event()
+
+    def prepared(query):
+        return next((m.metadata.get("wiki_auto_search", {}) for m in _saved(tmp_path) if m.content == query), {})
+
     with WikiModel() as model, ThreadPoolExecutor(1) as pool:
         server = WikiServer(tmp_path, model_url=model.url, enabled=True)
         try:
@@ -595,7 +599,7 @@ def test_late_isolation(tmp_path, monkeypatch):
                             {
                                 "path": str(
                                     Path(__file__).resolve().parents[2]
-                                    / "src/iac_code/knowledge/clouds/aliyun/products/ecs/index.md"
+                                    / "src/iac_code/knowledge/clouds/aliyun/products/ecs/ecs.md"
                                 )
                             },
                         )
@@ -606,9 +610,15 @@ def test_late_isolation(tmp_path, monkeypatch):
             assert model.wait_requests(helper=3, main=3)
             _wait_for(lambda: any("describeprice" in s["pattern"].casefold() for s in _searches(tmp_path)),
                       "current search")
+            # Grep has returned, but excerpt construction and metadata publication
+            # may still be running. Release the model only after both searches settle.
+            _wait_for(lambda: prepared("Explain DescribePrice for ECS").get("status") == "ready",
+                      "current search prepared")
             old_gate.set()
             _wait_for(lambda: any("tdx" in s["pattern"].casefold() for s in _searches(tmp_path)),
                       "late search was discarded")
+            _wait_for(lambda: prepared("Explain TDX memory").get("status") in {"ready", "no_matches"},
+                      "late search prepared")
             current_gate.set()
             assert_success(current.result(20), "main answer")
             mains = [r["payload"] for r in model.requests if r["kind"] == "main"]
