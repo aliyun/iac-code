@@ -4,6 +4,8 @@
 
 本页同时覆盖报警联系人资源 `ALIYUN::CMS::Contact`（创建型）：必填字段、`Channels` 的 Json 参数引用、完整 JSON 示例与最小条件控制写法见下文「ALIYUN::CMS::Contact（创建报警联系人）」章节。该资源的约束仅适用于其自身，独立于命名空间两类资源，字段依据同一官方来源体系与离线 ROS `GetResourceType` 属性摘要核对，按具体资源分别适用。
 
+本页同时覆盖报警规则通知目标资源 `ALIYUN::CMS::MetricRuleTargets`（创建型，为指定报警规则绑定通知目标）：必填字段 `RuleId`、`Targets` 的类型与列表长度约束、`Json` 参数承载与 `NoEcho` 写法、输出属性 `Arns`/`Ids` 与完整 JSON 示例见下文「ALIYUN::CMS::MetricRuleTargets（绑定报警规则通知目标）」章节。该资源的约束仅适用于其自身，与命名空间两类资源、报警联系人资源各自独立适用，字段依据同一官方来源体系与离线 ROS `GetResourceType` 属性摘要核对，按具体资源分别适用。
+
 ## 导航与查询顺序
 
 1. 两类资源的已核实字段（必填项、AllowedPattern、AllowedValues、输出属性）直接采用本页。
@@ -12,6 +14,7 @@
 4. 临时故障重试：GetResourceType 返回“temporarily unavailable”或文档搜索出现名称解析失败属于临时故障，短暂等待后对同一调用重试一次；仍失败则如实报告临时失败，改用本页已核实字段继续，不得据此判定 API 不受支持。
 5. 运行环境可能没有 `aliyun_api` 工具（云端 `ValidateTemplate` 不可执行）：改用离线静态校验（见「离线校验清单」），不宣称已完成云端校验。
 6. 报警联系人 `ALIYUN::CMS::Contact` 的已核实字段（必填项、输出属性）与完整示例直接采用下文「ALIYUN::CMS::Contact（创建报警联系人）」章节；上文第 1 条中的“两类资源”指 Namespace 的创建资源与数据源；`Channels` 内部结构等本页未覆盖细节同样按第 3 条查询官方 schema。
+7. 报警规则通知目标 `ALIYUN::CMS::MetricRuleTargets` 的已核实字段（`RuleId`、`Targets` 必填，`Targets` 列表长度 1–5，输出属性 `Arns`、`Ids`）与完整示例直接采用下文「ALIYUN::CMS::MetricRuleTargets（绑定报警规则通知目标）」章节；上文第 1 条中的“两类资源”仍指 Namespace 的创建资源与数据源；`Targets` 列表项内部结构等本页未覆盖细节按第 3 条查询官方 schema，查询遇临时故障按第 4 条重试，无云端校验工具时按第 5 条改用离线校验。
 
 ## ALIYUN::CMS::Namespace（创建命名空间）
 
@@ -149,6 +152,66 @@
 - 输出 `PrimaryResult` 的 `Value` 为 `{"Fn::GetAtt": ["Primary", "ContactName"]}`，`ContactName` 是该资源已核实的输出属性；输出按本页约定定义 `Label`（`Label` 为输出元数据，不新增资源、属性或输出）。
 - 本例仅使用上述资源、属性与输出，适用于只创建一个报警联系人的场景；该最小资源选择不得推广为产品全局限制，也不得据此在修改既有模板时删除其他非目标资源。用户要求条件控制时按下文局部片段叠加，不改变本例的字段与引用核对方式。
 
+## ALIYUN::CMS::MetricRuleTargets（绑定报警规则通知目标）
+
+用途：为 `RuleId` 指定的云监控报警规则设置报警通知目标列表 `Targets`，属于创建型资源。离线摘要已核实的属性为 `RuleId` 与 `Targets`，其中不含创建报警规则本身的字段；`RuleId` 指向的报警规则须实际存在：取值由调用方提供云上已有的真实 ID，或引用同栈中创建该规则的资源（报警规则本身的创建资源类型未在本页核实，需要时查询目标官方 schema）。本节约束仅适用于 `ALIYUN::CMS::MetricRuleTargets`，不据此删除或改写其他非目标资源。
+
+属性完整路径为 `Resources.<逻辑ID>.Properties.<属性名>`；`Targets` 为列表，列表项路径为 `Resources.<逻辑ID>.Properties.Targets[i]`，列表项内部字段（结构未在离线摘要给出）属于列表项自身，不是 `Properties` 下的平铺属性：
+
+| 属性 | 类型 | 必填 | 约束与说明 |
+| --- | --- | --- | --- |
+| `RuleId` | string | 是 | 报警规则 ID（The ID of the alert rule）。离线摘要未给出长度或字符模式约束，不得套用 `ALIYUN::CMS::Namespace` 的 `AllowedPattern`；经参数传入时用 `String` 参数并以 `Ref` 引用 |
+| `Targets` | list | 是 | 报警通知目标列表；`Length: {"Min": 1, "Max": 5}`，即至少 1 项、至多 5 项。列表项内部结构与取值约束在离线摘要中未给出，需要填写具体目标时以官方文档或 `GetResourceType` 核对，不得凭字段名或 API/SDK 参数推断、编造列表项字段 |
+
+两个属性按离线摘要均为必填，属于必须补充的范围，即使用户未逐一提及也须补齐；其他部署模式的条件必选项与其他可选属性以对应官方资源定义为准，未列出的可选属性不主动补齐。
+
+输入与参数约束：
+
+- `Targets` 为 list 结构，经参数传入时声明 `"Type": "Json"` 的参数并以 `{"Ref": "<参数名>"}` 引用（与 `ALIYUN::CMS::Contact` 的 `Channels` 用 `Json` 参数承载 map 的做法一致），不要用 String 参数承载列表；列表项数量须由调用方取值满足 1–5 的约束。
+- `RuleId` 经参数传入时声明 `"Type": "String"` 的参数并以 `Ref` 引用；用户明确指定引用目标（包括改为引用另一个已声明参数）时逐字照办，只改动该表达式，其余字段与取值保持不变。
+- 用户要求取值不回显或题面指定时，在承载 `Targets` 的参数定义内写 `"NoEcho": true`（与 `Type` 同级）；`NoEcho` 是 `Parameters` 下对应参数的元数据，不是资源属性，不得写入 `Properties`，设为 true 后该参数值在查询接口中不回显。
+- 所有参数由调用方提供时不添加 `Default`；参数的 `AssociationProperty`、`AssociationPropertyMetadata` 等元数据位于 `Parameters` 下对应参数定义内，只按用户明确指定的字段和值填写。
+
+`Fn::GetAtt` 可用输出属性：`Arns`、`Ids`。`Ref` 该资源的返回值语义离线材料未给出，不得断言；用户未指定引用写法而需要目标标识时优先使用已核实的 `{"Fn::GetAtt": ["<逻辑ID>", "Ids"]}`，需要目标 ARN 时使用 `Arns`；用户明确指定其他合法写法时逐字照办。
+
+官方来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-metricruletargets#concept-1936923
+
+### 完整示例：为一条报警规则绑定通知目标（参数全部由调用方提供）
+
+适用场景：无条件为一条已有报警规则绑定通知目标并导出目标标识的最小模板。唯一资源逻辑 ID 为 `Primary`，显式给出 `Properties`，两个必填属性全部经 `Ref` 引用已声明参数：`RuleId` 引用 `String` 参数 `PrimaryRuleId`，`Targets` 引用 `Json` 参数 `PrimaryTargets`（`NoEcho: true`，取值不回显）。所有参数不设默认值，取值由调用方在部署时提供。输出 `PrimaryResult` 通过 `{"Fn::GetAtt": ["Primary", "Ids"]}` 导出已核实的 `Ids` 输出属性。本例不添加任何未要求的资源、属性、输出或条件；示例中的逻辑 ID、参数名与输出名为本例逐字指定的命名，仅在本例中照用，其他任务须逐字采用用户指定的命名，不得以本例名称替代。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryRuleId": { "Type": "String" },
+    "PrimaryTargets": { "Type": "Json", "NoEcho": true }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::CMS::MetricRuleTargets",
+      "Properties": {
+        "RuleId": { "Ref": "PrimaryRuleId" },
+        "Targets": { "Ref": "PrimaryTargets" }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Label": "报警通知目标标识列表",
+      "Value": { "Fn::GetAtt": ["Primary", "Ids"] }
+    }
+  }
+}
+```
+
+示例说明与适用条件：
+
+- `PrimaryRuleId` 为 `String` 参数，经 `Ref` 传入必填属性 `RuleId`，取值须是实际存在的报警规则 ID；本例不创建报警规则本身，需要同栈创建时查询对应资源的官方 schema。
+- `PrimaryTargets` 为 `Json` 参数并声明 `NoEcho: true`，以 `Ref` 传入必填属性 `Targets`，参数值在查询回显中隐藏；列表须由调用方完整提供，项数在 1–5 之间，列表项结构以官方 schema 为准，本例不编造列表项字段。
+- 输出 `PrimaryResult` 的 `Value` 为 `{"Fn::GetAtt": ["Primary", "Ids"]}`，`Ids` 是该资源已核实的输出属性；输出按本页约定定义 `Label`（`Label` 为输出元数据，不新增资源、属性或输出）。
+- 本例仅使用上述资源、属性与输出，适用于只绑定一条报警规则通知目标的场景；该最小资源选择不得推广为产品全局限制，也不得据此在修改既有模板时删除其他非目标资源。用户要求条件控制时按下文局部片段叠加，不改变本例的字段与引用核对方式。
+
 ## 条件控制与输出引用（最小局部片段）
 
 适用于用户明确要求按环境或开关差异化部署的场景，对本页各资源类型通用；用户未要求时不主动添加 `Conditions` 或 `Condition`。下面是局部片段而非完整模板，尖括号内容均为占位符，实际生成时必须替换为已声明的参数、资源并逐字采用用户指定的命名与给定的取值，不构成命名建议：
@@ -201,12 +264,15 @@
 - 不得凭字段名或 API/SDK 参数推断 ROS 属性层级；嵌套字段须核对所属资源与完整属性路径，区分 Properties、配置对象与列表项。任务必需但未确认的字段应查询目标官方 schema，无法确认则在交付中说明。
 - 改动范围：本页资源类型约束仅适用于 `ALIYUN::CMS::Namespace` 与 `DATASOURCE::CMS::Namespace`；修改既有模板时不得据此删除或改写其他非目标资源，用户未授权改动的部分必须保留；具体场景的选择不得推广为产品的全局限制。
 - 改动范围补充：`ALIYUN::CMS::Contact` 的字段与输出约束同样仅适用于该资源本身；上一条对命名空间两类资源的范围限定继续有效，三者均不得作为删除或改写其他非目标资源的依据。
+- 改动范围再补充：`ALIYUN::CMS::MetricRuleTargets` 的字段、列表长度与输出约束同样仅适用于该资源本身；上两条对命名空间两类资源与 `ALIYUN::CMS::Contact` 的范围限定继续有效，四者均不得作为删除或改写其他非目标资源的依据。
+- 列表型属性的承载与校验：`Targets` 这类 list 属性用 `Json` 参数承载并以 `Ref` 引用，`Length` 的 `Min`/`Max` 约束作用于列表项数量，取值参数化时由调用方保证；不得把列表长度约束误当作字符串长度限制，也不得把列表项内部字段提升为 `Properties` 下的平铺属性。
 
 ## 离线校验清单
 
 - 模板可解析为合法 JSON/YAML；`ROSTemplateFormatVersion` 为 `2015-09-01`。
 - 资源类型拼写正确：`ALIYUN::CMS::Namespace`、`DATASOURCE::CMS::Namespace`；必填属性 `Namespace` 存在。
 - 涉及 `ALIYUN::CMS::Contact` 时：类型拼写正确；必填属性 `Channels`、`ContactName`、`Describe` 齐全；`Channels` 为 map（Json）结构，经参数传入时参数 `Type` 为 `Json`；用户要求 `NoEcho: true` 时该元数据位于 `Parameters` 下对应参数定义内；对该资源的 `Fn::GetAtt` 仅使用已核实的 `ContactName` 输出属性。
+- 涉及 `ALIYUN::CMS::MetricRuleTargets` 时：类型拼写正确；必填属性 `RuleId`、`Targets` 齐全且显式写在 `Properties` 下；`Targets` 为 list，字面量或可静态确定的列表长度在 1–5 项内（`Length: Min 1, Max 5`；经无默认值的 `Json` 参数传入时长度由调用方保证，交付中说明）；经参数传入时参数 `Type` 为 `Json` 并按用户指定核对引用写法（本页示例为 `Json` 参数经 `Ref` 引用）；用户要求 `NoEcho: true` 时该元数据位于 `Parameters` 下对应参数定义内；对该资源的 `Fn::GetAtt` 仅使用已核实的 `Arns`、`Ids` 输出属性。
 - `ALIYUN::CMS::Namespace` 的 `Namespace` 属性字面量取值（含传入该属性的参数默认值）匹配 `^[-a-z0-9]+$`；该模式约束仅适用于创建资源，数据源的 `Namespace` 在离线摘要中未列出 `AllowedPattern`，不得对 `DATASOURCE::CMS::Namespace` 的查询名称套用此项检查。已给出的 `Specification` / `RefreshOptions` 取值在各自 AllowedValues 内。
 - 所有 `Ref` / `Fn::GetAtt` 目标均已声明且合法，`Fn::GetAtt` 属性名在对应资源输出属性列表内。
 - 数据源对同栈创建资源的依赖已通过内在引用或 `DependsOn` 表达，引用依赖一致。
@@ -215,6 +281,7 @@
 - 用户要求为每个取值各声明一个条件时，即使某条件未被任何资源或输出引用，也须逐项写入 `Conditions`，并按用户指定核对条件函数与操作数顺序。
 - 用户要求必填的参数未声明 `Default`；给定 `AllowedValues` 时其取值与顺序逐项核对；用户给定条件命名规则时，每个条件名按该规则逐字生成。
 - 输出可导出且引用目标存在，均定义 `Label`；用户指定的命名、引用表达式与要求保留的内容逐项核对。
+- 在既有模板上新增资源或改动指定表达式时，未授权改动的资源、参数、条件与输出逐项保持原字段与原取值（含 `Type`、`NoEcho`、`AllowedValues`、`Condition` 与既有引用表达式），不得顺带重命名、补齐可选默认值或删除非目标条目。
 - 以上均为离线静态检查，不构成对云端执行结果的验证；云端 `ValidateTemplate` 不可用时，只声明完成离线校验。
 
 ## 官方来源
@@ -222,5 +289,6 @@
 - `ALIYUN::CMS::Namespace`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-namespace
 - `DATASOURCE::CMS::Namespace`：https://help.aliyun.com/zh/ros/developer-reference/datasource-cms-namespace
 - `ALIYUN::CMS::Contact`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-contact#concept-2517124
+- `ALIYUN::CMS::MetricRuleTargets`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-metricruletargets#concept-1936923
 - 字段约束另经离线 ROS 资源目录与 GetResourceType 属性摘要核对；摘要截断处已在正文标注，需查询上述官方文档或 `GetResourceType` 确认。
 - 通用模板约定：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)
