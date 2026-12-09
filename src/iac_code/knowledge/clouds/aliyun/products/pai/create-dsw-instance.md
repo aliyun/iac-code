@@ -1,0 +1,45 @@
+# 创建与配置 PAI-DSW 实例
+
+[返回人工智能平台 PAI 主入口](knowledge://clouds/aliyun/products/pai/pai.md)
+
+`ALIYUN::PaiDswApi::Instance` 用于创建 DSW 交互式建模实例。采用它的前提是业务确实需要新的交互式环境，且资源栈应拥有该实例的创建生命周期。若调用方已经提供实例 ID，只希望读取信息，改用[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)；若需要 Designer、DLC 或 EAS，先按[选择 PAI 建模与部署能力](knowledge://clouds/aliyun/products/pai/pai-capabilities.md)核对业务入口。
+
+## 必填输入与取值来源
+
+以下输入均位于 `Properties` 下（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）：
+
+- `EcsSpec`：必填字符串，表示 DSW 实例使用的 ECS 规格。可用规格受账号、地域和工作空间等运行时条件影响；取值由调用方提供，或在[PAI 官方文档](https://help.aliyun.com/zh/pai/)与官方资源页中确认，不要凭常见规格推断白名单。
+- `ImageUrl`：必填字符串，表示镜像地址。取值由调用方提供，或按官方镜像说明确认；不要把任意镜像 URL 当作可用镜像。
+- `InstanceName`：必填字符串，仅允许字母、数字和下划线，长度 1–27，官方 `AllowedPattern` 为 `^[_a-zA-Z0-9]{1,27}$`。经参数传入时，调用方取值仍须满足该约束。
+
+## 复用已有资源还是同栈创建
+
+- **复用已有工作空间、VPC、安全组或数据集**：适合资源已由其他流程管理，本栈不应接管其生命周期。通过参数或已核实字面量传入对应 ID，不要重复创建同名资源。
+- **同栈创建配套资源**：适合生命周期应随本栈统一管理。将 `WorkspaceId`、`Properties.UserVpc.VpcId` 或 `Properties.UserVpc.SecurityGroupId` 指向同栈资源或其输出；ROS 引用关系会建立创建顺序，不要再用 `DependsOn` 重复表达同一依赖。数据集配套资源是否可同栈创建，需按对应官方资源定义核对。
+- 选择依据是资源所有权与生命周期，不是“必须创建所有依赖”。未启用某项能力时，不要为了配置完整而保留半段嵌套配置或主动补默认值；默认行为以官方 schema 为准。
+
+## 工作空间、网络与数据
+
+- `WorkspaceId`：实例需要归属指定 PAI 工作空间时提供，关联 `ALIYUN::PAI::Workspace`。未指定时的归属行为以官方资源定义与服务行为为准，不要虚构默认工作空间。
+- `UserVpc`：实例需要访问用户 VPC 内资源时提供。已核实子字段为 `Properties.UserVpc.VpcId` 与 `Properties.UserVpc.SecurityGroupId`，分别关联 `ALIYUN::ECS::VPC` 与 `ALIYUN::ECS::SecurityGroup`；其他子字段以官方 schema 为准。复用时确认 VPC 与安全组匹配。
+- `Datasets`：需要挂载数据集时提供。列表项已核实字段为 `Properties.Datasets[*].DatasetId` 与 `Properties.Datasets[*].MountPath`；写入前确认数据集与挂载路径指向预期对象，本页不推断数据集资源结构。
+
+## 运行环境、协作与保存行为
+
+- `EnvironmentVariables`：环境变量键值对。只放非敏感配置；密钥、令牌等凭据应由应用的密钥管理方案提供，不在模板正文或栈输出中暴露。
+- `Labels`：用户自定义标签，列表项字段为 `Properties.Labels[*].Key` 与 `Properties.Labels[*].Value`；未核实的键值约束以官方资源页为准。
+- `Accessibility`：工作空间内可见性，已核实取值为 `PUBLIC` 与 `PRIVATE`。完整语义与版本差异以官方资源页为准；业务未明确要求共享或私有可见性时不主动添加。
+- `SaveImage`：布尔值，表示保存环境后是否关闭实例。仅在明确要求该运维语义时配置。
+
+## 输出
+
+创建资源可通过 `Fn::GetAtt` 输出：`Accessibility`、`Datasets`、`EcsSpec`、`EnvironmentVariables`、`ImageUrl`、`InstanceId`、`InstanceName`、`InstanceUrl`、`JupyterlabUrl`、`Labels`、`PaymentType`、`TerminalUrl`、`UserVpc`、`WebIDEUrl`、`WorkspaceId`。
+
+`Ref` 该资源返回实例 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源。`InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl` 是访问入口类输出；`PaymentType` 只能读取，不能写入 `Properties` 配置支付方式。
+
+## 容易踩的坑
+
+- 缺少 `EcsSpec`、`ImageUrl` 或 `InstanceName` 会不满足资源定义；中文、短横线等常见资源命名习惯不能迁移到 `InstanceName`。
+- 不要把 API 或 SDK 参数名直接推断为 ROS 层级；嵌套路径应按官方 schema 写全。
+- 官方摘要未列出的 `UserVpc` 子字段、规格或镜像取值，先查[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)，无法确认时保持未知。
+- 数据源的输出集合与创建资源不同；访问地址等不能从数据源获取，详见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。
