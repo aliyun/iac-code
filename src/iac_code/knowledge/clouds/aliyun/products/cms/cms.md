@@ -6,6 +6,8 @@
 
 本页同时覆盖报警规则通知目标资源 `ALIYUN::CMS::MetricRuleTargets`（创建型，为指定报警规则绑定通知目标）：必填字段 `RuleId`、`Targets` 的类型与列表长度约束、`Json` 参数承载与 `NoEcho` 写法、输出属性 `Arns`/`Ids` 与完整 JSON 示例见下文「ALIYUN::CMS::MetricRuleTargets（绑定报警规则通知目标）」章节。该资源的约束仅适用于其自身，与命名空间两类资源、报警联系人资源各自独立适用，字段依据同一官方来源体系与离线 ROS `GetResourceType` 属性摘要核对，按具体资源分别适用。
 
+本页同时覆盖服务可观测性资源 `ALIYUN::CMS2::ServiceObservability`（创建型）：必填字段 `Type`、`Workspace` 的取值约束、输出属性 `Workspace`、完整 JSON 示例与最小条件控制局部片段见下文「ALIYUN::CMS2::ServiceObservability（创建服务可观测性）」章节。该资源属于 `CMS2` 类型命名空间，与本页 `ALIYUN::CMS::*` 各资源前缀不同，不得互相改写；其约束仅适用于自身，字段依据同一官方来源体系与离线 ROS `GetResourceType` 属性摘要核对，按具体资源分别适用。
+
 ## 导航与查询顺序
 
 1. 两类资源的已核实字段（必填项、AllowedPattern、AllowedValues、输出属性）直接采用本页。
@@ -15,6 +17,7 @@
 5. 运行环境可能没有 `aliyun_api` 工具（云端 `ValidateTemplate` 不可执行）：改用离线静态校验（见「离线校验清单」），不宣称已完成云端校验。
 6. 报警联系人 `ALIYUN::CMS::Contact` 的已核实字段（必填项、输出属性）与完整示例直接采用下文「ALIYUN::CMS::Contact（创建报警联系人）」章节；上文第 1 条中的“两类资源”指 Namespace 的创建资源与数据源；`Channels` 内部结构等本页未覆盖细节同样按第 3 条查询官方 schema。
 7. 报警规则通知目标 `ALIYUN::CMS::MetricRuleTargets` 的已核实字段（`RuleId`、`Targets` 必填，`Targets` 列表长度 1–5，输出属性 `Arns`、`Ids`）与完整示例直接采用下文「ALIYUN::CMS::MetricRuleTargets（绑定报警规则通知目标）」章节；上文第 1 条中的“两类资源”仍指 Namespace 的创建资源与数据源；`Targets` 列表项内部结构等本页未覆盖细节按第 3 条查询官方 schema，查询遇临时故障按第 4 条重试，无云端校验工具时按第 5 条改用离线校验。
+8. 服务可观测性 `ALIYUN::CMS2::ServiceObservability` 的已核实字段（`Type`、`Workspace` 必填，`Type` 取值 `apm`/`rum`，输出属性 `Workspace`）、完整示例与最小条件控制局部片段直接采用下文「ALIYUN::CMS2::ServiceObservability（创建服务可观测性）」章节；上文第 1 条中的“两类资源”仍指 Namespace 的创建资源与数据源；其他部署模式的条件必选项等本页未覆盖细节按第 3 条查询官方 schema，查询遇临时故障按第 4 条重试，无云端校验工具时按第 5 条改用离线校验。
 
 ## ALIYUN::CMS::Namespace（创建命名空间）
 
@@ -212,6 +215,140 @@
 - 输出 `PrimaryResult` 的 `Value` 为 `{"Fn::GetAtt": ["Primary", "Ids"]}`，`Ids` 是该资源已核实的输出属性；输出按本页约定定义 `Label`（`Label` 为输出元数据，不新增资源、属性或输出）。
 - 本例仅使用上述资源、属性与输出，适用于只绑定一条报警规则通知目标的场景；该最小资源选择不得推广为产品全局限制，也不得据此在修改既有模板时删除其他非目标资源。用户要求条件控制时按下文局部片段叠加，不改变本例的字段与引用核对方式。
 
+## ALIYUN::CMS2::ServiceObservability（创建服务可观测性）
+
+用途：创建云监控服务可观测性（Service Observability）实例，属于创建型资源。类型前缀为 `CMS2`，与本页 `ALIYUN::CMS::*` 各资源不同，书写类型时必须逐字保留 `ALIYUN::CMS2::ServiceObservability`，不得改写为 `ALIYUN::CMS::ServiceObservability` 或与其他资源混用。本节约束仅适用于该资源本身，不据此删除或改写其他非目标资源；工作空间管理等其他资源类型未在本页核实，需要时查询目标官方 schema。
+
+属性均为 `Properties` 下的平铺字符串字段，完整路径为 `Resources.<逻辑ID>.Properties.<属性名>`，无嵌套配置对象。注意区分三个同名 `Type` 的层级：资源类型声明位于 `Resources.<逻辑ID>.Type`，本资源的属性位于 `Resources.<逻辑ID>.Properties.Type`，参数类型（如 `String`）位于 `Parameters.<参数名>.Type`，三者不得混淆：
+
+| 属性 | 类型 | 必填 | 约束与说明 |
+| --- | --- | --- | --- |
+| `Type` | string | 是 | 服务可观测性类型；`AllowedValues: apm, rum`。字面量取值（含传入该属性的参数默认值）必须在这两个值之内；经无默认值参数传入时由调用方保证取值合法，交付中说明。`apm`/`rum` 的具体语义以官方文档为准，不得凭缩写推断 |
+| `Workspace` | string | 是 | 服务可观测性的工作空间（workspace）。离线摘要未给出长度、字符模式或存在性约束，不得套用 `ALIYUN::CMS::Namespace` 的 `AllowedPattern`，也不得凭字段名推断格式；需要确认时查询官方 schema，取值由调用方提供 |
+
+两个属性按离线摘要均为必填，属于必须补充的范围，即使用户未逐一提及也须补齐；其他部署模式的条件必选项与其他可选属性以对应官方资源定义为准，未列出的可选属性不主动补齐。
+
+输入与参数约束：
+
+- `Type`、`Workspace` 均为 string 属性，经参数传入时声明 `"Type": "String"` 的参数并以 `{"Ref": "<参数名>"}` 引用；所有参数由调用方提供时不添加 `Default`。
+- 参数的 `AssociationProperty`、`AssociationPropertyMetadata`、`NoEcho` 等元数据位于 `Parameters` 下对应参数定义内，只按用户明确指定的字段和值填写；用户未要求时不主动给参数添加 `AllowedValues` 等约束。
+
+`Fn::GetAtt` 可用输出属性：仅 `Workspace`（离线摘要核实的唯一输出属性）。`Ref` 该资源的返回值语义离线材料未给出，不得断言具体返回内容；用户明确指定以 `{"Ref": "<逻辑ID>"}` 作为输出表达式时按「引用与命名通用规则」逐字照办（如下文完整示例），用户未指定引用写法而需要工作空间名称时优先使用已核实的 `{"Fn::GetAtt": ["<逻辑ID>", "Workspace"]}`。
+
+官方来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms2-serviceobservability
+
+### 完整示例：创建单个服务可观测性实例（参数全部由调用方提供）
+
+适用场景：无条件创建一个服务可观测性实例并导出资源引用的最小模板。唯一资源逻辑 ID 为 `Primary`，显式给出 `Properties`，两个必填属性全部经 `Ref` 引用已声明的 `String` 参数：`Type` 引用 `PrimaryType`，`Workspace` 引用 `PrimaryWorkspace`。所有参数不设默认值，取值由调用方在部署时提供（`Type` 的实际取值须在 `apm`、`rum` 之内）。输出 `PrimaryResult` 按本例逐字指定的表达式 `{"Ref": "Primary"}` 导出。本例不添加任何未要求的资源、属性、输出或条件；示例中的逻辑 ID、参数名与输出名为本例逐字指定的命名，仅在本例中照用，其他任务须逐字采用用户指定的命名，不得以本例名称替代。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryType": { "Type": "String" },
+    "PrimaryWorkspace": { "Type": "String" }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::CMS2::ServiceObservability",
+      "Properties": {
+        "Type": { "Ref": "PrimaryType" },
+        "Workspace": { "Ref": "PrimaryWorkspace" }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Label": "服务可观测性实例",
+      "Value": { "Ref": "Primary" }
+    }
+  }
+}
+```
+
+示例说明与适用条件：
+
+- `PrimaryType`、`PrimaryWorkspace` 为 `String` 参数，分别经 `Ref` 传入必填属性 `Type`、`Workspace`；两个必填属性缺一即不满足约束。参数无默认值，`Type` 取值须在 `apm`、`rum` 之内，由调用方保证并在交付中说明；本例按题面未给参数添加 `AllowedValues` 或其他元数据。
+- 输出 `PrimaryResult` 的 `Value` 为 `{"Ref": "Primary"}`，这是本例逐字指定的引用写法，`Ref` 指向已声明资源属于合法目标；该资源 `Ref` 的返回值语义离线材料未给出，本例不断言其具体返回内容。输出按本页约定定义 `Label`（`Label` 为输出元数据，不新增资源、属性或输出）。
+- 本例仅使用上述资源、属性与输出，适用于只创建一个服务可观测性实例的场景；该最小资源选择不得推广为产品全局限制，也不得据此在修改既有模板时删除其他非目标资源。用户要求条件控制时按下文局部片段或「条件控制与输出引用（最小局部片段）」章节叠加，不改变本例的字段与引用核对方式。
+
+### 最小条件控制与输出引用（局部片段）
+
+适用于用户明确要求按环境或开关控制是否创建该资源的场景；用户未要求时不主动添加 `Conditions` 或 `Condition`。下面是局部片段而非完整模板，尖括号内容均为占位符，实际生成时必须替换为已声明的参数、资源并逐字采用用户指定的命名与给定的取值，不构成命名建议：
+
+```json
+{
+  "Parameters": {
+    "<环境参数>": { "Type": "String" },
+    "<类型参数>": { "Type": "String" },
+    "<工作空间参数>": { "Type": "String" }
+  },
+  "Conditions": {
+    "<条件名>": { "Fn::Equals": [{ "Ref": "<环境参数>" }, "<启用取值>"] }
+  },
+  "Resources": {
+    "<资源逻辑ID>": {
+      "Type": "ALIYUN::CMS2::ServiceObservability",
+      "Condition": "<条件名>",
+      "Properties": {
+        "Type": { "Ref": "<类型参数>" },
+        "Workspace": { "Ref": "<工作空间参数>" }
+      }
+    }
+  },
+  "Outputs": {
+    "<输出ID>": {
+      "Condition": "<条件名>",
+      "Label": "<输出标签>",
+      "Value": { "Ref": "<资源逻辑ID>" }
+    }
+  }
+}
+```
+
+- 挂 `Condition` 不豁免必填属性：`Type`、`Workspace` 仍须全部经 `Ref` 引用已声明的 `String` 参数；条件只控制是否创建与导出，不改变必填性与取值约束。
+- 输出以 `Ref` 引用挂条件的资源时，为该输出挂同一条件，避免条件为假时输出引用未创建的资源；改用 `Fn::GetAtt` 导出时只能使用该资源已核实的 `Workspace` 输出属性，同样为输出挂同一条件。
+- `Fn::Equals` 的函数与操作数顺序、条件命名规则、环境参数 `AllowedValues` 均按用户指定逐字落实；通用写法与核对面见「条件控制与输出引用（最小局部片段）」章节，本片段不重复其全部规则。
+
+### 按环境取值条件化创建与导出（CMS2 最小局部片段）
+
+适用条件：用户明确要求以必填 `String` 环境参数在多个给定取值中选择环境、为每个取值各声明一个条件，并仅按所选环境的条件创建 `ALIYUN::CMS2::ServiceObservability` 与导出输出时使用；用户未要求时不主动添加 `Conditions` 或 `Condition`。本片段为局部示意而非完整模板，尖括号内容均为占位符，实际生成时逐字采用用户指定的参数名、条件名、资源逻辑 ID、输出名、取值与顺序，不构成命名建议：
+
+```json
+{
+  "Parameters": {
+    "<环境参数>": { "Type": "String", "AllowedValues": ["<取值一>", "<取值二>"] },
+    "<类型参数>": { "Type": "String" },
+    "<工作空间参数>": { "Type": "String" }
+  },
+  "Conditions": {
+    "<条件一>": { "Fn::Equals": [{ "Ref": "<环境参数>" }, "<取值一>"] },
+    "<条件二>": { "Fn::Equals": [{ "Ref": "<环境参数>" }, "<取值二>"] }
+  },
+  "Resources": {
+    "<资源逻辑ID>": {
+      "Type": "ALIYUN::CMS2::ServiceObservability",
+      "Condition": "<条件一>",
+      "Properties": {
+        "Type": { "Ref": "<类型参数>" },
+        "Workspace": { "Ref": "<工作空间参数>" }
+      }
+    }
+  },
+  "Outputs": {
+    "<输出ID>": {
+      "Condition": "<条件一>",
+      "Label": "<输出标签>",
+      "Value": { "Ref": "<资源逻辑ID>" }
+    }
+  }
+}
+```
+
+- 环境参数必填时不写 `Default`；`AllowedValues` 按用户给定顺序逐字写入，与 `Type` 同级位于 `Parameters` 下该参数定义内。每个取值各对应一个条件：`Fn::Equals` 第一个操作数为 `{"Ref": "<环境参数>"}`、第二个为对应取值字面量，函数与操作数顺序按用户指定逐项核对；即使某条件（如本例 `<条件二>`）未被任何资源或输出引用，也须逐项写入 `Conditions`，条件名按用户给定命名规则逐字生成，不得省略、改名或合并。
+- 资源与输出挂同一所选环境条件（本例 `<条件一>`），条件为假时资源不创建、输出不导出；输出以 `{"Ref": "<资源逻辑ID>"}` 引用挂条件资源时按用户指定逐字照办并挂同一条件，改用 `Fn::GetAtt` 时仅可使用该资源已核实的 `Workspace` 输出属性，同样挂同一条件，避免条件为假时输出引用未创建的资源。
+- 条件不豁免必填属性：`Type`、`Workspace` 仍须全部经 `Ref` 引用已声明的 `String` 参数，`Type` 取值仍须在 `apm`、`rum` 之内（经无默认值参数传入时由调用方保证并在交付中说明）。本片段只补齐本资源两个必填属性，不主动添加其他可选属性；通用条件写法与其余核对面见「条件控制与输出引用（最小局部片段）」章节与「离线校验清单」，不在此重复。
+
 ## 条件控制与输出引用（最小局部片段）
 
 适用于用户明确要求按环境或开关差异化部署的场景，对本页各资源类型通用；用户未要求时不主动添加 `Conditions` 或 `Condition`。下面是局部片段而非完整模板，尖括号内容均为占位符，实际生成时必须替换为已声明的参数、资源并逐字采用用户指定的命名与给定的取值，不构成命名建议：
@@ -248,8 +385,46 @@
 - 用户要求为每个取值各声明一个条件时，即使某条件未被任何资源或输出引用，也须逐项写入 `Conditions` 并核对指定的函数与操作数顺序。
 - 用户要求环境参数必填时，该参数不写 `Default`，取值由调用方在部署时提供；`AllowedValues` 与 `Type` 同级，位于 `Parameters` 下该参数定义内。用户给定条件命名规则（如固定前缀加环境值首字母大写形式）时，为每个环境值按该规则生成条件名并逐字核对，不得自行改名、添加后缀或合并条件。
 - 条件为假时对应资源不创建、对应输出不导出；输出引用了挂条件的资源时，为该输出挂同一条件，避免条件为假时输出引用未创建的资源。
+- 输出以 `Ref` 引用挂条件的资源时同理（如 `ALIYUN::CMS2::ServiceObservability` 按用户要求以 `Ref` 导出的写法）：为该输出挂同一条件，避免条件为假时输出引用未创建的资源；`Ref` 的合法目标集合不变，仍为已声明资源、已声明参数或支持的 ROS 伪参数。
 - 条件不改变引用目标规则：输出的 `Fn::GetAtt` 只能指向同模板已声明资源的已核实输出属性（如 `ALIYUN::CMS::Contact` 的 `ContactName`、`ALIYUN::CMS::Namespace` 的 `Namespace`），不得指向参数或伪参数；`Ref` 与 `Fn::GetAtt` 的合法目标集合见「引用与命名通用规则」。
 - 挂 `Condition` 不豁免必填属性：以 `ALIYUN::CMS::Contact` 套用本片段时，`Channels`、`ContactName`、`Describe` 三个必填属性仍须全部经 `Ref` 引用已声明参数（`Channels` 用 `Json` 参数承载，用户要求取值不回显时在该参数定义内写 `NoEcho: true`），输出仍只使用该资源已核实的 `ContactName` 输出属性并挂同一条件；条件只控制是否创建与导出，不改变必填性。本片段为局部示意，不构成完整模板，实际生成时按用户指定的命名、条件与取值逐字落实。
+
+### 多取值环境选择的最小条件控制片段
+
+适用条件：用户明确要求按环境取值差异化部署、为每个取值各声明一个条件，并按所选环境条件化创建资源与导出输出时使用；用户未要求时不主动添加 `Conditions` 或 `Condition`。本片段为局部示意而非完整模板，尖括号内容均为占位符，实际生成时逐字采用用户指定的参数名、条件名、资源逻辑 ID、输出名、取值与顺序，不构成命名建议：
+
+```json
+{
+  "Parameters": {
+    "<环境参数>": { "Type": "String", "AllowedValues": ["<取值一>", "<取值二>"] },
+    "<属性参数>": { "Type": "String" }
+  },
+  "Conditions": {
+    "<条件一>": { "Fn::Equals": [{ "Ref": "<环境参数>" }, "<取值一>"] },
+    "<条件二>": { "Fn::Equals": [{ "Ref": "<环境参数>" }, "<取值二>"] }
+  },
+  "Resources": {
+    "<资源逻辑ID>": {
+      "Type": "<资源类型>",
+      "Condition": "<条件一>",
+      "Properties": {
+        "<必填属性>": { "Ref": "<属性参数>" }
+      }
+    }
+  },
+  "Outputs": {
+    "<输出ID>": {
+      "Condition": "<条件一>",
+      "Label": "<输出标签>",
+      "Value": { "Ref": "<资源逻辑ID>" }
+    }
+  }
+}
+```
+
+- 环境参数必填时不写 `Default`；`AllowedValues` 按用户给定顺序逐字写入，与 `Type` 同级位于该参数定义内。每个取值各对应一个条件：`Fn::Equals` 第一个操作数为 `{"Ref": "<环境参数>"}`、第二个为对应取值字面量，函数与操作数顺序按用户指定逐项核对。
+- 用户要求为每个取值各声明一个条件时，即使某条件（如本例 `<条件二>`）未被任何资源或输出引用，也须逐项写入 `Conditions`，不得省略、改名或合并；条件名按用户给定命名规则逐字生成。
+- 资源与输出挂同一条件（本例 `<条件一>`），输出以 `Ref` 引用挂条件资源时挂同一条件，避免条件为假时引用未创建资源；改用 `Fn::GetAtt` 时仅用该资源已核实输出属性并挂同一条件。条件不豁免必填属性，`<必填属性>` 仍按对应资源约束经 `Ref` 引用已声明参数（list/map 用 `Json` 参数承载）；其余核对面见上方通用片段与「离线校验清单」。
 
 ## 引用与命名通用规则
 
@@ -265,6 +440,7 @@
 - 改动范围：本页资源类型约束仅适用于 `ALIYUN::CMS::Namespace` 与 `DATASOURCE::CMS::Namespace`；修改既有模板时不得据此删除或改写其他非目标资源，用户未授权改动的部分必须保留；具体场景的选择不得推广为产品的全局限制。
 - 改动范围补充：`ALIYUN::CMS::Contact` 的字段与输出约束同样仅适用于该资源本身；上一条对命名空间两类资源的范围限定继续有效，三者均不得作为删除或改写其他非目标资源的依据。
 - 改动范围再补充：`ALIYUN::CMS::MetricRuleTargets` 的字段、列表长度与输出约束同样仅适用于该资源本身；上两条对命名空间两类资源与 `ALIYUN::CMS::Contact` 的范围限定继续有效，四者均不得作为删除或改写其他非目标资源的依据。
+- 改动范围补充（CMS2）：`ALIYUN::CMS2::ServiceObservability` 的字段与输出约束同样仅适用于该资源本身；上几条对命名空间两类资源、`ALIYUN::CMS::Contact` 与 `ALIYUN::CMS::MetricRuleTargets` 的范围限定继续有效，五者均不得作为删除或改写其他非目标资源的依据。`CMS2` 与 `CMS` 是不同的资源类型命名空间，不得互相改写类型名。
 - 列表型属性的承载与校验：`Targets` 这类 list 属性用 `Json` 参数承载并以 `Ref` 引用，`Length` 的 `Min`/`Max` 约束作用于列表项数量，取值参数化时由调用方保证；不得把列表长度约束误当作字符串长度限制，也不得把列表项内部字段提升为 `Properties` 下的平铺属性。
 
 ## 离线校验清单
@@ -273,6 +449,7 @@
 - 资源类型拼写正确：`ALIYUN::CMS::Namespace`、`DATASOURCE::CMS::Namespace`；必填属性 `Namespace` 存在。
 - 涉及 `ALIYUN::CMS::Contact` 时：类型拼写正确；必填属性 `Channels`、`ContactName`、`Describe` 齐全；`Channels` 为 map（Json）结构，经参数传入时参数 `Type` 为 `Json`；用户要求 `NoEcho: true` 时该元数据位于 `Parameters` 下对应参数定义内；对该资源的 `Fn::GetAtt` 仅使用已核实的 `ContactName` 输出属性。
 - 涉及 `ALIYUN::CMS::MetricRuleTargets` 时：类型拼写正确；必填属性 `RuleId`、`Targets` 齐全且显式写在 `Properties` 下；`Targets` 为 list，字面量或可静态确定的列表长度在 1–5 项内（`Length: Min 1, Max 5`；经无默认值的 `Json` 参数传入时长度由调用方保证，交付中说明）；经参数传入时参数 `Type` 为 `Json` 并按用户指定核对引用写法（本页示例为 `Json` 参数经 `Ref` 引用）；用户要求 `NoEcho: true` 时该元数据位于 `Parameters` 下对应参数定义内；对该资源的 `Fn::GetAtt` 仅使用已核实的 `Arns`、`Ids` 输出属性。
+- 涉及 `ALIYUN::CMS2::ServiceObservability` 时：类型拼写正确（`CMS2` 前缀不得写成 `CMS`）；必填属性 `Type`、`Workspace` 齐全且显式写在 `Properties` 下，均为 string（经参数传入时用 `String` 参数并以 `Ref` 引用）；`Type` 的字面量取值（含传入该属性的参数默认值）在 `apm`、`rum` 之内，经无默认值参数传入时由调用方保证并在交付中说明；对该资源的 `Fn::GetAtt` 仅使用已核实的 `Workspace` 输出属性；用户指定以 `{"Ref": "<逻辑ID>"}` 导出时逐字核对输出表达式，不得替换为其他写法。
 - `ALIYUN::CMS::Namespace` 的 `Namespace` 属性字面量取值（含传入该属性的参数默认值）匹配 `^[-a-z0-9]+$`；该模式约束仅适用于创建资源，数据源的 `Namespace` 在离线摘要中未列出 `AllowedPattern`，不得对 `DATASOURCE::CMS::Namespace` 的查询名称套用此项检查。已给出的 `Specification` / `RefreshOptions` 取值在各自 AllowedValues 内。
 - 所有 `Ref` / `Fn::GetAtt` 目标均已声明且合法，`Fn::GetAtt` 属性名在对应资源输出属性列表内。
 - 数据源对同栈创建资源的依赖已通过内在引用或 `DependsOn` 表达，引用依赖一致。
@@ -290,5 +467,6 @@
 - `DATASOURCE::CMS::Namespace`：https://help.aliyun.com/zh/ros/developer-reference/datasource-cms-namespace
 - `ALIYUN::CMS::Contact`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-contact#concept-2517124
 - `ALIYUN::CMS::MetricRuleTargets`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-metricruletargets#concept-1936923
+- `ALIYUN::CMS2::ServiceObservability`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms2-serviceobservability
 - 字段约束另经离线 ROS 资源目录与 GetResourceType 属性摘要核对；摘要截断处已在正文标注，需查询上述官方文档或 `GetResourceType` 确认。
 - 通用模板约定：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)
