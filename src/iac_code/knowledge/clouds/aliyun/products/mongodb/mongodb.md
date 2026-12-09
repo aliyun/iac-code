@@ -4,6 +4,8 @@
 
 覆盖补充：本页同时覆盖 `ALIYUN::MONGODB::GlobalSecurityIPGroup`（全局 IP 白名单模板），属性约束、输出与完整示例见下文专节；上文“不覆盖其他 MongoDB 资源类型”指除 `ALIYUN::MONGODB::Instance`、`DATASOURCE::MONGODB::Instance` 与 `ALIYUN::MONGODB::GlobalSecurityIPGroup` 之外的类型。各资源的字段、必填性与约束仅适用于其自身类型，不得跨类型套用，也不据此删除或改写既有非目标资源。该资源的字段与输出同样依据随任务提供的离线官方摘要及官方资源文档整理（来源见文末）。
 
+覆盖补充（私网 SRV 地址）：本页同时覆盖 `ALIYUN::MONGODB::PrivateSrvNetworkAddress`（为已有实例申请私网 SRV 连接地址），属性约束、输出与完整示例见下文专节；上文“不覆盖其他 MongoDB 资源类型”的范围相应指除 `ALIYUN::MONGODB::Instance`、`DATASOURCE::MONGODB::Instance`、`ALIYUN::MONGODB::GlobalSecurityIPGroup` 与 `ALIYUN::MONGODB::PrivateSrvNetworkAddress` 之外的类型。该资源的字段与输出同样依据随任务提供的离线官方摘要及官方资源文档整理（来源见文末）；摘要仅给出 `DBInstanceId` 属性与 `PrivateSrvConnectionStringUri` 输出，其余字段与申请前提以目标官方 schema 为准。
+
 导航：[产品知识导航](knowledge://clouds/aliyun/products/index.md) · [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md) · [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)
 
 ## 资源关系与典型场景
@@ -11,6 +13,7 @@
 - `ALIYUN::MONGODB::Instance`：创建 MongoDB 实例（副本集形态，节点数由 `ReplicationFactor` 等属性控制）。
 - `DATASOURCE::MONGODB::Instance`：按 `InstanceId` 查询一个已存在实例的信息，只读，不创建或修改云资源。
 - `ALIYUN::MONGODB::GlobalSecurityIPGroup`：创建全局 IP 白名单模板（模板名称 `GlobalIgName` + IP 名单 `GlobalSecurityIpList`），不创建实例；必填属性不含实例引用，可独立声明。输出 `GlobalSecurityGroupId`（白名单模板 ID）供 `Outputs` 或其他资源引用。它与实例级白名单 `SecurityIPArray` 是不同层级、不同机制的配置（见下文专节与易错差异）；离线摘要未给出把该模板绑定到实例的 ROS 属性，绑定方式使用前核对官方文档，不得凭 API/SDK 参数推断。
+- `ALIYUN::MONGODB::PrivateSrvNetworkAddress`：为已有实例申请私网 SRV 连接地址（必填属性 `DBInstanceId` 指向目标实例），不创建实例。输出 `PrivateSrvConnectionStringUri`（私网 SRV 连接地址）供 `Outputs` 或其他资源引用。典型依赖链：实例资源的 `Fn::GetAtt` 输出 `DBInstanceId` → 该资源的 `Properties.DBInstanceId` → 在 `Outputs` 中用 `Fn::GetAtt` 取 `PrivateSrvConnectionStringUri`；实例不在同栈时，实例 ID 由已声明 String 参数传入。引用自动形成隐式依赖，确保实例创建完成后再申请地址。属性约束、环境条件与完整示例见下文专节。
 - 典型依赖链：实例资源的 `Fn::GetAtt` 输出 `DBInstanceId` → DATASOURCE 资源的 `Properties.InstanceId` → 在 `Outputs` 中用 `Fn::GetAtt` 引用 DATASOURCE 的输出属性。`Ref` / `Fn::GetAtt` 引用会自动形成资源间隐式依赖，无需额外 `DependsOn`。
 - 网络与详情信息（`VpcId`、`VSwitchId`、`ZoneId`、`NetworkType` 等）只能从 DATASOURCE 的输出获取；`ALIYUN::MONGODB::Instance` 的 `Fn::GetAtt` 列表不含这些属性。
 - 仅查询已有实例（不创建）时，只声明 DATASOURCE 资源即可，`InstanceId` 由已声明参数或调用方提供的实例 ID 传入。
@@ -104,6 +107,7 @@
 6. 未确认字段与查询顺序：任务必需但本页未覆盖或标注截断的字段（嵌套子字段、`Ref` 返回值、版本差异等），按固定顺序查询：先用本页离线知识，再调用 `ROS/GetResourceType` 获取目标资源的官方 schema，仍不足时查对应官方文档页；仍无法确认时在交付说明中如实说明，不写入未经核实的参数取值或产品范围。
 7. 修改边界：本页资源约束仅适用于上述两个类型，不据此删除或改写既有非目标资源；用户指定保留的内容与未授权改动的部分必须原样保留。
    - 覆盖说明：本页适用的资源类型现还包括 `ALIYUN::MONGODB::GlobalSecurityIPGroup`；各类型的输入约束与输出列表仅适用于其自身，同名或近似字段不得跨资源混用，不据此删除或改写既有非目标资源。
+   - 覆盖说明（私网 SRV 地址）：本页适用的资源类型现还包括 `ALIYUN::MONGODB::PrivateSrvNetworkAddress`；其输入约束与输出列表仅适用于其自身，同名或近似字段不得跨资源混用（见下文专节与易错差异），不据此删除或改写既有非目标资源。
 8. 临时故障重试：元数据接口（如 `ROS/GetResourceType`、`ROS/ValidateTemplate`）或文档搜索临时不可用（含名称解析失败）时，短暂等待后原样重试同一调用一次；仍失败则如实报告临时故障，不得当作接口不支持，不得反复重试网络搜索，改用本页离线知识，也不得改用未经核实的替代取值。
 
 ## ALIYUN::MONGODB::Instance（创建实例）
@@ -272,6 +276,61 @@
 
 说明：本例只声明指定资源、属性与输出，每个资源显式给出 `Properties`，未添加可选默认值、条件或额外元数据；`Fn::GetAtt` 目标为已声明资源 `Primary` 的合法输出属性。本例仅支撑模板生成与离线校验，不代表规格库存、账号权限、部署结果或运行时健康已验证。
 
+## ALIYUN::MONGODB::PrivateSrvNetworkAddress（申请私网 SRV 连接地址）
+
+为已有的云数据库 MongoDB 版实例申请私网 SRV 连接地址：该资源不创建或修改实例本身，`DBInstanceId` 指向目标实例，申请结果通过输出属性获取。来源：<https://help.aliyun.com/zh/ros/developer-reference/aliyun-mongodb-privatesrvnetworkaddress>
+
+### 必填属性（Properties）
+
+| 属性 | 类型 | 约束 |
+| --- | --- | --- |
+| `DBInstanceId` | string | 必填；目标 MongoDB 实例的 ID。离线摘要未给出长度或格式约束，需要时以目标官方 schema 核对 |
+
+- 离线摘要仅给出上述属性与输出 `PrivateSrvConnectionStringUri`；其他可选属性或其他部署模式的条件必选项未随摘要给出，任务必需时按通用模板规则查询目标官方 schema（GetResourceType）核对，不得凭字段名或 API/SDK 参数推断 ROS 层级。
+
+### 适用条件与环境条件
+
+- 目标实例须已存在。`DBInstanceId` 的两种引用写法：为同栈新建实例申请时，用 `{"Fn::GetAtt": ["<实例逻辑ID>", "DBInstanceId"]}` 引用 `ALIYUN::MONGODB::Instance` 的输出，自动形成隐式依赖，确保实例创建完成后再申请地址；为栈外已有实例申请时，声明 String 参数（不写 `Default`）并以 `{"Ref": "<参数名>"}` 传入实例 ID（下文完整示例即此写法）。实例逻辑 ID 以用户指定为准并逐字保留（见通用模板规则第 1 条）。
+- 申请所需的环境条件（如实例的网络类型、部署形态（副本集/分片集群）是否支持私网 SRV 地址、引擎版本与实例状态要求）未随离线摘要给出；生成模板前按通用模板规则的查询顺序核对目标官方 schema（GetResourceType）与官方文档，无法确认时在交付说明中如实说明，不写入未经核实的前提条件，也不得把某次场景选择推广为产品的全局限制。
+- 该资源与 `ALIYUN::MONGODB::GlobalSecurityIPGroup` 无必需依赖：白名单模板与私网 SRV 地址申请是不同层面的配置，是否组合按用户要求与官方文档确认。
+
+### 输出（Fn::GetAtt）
+
+可用输出属性：`PrivateSrvConnectionStringUri`（申请到的私网 SRV 连接地址，URI）。
+
+- 在 `Outputs` 中输出连接地址时写 `{"Fn::GetAtt": ["<本资源逻辑ID>", "PrivateSrvConnectionStringUri"]}`；属性名须逐字匹配本资源的输出列表。它不是 `ALIYUN::MONGODB::Instance` 的 `ConnectionURI`，也不在 `DATASOURCE::MONGODB::Instance` 的输出列表中，不得混用或跨资源取该属性。
+- 离线摘要未明示该资源 `Ref` 的返回值；下文完整公开示例按公开需求以 `{"Ref": "Primary"}` 输出资源返回值，该写法仅在该例中按其要求使用。需要明确的私网 SRV 连接串时用 `Fn::GetAtt` 取 `PrivateSrvConnectionStringUri`；以 `Ref` 获取具体标识或地址前先核对官方文档或 GetResourceType。
+
+### 完整公开示例（为已有实例申请私网 SRV 地址）
+
+适用条件：实例已存在、其 ID 由调用方提供，仅申请私网 SRV 连接地址、不创建实例的场景。所有参数由调用方提供，不写 `Default`。`PrimaryDBInstanceId`（String）提供目标实例 ID，经 `Ref` 传入 `Properties.DBInstanceId`；输出 `PrimaryResult` 按公开需求使用 `{"Ref": "Primary"}` 返回资源返回值。如需在输出中直接给出连接地址，可改用 `{"Fn::GetAtt": ["Primary", "PrivateSrvConnectionStringUri"]}`（本例按公开需求保持 `Ref` 写法）。本例的逻辑 ID、参数名与输出名为该公开示例的固定写法，仅在本例中逐字使用；其他任务以用户指定命名为准并逐字保留，不得套用本例名称（见通用模板规则第 1 条）。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryDBInstanceId": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::MONGODB::PrivateSrvNetworkAddress",
+      "Properties": {
+        "DBInstanceId": {"Ref": "PrimaryDBInstanceId"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Ref": "Primary"}
+    }
+  }
+}
+```
+
+说明：本例只声明指定资源、属性与输出，每个资源显式给出 `Properties`，未添加可选默认值、条件或额外元数据；两处 `Ref` 目标分别为已声明参数 `PrimaryDBInstanceId` 与已声明资源 `Primary`，符合通用模板规则第 3 条。本例仅支撑模板生成与离线校验，不代表规格库存、账号权限、部署结果或运行时健康已验证。
+
 ## 易错差异
 
 - 大小写差异：实例输入属性为 `DBInstanceStorage`，DATASOURCE 输出为 `DbInstanceStorage`；实例输入属性为 `TDEStatus`，DATASOURCE 输出为 `TdeStatus`。`Fn::GetAtt` 的属性名必须逐字匹配被取属性资源自身的合法输出，不得跨资源混用。
@@ -281,6 +340,8 @@
 - 网络属性归属：`VpcId`、`VSwitchId`、`ZoneId`、`NetworkType` 仅出现在 DATASOURCE 输出中，不要对 `ALIYUN::MONGODB::Instance` 取这些属性。
 - 白名单：实例输入为 `SecurityIPArray`（覆盖式更新），DATASOURCE 输出为 `SecurityIps` / `SecurityIpList`，名称不同，不可互换。
 - 白名单层级：`ALIYUN::MONGODB::GlobalSecurityIPGroup` 的 `GlobalSecurityIpList` 是全局白名单模板内的 list 属性（1–1000 项），实例的 `SecurityIPArray` 是实例级 string 属性（覆盖式更新），DATASOURCE 输出为 `SecurityIps` / `SecurityIpList`；分属不同资源、类型与层级不同，不可互换，也不可跨资源 `Fn::GetAtt`。`GlobalSecurityGroupId` 是白名单模板 ID，不是实例的 ECS 安全组属性 `SecurityGroupId`。
+- 连接串归属：`ALIYUN::MONGODB::Instance` 输出 `ConnectionURI`，`ALIYUN::MONGODB::PrivateSrvNetworkAddress` 输出 `PrivateSrvConnectionStringUri`，`DATASOURCE::MONGODB::Instance` 的输出列表不含 `PrivateSrvConnectionStringUri`；三者分属不同资源，名称与语义不同，属性名不可互换，不得跨资源 `Fn::GetAtt`，也不得把私网 SRV 地址与实例的 `ConnectionURI` 混用。
+- `DBInstanceId` 的方向：在 `ALIYUN::MONGODB::Instance` 上是输出属性，在 `ALIYUN::MONGODB::PrivateSrvNetworkAddress` 上是必填输入属性（`Properties.DBInstanceId`），不是后者的输出；不得对后者 `Fn::GetAtt` 取 `DBInstanceId`。
 - 描述与 AllowedValues 不一致：`Period`（描述含 60，AllowedValues 不含）、`ReadonlyReplicas`（描述含 0，AllowedValues 不含）；显式取值前以目标官方 schema 核对。
 
 ## 必要校验
@@ -296,5 +357,6 @@
 - ALIYUN::MONGODB::Instance：<https://help.aliyun.com/zh/ros/developer-reference/aliyun-mongodb-instance#concept-48464-zh>
 - DATASOURCE::MONGODB::Instance：<https://help.aliyun.com/zh/ros/developer-reference/datasource-mongodb-instance>
 - ALIYUN::MONGODB::GlobalSecurityIPGroup：<https://help.aliyun.com/zh/ros/developer-reference/aliyun-mongodb-globalsecurityipgroup>
+- ALIYUN::MONGODB::PrivateSrvNetworkAddress：<https://help.aliyun.com/zh/ros/developer-reference/aliyun-mongodb-privatesrvnetworkaddress>
 - 字段类型、必填性、AllowedValues、CustomConstraint 与输出列表取自随任务提供的离线官方摘要（ROS 资源目录 / GetResourceType 属性摘要）；来源 URL 仅记录出处。标注“摘要截断”的细节以对应官方文档为准。
 - ROS 模板参数语法（Parameters 属性表：`Required` 仅影响前端展示、不参与后端校验；未传值且无 `Default` 时报错）：<https://help.aliyun.com/zh/ros/user-guide/overview-10>（英文对照：<https://help.aliyun.com/en/ros/user-guide/parameters/>）
