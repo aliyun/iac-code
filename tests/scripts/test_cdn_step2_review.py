@@ -31,7 +31,7 @@ def verdict(status="passed", severity=None):
 def input_files(tmp_path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    (workspace / "template.yml").write_text("ROSTemplateFormatVersion: '2015-09-01'\nResources: {}\n")
+    (workspace / "template.yml").write_text("ROSTemplateFormatVersion: '2015-09-01'\nResources: {}\n", encoding="utf-8")
     fixture = {
         "prompt": "Implement the selected plan with an OSS mount.",
         "context": {
@@ -207,7 +207,8 @@ def test_unrecognized_mount_styles_are_not_called_a_plugin_route(tmp_path, body)
                     }
                 }
             }
-        )
+        ),
+        encoding="utf-8",
     )
     assert mount_route(path) != "plugin"
 
@@ -234,7 +235,8 @@ async def test_mount_driver_does_not_correct_an_unknown_mount_form(tmp_path, mon
                     }
                 }
             }
-        )
+        ),
+        encoding="utf-8",
     )
     calls = []
     original = {"outcome": "waiting_input", "context": {"selected_plan": {"status": "awaiting_confirmation"}}}
@@ -253,6 +255,7 @@ def test_review_artifacts_redact_noecho_values(tmp_path):
     workspace, fixture, _ = input_files(tmp_path)
     (workspace / "template.yml").write_text(
         "Parameters:\n  Password:\n    Type: String\n    NoEcho: true\nResources: {}\n",
+        encoding="utf-8",
     )
     result = {"context": {"selected_plan": {"effective_deployment_parameters": {"Password": "fake-hidden-value"}}}}
     artifacts = review.artifacts_for(result, workspace, fixture)
@@ -280,8 +283,8 @@ async def test_review_uses_real_agent_loop_and_only_read_submit_tools(tmp_path, 
         "activeProvider: openai\nproviders:\n  openai:\n    model: offline\n    effort: low\n"
         "    models:\n      offline:\n        effort: low\n"
     )
-    (config / "settings.yml").write_text(generation_settings)
-    (config / ".credentials.yml").write_text("openai: fake-offline-key\n")
+    (config / "settings.yml").write_text(generation_settings, encoding="utf-8")
+    (config / ".credentials.yml").write_text("openai: fake-offline-key\n", encoding="utf-8")
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(config))
     monkeypatch.setenv("IAC_CODE_TELEMETRY_LOCAL_ONLY", "1")
     monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "false")
@@ -328,7 +331,7 @@ async def test_review_uses_real_agent_loop_and_only_read_submit_tools(tmp_path, 
     assert result["model"] == "offline"
     assert result["effort"] == "high"
     assert (
-        yaml.safe_load((config / "settings.yml").read_text())["providers"]
+        yaml.safe_load((config / "settings.yml").read_text(encoding="utf-8"))["providers"]
         == yaml.safe_load(generation_settings)["providers"]
     )
 
