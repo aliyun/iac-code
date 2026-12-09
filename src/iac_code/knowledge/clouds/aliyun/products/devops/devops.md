@@ -4,6 +4,8 @@
 
 适用范围：在阿里云 ROS 模板中编排云效 DEVOPS 资源（`ALIYUN::DEVOPS::Pipeline`、`ALIYUN::DEVOPS::HostGroup`）的模板生成与离线校验，覆盖资源用途、必填/可选属性、依赖与引用方式、条件约束与可导出输出。字段、类型、枚举与输出属性逐项依据官方 ROS 资源文档的离线核实摘要（`GetResourceType`，见文末官方来源）；摘要未覆盖的字段与版本差异以目标官方 schema 为准。本页仅支撑模板生成与离线校验，不证明云端库存、权限、部署结果或运行时健康已验证。
 
+本页同时覆盖变量组资源 `ALIYUN::DEVOPS::VariableGroup`（字段、约束与完整示例见下文），其必填属性与输出 `VariableGroupId` 依据同一离线官方 `GetResourceType` 摘要核实（见文末官方来源）。上文与下文中“两类资源”的表述特指 `Pipeline` 与 `HostGroup` 的既有主机部署编排场景；各资源类型的约束按类型逐一适用，不因新增覆盖而互相推广，核实口径不变。
+
 ## 导航
 
 - 通用 ROS 模板写法（常用函数、`DependsOn`、条件部署、Outputs Label 等）：`knowledge://clouds/aliyun/products/ros/ros-template.md`
@@ -16,11 +18,13 @@
 | --- | --- | --- | --- |
 | `ALIYUN::DEVOPS::Pipeline` | 创建云效流水线 | `Content`、`Name`、`OrganizationId` | `PipelineId` |
 | `ALIYUN::DEVOPS::HostGroup` | 创建云效主机组（部署目标主机集合），供流水线主机部署使用 | `Name`、`OrganizationId`、`ServiceConnectionId` | `HostGroupId` |
+| `ALIYUN::DEVOPS::VariableGroup` | 创建云效变量组，集中管理一组变量（变量信息集合） | `Name`、`OrganizationId`、`Variables` | `VariableGroupId` |
 
 - 两类资源同属一个云效企业：`OrganizationId` 为企业 ID（string），可从云效访问链接中获取；同一模板中声明两者时应指向同一企业，可引用同一参数。
 - 已核实的 `Pipeline` 属性中没有直接指向主机组 ID 的属性；“构建后主机部署”的编排写在 `Content` 的 YAML 文本内（云效流水线语法）或云效侧，不得臆造 ROS 层面的跨资源属性引用。
 - `ServiceConnectionId` 需由调用方提供已有服务连接；离线资源目录未覆盖创建服务连接的资源类型，如需创建应先查询官方 ROS 资源目录。
 - `PipelineId`、`HostGroupId` 可经 `Fn::GetAtt` 写入 `Outputs` 导出，或作为其他已声明资源的输入（须符合目标资源自身 schema 的属性路径与类型）。
+- `ALIYUN::DEVOPS::VariableGroup` 与上述资源同属一个云效企业：`OrganizationId` 含义一致（string，企业 ID，可从云效访问链接中获取），同一模板中可引用同一企业 ID 参数；其输出 `VariableGroupId` 同样可经 `Fn::GetAtt` 导出，或作为其他已声明资源的输入（须符合目标资源自身 schema 的属性路径与类型）。已核实的 `Pipeline` 属性中没有直接指向变量组 ID 的属性，变量组与流水线在云效侧的关联/消费方式（如流水线 YAML）离线材料未核实，使用前必须查云效官方文档，不得臆造 ROS 层面的跨资源属性引用。
 
 ## 资源字段
 
@@ -66,6 +70,69 @@
 - 易错点：`ServiceConnectionId` 的资源 schema 类型为 integer，用 `Number` 参数传值时取值必须为整数，不能因参数类型是 `Number` 就传入小数。
 - `EcsType`、`Type` 的“当前仅支持”枚举为当前文档记载，可能随版本变化，交付前如有疑问以官方 schema 为准。
 - 官方文档：https://help.aliyun.com/zh/ros/developer-reference/aliyun-devops-hostgroup
+
+### ALIYUN::DEVOPS::VariableGroup
+
+变量组用于集中管理一组变量（变量信息集合）。资源属性位于 `Properties` 下，`Variables` 的列表项另有必填字段：
+
+必填属性：
+
+| 属性路径 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `Properties.Name` | string | 是 | 变量组名称 |
+| `Properties.OrganizationId` | string | 是 | 企业 ID（enterprise id），可从云效访问链接中获取，含义同 `Pipeline` |
+| `Properties.Variables` | list | 是 | 变量信息列表；可用 `Ref` 引用 `Json` 参数传入 JSON 数组。每个列表项都必须包含 `isEncrypted`（boolean，是否加密）、`name`（string，变量名）和 `value`（string，变量值） |
+
+可选属性（仅在用户要求或条件需要时写入，不主动补默认值）：
+
+| 属性路径 | 类型 | 说明 |
+| --- | --- | --- |
+| `Properties.Description` | string | 变量组描述 |
+
+- 可用输出属性：`VariableGroupId`，用 `{"Fn::GetAtt": ["<变量组逻辑ID>", "VariableGroupId"]}` 获取；离线摘要未提供 `Ref` 返回值，需要时先查官方 schema。
+- 对敏感变量，将列表项的 `isEncrypted` 设为 `true`。在承载 `Variables` 的 ROS 参数定义中设置 `"NoEcho": true`，可遮盖资源栈创建和查看时的参数值。 [ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)
+- 官方文档：https://help.aliyun.com/zh/ros/developer-reference/aliyun-devops-variablegroup
+
+#### 完整示例：创建变量组并导出其 ID
+
+以下为满足公开基础需求的完整原生 ROS JSON 模板：仅声明一个 `ALIYUN::DEVOPS::VariableGroup`，逻辑 ID 为 `Primary`；`Name` 引用 String 参数 `PrimaryName`，`OrganizationId` 引用 String 参数 `PrimaryOrganizationId`，`Variables` 引用 Json 参数 `PrimaryVariables`（`NoEcho` 为 `true`）；输出 `PrimaryResult` 使用 `{"Fn::GetAtt": ["Primary", "VariableGroupId"]}`。所有参数由调用方提供，均不设默认值；未要求的可选属性（如 `Description`）不写入。适用于只需创建一个变量组并导出其 ID、不需要条件控制的场景，仅覆盖模板生成与离线校验。本例的逻辑 ID、参数名与输出名仅在本公开示例内逐字使用，不构成其他场景的命名要求；业务模板仍以用户指定名称为准。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryName": {
+      "Type": "String"
+    },
+    "PrimaryOrganizationId": {
+      "Type": "String"
+    },
+    "PrimaryVariables": {
+      "Type": "Json",
+      "NoEcho": true
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::DEVOPS::VariableGroup",
+      "Properties": {
+        "Name": {"Ref": "PrimaryName"},
+        "OrganizationId": {"Ref": "PrimaryOrganizationId"},
+        "Variables": {"Ref": "PrimaryVariables"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Fn::GetAtt": ["Primary", "VariableGroupId"]}
+    }
+  }
+}
+```
+
+- 输入说明：`PrimaryName`、`PrimaryOrganizationId` 为 `String` 参数，分别经 `Ref` 写入 `Properties.Name`、`Properties.OrganizationId`；`PrimaryVariables` 为 `Json` 参数并按要求标注 `"NoEcho": true`，经 `Ref` 写入 `Properties.Variables`，调用方提供 JSON 数组，每项均含 `isEncrypted`、`name` 和 `value`。
+- 每个资源的 `Properties` 均显式写出；仅使用上述指定的资源、属性与输出，不添加条件、其他资源或额外输出。
+- 条件控制（本例未启用）：若要求按选择参数选择性创建该变量组，按「引用、命名与条件规则」中的最小条件控制与输出引用写法，在 `Conditions` 中定义条件，资源条目与导出 `VariableGroupId` 的输出条目挂同一 `Condition`；条件不成立时资源不创建，带同一条件的输出也不求值。
 
 ## 典型场景：流水线引用主机组完成主机部署编排
 
@@ -116,6 +183,7 @@
 
 - `Ref`：可以引用已声明资源、已声明参数或支持的 ROS 伪参数。
 - `Fn::GetAtt`：只能获取已声明资源的合法属性（本页资源为 `PipelineId`、`HostGroupId`）；第一个元素必须是已声明资源的逻辑 ID，参数和伪参数不能作为被取属性的资源，属性名必须在该资源的可导出属性列表内。
+- 本页覆盖 `ALIYUN::DEVOPS::VariableGroup` 后，各资源合法的 `Fn::GetAtt` 属性逐资源对应：`Pipeline` → `PipelineId`、`HostGroup` → `HostGroupId`、`VariableGroup` → `VariableGroupId`，不得跨资源取属性；上一条括号中的列举以此逐资源对应为准。
 
 逻辑 ID 保留（通用强制约束）：
 
@@ -127,6 +195,39 @@
 - 资源条目与 `Outputs` 条目通过 `Condition` 字段关联条件名；条件不成立时资源不创建。
 - 资源带 `Condition` 时，通过 `Fn::GetAtt` 引用该资源属性的输出应使用同一条件，避免条件不成立时输出指向不存在的资源。
 - 按条件选择性创建是 ROS 通用能力，不是 DEVOPS 的产品限制；场景选择不得推广为产品的全局限制。
+- 最小条件控制与输出引用写法（占位符须替换为用户指定名称，不得原样交付）：在 `Conditions` 中写 `"<条件名>": {"Fn::Equals": [{"Ref": "<选择参数>"}, "<期望值>"]}`，两个操作数的顺序按用户要求保留；在资源条目（与 `Type`、`Properties` 同级）写 `"Condition": "<条件名>"`；在输出条目写 `"<输出名>": {"Condition": "<条件名>", "Value": {"Fn::GetAtt": ["<资源逻辑ID>", "<该资源合法输出属性>"]}}`，输出与资源使用同一条件。
+- 用户要求为每个分支取值声明条件时，即使某条件暂无资源或输出引用，也逐项声明并核对函数与操作数顺序，不得省略；条件名与分支取值逐字按用户指定。
+
+最小条件控制与输出引用示例（结构片段，非完整模板；仅示意 `Conditions`、资源条目 `Condition` 与输出条目 `Condition` 三处关联；`<...>` 占位符必须替换为用户指定名称，不得原样交付；仅在用户要求按选择参数选择性创建时启用，不主动添加条件、资源或输出）：
+
+```json
+{
+  "Conditions": {
+    "<条件名>": {"Fn::Equals": [{"Ref": "<选择参数>"}, "<期望值>"]}
+  },
+  "Resources": {
+    "<变量组逻辑ID>": {
+      "Type": "ALIYUN::DEVOPS::VariableGroup",
+      "Condition": "<条件名>",
+      "Properties": {
+        "Name": {"Ref": "<变量组名称参数>"},
+        "OrganizationId": {"Ref": "<企业ID参数>"},
+        "Variables": {"Ref": "<变量列表Json参数>"}
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": {"Fn::GetAtt": ["<变量组逻辑ID>", "VariableGroupId"]}
+    }
+  }
+}
+```
+
+- 三处关联与条件语义：`Conditions` 中定义条件；资源条目在与 `Type`、`Properties` 同级处写 `"Condition": "<条件名>"`，不写在 `Properties` 下；输出条目挂同一 `Condition`，并用 `Fn::GetAtt` 取该已声明资源的合法输出属性（此例为 `VariableGroupId`）。条件不成立时资源不创建，带同一条件的输出也不求值。
+- 输入核对：`<选择参数>`、`<变量组名称参数>`、`<企业ID参数>` 为 `String` 参数，`<变量列表Json参数>` 为 `Json` 参数且最终解析值须为 JSON 数组，每项含 `isEncrypted`、`name` 和 `value`；片段中所有 `Ref` 目标参数都须在完整模板的 `Parameters` 中声明、由调用方提供。`Fn::Equals` 两个操作数的顺序按用户要求保留。`NoEcho`、`Required`、`AllowedValues` 等参数级字段仅在用户明确要求时写入 `Parameters` 下对应参数定义内，不主动添加；用户指定 `AllowedValues` 时按给定顺序逐字写入，要求取值不回显时在承载 `Variables` 的 `Json` 参数定义内写 `"NoEcho": true`。
+- 完整模板与适用范围：完整模板还须包含 `ROSTemplateFormatVersion` 为 `2015-09-01` 与全部参数声明，结构参见上文「完整示例：创建变量组并导出其 ID」与 `knowledge://clouds/aliyun/products/ros/ros-template.md`；本片段为省略写法，不得当作完整模板交付。同一写法替换资源类型、必填属性与合法输出属性后适用于 `Pipeline`（`PipelineId`）与 `HostGroup`（`HostGroupId`）。条件控制是 ROS 通用能力，不是 DEVOPS 产品限制；用户未要求条件时不主动添加（见「模板编写通用约束」第 1 条）。
 
 ## 模板编写通用约束
 
@@ -137,6 +238,7 @@
 5. 嵌套字段必须写明所属资源与完整属性路径（如 `ALIYUN::DEVOPS::HostGroup` 的 `Properties.TagIds` 是 `Properties` 下的列表，不是独立资源）；区分 `Properties`、配置对象与列表项，不得凭字段名或 API/SDK 参数推断 ROS 层级。
 6. 任务必需但本页未确认的字段，先查询目标官方 schema（`GetResourceType` 或官方资源文档）；无法确认时明确说明缺口，不臆造参数、取值、嵌套结构或产品范围。
 7. 本页资源类型约束仅适用于上述两类资源，不据此删除或限制模板中其他既有资源。
+8. 本页现覆盖 `Pipeline`、`HostGroup`、`VariableGroup` 三类资源；第 7 条按类型逐一适用地扩展到这三类：各类型的字段与约束仅约束该类型自身，不据此删除或限制模板中其他既有资源。`VariableGroup` 同样仅写入用户要求、必填或条件必填的属性（可选的 `Description` 不主动写入）。
 
 ## 查询顺序与重试
 
@@ -156,10 +258,12 @@
 6. `Condition` 引用的条件名已在 `Conditions` 中定义；条件资源与其依赖输出的条件保持一致。
 7. 官方摘要未覆盖的字段（如 `MachineInfos` 列表项结构、`Content` 的 YAML 语法、`Ref` 返回值）使用前按上述查询顺序核实。
 8. 以上校验仅覆盖模板结构与离线正确性，不验证企业 ID、服务连接的有效性、权限、库存、云端部署或运行时健康，不得据此宣称部署成功。
+9. 涉及 `ALIYUN::DEVOPS::VariableGroup` 时同样执行上述各项：`Name`、`OrganizationId`、`Variables` 必填且类型正确（`Variables` 经 `Json` 参数传入时解析为数组，各项含全部必填字段），`Fn::GetAtt` 仅可取其 `VariableGroupId`（第 3 条的输出列举按此逐资源扩展）；用户要求的参数级元数据（如 `NoEcho`）逐项核对位于 `Parameters` 下对应参数定义内。
 
 ## 官方来源
 
 - `ALIYUN::DEVOPS::Pipeline`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-devops-pipeline
 - `ALIYUN::DEVOPS::HostGroup`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-devops-hostgroup
+- `ALIYUN::DEVOPS::VariableGroup`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-devops-variablegroup
 
 本页字段与输出属性依据上述官方文档的离线 GetResourceType 摘要核实；来源 URL 仅记录出处，不需要联网抓取。未覆盖字段与版本差异以实时官方文档和 ROS `GetResourceType` 结果为准。

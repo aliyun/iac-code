@@ -2,6 +2,8 @@
 
 适用范围：阿里云云监控（CloudMonitor，产品代号 CMS）原生 ROS 模板（JSON/YAML）中指标命名空间（Namespace，指标仓库）的创建与查询，覆盖资源 `ALIYUN::CMS::Namespace` 与数据源 `DATASOURCE::CMS::Namespace` 的用途、属性约束、输出属性与引用依赖。本页地址：`knowledge://clouds/aliyun/products/cms/cms.md`；通用模板结构、条件部署、复杂函数与 Outputs 约定见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。字段与约束依据文末官方来源及离线 ROS `GetResourceType` 属性摘要核对，摘要截断处已在正文标注。本页仅支撑模板生成与离线静态校验，不宣称已验证云端部署、库存、权限或运行时健康。
 
+本页同时覆盖报警联系人资源 `ALIYUN::CMS::Contact`（创建型）：必填字段、`Channels` 的 Json 参数引用、完整 JSON 示例与最小条件控制写法见下文「ALIYUN::CMS::Contact（创建报警联系人）」章节。该资源的约束仅适用于其自身，独立于命名空间两类资源，字段依据同一官方来源体系与离线 ROS `GetResourceType` 属性摘要核对，按具体资源分别适用。
+
 ## 导航与查询顺序
 
 1. 两类资源的已核实字段（必填项、AllowedPattern、AllowedValues、输出属性）直接采用本页。
@@ -9,6 +11,7 @@
 3. 本页未覆盖的字段、取值语义或疑似版本差异：用 `aliyun_api_doc(product="ros", action="GetResourceType", detail="full")` 查询目标资源 schema，或 `aliyun_doc_search` 检索官方文档（ROS 传 `category_id=28850`）；无法确认时在交付中说明，不臆造取值。
 4. 临时故障重试：GetResourceType 返回“temporarily unavailable”或文档搜索出现名称解析失败属于临时故障，短暂等待后对同一调用重试一次；仍失败则如实报告临时失败，改用本页已核实字段继续，不得据此判定 API 不受支持。
 5. 运行环境可能没有 `aliyun_api` 工具（云端 `ValidateTemplate` 不可执行）：改用离线静态校验（见「离线校验清单」），不宣称已完成云端校验。
+6. 报警联系人 `ALIYUN::CMS::Contact` 的输入、渠道配置、输出属性与完整示例见下文「ALIYUN::CMS::Contact（创建报警联系人）」。
 
 ## ALIYUN::CMS::Namespace（创建命名空间）
 
@@ -84,6 +87,107 @@
 
 示例中 `<命名空间名称参数>` 必须是已声明的 String 参数，取值须匹配 `^[-a-z0-9]+$`；未展示的可选属性一律不主动补齐。
 
+## ALIYUN::CMS::Contact（创建报警联系人）
+
+用途：创建云监控报警联系人（报警通知对象），用于接收报警通知，属于创建型资源，与命名空间资源相互独立。本节约束仅适用于 `ALIYUN::CMS::Contact`，不据此删除或改写其他非目标资源；联系人分组等其他资源类型未在本页核实，需要时查询目标官方 schema。
+
+三个属性均直接位于 `Resources.<逻辑ID>.Properties`。其中 `Channels` 是包含渠道子键的对象。
+
+| 属性 | 类型 | 必填 | 约束与说明 |
+| --- | --- | --- | --- |
+| `Channels` | map（Json） | 是 | JSON 对象，至少提供 `Mail`（邮箱）、`SMS`（手机号）、`DingWebHook`（钉钉机器人）和 `AliIM`（旺旺）中的一项，子键值均为字符串。经参数传入时，用 `Json` 参数和 `Ref` |
+| `ContactName` | string | 是 | 报警联系人名称，长度 2–40 个字符，以中文字符或英文字母开头，可包含中文字符、英文字母、数字、英文句点（.）和下划线（_） |
+| `Describe` | string | 是 | 报警联系人描述。易错差异：本资源描述字段名为 `Describe` 且必填；`ALIYUN::CMS::Namespace` 的描述字段名为 `Description` 且可选，二者不得混用字段名或类推必填性 |
+
+三个属性均为必填。新增或修改 `Mail` 或 `SMS` 时，接收方需打开激活链接，联系方式才会加到联系人中。
+
+输入与参数约束：
+
+- `Channels` 由调用方提供时，声明 `"Type": "Json"` 的参数并以 `{"Ref": "<参数名>"}` 引用。
+- 渠道配置可能含敏感信息：用户要求取值不回显时，在承载它的参数定义内写 `"NoEcho": true`（与 `Type` 同级）；`NoEcho` 是 `Parameters` 下对应参数的元数据，不是资源属性，不得写入 `Properties`，设为 true 后，创建或查看栈时该参数值显示为星号。
+- 所有参数由调用方提供时，不添加 `Default`；参数的 `AssociationProperty`、`AssociationPropertyMetadata` 等元数据位于 `Parameters` 下对应参数定义内，只按用户明确指定的字段和值填写。
+
+`Fn::GetAtt` 可用输出属性：仅 `ContactName`（离线摘要核实的唯一输出属性）。`Ref` 该资源的返回值语义离线材料未给出，不得断言；需要联系人名称时优先使用已核实的 `{"Fn::GetAtt": ["<联系人逻辑ID>", "ContactName"]}`，用户明确指定其他合法写法时逐字照办。
+
+官方来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-contact#concept-2517124
+
+### 完整示例：创建单个报警联系人（参数全部由调用方提供）
+
+适用场景：无条件创建一个报警联系人并导出其名称的最小模板。唯一资源逻辑 ID 为 `Primary`，显式给出 `Properties`，三个必填属性全部经 `Ref` 引用已声明参数：`Channels` 引用 `Json` 参数 `PrimaryChannels`（使用 `NoEcho: true` 隐藏栈参数的回显值），`ContactName` 引用 `String` 参数 `PrimaryContactName`，`Describe` 引用 `String` 参数 `PrimaryDescribe`。所有参数不设默认值，取值由调用方在部署时提供。输出 `PrimaryResult` 通过 `{"Fn::GetAtt": ["Primary", "ContactName"]}` 导出已核实的联系人名称输出属性。本例不添加任何未要求的资源、属性、输出或条件；示例中的逻辑 ID、参数名与输出名为本例逐字指定的命名，仅在本例中照用，其他任务须逐字采用用户指定的命名，不得以本例名称替代。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryChannels": { "Type": "Json", "NoEcho": true },
+    "PrimaryContactName": { "Type": "String" },
+    "PrimaryDescribe": { "Type": "String" }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::CMS::Contact",
+      "Properties": {
+        "Channels": { "Ref": "PrimaryChannels" },
+        "ContactName": { "Ref": "PrimaryContactName" },
+        "Describe": { "Ref": "PrimaryDescribe" }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Label": "报警联系人名称",
+      "Value": { "Fn::GetAtt": ["Primary", "ContactName"] }
+    }
+  }
+}
+```
+
+示例说明与适用条件：
+
+- `PrimaryChannels` 为 `Json` 类型参数并声明 `NoEcho: true`，参数值在查询回显中隐藏，适合传入含敏感信息的渠道配置；调用方须至少提供上表列出的一种渠道。
+- `PrimaryContactName`、`PrimaryDescribe` 为 `String` 参数，分别经 `Ref` 传入必填属性 `ContactName`、`Describe`；三个必填属性缺一即不满足约束。
+- 输出 `PrimaryResult` 的 `Value` 为 `{"Fn::GetAtt": ["Primary", "ContactName"]}`，`ContactName` 是该资源已核实的输出属性；输出按本页约定定义 `Label`（`Label` 为输出元数据，不新增资源、属性或输出）。
+- 本例仅使用上述资源、属性与输出，适用于只创建一个报警联系人的场景；该最小资源选择不得推广为产品全局限制，也不得据此在修改既有模板时删除其他非目标资源。用户要求条件控制时按下文局部片段叠加，不改变本例的字段与引用核对方式。
+
+## 条件控制与输出引用（最小局部片段）
+
+适用于用户明确要求按环境或开关差异化部署的场景，对本页各资源类型通用；用户未要求时不主动添加 `Conditions` 或 `Condition`。下面是局部片段而非完整模板，尖括号内容均为占位符，实际生成时必须替换为已声明的参数、资源并逐字采用用户指定的命名与给定的取值，不构成命名建议：
+
+```json
+{
+  "Parameters": {
+    "<环境参数>": { "Type": "String" },
+    "<属性参数>": { "Type": "String" }
+  },
+  "Conditions": {
+    "<条件名>": { "Fn::Equals": [{ "Ref": "<环境参数>" }, "<启用取值>"] }
+  },
+  "Resources": {
+    "<资源逻辑ID>": {
+      "Type": "<资源类型>",
+      "Condition": "<条件名>",
+      "Properties": {
+        "<必填属性>": { "Ref": "<属性参数>" }
+      }
+    }
+  },
+  "Outputs": {
+    "<输出ID>": {
+      "Condition": "<条件名>",
+      "Label": "<输出标签>",
+      "Value": { "Fn::GetAtt": ["<资源逻辑ID>", "<该资源的已核实输出属性>"] }
+    }
+  }
+}
+```
+
+- 条件必须先在 `Conditions` 中定义，资源与输出的 `Condition` 才能引用该条件名；`Fn::Equals` 的两个操作数按用户指定的函数与顺序逐字书写并逐项核对，常见为第一个操作数 `{"Ref": "<已声明参数>"}`、第二个为环境字面量；用户明确给定取值枚举时，环境参数用 `AllowedValues` 按用户给定顺序写入。
+- 用户要求为每个取值各声明一个条件时，即使某条件未被任何资源或输出引用，也须逐项写入 `Conditions` 并核对指定的函数与操作数顺序。
+- 用户要求环境参数必填时，该参数不写 `Default`，取值由调用方在部署时提供；`AllowedValues` 与 `Type` 同级，位于 `Parameters` 下该参数定义内。用户给定条件命名规则（如固定前缀加环境值首字母大写形式）时，为每个环境值按该规则生成条件名并逐字核对，不得自行改名、添加后缀或合并条件。
+- 条件为假时对应资源不创建、对应输出不导出；输出引用了挂条件的资源时，为该输出挂同一条件，避免条件为假时输出引用未创建的资源。
+- 条件不改变引用目标规则：输出的 `Fn::GetAtt` 只能指向同模板已声明资源的已核实输出属性（如 `ALIYUN::CMS::Contact` 的 `ContactName`、`ALIYUN::CMS::Namespace` 的 `Namespace`），不得指向参数或伪参数；`Ref` 与 `Fn::GetAtt` 的合法目标集合见「引用与命名通用规则」。
+- 挂 `Condition` 不豁免必填属性：以 `ALIYUN::CMS::Contact` 套用本片段时，`Channels`、`ContactName`、`Describe` 三个必填属性仍须全部经 `Ref` 引用已声明参数（`Channels` 用 `Json` 参数承载，用户要求取值不回显时在该参数定义内写 `NoEcho: true`），输出仍只使用该资源已核实的 `ContactName` 输出属性并挂同一条件；条件只控制是否创建与导出，不改变必填性。本片段为局部示意，不构成完整模板，实际生成时按用户指定的命名、条件与取值逐字落实。
+
 ## 引用与命名通用规则
 
 - 逻辑 ID 保留：用户明确指定的资源逻辑 ID 必须逐字保留，`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代；用户指定的参数名、输出名同样逐字保留。
@@ -96,15 +200,20 @@
 - 用户以文字明确指定的模式、版本或规格必须落实到对应 ROS 属性，即使与服务默认值一致也显式写入。
 - 不得凭字段名或 API/SDK 参数推断 ROS 属性层级；嵌套字段须核对所属资源与完整属性路径，区分 Properties、配置对象与列表项。任务必需但未确认的字段应查询目标官方 schema，无法确认则在交付中说明。
 - 改动范围：本页资源类型约束仅适用于 `ALIYUN::CMS::Namespace` 与 `DATASOURCE::CMS::Namespace`；修改既有模板时不得据此删除或改写其他非目标资源，用户未授权改动的部分必须保留；具体场景的选择不得推广为产品的全局限制。
+- 改动范围补充：`ALIYUN::CMS::Contact` 的字段与输出约束同样仅适用于该资源本身；上一条对命名空间两类资源的范围限定继续有效，三者均不得作为删除或改写其他非目标资源的依据。
 
 ## 离线校验清单
 
 - 模板可解析为合法 JSON/YAML；`ROSTemplateFormatVersion` 为 `2015-09-01`。
 - 资源类型拼写正确：`ALIYUN::CMS::Namespace`、`DATASOURCE::CMS::Namespace`；必填属性 `Namespace` 存在。
+- 涉及 `ALIYUN::CMS::Contact` 时：类型拼写正确；必填属性 `Channels`、`ContactName`、`Describe` 齐全；`Channels` 至少配置一个受支持的渠道，经参数传入时参数 `Type` 为 `Json`；`ContactName` 满足上表命名约束；用户要求 `NoEcho: true` 时该元数据位于 `Parameters` 下对应参数定义内；对该资源的 `Fn::GetAtt` 仅使用已核实的 `ContactName` 输出属性。
 - `ALIYUN::CMS::Namespace` 的 `Namespace` 属性字面量取值（含传入该属性的参数默认值）匹配 `^[-a-z0-9]+$`；该模式约束仅适用于创建资源，数据源的 `Namespace` 在离线摘要中未列出 `AllowedPattern`，不得对 `DATASOURCE::CMS::Namespace` 的查询名称套用此项检查。已给出的 `Specification` / `RefreshOptions` 取值在各自 AllowedValues 内。
 - 所有 `Ref` / `Fn::GetAtt` 目标均已声明且合法，`Fn::GetAtt` 属性名在对应资源输出属性列表内。
 - 数据源对同栈创建资源的依赖已通过内在引用或 `DependsOn` 表达，引用依赖一致。
 - 使用条件时，`Condition` 引用的条件名已在 `Conditions` 中定义，条件表达式引用的参数已声明。
+- 挂 `Condition` 的资源仍须满足其全部必填属性（如 `ALIYUN::CMS::Contact` 的 `Channels`、`ContactName`、`Describe`）；条件不豁免必填项，也不改变引用目标规则。
+- 用户要求为每个取值各声明一个条件时，即使某条件未被任何资源或输出引用，也须逐项写入 `Conditions`，并按用户指定核对条件函数与操作数顺序。
+- 用户要求必填的参数未声明 `Default`；给定 `AllowedValues` 时其取值与顺序逐项核对；用户给定条件命名规则时，每个条件名按该规则逐字生成。
 - 输出可导出且引用目标存在，均定义 `Label`；用户指定的命名、引用表达式与要求保留的内容逐项核对。
 - 以上均为离线静态检查，不构成对云端执行结果的验证；云端 `ValidateTemplate` 不可用时，只声明完成离线校验。
 
@@ -112,5 +221,6 @@
 
 - `ALIYUN::CMS::Namespace`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-namespace
 - `DATASOURCE::CMS::Namespace`：https://help.aliyun.com/zh/ros/developer-reference/datasource-cms-namespace
+- `ALIYUN::CMS::Contact`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cms-contact#concept-2517124
 - 字段约束另经离线 ROS 资源目录与 GetResourceType 属性摘要核对；摘要截断处已在正文标注，需查询上述官方文档或 `GetResourceType` 确认。
 - 通用模板约定：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)

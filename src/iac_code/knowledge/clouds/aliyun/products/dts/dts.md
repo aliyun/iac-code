@@ -2,6 +2,8 @@
 
 数据传输服务 DTS（Data Transmission Service）提供数据迁移、数据同步与变更跟踪（订阅）能力。本页面向 ROS 原生模板，整理 `ALIYUN::DTS::Instance` 资源（创建 DTS 实例）与 `DATASOURCE::DTS::MigrationJob` 数据源（按实例 ID 查询迁移作业信息）的用途、属性、依赖与校验要点。页面地址：`knowledge://clouds/aliyun/products/dts/dts.md`。
 
+本页同时覆盖 `ALIYUN::DTS::ConsumerGroup`（为数据订阅 / 变更跟踪实例创建消费组）的参数约束、依赖接线、输出属性与完整 ROS JSON 示例，并在「模板编写通用规则」给出最小条件控制与输出引用示意。
+
 适用范围：`ROSTemplateFormatVersion` 为 `2015-09-01` 的 ROS 模板中的 DTS 资源编排。字段依据官方 GetResourceType 属性摘要与官方文档核对；摘要截断或未覆盖处已在正文注明，任务依赖被截断内容时按「官方来源」与「查询顺序与重试」查询确认，不得凭记忆或 API/SDK 参数推断 ROS 层级与属性名。本页仅支撑模板生成与离线校验，不宣称库存、权限、部署或运行时健康已验证。
 
 ## 导航
@@ -10,6 +12,7 @@
 - [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)：`AssociationProperty` 等参数元数据
 - [产品知识与专题导航](knowledge://clouds/aliyun/products/index.md)
 - 本页章节：资源关系与典型场景；ALIYUN::DTS::Instance 属性；DATASOURCE::DTS::MigrationJob 属性；条件约束与易错差异；模板编写通用规则；查询顺序与重试；必要校验；官方来源。
+- 消费组资源：本页「资源：ALIYUN::DTS::ConsumerGroup」章节（必填属性、依赖接线、输出属性、条件控制与完整 ROS JSON 示例）；最小条件控制与输出引用示意见「模板编写通用规则」。
 
 ## 资源关系与典型场景
 
@@ -20,6 +23,7 @@
 - 依赖方向：数据源的 `Properties.DtsInstanceId` 必须指向已存在的 DTS 实例。实例在本模板内创建时，用 `Fn::GetAtt` 取实例的输出属性 `InstanceId` 作为取值，ROS 通过引用自动建立隐式依赖（实例先创建，数据源后查询）；实例已存在（栈外）时，可由已声明参数经 `Ref` 传入实例 ID，此时无栈内依赖。确切属性映射与实例 `Type` 的匹配关系以官方 schema 为准（摘要将 `DtsInstanceId` 描述为同步实例 ID，跨类型使用前核对官方文档）。
 - 数据源输出（如 `InstanceClass`、`SourceEndpointEngineName`、`DtsInstanceId`）可作为 `Outputs` 的取值来源。
 - 两个资源的属性均为 `Properties` 下的平铺字段；摘要未展开嵌套配置对象或列表项（如端点配置），需要时查询官方 `GetResourceType` schema，不得凭字段名推断 ROS 层级。
+- `ALIYUN::DTS::ConsumerGroup`：为数据订阅（变更跟踪）实例创建消费组，是产生实际云端资源的类型，属性同样为 `Properties` 下的平铺字段；`Properties.SubscriptionInstanceId` 须指向运行状态正常的订阅实例。订阅实例在本模板内由 `ALIYUN::DTS::Instance`（`Type` 为 `SUBSCRIBE`）创建时，用 `Fn::GetAtt` 取实例输出 `InstanceId`，建立隐式依赖。若订阅实例已在栈外，则用参数 `Ref` 传入实例 ID。两种方式都须在订阅启动且运行正常后创建消费组。其输出属性（`ConsumerGroupID`、`ConsumerGroupName`、`SubscriptionInstanceId`）可作为 `Outputs` 取值来源，详见「资源：ALIYUN::DTS::ConsumerGroup」。
 
 最短局部示例（占位符仅示意结构，非完整模板；实际逻辑 ID 以用户指定为准，须逐字保留）：
 
@@ -98,6 +102,74 @@
 
 `Fn::GetAtt` 可用输出：`InstanceId`、`JobId`。摘要未给出 `Ref` 该资源的返回值；需要实例 ID 时使用 `Fn::GetAtt` 取 `InstanceId`。注意输入属性 `JobId`（复用已有任务 ID）与输出属性 `JobId`（新建任务 ID）含义不同。
 
+## 资源：ALIYUN::DTS::ConsumerGroup
+
+用途：为数据订阅（变更跟踪 / change tracking，实例 `Type` 为 `SUBSCRIBE`）实例创建消费组，设置消费组的用户名与密码，供下游订阅消费客户端接入订阅通道。消费组归属于 `SubscriptionInstanceId` 指定的订阅实例，本资源不创建订阅实例；订阅实例可由 `ALIYUN::DTS::Instance`（`Type` 为 `SUBSCRIBE`）创建，或由调用方提供已有实例 ID。下列属性均直接位于该资源 `Properties` 下（平铺字段，摘要未展开嵌套配置对象或列表项）。
+
+### 必填属性
+
+四项均须显式写入 `Properties`，类型均为 string：
+
+| 属性 | 类型 | 约束 |
+| --- | --- | --- |
+| `ConsumerGroupName` | string | 消费组名称，最多 128 个字符 |
+| `ConsumerGroupPassword` | string | 8–32 个字符，至少包含英文字母、数字、特殊字符中的两类。用 `NoEcho: true` 的 String 参数传入密码，以遮盖资源栈创建和查看时的参数值 |
+| `ConsumerGroupUserName` | string | 消费组用户名，最多 16 个字符，可使用英文字母、数字和下划线 |
+| `SubscriptionInstanceId` | string | 订阅（变更跟踪）实例 ID，须指向运行状态正常的订阅实例，填写实例 ID |
+
+依赖接线（`Properties.SubscriptionInstanceId`）：
+
+- 订阅实例在本模板内创建：由 `ALIYUN::DTS::Instance`（`Type` 为 `SUBSCRIBE`）创建时，写 `{ "Fn::GetAtt": ["<订阅实例逻辑ID>", "InstanceId"] }` 引用其输出属性，该引用建立隐式创建依赖。新增消费组前还须确保订阅已配置、启动并处于正常运行状态。
+- 订阅实例已存在（栈外）：由已声明 String 参数经 `{ "Ref": "<已声明参数名>" }` 传入实例 ID，此时无栈内依赖。
+
+### 输出属性
+
+`Fn::GetAtt` 可用输出：`ConsumerGroupID`、`ConsumerGroupName`、`SubscriptionInstanceId`。注意输出名为 `ConsumerGroupID`（末尾 `ID` 全大写），不存在 `ConsumerGroupId` 写法，属性名须与输出清单逐字一致。`ConsumerGroupName`、`SubscriptionInstanceId` 既是输入属性也是输出属性，作为 `Fn::GetAtt` 输出时取的是已创建资源的实际值（只读回显）。摘要未给出 `Ref` 该资源的返回值；需要消费组 ID 时使用 `Fn::GetAtt` 取 `ConsumerGroupID`。
+
+### 条件控制与输出引用
+
+任务要求以模式参数选择部署环境时，按「模板编写通用规则」的「条件部署」与「最小条件控制与输出引用示意」处理：声明必填 String 模式参数并按题面给定顺序设置 `AllowedValues`；按题面要求为每个环境值声明条件（即使某条件未被引用也逐项写入），`Fn::Equals` 操作数顺序按题面指定；`Condition` 写在资源定义顶层（与 `Type` / `Properties` 平级），经 `Fn::GetAtt` 引用该资源的输出设置相同 `Condition`。下方完整示例为不带条件的最小形态；任务要求条件时在其基础上仅增加 `Conditions` 与 `Condition`，不得改变题面指定的逻辑 ID、参数名、输出名与引用表达式。
+
+### 完整 ROS JSON 示例
+
+适用场景：为一个运行状态正常的订阅实例创建单个消费组（订阅实例不由本模板创建，其 ID 由调用方传入）。四个输入均为 String 参数、不设 `Default`、由调用方提供；资源属性逐一 `Ref` 对应参数；唯一输出 `PrimaryResult` 经 `Fn::GetAtt` 取该资源的 `ConsumerGroupID`。本例仅使用指定的资源、属性与输出，不含条件控制：
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryConsumerGroupName": { "Type": "String" },
+    "PrimaryConsumerGroupPassword": { "Type": "String", "NoEcho": true },
+    "PrimaryConsumerGroupUserName": { "Type": "String" },
+    "PrimarySubscriptionInstanceId": { "Type": "String" }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::DTS::ConsumerGroup",
+      "Properties": {
+        "ConsumerGroupName": { "Ref": "PrimaryConsumerGroupName" },
+        "ConsumerGroupPassword": { "Ref": "PrimaryConsumerGroupPassword" },
+        "ConsumerGroupUserName": { "Ref": "PrimaryConsumerGroupUserName" },
+        "SubscriptionInstanceId": { "Ref": "PrimarySubscriptionInstanceId" }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": { "Fn::GetAtt": ["Primary", "ConsumerGroupID"] }
+    }
+  }
+}
+```
+
+输入与适用性说明：
+
+- 参数：`PrimaryConsumerGroupName`、`PrimaryConsumerGroupUserName` 为消费组名称与用户名；`PrimaryConsumerGroupPassword` 为消费组密码，设置 `NoEcho: true`，以遮盖资源栈创建和查看时的参数值。`PrimarySubscriptionInstanceId` 为运行状态正常的订阅实例 ID。
+- 命名：逻辑 ID `Primary`、四个参数名与输出名 `PrimaryResult` 为本例任务指定的命名，须逐字保留；其他任务以用户指定命名为准，不得套用示例名称（见「模板编写通用规则」）。
+- 变体：订阅实例若在同一模板内由 `ALIYUN::DTS::Instance`（`Type` 为 `SUBSCRIBE`）创建，`SubscriptionInstanceId` 可用 `Fn::GetAtt` 取实例输出 `InstanceId`。如果实例需要单独配置或启动，待订阅运行正常后再部署消费组。
+
+[ROS 消费组资源](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dts-consumergroup#concept-2044096) · [DTS 新增消费组的前提条件](https://help.aliyun.com/zh/dts/user-guide/create-consumer-groups)
+
 ## 数据源：DATASOURCE::DTS::MigrationJob
 
 用途：按 DTS 实例 ID 查询迁移作业信息（只读数据源，不创建资源）。
@@ -121,6 +193,9 @@
 - 规格枚举范围：`InstanceClass` 的摘要枚举针对数据迁移实例，其他 `Type` 的规格未核实，使用前查官方 schema。
 - 清单外属性：`Fn::GetAtt` 只能使用上方清单或官方 schema 确认的属性；清单之外的属性名（如凭记忆想到的作业状态、作业名称类字段）必须先经 ROS `GetResourceType` 核实，无法确认时在交付中说明，不得写入模板。
 - 摘要截断字段（`AutoPay` 取值与语义、`DatabaseCount` 必填条件、端点引擎完整枚举、`Period` 完整条件、`UsedTime` 的 `Year` 取值、`RefreshOptions` 的 `Always` 行为、`JobId` 互斥清单）：任务依赖时先查官方 schema，无法确认则在交付说明中注明，不引入未核实的参数值。
+- 消费组依赖与接线：`ALIYUN::DTS::ConsumerGroup` 不创建订阅实例；`SubscriptionInstanceId` 须传订阅（变更跟踪，`SUBSCRIBE`）实例 ID，不要传迁移（`MIGRATION`）或同步（`SYNC`）实例 ID，也不是任务 ID `JobId`；同模板串联时取实例的 `InstanceId` 输出，勿误用 `JobId`。
+- 消费组输出大小写与同名回显：输出属性为 `ConsumerGroupID`（末尾 `ID` 全大写），不是 `ConsumerGroupId`；`ConsumerGroupName`、`SubscriptionInstanceId` 既是输入属性也是输出属性，作为 `Fn::GetAtt` 输出时是只读回显。
+- 消费组输入按资源章节的长度和字符要求检查。用 `Parameters` 中设置了 `NoEcho: true` 的 String 参数传入密码。
 
 ## 模板编写通用规则
 
@@ -131,6 +206,43 @@
 - 既有模板修改：保留用户指定命名与未授权改动部分；本文资源约束仅适用于涉及的 DTS 资源，不据此删除模板中的其他资源。
 - 未确认字段：任务必需但本文未确认的字段，查询目标官方 schema（见「查询顺序与重试」与「官方来源」）；无法确认时明确说明。
 - 条件部署：用 `Conditions` + `Fn::Equals` 控制资源是否创建；`Condition` 写在资源或输出定义的顶层（与 `Type` / `Properties` 平级），条件本身在 `Conditions` 中定义。输出引用条件资源时，输出应设置相同 `Condition`，避免引用未创建的资源（通用实践见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)）。
+
+最小条件控制与输出引用示意（局部片段，非完整模板；占位符须替换为用户指定的参数名、条件名、逻辑 ID 与输出名，并逐字保留）：
+
+```json
+{
+  "Parameters": {
+    "<开关参数名>": { "Type": "String", "AllowedValues": ["<环境值A>", "<环境值B>"] }
+  },
+  "Conditions": {
+    "<条件名B>": { "Fn::Equals": [{ "Ref": "<开关参数名>" }, "<环境值B>"] },
+    "<条件名>": { "Fn::Equals": [{ "Ref": "<开关参数名>" }, "<环境值A>"] }
+  },
+  "Resources": {
+    "<消费组逻辑ID>": {
+      "Type": "ALIYUN::DTS::ConsumerGroup",
+      "Condition": "<条件名>",
+      "Properties": {
+        "ConsumerGroupName": { "Ref": "<消费组名称参数>" },
+        "ConsumerGroupPassword": { "Ref": "<消费组密码参数>" },
+        "ConsumerGroupUserName": { "Ref": "<消费组用户名参数>" },
+        "SubscriptionInstanceId": { "Ref": "<订阅实例ID参数>" }
+      }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": { "Fn::GetAtt": ["<消费组逻辑ID>", "ConsumerGroupID"] }
+    }
+  }
+}
+```
+
+- 开关参数为必填 `String`（不设 `Default`），`AllowedValues` 的取值与顺序按题面给定；题面要求为每个环境值声明条件时，即使某条件未被任何资源或输出引用，也要在 `Conditions` 中逐项写入并核对。
+- `Fn::Equals` 的操作数顺序与比较值按题面指定填写（如第一操作数 `{ "Ref": "<开关参数名>" }`、第二操作数对应环境值）；条件名按题面指定逐字使用。
+- `Condition` 写在资源与输出定义的顶层（与 `Type` / `Properties` 平级）；输出经 `Fn::GetAtt` 引用条件资源时设置相同 `Condition`，条件为假时两者都不创建，避免引用未创建的资源。
+- 片段中引用的消费组名称、密码、用户名与订阅实例 ID 参数均须先在 `Parameters` 中声明；密码等敏感值经 `NoEcho: true` 参数传入。上文「资源：ALIYUN::DTS::ConsumerGroup」的完整示例按任务指定不含 `Conditions`，条件控制按需另行组合。
 
 ## 查询顺序与重试
 
@@ -145,10 +257,12 @@
 - 模板 JSON 可解析，`ROSTemplateFormatVersion` 为 `2015-09-01`。
 - 逐项核对引用目标（两条规则分别核对，不得合并）：`Ref` 指向已声明资源、已声明参数或支持的 ROS 伪参数；`Fn::GetAtt` 只能指向已声明资源，且属性名在该资源的输出属性清单内，不得以参数或伪参数作为被取属性的资源。
 - 必填属性齐全；枚举、范围与条件约束（预付费配套、Serverless、`JobId` 互斥等）逐项满足。
+- 消费组模板：四个必填属性齐全且位于 `Properties` 下；引用逐项指向已声明参数或资源；`Fn::GetAtt` 仅使用 `ConsumerGroupID`、`ConsumerGroupName`、`SubscriptionInstanceId` 且逐字匹配（`ID` 全大写）；`NoEcho` 等敏感参数元数据按题面逐项核对；条件部署时资源与输出的 `Condition` 一致且位于定义顶层。
 - 云端 `ValidateTemplate`（共享 Wiki 经 `aliyun_api` / `ros_stack` 调用）仅在相应工具实际可用时执行；工具缺失时用 bash/python 做本地校验：JSON 可解析、版本号、必填属性、枚举与范围、`Ref` / `Fn::GetAtt` 目标逐项断言。本地校验仅证明模板可解析、结构与引用约束满足，未执行云端 `ValidateTemplate` 时不得宣称库存、权限、部署或运行时健康已验证，并在交付说明中如实注明校验范围。
 
 ## 官方来源
 
 - `ALIYUN::DTS::Instance`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-dts-instance
+- `ALIYUN::DTS::ConsumerGroup`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-dts-consumergroup#concept-2044096
 - `DATASOURCE::DTS::MigrationJob`：https://help.aliyun.com/zh/ros/developer-reference/datasource-dts-migrationjob
 - 字段依据编辑器离线提供的官方 GetResourceType 属性摘要（含 AllowedValues 与 Range）；摘要截断处已在正文注明，依赖被截断内容时以上述官方页面为准。

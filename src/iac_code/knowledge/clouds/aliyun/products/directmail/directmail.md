@@ -2,12 +2,15 @@
 
 本页位置：`knowledge://clouds/aliyun/products/directmail/directmail.md`。适用于在阿里云 ROS 模板中创建邮件推送发信域名（`ALIYUN::DirectMail::Domain`）、查询已有域名信息（`DATASOURCE::DirectMail::Domain`）并把域名属性用作模板输出，支撑模板生成与离线校验。字段依据离线官方资源目录与 `GetResourceType` 属性摘要整理，来源见文末；未覆盖字段、取值范围或版本差异应查询目标官方 schema 确认，不得臆造。本页不宣称域名归属、DNS 解析生效、账号权限、库存、部署或运行时健康已验证。
 
+本页同时覆盖 `ALIYUN::DirectMail::Ipfilter`（IP 白名单过滤条目）的输入约束、返回值与一个完整 ROS JSON 示例，见对应资源小节；域名类资源的共用返回值列表不适用于该资源。相关字段同样依据离线官方摘要整理，来源见文末，仅支撑模板生成与离线校验。
+
 ## 资源导航
 
 | 资源类型 | 用途 |
 | --- | --- |
 | `ALIYUN::DirectMail::Domain` | 创建发信域名 |
 | `DATASOURCE::DirectMail::Domain` | 按域名 ID 查询已存在发信域名的信息，不创建域名 |
+| `ALIYUN::DirectMail::Ipfilter` | 创建 IP 白名单过滤条目，把指定 IP 地址加入白名单 |
 
 相关页面（共享 Wiki）：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)（常用函数、条件部署等通用写法）；[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)（`AssociationProperty`、`Label`、参数分组）。
 
@@ -18,6 +21,7 @@
   - 查询模板外已有域名：`DomainId` 由调用方通过参数传入，如 `{"Ref": "<域名ID参数名>"}`。
 - 典型场景：创建发信域名 → 数据源按 `DomainId` 查询 → 查询结果作为模板输出。资源 → 数据源 → 输出链路上，每个 `Fn::GetAtt` 的属性名都应在对应资源的[共用返回值](#共用返回值)列表中逐项对照核实。
 - 易错点：数据源的必填查询输入是 `DomainId` 而非 `DomainName`；数据源本身不创建域名。
+- `ALIYUN::DirectMail::Ipfilter` 是独立的 IP 白名单过滤条目资源：输入 `IpAddress` 由调用方提供（字面量或 `Ref` 引用参数），输出 `IpfilterId` 可直接作为模板输出；离线摘要未给出其对发信域名资源的依赖，不要凭字段名推断它需要 `DomainId` 或域名资源输出，详见下文资源小节。
 
 最短局部示例（逻辑 ID、参数名、输出名均为占位符，实际生成时必须逐字替换为用户指定的名称）：
 
@@ -64,6 +68,57 @@
 
 来源：https://help.aliyun.com/zh/ros/developer-reference/datasource-directmail-domain
 
+## ALIYUN::DirectMail::Ipfilter（IP 白名单过滤条目）
+
+用途：创建邮件推送的 IP 过滤条目，把调用方提供的 IP 地址加入白名单（官方对 `IpAddress` 的定义为 "The whitelist IP address"）。属性完整路径为 `Resources.<逻辑ID>.Properties.<属性名>`：
+
+| 属性 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `IpAddress` | string | 是 | 支持单个 IP 地址（如 `192.0.2.10`）、以连字符分隔的 IP 区间（如 `192.0.2.10-192.0.2.20`）或 CIDR 网段（如 `192.0.2.0/24`）。可直接填写字符串或使用 `Ref` 引用 String 参数。 |
+
+离线摘要确认的输入属性仅 `IpAddress`；其他部署模式的条件必选字段须依据该资源的官方定义核对后再写入。该资源可独立声明，摘要未给出对 `ALIYUN::DirectMail::Domain` 的必填依赖或关联属性；组合使用时按用户要求编排，依赖关系以官方 schema 为准，不臆造引用关系。
+
+返回值（`Fn::GetAtt` 可取属性）共 3 项，与域名类资源的[共用返回值](#共用返回值)列表不同，不得混用：
+
+- `IpfilterId`：IP 过滤条目 ID，常用于模板输出。注意逐字拼写为 `IpfilterId`（不是 `IpFilterId`）。
+- `IpAddress`：该条目的白名单 IP 地址。
+- `CreateTime`：创建时间。
+
+完整示例（创建单个 IP 白名单过滤条目并输出其 ID）：仅声明 `ALIYUN::DirectMail::Ipfilter` 一个资源，仅使用 `IpAddress` 属性与 `PrimaryResult` 一个输出。资源逻辑 ID `Primary`、参数名 `PrimaryIpAddress`、输出名 `PrimaryResult` 为本场景用户指定的名称，生成时逐字使用，不得改名、加后缀或用其他示例名称替代。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryIpAddress": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::DirectMail::Ipfilter",
+      "Properties": {
+        "IpAddress": { "Ref": "PrimaryIpAddress" }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": { "Fn::GetAtt": ["Primary", "IpfilterId"] }
+    }
+  }
+}
+```
+
+示例说明与适用条件：
+
+- `PrimaryIpAddress` 为 String 参数，不设置 `Default`，取值必须由调用方在部署时提供；`Resources.Primary.Properties.IpAddress` 通过 `{"Ref": "PrimaryIpAddress"}` 引用该已声明参数。
+- 输出 `PrimaryResult` 使用 `{"Fn::GetAtt": ["Primary", "IpfilterId"]}` 取新建条目的 ID；`Primary` 是已声明资源，`IpfilterId` 在上述 3 项返回值列表内。
+- 适用场景：按调用方传入的 IP 地址创建一个 IP 白名单过滤条目并输出其 ID。模板不添加其他资源、属性或输出；该限制来自本场景的用户要求，不是产品全局约束。本例名称仅在本场景逐字使用，其他任务按用户指定命名。
+- 需要按开关参数条件化创建该条目并同步控制输出时，改用[条件资源与输出（通用模式）](#条件资源与输出通用模式)中的最小完整骨架；是否条件化按用户要求选择，本例的无条件写法不是该资源的唯一合法形态。
+
+来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-directmail-ipfilter#concept-c95b6af
+
 ## 共用返回值
 
 按官方摘要，两类资源的可用输出属性（`Fn::GetAtt` 可取属性）一致，共 18 项（保留原文拼写 `TracefRecord`）：
@@ -72,6 +127,7 @@
 
 - `DomainId` 为域名 ID，常用于模板输出，或作为 `DATASOURCE::DirectMail::Domain` 的必填输入，形成资源到数据源的引用链；`DomainName` 也常用于输出；DNS 校验记录类属性（如 `CnameRecord`、`MxRecord`、`SpfRecord`）可按需输出。
 - `Fn::GetAtt` 的属性名必须逐项落在上述列表内；各字段具体含义与未列出属性的取值以官方文档/schema 为准，使用前确认。
+- 上述共用返回值列表仅适用于 `ALIYUN::DirectMail::Domain` 与 `DATASOURCE::DirectMail::Domain` 两类资源；`ALIYUN::DirectMail::Ipfilter` 的 `Fn::GetAtt` 属性名按其自身输出列表（`CreateTime`、`IpAddress`、`IpfilterId`）逐项核对，见对应资源小节。
 
 ## 引用与命名规则（通用）
 
@@ -95,6 +151,87 @@
 - 需要按开关参数决定是否创建/查询时，常见做法是字符串参数加 `AllowedValues`，在 `Conditions` 中用 `Fn::Equals` 比较开关参数的 `Ref` 与指定值，例如 `{"Fn::Equals": [{"Ref": "<开关参数名>"}, "<环境值>"]}`。
 - `Condition` 字段可分别设置在资源条目（`Resources.<逻辑ID>.Condition`）和输出条目（`Outputs.<输出名>.Condition`）上，取值必须是已声明的条件名；受条件控制的资源，其相关输出应带相同 `Condition`，避免条件不成立时输出引用不存在的资源。
 - 条件名、参数名、逻辑 ID 均按用户指定逐字使用。
+- 用户指定 `Fn::Equals` 操作数顺序（如第一个操作数引用开关参数、第二个为环境值）时，逐字按该顺序书写；`AllowedValues` 的取值及顺序也按用户指定保留。
+
+最小条件控制与输出引用局部片段（占位符命名，非完整模板；实际生成时必须逐字替换为用户指定的名称，`<资源类型>` 按选型填写）：
+
+```json
+{
+  "Conditions": {
+    "<条件名>": { "Fn::Equals": [{ "Ref": "<开关参数名>" }, "<环境值>"] }
+  },
+  "Resources": {
+    "<资源逻辑ID>": {
+      "Type": "<资源类型>",
+      "Condition": "<条件名>",
+      "Properties": { "<必填属性名>": { "Ref": "<参数名>" } }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": { "Fn::GetAtt": ["<资源逻辑ID>", "<输出属性名>"] }
+    }
+  }
+}
+```
+
+- `<开关参数名>` 与 `<参数名>` 须先在 `Parameters` 中声明（开关参数建议 String 类型并配 `AllowedValues`）；`<环境值>` 按用户指定值逐字填写。条件不成立时受控资源不创建，输出因带同一 `Condition` 一并跳过，避免引用不存在的资源。
+- `<输出属性名>` 必须落在 `<资源类型>` 对应资源的可用输出列表内（`ALIYUN::DirectMail::Ipfilter` 用其自身 3 项返回值，域名类资源用共用返回值列表）。
+- 用户要求为每个环境值声明条件时，即使没有资源或输出引用，也逐项写入 `Conditions`，并核对用户指定的函数与操作数顺序。
+
+配套的最小 `Parameters` 声明片段（占位符命名，与上面的条件片段合并进同一个 JSON 对象，并补上顶层 `"ROSTemplateFormatVersion": "2015-09-01"`，即构成含 `Parameters`、`Conditions`、`Resources`、`Outputs` 的最小完整条件模板骨架；不是第二个独立模板）：
+
+```json
+{
+  "Parameters": {
+    "<开关参数名>": {
+      "Type": "String",
+      "AllowedValues": ["<环境值>", "<其他环境值>"]
+    },
+    "<参数名>": { "Type": "String" }
+  }
+}
+```
+
+输入核对（合并后逐项检查）：
+
+- `<环境值>` 在条件片段与本片段中必须逐字一致，且应包含在开关参数的 `AllowedValues` 内（若设置）；否则合法入参永远无法使该条件成立。`AllowedValues` 的具体取值与顺序按用户指定保留，未指定时不自行虚构枚举。
+- 用户要求参数由调用方提供时，`<开关参数名>` 与 `<参数名>` 均不设置 `Default`；`Fn::Equals` 按字符串比较，开关参数保持 String 类型。
+- 应用到本产品时按选型替换占位符：如选 `ALIYUN::DirectMail::Ipfilter`，则 `<必填属性名>` 为 `IpAddress`、`<输出属性名>` 为 `IpfilterId`；如选 `ALIYUN::DirectMail::Domain`，则 `<必填属性名>` 为 `DomainName`、`<输出属性名>` 从共用返回列表中选取。实际逻辑 ID、参数名、输出名仍逐字使用用户指定值。
+
+合并后的最小完整条件模板骨架如下（与上面两个片段逐项一致，免去手工拼接；占位符命名，仅示意结构，不是任何具体场景的答案，也不是第二个 `ALIYUN::DirectMail::Ipfilter` 完整示例。适用于用户要求按开关参数选择环境、条件化创建资源并同步控制输出的场景；实际生成时全部占位符逐字替换为用户指定的名称与取值，`<资源类型>` 按选型填写）：
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "<开关参数名>": {
+      "Type": "String",
+      "AllowedValues": ["<环境值>", "<其他环境值>"]
+    },
+    "<参数名>": { "Type": "String" }
+  },
+  "Conditions": {
+    "<条件名>": { "Fn::Equals": [{ "Ref": "<开关参数名>" }, "<环境值>"] }
+  },
+  "Resources": {
+    "<资源逻辑ID>": {
+      "Type": "<资源类型>",
+      "Condition": "<条件名>",
+      "Properties": { "<必填属性名>": { "Ref": "<参数名>" } }
+    }
+  },
+  "Outputs": {
+    "<输出名>": {
+      "Condition": "<条件名>",
+      "Value": { "Fn::GetAtt": ["<资源逻辑ID>", "<输出属性名>"] }
+    }
+  }
+}
+```
+
+- 本骨架仅含一个开关参数、一个业务输入参数、一个条件、一个受控资源与一个受控输出，是满足条件控制与输出引用的最小结构；`AllowedValues` 仅在该环境选择场景下示意取值约束，实际取值与顺序按用户指定保留。按用户要求扩展条件项（如为 `<其他环境值>` 追加未被引用的条件）或资源时，沿用同一结构与上述输入核对规则，不添加未要求的可选属性。
 
 ## 离线校验清单与易错点
 
@@ -102,8 +239,10 @@
 
 - 模板可解析为 JSON，资源类型拼写正确。
 - 每个资源显式给出 `Properties`，必填属性齐全：`ALIYUN::DirectMail::Domain` 的 `DomainName`、`DATASOURCE::DirectMail::Domain` 的 `DomainId`。
+- `ALIYUN::DirectMail::Ipfilter` 显式给出 `Properties` 且必填 `IpAddress` 齐全；其 `Fn::GetAtt` 属性名限于自身 3 项返回值（`CreateTime`、`IpAddress`、`IpfilterId`），不适用域名类共用返回值列表。
 - `Ref` / `Fn::GetAtt` 的目标均已声明，且符合上文各自的合法目标规则；`Fn::GetAtt` 的属性名在对应资源的共用返回值列表内。
 - `Condition` 引用的条件已在 `Conditions` 中声明，条件资源与相关输出的条件一致。
+- 用户要求为每个环境值声明条件时，`Conditions` 逐项齐全（含未被引用的条件），`Fn::Equals` 的函数与操作数顺序与用户指定一致。
 - 用户指定的逻辑 ID、参数名、输出名与引用表达式逐字一致；文字指定的模式、版本或规格已落实到对应 ROS 属性（即使等于服务默认值也显式写入）。逐项复核表达式时，用户约束优先于本页示例写法。
 - 模板输出字段可对照共用返回值列表逐项核实。
 
@@ -112,6 +251,7 @@
 - 把数据源当作创建域名使用；`DomainId` 指向尚未创建的域名；误用 `DomainName` 作为数据源查询输入。
 - 对参数或伪参数使用 `Fn::GetAtt`。
 - 擅自更改用户指定的逻辑 ID，或把 `Ref` 与 `Fn::GetAtt` 的合法目标混为一谈。
+- 把 `IpfilterId` 误写为 `IpFilterId` 等变体；把域名类共用返回值列表套用到 `ALIYUN::DirectMail::Ipfilter`（如误取 `DomainId`），或对其使用 3 项返回值之外的属性；漏写用户要求的未被引用条件。
 
 以上仅为模板生成与离线校验结论，不宣称库存、权限、部署或运行时健康已验证。
 
@@ -125,5 +265,6 @@
 
 - `ALIYUN::DirectMail::Domain`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-directmail-domain#concept-f465378
 - `DATASOURCE::DirectMail::Domain`：https://help.aliyun.com/zh/ros/developer-reference/datasource-directmail-domain
+- `ALIYUN::DirectMail::Ipfilter`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-directmail-ipfilter#concept-c95b6af
 
 本页属性与输出列表依据上述官方页面的离线摘要核对；URL 记录出处，本页不要求联网抓取。
