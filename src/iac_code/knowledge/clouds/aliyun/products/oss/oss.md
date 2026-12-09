@@ -1,80 +1,50 @@
 # 阿里云 OSS 对象存储指南
 
-## 相关知识
+## 产品用途
 
-- [应用接入 OSS](knowledge://clouds/aliyun/products/oss/application-integration.md)：应用读写身份、存储配置、对象路径与访问地址，以及初始化和验证边界。
-- [CDN 多源站、条件回源与私有 OSS 鉴权](knowledge://clouds/aliyun/products/cdn/origins.md)：区分源站分流、回源鉴权与访问鉴权，按 ROS 资源组合实现完整链路。
+阿里云对象存储 OSS（Object Storage Service）是海量、安全、低成本、高可靠的云存储服务，官方标称提供 12 个 9 的数据持久性和 99.995% 的数据可用性。Bucket 是顶层存储容器，对象按完整键名存放，适合网站与应用静态资源、媒体分发、备份归档、数据共享与大数据分析等场景。[什么是对象存储 OSS](https://help.aliyun.com/zh/oss/user-guide/what-is-oss)
 
-## 存储类型
+## 核心选型
 
-| 类型 | 访问频率 | 最低存储时间 | 适用场景 |
-|------|----------|-------------|----------|
-| 标准（Standard） | 频繁 | 无 | 热数据、网站图片、视频 |
-| 低频访问（IA） | 不频繁（月均 1-2 次） | 30 天 | 备份、归档数据 |
-| 归档（Archive） | 极少 | 60 天 | 长期归档，读取需解冻 |
-| 冷归档（Cold Archive） | 极少 | 180 天 | 合规存档，成本最低 |
+### 存储类型与冗余
 
-**推荐**：业务数据用标准，日志/备份用低频访问，合规数据用归档。
+| 存储类型 | 访问特征 | 最低存储时间 / 最小计量 | 典型用途 |
+|---|---|---|---|
+| Standard | 频繁访问，实时访问 | 无 | 热数据、网站图片与音视频 |
+| IA | 平均每月 1~2 次，实时访问但收取取回费用 | 30 天 / 64 KB | 备份、日志等温数据 |
+| Archive | 极少访问，需解冻约 1 分钟或开启直读 | 60 天 / 64 KB | 长期归档 |
+| ColdArchive | 极少访问，需解冻后读取 | 180 天 / 64 KB | 合规存档、超长期冷数据 |
 
-## Bucket 配置要点
+- 热数据选 Standard，备份与日志选 IA，归档数据按读取频率与合规要求选 Archive 或 ColdArchive；归档类读取前确认解冻方式与时长。
+- OSS 产品侧另有 Deep Cold Archive 等类型；ROS `ALIYUN::OSS::Bucket` 的 `StorageClass` 默认 Standard，完整取值以[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket) 为准，类型对比见[存储类型介绍](https://help.aliyun.com/zh/oss/user-guide/overview-53/)。
+- `RedundancyType` 默认 LRS（本地冗余，冗余范围在同一可用区）；ZRS（同城冗余）将数据冗余到同地域多个可用区，适合对可用性要求更高的数据。冷归档、深度冷归档仅支持本地冗余。[存储类型介绍](https://help.aliyun.com/zh/oss/user-guide/overview-53/) · [数据保护概述](https://help.aliyun.com/zh/oss/user-guide/data-protection-overview)
+- 转储、到期删除与版本控制的组合见 [数据保护与生命周期](knowledge://clouds/aliyun/products/oss/data-protection-lifecycle.md)。
 
-资源类型 `ALIYUN::OSS::Bucket`，关键属性：
-- `StorageClass`：Standard / IA / Archive / ColdArchive
-- `AccessControl`：private（推荐）/ public-read / public-read-write
-- `VersioningConfiguration.Status: Enabled`：开启版本控制，防误删
-- `ServerSideEncryptionRule.SSEAlgorithm: AES256`：服务端加密
+### 访问基线
 
-## 存储空间公共访问阻止
+- 新建 Bucket 默认 private 访问，且创建时默认开启“阻止公共访问”，此时 Bucket ACL 只能保持 private；设置 public-read 或 public-read-write 前必须先关闭阻断。生产数据保持 private，用 RAM 身份、角色或签名 URL 授权。[Bucket ACL](https://help.aliyun.com/zh/oss/user-guide/oss-bucket-acl)
+- 只有确需匿名读取的公开资源才使用公共读；公开静态网站托管同时需要公共读与关闭阻断，见 [静态网站托管与内容分发](knowledge://clouds/aliyun/products/oss/static-website-cdn.md)。
+- ACL 分级、阻断资源与防盗链的配置决策见 [Bucket 访问控制](knowledge://clouds/aliyun/products/oss/bucket-access-control.md)；应用身份、授权语法与直传/挂载接入见 [应用接入 OSS](knowledge://clouds/aliyun/products/oss/application-integration.md)。
 
-使用 `ALIYUN::OSS::BucketPublicAccessBlock` 可独立配置目标 Bucket 的公共访问阻止。它管理公共 Bucket Policy 和公共 ACL 的阻止开关。必填的 `Properties.Bucket` 接收 Bucket 名称，可由 `String` 参数提供，也可从同栈的 `ALIYUN::OSS::Bucket` 通过 `Fn::GetAtt` 取 `Name`。必填的 `Properties.BlockPublicAccess` 接收布尔值，设置为 `true` 时启用阻止。查询配置输出时，使用该资源的 `Fn::GetAtt` 属性 `BlockPublicAccess`。
+## ROS 资源选择
 
-使用 `ALIYUN::OSS::Bucket` 管理 Bucket 本体时，也可直接使用其 `Properties.BlockPublicAccess` 管理同一开关。 [BucketPublicAccessBlock](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketpublicaccessblock) · [Bucket](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
+### 同栈创建还是复用已有 Bucket
 
-## 访问控制
+- 同栈创建：使用 `ALIYUN::OSS::Bucket` 管理 Bucket 本体与配置。`BucketName` 必填且在 OSS 范围内全局唯一，建议由调用方参数提供；输出 `Name`、`DomainName`、`InternalDomainName`、`Arn` 供同栈资源引用。[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
+- 复用已有 Bucket：使用 `DATASOURCE::OSS::Bucket` 按名称查询既有 Bucket，输出 `Name`、`ExtranetEndpoint`、`IntranetEndpoint`、`Location`、`StorageClass`、`Owner`、`CreateTime`，用于应用配置或跨资源连接；`RefreshOptions` 取值 Always / Never，控制栈更新时是否刷新查询结果。数据源只读取信息，不接管已有配置。[数据源 schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-oss-bucket)
+- 公共访问阻断可作为独立资源 `ALIYUN::OSS::BucketPublicAccessBlock` 管理；与 Bucket 同栈管理时，也可直接使用 `ALIYUN::OSS::Bucket` 的 `BlockPublicAccess` 属性。[BucketPublicAccessBlock](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketpublicaccessblock) · [Bucket](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
 
-### 访问权限级别
+## 关键约束与易错边界
 
-| 权限 | 说明 | 推荐场景 |
-|------|------|----------|
-| private | 所有访问需鉴权 | 生产数据、敏感文件 |
-| public-read | 公开可读，写入需鉴权 | 静态网站、CDN 资源 |
-| public-read-write | 完全公开 | 不推荐用于生产 |
+- Bucket 名称在 OSS 范围内全局唯一，只能包含小写字母、数字和短划线（-），以小写字母或数字开头和结尾，长度 3~63 字符。[Bucket 命名规则](https://help.aliyun.com/zh/oss/user-guide/bucket-naming-conventions)
+- `EnableOssHdfsService` 一旦启用无法再次关闭，仅在确认需要 OSS-HDFS 时开启。[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
+- 删除栈时 `DeletionForce` 默认 false，不强制删除 Bucket 内对象；需要连桶内数据一起清理时才显式开启，删除含数据的 Bucket 前先确认清理策略。[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
+- 低频、归档、冷归档有最低存储时长与最小计量单位，不足时长删除或再次转储会产生补偿费用。[生命周期概述](https://help.aliyun.com/zh/oss/user-guide/overview-54/)
 
-### RAM Policy 控制
+## 专题导航
 
-- 应用服务使用 RAM 角色（而非 AK）访问 OSS
-- 按最小权限原则：只授予必要的 `oss:PutObject`、`oss:GetObject` 等权限
-- 禁止应用服务使用 `oss:DeleteBucket` 等危险权限
-
-### 防盗链
-
-通过 `RefererConfiguration` 设置 Referer 白名单，`AllowEmptyReferer: false` 禁止空 Referer 访问。
-
-## 生命周期规则
-
-通过 `LifecycleConfiguration.Rules` 配置：
-- `Expiration.Days`：指定天数后自动删除
-- `Transitions`：指定天数后转为低频（IA）或归档（Archive）存储类型
-
-## 静态网站托管
-
-通过 `WebsiteConfiguration` 配置 `IndexDocument` 和 `ErrorDocument`。
-
-## CDN 加速
-
-- OSS Bucket 绑定 CDN 域名，加速静态资源访问
-- CDN 回源协议选 HTTPS，开启回源鉴权
-- 缓存规则：静态资源（图片/JS/CSS）TTL 7 天，HTML 文件 TTL 10 分钟
-
-## 跨区域复制（CRR）
-
-- 关键数据开启跨区域复制，实现容灾
-- 两端 Bucket 均需开启版本控制
-
-## 最佳实践
-
-- 生产 Bucket 禁止公网写入，通过 STS Token 临时授权
-- 重要数据开启版本控制，防止误覆盖或误删
-- 日志 Bucket 独立于业务 Bucket，避免权限混用
-- 大文件（> 1 GB）使用分片上传（Multipart Upload）
-- 定期审计 Bucket 权限，防止权限漂移
+- [应用接入 OSS](knowledge://clouds/aliyun/products/oss/application-integration.md)：应用读写身份、Endpoint 与对象路径映射、直传与挂载初始化。
+- [Bucket 访问控制](knowledge://clouds/aliyun/products/oss/bucket-access-control.md)：ACL 分级、阻止公共访问、RAM 授权与防盗链。
+- [数据保护与生命周期](knowledge://clouds/aliyun/products/oss/data-protection-lifecycle.md)：版本控制、服务端加密、跨区域复制、生命周期与日志。
+- [静态网站托管与内容分发](knowledge://clouds/aliyun/products/oss/static-website-cdn.md)：默认首页与 404、自定义域名、CDN 组合。
+- [CDN 多源站、条件回源与私有 OSS 鉴权](knowledge://clouds/aliyun/products/cdn/origins.md)：源站分流、回源鉴权与访问鉴权组合。
