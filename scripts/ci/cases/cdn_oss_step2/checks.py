@@ -238,7 +238,9 @@ def assess(result: dict[str, Any], workspace: Path, fixture: dict[str, Any], *,
         return checks
     parameters = plan.get("effective_deployment_parameters", {})
     checks.update(template_checks(template, parameters=parameters))
-    checks.update(application_checks(template, parameters=parameters, diagnostics=application_diagnostics))
+    diagnostics = application_diagnostics if application_diagnostics is not None else {}
+    checks.update(application_checks(template, parameters=parameters, diagnostics=diagnostics))
+    checks["CMS media storage uses the requested OSS mount"] = diagnostics.get("implementation") == "ossfs+wordpress"
     mutations = [i for i, call in enumerate(trace) if call.get("name") in {"write_file", "edit_file"}
                  and _same_file(call.get("path") or call.get("file_path"), path, workspace)]
     checks["template validated after its last mutation"] = bool(mutations) and any(

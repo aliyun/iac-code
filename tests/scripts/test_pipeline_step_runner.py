@@ -113,6 +113,24 @@ async def test_target_uses_upstream_context_without_running_neighbors(tmp_path, 
 
 
 @pytest.mark.asyncio
+async def test_user_followup_resumes_the_same_step_without_advancing(tmp_path, monkeypatch):
+    flow, provider = build_flow(
+        tmp_path,
+        monkeypatch,
+        auto_advance=False,
+        arguments={"conclusion": {"status": "awaiting_confirmation"}},
+    )
+    next(step for step in flow._loaded.steps if step.step_id == "target").ui_mode = "deployment_confirmation"
+    run_pipeline_step.seed_step(flow, "target", {"previous": {"marker": "selected"}})
+    await run_pipeline_step.execute_one_step(flow, "target", "Implement")
+    provider.requests.clear()
+    result = await run_pipeline_step.execute_one_step(flow, "target", "Use a directory mount", resume=True)
+    assert result["outcome"] == "waiting_input" and result["started_steps"] == []
+    assert "final" not in result["context"] and flow.state_machine.current_step.step_id == "target"
+    assert "Use a directory mount" in str(provider.requests[0]["messages"])
+
+
+@pytest.mark.asyncio
 async def test_rollback_uses_real_engine_but_does_not_run_rollback_target(tmp_path, monkeypatch):
     flow, provider = build_flow(
         tmp_path,

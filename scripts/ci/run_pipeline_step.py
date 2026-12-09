@@ -100,6 +100,7 @@ def seed_step(flow: Any, step_id: str, conclusions: dict[str, Any]) -> None:
 
 async def execute_one_step(
     flow: Any, step_id: str, prompt: str, *, question_answers: list[dict[str, Any]] | None = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Close the stream at a target boundary, before a successor/rollback target can run."""
     from iac_code.pipeline.engine.events import PipelineEvent, PipelineEventType
@@ -122,7 +123,8 @@ async def execute_one_step(
     answered_questions: list[dict[str, str]] = []
     trace_overflow = False
     input_tokens = output_tokens = 0
-    async with aclosing(flow.run(prompt)) as events:
+    stream = flow.resume(prompt) if resume else flow.run(prompt)
+    async with aclosing(stream) as events:
         async for event in events:
             if isinstance(event, ToolUseEndEvent):
                 if len(tool_trace) >= 512:
@@ -208,7 +210,7 @@ def configure_permissions(config_dir: Path) -> None:
     path.write_text(yaml.safe_dump(settings, allow_unicode=True), encoding="utf-8")
 
 
-async def run(args: argparse.Namespace) -> dict[str, Any]:
+async def run(args: argparse.Namespace, *, step_executor: Any = None) -> dict[str, Any]:
     from iac_code.config import get_active_provider_key, get_provider_config
     from iac_code.pipeline.engine.pipeline_runner import PipelineRunner
     from iac_code.services.agent_factory import AgentFactoryOptions, create_agent_runtime
@@ -260,7 +262,8 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
             aliyun_delegated_executor_factory=runtime.aliyun_services.delegated_executor_factory,
         )
         seed_step(flow, args.step, fixture.get("context", {}))
-        result = await execute_one_step(flow, args.step, prompt, question_answers=fixture.get("question_answers"))
+        execute = step_executor or execute_one_step
+        result = await execute(flow, args.step, prompt, question_answers=fixture.get("question_answers"))
     finally:
         await runtime.aclose()
         if getattr(args, "ros_endpoint", None):

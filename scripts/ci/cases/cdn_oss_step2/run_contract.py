@@ -22,6 +22,7 @@ def main() -> int:
     junit = args.run_dir / "pytest.xml"
     code = pytest.main([
         "-q", "--tb=short", "-o", "addopts=", "tests/scripts/test_materialize_boundary.py",
+        "tests/scripts/test_cdn_step2_review.py",
         "--basetemp=" + str(args.run_dir / "pytest"), "--junitxml=" + str(junit),
     ])
     try:

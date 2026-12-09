@@ -778,6 +778,15 @@ def _public_live_summary(summary: dict[str, Any] | None, cleanup_status: str | N
             public["acceptance_scope"] = summary["acceptance_scope"]
         if summary.get("deployment_stage") in {"awaiting_confirmation", "waiting_user_input", "not_reached"}:
             public["deployment_stage"] = summary["deployment_stage"]
+        if summary.get("review_method") in {"runner", "agent"}:
+            public["review_method"] = summary["review_method"]
+        for field in ("runner_review_status", "agent_review_status"):
+            if summary.get(field) in {"passed", "failed", "unverified", "unavailable", "not_run"}:
+                public[field] = summary[field]
+        for field in ("agent_blocking_count", "agent_advisory_count"):
+            value = summary.get(field)
+            if type(value) is int and 0 <= value <= 8:
+                public[field] = value
     if summary.get("scenario") == "promotional-offer-followup-a2a":
         quality = summary.get("model_quality")
         metric = quality.get("minimum_memory_extraction") if isinstance(quality, dict) else None

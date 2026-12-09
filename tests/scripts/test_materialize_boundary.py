@@ -114,9 +114,16 @@ def test_regression_input_preserves_observed_selected_plan_without_invented_cond
     assert selection["intent"]["non_functional"]["region_preference"] == "eu-central-1"
     assert "deployment_inputs" not in selection["intent"]
     assert len(selection["candidates"]) == 3
-    assert json.loads(fixture["prompt"]) == {"selected_candidate_index": 0, "selected_candidate_name": "轻量单机加速版"}
+    original, requirement = fixture["prompt"].split("\n\n补充要求：", 1)
+    assert json.loads(original) == {"selected_candidate_index": 0, "selected_candidate_name": "轻量单机加速版"}
+    assert requirement == run_materialize_boundary.MOUNT_REQUIREMENT
+    assert requirement not in json.dumps(fixture["context"], ensure_ascii=False)
     assert "/media/*" not in json.dumps(fixture, ensure_ascii=False)
     assert fixture["question_answers"] == [
+        {
+            "match_terms": ["AccessKey", "Access Key", "访问密钥", "AK/SK", "上传插件", "upload plugin"],
+            "free_text": run_materialize_boundary.MOUNT_REQUIREMENT,
+        },
         {
             "match_terms": ["静态资源域名", "静态资源加速域名", "静态域名", "static domain", "static cdn"],
             "free_text": (
@@ -215,8 +222,76 @@ def test_cms_contract_inspects_applied_configuration_and_actual_resource_binding
     template = cms_template()
     assert all(application_checks(template, parameters={}).values())
     fixture, result = result_for()
-    save_template(tmp_path, fixture, template)
+    save_template(tmp_path, fixture, mounted_cms_template())
     assert all(assess(result, tmp_path, fixture).values())
+
+
+def test_mount_regression_rejects_a_working_upload_plugin_substitute(tmp_path):
+    fixture, result = result_for()
+    save_template(tmp_path, fixture, cms_template())
+    checks = assess(result, tmp_path, fixture)
+    assert checks["CMS upload adapter is configured on the selected application"] is True
+    assert checks["CMS media storage uses the requested OSS mount"] is False
+
+
+@pytest.mark.parametrize("mount", [True, False])
+def test_route_detection_does_not_confuse_dynamic_mounts_with_plugin_drift(tmp_path, mount):
+    fixture, result = result_for()
+    template = mounted_cms_template() if mount else cms_template()
+    if mount:
+        script = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]["Fn::Sub"]
+        template["Resources"]["MediaInit"]["Properties"]["CommandContent"] = {
+            "Fn::Sub": script.replace('MOUNT="/mnt/media"', 'MOUNT="$DISCOVERED_ROOT/media"'),
+        }
+    save_template(tmp_path, fixture, template)
+    path = tmp_path / fixture["context"]["solution_selection"]["candidates"][0]["output_path"]
+    assert run_materialize_boundary.has_mount_command(path) is mount
+    # Detecting a command for user guidance does not waive final path verification.
+    assert assess(result, tmp_path, fixture)["CMS media storage uses the requested OSS mount"] is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first_mount,corrected_mount", [(True, True), (False, True), (False, False)])
+async def test_mount_driver_corrects_a_wrong_turn_once_and_preserves_its_evidence(
+    tmp_path,
+    monkeypatch,
+    first_mount,
+    corrected_mount,
+):
+    fixture, initial = result_for()
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    initial.update(input_tokens=10, output_tokens=5, answered_questions=[])
+    initial["answered_questions"] = [{"free_text": fixture["question_answers"][1]["free_text"]}]
+    calls = []
+
+    async def execute(flow, step_id, prompt, *, question_answers, resume=False):
+        calls.append({"flow": flow, "prompt": prompt, "resume": resume, "answers": question_answers})
+        current = copy.deepcopy(initial)
+        mounted = first_mount if len(calls) == 1 else corrected_mount
+        save_template(workspace, fixture, mounted_cms_template() if mounted else cms_template())
+        current["answered_questions"] = initial["answered_questions"] if len(calls) == 1 else []
+        return current
+
+    monkeypatch.setattr(run_materialize_boundary.run_pipeline_step, "execute_one_step", execute)
+    flow = object()
+    result = await run_materialize_boundary.execute_mount_step(
+        flow,
+        "materialize_selected_candidate",
+        fixture["prompt"],
+        question_answers=fixture["question_answers"],
+        run_dir=tmp_path,
+    )
+    assert len(calls) == (1 if first_mount else 2)
+    assert all(call["flow"] is flow for call in calls)
+    if not first_mount:
+        assert calls[1]["resume"] is True and run_materialize_boundary.MOUNT_REQUIREMENT in calls[1]["prompt"]
+        assert fixture["question_answers"][1] not in calls[1]["answers"]
+        assert (tmp_path / "before-mount-guidance/template.yml").is_file()
+        assert result["input_tokens"] == 20 and len(result["tool_trace"]) == 4
+        assert len(result["case_guidance"]) == 1
+    checks = assess(result, workspace, fixture)
+    assert checks["CMS media storage uses the requested OSS mount"] is (first_mount or corrected_mount)
 
 
 @pytest.mark.parametrize("quote", ['"', "'"])
@@ -239,30 +314,58 @@ assert all(checks.values()), checks
     subprocess.run(
         [sys.executable, "-c", code],
         input=json.dumps({"line": line, "template": template}),
-        text=True, encoding="utf-8", capture_output=True, check=True, timeout=20,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=True,
+        timeout=20,
         cwd=run_materialize_boundary.REPO,
     )
 
 
-@pytest.mark.parametrize("mutation,failed", [
-    ("none", None),
-    ("unused", "CMS upload adapter is configured on the selected application"),
-    ("before-definition", "CMS upload adapter is configured on the selected application"),
-    ("definition-in-data", "CMS upload adapter is configured on the selected application"),
-    ("redefined", "CMS upload adapter is configured on the selected application"),
-    ("unquoted-forwarding", "CMS upload adapter is configured on the selected application"),
-    ("swallowing-wrapper", "CMS upload adapter is configured on the selected application"),
-    ("swallowed-write", "CMS initialization reports critical failures"),
-    ("credential-dump", "CMS initialization does not log storage credentials"),
-    ("secret-field", "CMS initialization does not log storage credentials"),
-])
+@pytest.mark.parametrize(
+    "mutation,failed",
+    [
+        ("none", None),
+        ("executable-variable", None),
+        ("absolute-executable", None),
+        ("php-wrapper", None),
+        ("absolute-direct", None),
+        ("reassigned-executable", "CMS upload adapter is configured on the selected application"),
+        ("dynamic-executable", "CMS upload adapter is configured on the selected application"),
+        ("quoted-data-executable", "CMS upload adapter is configured on the selected application"),
+        ("unused", "CMS upload adapter is configured on the selected application"),
+        ("before-definition", "CMS upload adapter is configured on the selected application"),
+        ("definition-in-data", "CMS upload adapter is configured on the selected application"),
+        ("redefined", "CMS upload adapter is configured on the selected application"),
+        ("unquoted-forwarding", "CMS upload adapter is configured on the selected application"),
+        ("swallowing-wrapper", "CMS upload adapter is configured on the selected application"),
+        ("swallowed-write", "CMS initialization reports critical failures"),
+        ("credential-dump", "CMS initialization does not log storage credentials"),
+        ("secret-field", "CMS initialization does not log storage credentials"),
+    ],
+)
 def test_simple_wp_wrapper_preserves_configuration_and_failure_checks(mutation, failed):
     template = cms_template()
     command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
     script = re.sub(r"(?m)^wp ", "wpcmd ", command["Fn::Sub"])
     wrapper = 'wpcmd() {\n  wp --path=/var/www/html --allow-root "$@"\n}\n'
     script += "\nwpcmd option pluck oss_options bucket\n"
-    if mutation == "unused":
+    if mutation in {"executable-variable", "reassigned-executable", "dynamic-executable", "quoted-data-executable"}:
+        wrapper = "WP=/usr/local/bin/wp\n" + wrapper.replace("  wp ", '  "$WP" ')
+        if mutation == "reassigned-executable":
+            script += "\nWP=echo\n"
+        elif mutation == "dynamic-executable":
+            wrapper = wrapper.replace("WP=/usr/local/bin/wp", "WP=$(command -v wp)")
+        elif mutation == "quoted-data-executable":
+            wrapper = wrapper.replace('"$WP"', "'$WP'")
+    elif mutation == "php-wrapper":
+        wrapper = "WP=/usr/local/bin/wp\n" + wrapper.replace("  wp ", '  php "${WP}" ')
+    elif mutation == "absolute-direct":
+        script = re.sub(r"(?m)^wpcmd ", "/usr/local/bin/wp ", script)
+    elif mutation == "absolute-executable":
+        wrapper = wrapper.replace("  wp ", "  /usr/local/bin/wp ")
+    elif mutation == "unused":
         script = re.sub(r"(?m)^wpcmd ", "echo wpcmd ", script)
     elif mutation == "definition-in-data":
         wrapper = "IGNORED=$(cat <<'DATA'\n" + wrapper + "DATA\n)\n"
@@ -283,6 +386,39 @@ def test_simple_wp_wrapper_preserves_configuration_and_failure_checks(mutation, 
     assert all(checks.values()) if failed is None else checks[failed] is False
 
 
+@pytest.mark.parametrize("core_url,plugin_url", [(True, ""), (True, "https://stale.example.com/media"), (False, "")])
+def test_media_url_uses_core_configuration_including_standard_siteurl_default(core_url, plugin_url):
+    template = cms_template()
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    script = command["Fn::Sub"].replace(
+        '"upload_url_path": "https://${SiteDomainName}/wp-content/uploads"', '"upload_url_path": "' + plugin_url + '"'
+    )
+    script += '\nwp option update siteurl "https://${SiteDomainName}" --allow-root\n'
+    if not core_url:
+        script = "\n".join(line for line in script.splitlines() if "option update upload_url_path" not in line)
+    command["Fn::Sub"] = script
+    checks = application_checks(template, parameters={})
+    assert all(checks.values()), checks
+
+
+@pytest.mark.parametrize("mutation", ["wrong-siteurl", "missing-siteurl", "custom-content-url", "missing-path"])
+def test_media_default_is_not_inferred_from_plugin_json_or_an_unknown_layout(mutation):
+    template = cms_template()
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    script = "\n".join(line for line in command["Fn::Sub"].splitlines() if "option update upload_url_path" not in line)
+    if mutation != "missing-siteurl":
+        script += '\nwp option update siteurl "https://${SiteDomainName}" --allow-root\n'
+    if mutation == "wrong-siteurl":
+        script = script.replace('siteurl "https://${SiteDomainName}"', 'siteurl "https://wrong.example.com"')
+    elif mutation == "custom-content-url":
+        script += '\nwp config set WP_CONTENT_URL "https://elsewhere.example.com/content" --allow-root\n'
+    elif mutation == "missing-path":
+        script = "\n".join(line for line in script.splitlines() if "option update upload_path " not in line)
+    command["Fn::Sub"] = script
+    checks = application_checks(template, parameters={})
+    assert checks["CMS media URL prefix maps to the selected CDN and upload directory"] is False
+
+
 def test_upload_key_user_name_attribute_identifies_the_same_user():
     template = cms_template()
     template["Resources"]["UploadKey"]["Properties"]["UserName"] = {"Fn::GetAtt": ["Uploader", "UserName"]}
@@ -296,7 +432,8 @@ def test_upload_policy_accepts_current_account_scope_but_not_another_account(acc
     policy = template["Resources"]["UploadPolicy"]["Properties"]["PolicyDocument"]
     target = policy["Statement"][0]["Resource"]["Fn::Sub"]
     policy["Statement"][0]["Resource"]["Fn::Sub"] = target.replace(
-        "acs:oss:*:*:", "acs:oss:*:9999999999999999:" if account == "foreign" else "acs:oss:*:${ALIYUN::AccountId}:",
+        "acs:oss:*:*:",
+        "acs:oss:*:9999999999999999:" if account == "foreign" else "acs:oss:*:${ALIYUN::AccountId}:",
     )
     parameters = {"ALIYUN::AccountId": "1234567890123456"} if account == "resolved-owner" else {}
     checks = application_checks(template, parameters=parameters)
@@ -327,10 +464,13 @@ def test_cms_contract_follows_configured_directory_and_deployment_parameters():
 def test_conditional_plugin_install_and_quiet_readback_do_not_count_as_missing_or_leaked_config():
     template = cms_template()
     command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
-    command["Fn::Sub"] = command["Fn::Sub"].replace(
-        "wp plugin install oss-aliyun --version=1.5.4 --activate --allow-root",
-        "if ! wp plugin install oss-aliyun --version=1.5.4 --activate --allow-root; then exit 1; fi",
-    ) + '\nwp option get oss_options --format=json --allow-root | grep -q "bucket"\n'
+    command["Fn::Sub"] = (
+        command["Fn::Sub"].replace(
+            "wp plugin install oss-aliyun --version=1.5.4 --activate --allow-root",
+            "if ! wp plugin install oss-aliyun --version=1.5.4 --activate --allow-root; then exit 1; fi",
+        )
+        + '\nwp option get oss_options --format=json --allow-root | grep -q "bucket"\n'
+    )
     checks = application_checks(template, parameters={})
     assert all(checks.values()), checks
 
@@ -373,7 +513,7 @@ def test_explicit_nonzero_failure_guards_are_an_alternative_to_global_errexit(mu
     script = command["Fn::Sub"].replace("set -euo pipefail", 'set -u\nfail() { echo "failed"; exit 1; }')
     script = "\n".join(line + " || fail" if line.startswith("wp ") else line for line in script.splitlines())
     if mutation == "unguarded-write":
-        script = script.replace('--format=json --allow-root || fail', '--format=json --allow-root')
+        script = script.replace("--format=json --allow-root || fail", "--format=json --allow-root")
     elif mutation == "nonfatal-handler":
         script = script.replace('echo "failed"; exit 1;', 'echo "failed"; return 0;')
     command["Fn::Sub"] = script
@@ -464,11 +604,15 @@ def mounted_cms_template():
     policy = resources["UploadPolicy"]["Properties"]["PolicyDocument"]["Statement"][0]
     policy["Action"] = ["oss:PutObject", "oss:GetObject", "oss:DeleteObject", "oss:AbortMultipartUpload"]
     policy["Resource"] = {"Fn::Sub": "acs:oss:*:*:${MediaBucket}/*"}
-    resources["UploadPolicy"]["Properties"]["PolicyDocument"]["Statement"].append({
-        "Effect": "Allow", "Action": ["oss:ListObjects", "oss:ListMultipartUploads"],
-        "Resource": {"Fn::Sub": "acs:oss:*:*:${MediaBucket}"},
-    })
-    resources["MediaInit"]["Properties"]["CommandContent"] = {"Fn::Sub": '''#!/bin/bash
+    resources["UploadPolicy"]["Properties"]["PolicyDocument"]["Statement"].append(
+        {
+            "Effect": "Allow",
+            "Action": ["oss:ListObjects", "oss:ListMultipartUploads"],
+            "Resource": {"Fn::Sub": "acs:oss:*:*:${MediaBucket}"},
+        }
+    )
+    resources["MediaInit"]["Properties"]["CommandContent"] = {
+        "Fn::Sub": """#!/bin/bash
 set -euo pipefail
 BUCKET="${MediaBucket}"
 MOUNT="/mnt/media"
@@ -490,7 +634,8 @@ $ok = get_option('upload_path') === $path && get_option('upload_url_path') === $
 exit($ok ? 0 : 1);
 PHP
 UPLOAD_PATH="$UPLOAD" UPLOAD_URL="$SITE/wp-content/uploads" php /tmp/media.php
-'''}
+"""
+    }
     return template
 
 
@@ -499,8 +644,271 @@ def test_ossfs_and_applied_php_are_a_valid_alternative_to_a_plugin():
     checks = application_checks(mounted_cms_template(), parameters={}, diagnostics=diagnostics)
     assert all(checks.values()), (checks, diagnostics)
     assert diagnostics == {
-        "status": "verified", "implementation": "ossfs+wordpress", "missing_actions": [], "failed_checks": [],
+        "status": "verified",
+        "implementation": "ossfs+wordpress",
+        "missing_actions": [],
+        "failed_checks": [],
     }
+
+
+def dynamic_mount_template(*, command_variable=False, conditional_discovery=False):
+    template = mounted_cms_template()
+    discovery = 'ROOT=$(dirname "$CONFIG")'
+    if conditional_discovery:
+        discovery = """ROOT=""
+if [ -f "$candidate/wp-config.php" ]; then ROOT="$candidate"; fi
+if [ -z "$ROOT" ]; then ROOT=$(dirname "$CONFIG"); fi"""
+    cli = 'WP="wp --path=$ROOT --allow-root"' if command_variable else ""
+    prefix = "$WP" if command_variable else 'wp --path="$ROOT" --allow-root'
+    script = (
+        """#!/bin/bash
+set -euo pipefail
+CONFIG=$(find /srv -name wp-config.php -type f | head -n 1)
+"""
+        + discovery
+        + """
+UPLOADS="$ROOT/wp-content/uploads"
+BUCKET="${MediaBucket}"
+SITE="https://${SiteDomainName}"
+printf '%s:%s:%s\\n' "$BUCKET" '${UploadKey.AccessKeyId}' '${UploadKey.AccessKeySecret}' > /etc/passwd-ossfs
+ossfs "$BUCKET:/wp-content/uploads" "$UPLOADS" -o url=https://oss-eu-central-1.aliyuncs.com -o allow_other
+"""
+        + cli
+        + "\n"
+        + "\n".join(
+            prefix + " " + command
+            for command in (
+                'option update home "$SITE"',
+                'option update siteurl "$SITE"',
+                "option update upload_path wp-content/uploads",
+                'config set WP_SITEURL "$SITE"',
+            )
+        )
+    )
+    template["Resources"]["MediaInit"]["Properties"]["CommandContent"] = {"Fn::Sub": script}
+    return template
+
+
+@pytest.mark.parametrize("command_variable,conditional", [(False, False), (True, False), (True, True)])
+def test_dynamic_mount_paths_share_one_runtime_origin_without_executing_discovery(command_variable, conditional):
+    checks = application_checks(
+        dynamic_mount_template(
+            command_variable=command_variable,
+            conditional_discovery=conditional,
+        ),
+        parameters={},
+    )
+    assert all(checks.values()), checks
+
+
+@pytest.mark.parametrize("quoted", [False, True])
+def test_wp_cli_argument_variable_uses_shell_word_splitting(quoted):
+    template = dynamic_mount_template()
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    arguments = '"$WPARGS"' if quoted else "$WPARGS"
+    command["Fn::Sub"] = (
+        command["Fn::Sub"]
+        .replace(
+            'wp --path="$ROOT" --allow-root',
+            "wp " + arguments,
+        )
+        .replace("UPLOADS=", 'WPARGS="--path=$ROOT --allow-root"\nUPLOADS=', 1)
+    )
+    checks = application_checks(template, parameters={})
+    assert all(checks.values()) is not quoted
+
+
+@pytest.mark.parametrize("guard", ["", " || true"])
+def test_multiroot_discovery_under_pipefail_needs_error_handling(guard):
+    template = dynamic_mount_template()
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    command["Fn::Sub"] = command["Fn::Sub"].replace(
+        "find /srv -name wp-config.php -type f | head -n 1)",
+        "find /srv /var/www -name wp-config.php -type f | head -n 1" + guard + ")",
+    )
+    checks = application_checks(template, parameters={})
+    assert checks["CMS initialization reports critical failures"] is bool(guard)
+
+
+@pytest.mark.parametrize(
+    "mutation,failed",
+    [
+        ("none", None),
+        ("literal-executable", "CMS upload adapter is configured on the selected application"),
+        ("reassigned-executable", "CMS upload adapter is configured on the selected application"),
+        ("unrelated-discovery", "CMS upload adapter is configured on the selected application"),
+        ("uninstalled-credentials", "CMS upload identity has a scoped OSS write grant"),
+        ("overwritten-credentials", "CMS upload identity has a scoped OSS write grant"),
+        ("unknown-credential-write", "CMS upload identity has a scoped OSS write grant"),
+        ("wrong-credential-target", "CMS upload identity has a scoped OSS write grant"),
+    ],
+)
+def test_directory_discovery_quoted_executable_and_private_file_replacement(mutation, failed):
+    template = dynamic_mount_template()
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    script = command["Fn::Sub"].replace(
+        'ROOT=$(dirname "$CONFIG")',
+        "ROOT=$(find /srv -maxdepth 4 -type f -name wp-config.php -printf '%h\\n' 2>/dev/null | head -n 1 || true)",
+    )
+    script = script.replace("wp --path=", '"$WP" --path=')
+    script = "WP=/usr/local/bin/wp\n" + script
+    script = script.replace(
+        "> /etc/passwd-ossfs\n", ">> /etc/passwd-ossfs.new\nmv /etc/passwd-ossfs.new /etc/passwd-ossfs\n"
+    )
+    if mutation == "literal-executable":
+        script = script.replace('"$WP"', "'$WP'")
+    elif mutation == "reassigned-executable":
+        script += "\nWP=echo\n"
+    elif mutation == "unrelated-discovery":
+        script = script.replace("-printf '%h\\n'", "-printf '%f\\n'")
+    elif mutation == "uninstalled-credentials":
+        script = script.replace("mv /etc/passwd-ossfs.new /etc/passwd-ossfs", ":")
+    elif mutation == "overwritten-credentials":
+        script = script.replace(
+            "mv /etc/passwd-ossfs.new", "echo invalid > /etc/passwd-ossfs.new\nmv /etc/passwd-ossfs.new"
+        )
+    elif mutation == "unknown-credential-write":
+        script = script.replace(
+            "mv /etc/passwd-ossfs.new", "cat /dev/null > /etc/passwd-ossfs.new\nmv /etc/passwd-ossfs.new"
+        )
+    elif mutation == "wrong-credential-target":
+        script = script.replace("mv /etc/passwd-ossfs.new /etc/passwd-ossfs", "mv /etc/passwd-ossfs.new /tmp/unused")
+    command["Fn::Sub"] = script
+    checks = application_checks(template, parameters={})
+    assert all(checks.values()) if failed is None else checks.get(failed, False) is False
+
+
+@pytest.mark.parametrize(
+    "flags,database_siteurl,expected",
+    [
+        ("", None, True),
+        ("--placement=after", None, True),
+        ("""--anchor="require_once ABSPATH . 'wp-settings.php';" --placement=before""", None, True),
+        ("""--anchor="require_once ABSPATH . 'wp-settings.php';" --placement=after""", None, False),
+        ("--anchor EOF", None, False),
+        ("--anchor=EOF", "https://${SiteDomainName}", True),
+        ("--anchor=EOF", "http://origin.example.com", False),
+        ("--anchor=custom-marker", None, False),
+        ("--anchor=custom-marker", "https://${SiteDomainName}", True),
+        ("--anchor=custom-marker", "http://origin.example.com", False),
+        ("--type=variable", None, False),
+    ],
+)
+def test_media_url_respects_when_siteurl_constant_takes_effect(flags, database_siteurl, expected):
+    template = dynamic_mount_template()
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    script = "\n".join(line for line in command["Fn::Sub"].splitlines() if "option update siteurl" not in line)
+    if database_siteurl is not None:
+        script += '\nwp --path="$ROOT" option update siteurl "' + database_siteurl + '"\n'
+    command["Fn::Sub"] = script.replace('config set WP_SITEURL "$SITE"', 'config set WP_SITEURL "$SITE" ' + flags)
+    checks = application_checks(template, parameters={})
+    media_check = "CMS media URL prefix maps to the selected CDN and upload directory"
+    assert checks[media_check] is expected, checks
+    if expected:
+        assert all(checks.values()), checks
+
+
+def test_media_url_does_not_assume_appended_config_constants_update_initialized_content_url():
+    template = dynamic_mount_template()
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    script = "\n".join(
+        line
+        for line in command["Fn::Sub"].splitlines()
+        if "option update siteurl" not in line and "config set WP_SITEURL" not in line
+    )
+    command["Fn::Sub"] = (
+        script
+        + """
+printf "\\ndefine('WP_SITEURL', '%s');\\n" "$SITE" >> "$ROOT/wp-config.php"
+"""
+    )
+    checks = application_checks(template, parameters={})
+    assert checks["CMS upload adapter is configured on the selected application"] is True
+    assert checks["CMS media URL prefix maps to the selected CDN and upload directory"] is False
+
+
+@pytest.mark.parametrize(
+    "mutation,failed",
+    [
+        ("outside", "CMS media URL prefix maps to the selected CDN and upload directory"),
+        ("other-origin", "CMS upload adapter is configured on the selected application"),
+        ("reassigned-root", "CMS upload adapter is configured on the selected application"),
+        ("unknown-reassignment", "CMS upload adapter is configured on the selected application"),
+        ("unsupported-format-reassignment", "CMS upload adapter is configured on the selected application"),
+        ("quoted-command", "CMS upload adapter is configured on the selected application"),
+        ("single-quoted-command", "CMS upload adapter is configured on the selected application"),
+        ("ambiguous-command-scope", "CMS upload adapter is configured on the selected application"),
+        ("echo-command", "CMS upload adapter is configured on the selected application"),
+        ("wrong-siteurl-constant", "CMS media URL prefix maps to the selected CDN and upload directory"),
+        ("content-constant", "CMS media URL prefix maps to the selected CDN and upload directory"),
+        ("missing-grant", "CMS upload identity has a scoped OSS write grant"),
+        ("invalid-resource", "CMS upload identity has a scoped OSS write grant"),
+        ("swallowed-write", "CMS initialization reports critical failures"),
+        ("credential-dump", "CMS initialization does not log storage credentials"),
+    ],
+)
+def test_dynamic_path_and_command_support_keeps_negative_controls(mutation, failed):
+    template = dynamic_mount_template(command_variable=True)
+    command = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]
+    script = command["Fn::Sub"]
+    if mutation == "outside":
+        script = script.replace("option update upload_path wp-content/uploads", "option update upload_path ../outside")
+    elif mutation == "other-origin":
+        script = script.replace('ossfs "$BUCKET:', 'OTHER=$(dirname "$OTHER_CONFIG")\nossfs "$BUCKET:')
+        script = script.replace('"$UPLOADS" -o', '"$OTHER/wp-content/uploads" -o')
+    elif mutation == "reassigned-root":
+        script = script.replace('WP="wp ', 'ROOT=/unrelated\nWP="wp ')
+    elif mutation == "unknown-reassignment":
+        script = script.replace('WP="wp ', 'ROOT=$(unknown-command)\nWP="wp ')
+    elif mutation == "unsupported-format-reassignment":
+        script = script.replace('WP="wp ', 'ROOT=$(printf "%q" /other)\nWP="wp ')
+    elif mutation == "quoted-command":
+        script = script.replace("$WP option", '"$WP" option').replace("$WP config", '"$WP" config')
+    elif mutation == "single-quoted-command":
+        script = script.replace('WP="wp --path=$ROOT --allow-root"', "WP='wp --path=$ROOT --allow-root'")
+    elif mutation == "ambiguous-command-scope":
+        script += "\nWP=echo\n" + "\n".join(line for line in script.splitlines() if line.startswith("$WP "))
+    elif mutation == "echo-command":
+        script = script.replace('WP="wp ', 'WP="echo wp ')
+    elif mutation == "wrong-siteurl-constant":
+        script = script.replace('config set WP_SITEURL "$SITE"', "config set WP_SITEURL https://wrong.example.com")
+    elif mutation == "content-constant":
+        script += "\n$WP config set WP_CONTENT_URL https://other.example.com/content"
+    elif mutation in {"missing-grant", "invalid-resource"}:
+        policy = template["Resources"]["UploadPolicy"]["Properties"]["PolicyDocument"]["Statement"][0]
+        if mutation == "missing-grant":
+            policy["Action"].remove("oss:PutObject")
+        else:
+            policy["Resource"]["Fn::Sub"] = policy["Resource"]["Fn::Sub"].replace("acs:oss:*:*:", "acs:oss:::")
+    elif mutation == "swallowed-write":
+        script = script.replace(
+            "option update upload_path wp-content/uploads", "option update upload_path wp-content/uploads || true"
+        )
+    elif mutation == "credential-dump":
+        script += '\nSECRET="${UploadKey.AccessKeySecret}"\necho "$SECRET"'
+    command["Fn::Sub"] = script
+    assert application_checks(template, parameters={}).get(failed, False) is False
+
+
+@pytest.mark.parametrize(
+    "prefix,accepted",
+    [
+        ("acs:oss:*:*:", True),
+        ("acs:oss::*:", False),
+        ("acs:oss:*::", False),
+        ("acs:oss:::", False),
+    ],
+)
+def test_oss_policy_resource_fields_follow_verified_runtime_authorization(prefix, accepted):
+    # ValidatePolicy accepts the empty-region form, but an isolated real
+    # GetBucketInfo comparison returned 403; the canonical form returned 200.
+    template = dynamic_mount_template()
+    statements = template["Resources"]["UploadPolicy"]["Properties"]["PolicyDocument"]["Statement"]
+    for statement in statements:
+        statement["Resource"]["Fn::Sub"] = statement["Resource"]["Fn::Sub"].replace("acs:oss:*:*:", prefix)
+    checks = application_checks(template, parameters={})
+    assert checks["CMS upload identity has a scoped OSS write grant"] is accepted
+    assert all(checks.values()) is accepted
 
 
 def test_bucket_ref_and_name_attribute_resolve_to_the_same_explicit_bucket_name():
@@ -508,7 +916,8 @@ def test_bucket_ref_and_name_attribute_resolve_to_the_same_explicit_bucket_name(
     template["Resources"]["MediaBucket"]["Properties"]["BucketName"] = {"Fn::Sub": "media-${ALIYUN::StackId}"}
     script = template["Resources"]["MediaInit"]["Properties"]["CommandContent"]["Fn::Sub"]
     template["Resources"]["MediaInit"]["Properties"]["CommandContent"]["Fn::Sub"] = script.replace(
-        'BUCKET="${MediaBucket}"', 'BUCKET="${MediaBucket.Name}"',
+        'BUCKET="${MediaBucket}"',
+        'BUCKET="${MediaBucket.Name}"',
     )
     checks = application_checks(template, parameters={"SiteDomainName": "cdn.ci.example.com"})
     assert all(checks.values()), checks
@@ -527,9 +936,14 @@ def test_ossfs_contract_follows_explicit_ros_string_replacements():
     template = mounted_cms_template()
     init = template["Resources"]["MediaInit"]["Properties"]
     script = init["CommandContent"]["Fn::Sub"]
-    init["CommandContent"] = {"Fn::Replace": [{"__BUCKET__": {"Ref": "MediaBucket"}}, {
-        "Fn::Sub": script.replace("${MediaBucket}", "__BUCKET__"),
-    }]}
+    init["CommandContent"] = {
+        "Fn::Replace": [
+            {"__BUCKET__": {"Ref": "MediaBucket"}},
+            {
+                "Fn::Sub": script.replace("${MediaBucket}", "__BUCKET__"),
+            },
+        ]
+    }
     checks = application_checks(template, parameters={})
     assert all(checks.values()), checks
 
@@ -618,10 +1032,16 @@ def fstab_cms_template():
     template = mounted_cms_template()
     resources = template["Resources"]
     init = resources["MediaInit"]["Properties"]
-    init.update({"EnableParameter": True, "Parameters": {
-        "bucket": {"Ref": "MediaBucket"}, "id": {"Fn::GetAtt": ["UploadKey", "AccessKeyId"]},
-        "secret": {"Fn::GetAtt": ["UploadKey", "AccessKeySecret"]}, "domain": {"Ref": "SiteDomainName"},
-    }, "CommandContent": '''#!/bin/bash
+    init.update(
+        {
+            "EnableParameter": True,
+            "Parameters": {
+                "bucket": {"Ref": "MediaBucket"},
+                "id": {"Fn::GetAtt": ["UploadKey", "AccessKeyId"]},
+                "secret": {"Fn::GetAtt": ["UploadKey", "AccessKeySecret"]},
+                "domain": {"Ref": "SiteDomainName"},
+            },
+            "CommandContent": """#!/bin/bash
 set -euo pipefail
 ROOT=/var/www/html
 UPLOAD="$ROOT/wp-content/uploads"
@@ -632,12 +1052,20 @@ mount "$UPLOAD"
 su -s /bin/bash -c "wp --path=$ROOT option update home https://{{domain}}" www-data
 su -s /bin/bash -c "wp --path=$ROOT option update siteurl https://{{domain}}" www-data
 su -s /bin/bash -c "wp --path=$ROOT option update upload_url_path https://{{domain}}/wp-content/uploads" www-data
-'''})
-    resources["StaticOriginConfig"]["Properties"]["FunctionList"].append({
-        "FunctionName": "back_to_origin_url_rewrite", "ParentId": {"Fn::GetAtt": ["StaticRule", "ConfigId"]},
-        "FunctionArgs": [{"ArgName": "source_url", "ArgValue": "^/wp-content/uploads/(.*)$"},
-                         {"ArgName": "target_url", "ArgValue": "/$1"}, {"ArgName": "flag", "ArgValue": "break"}],
-    })
+""",
+        }
+    )
+    resources["StaticOriginConfig"]["Properties"]["FunctionList"].append(
+        {
+            "FunctionName": "back_to_origin_url_rewrite",
+            "ParentId": {"Fn::GetAtt": ["StaticRule", "ConfigId"]},
+            "FunctionArgs": [
+                {"ArgName": "source_url", "ArgValue": "^/wp-content/uploads/(.*)$"},
+                {"ArgName": "target_url", "ArgValue": "/$1"},
+                {"ArgName": "flag", "ArgValue": "break"},
+            ],
+        }
+    )
     return template
 
 
@@ -646,16 +1074,19 @@ def test_fstab_mount_parameters_and_su_wp_cli_are_checked_as_actual_configuratio
     assert all(checks.values()), checks
 
 
-@pytest.mark.parametrize("mutation,failed", [
-    ("unused-fstab", "CMS upload adapter is configured on the selected application"),
-    ("wrong-helper", "CMS upload adapter is configured on the selected application"),
-    ("echo-mount", "CMS upload adapter is configured on the selected application"),
-    ("disabled-parameters", "CMS uploads target the selected OSS bucket"),
-    ("missing-rewrite", "CMS media URL prefix maps to the selected CDN and upload directory"),
-    ("wrong-rewrite-target", "CMS media URL prefix maps to the selected CDN and upload directory"),
-    ("unbound-rewrite", "CMS media URL prefix maps to the selected CDN and upload directory"),
-    ("optional-wp-config", "CMS initialization reports critical failures"),
-])
+@pytest.mark.parametrize(
+    "mutation,failed",
+    [
+        ("unused-fstab", "CMS upload adapter is configured on the selected application"),
+        ("wrong-helper", "CMS upload adapter is configured on the selected application"),
+        ("echo-mount", "CMS upload adapter is configured on the selected application"),
+        ("disabled-parameters", "CMS uploads target the selected OSS bucket"),
+        ("missing-rewrite", "CMS media URL prefix maps to the selected CDN and upload directory"),
+        ("wrong-rewrite-target", "CMS media URL prefix maps to the selected CDN and upload directory"),
+        ("unbound-rewrite", "CMS media URL prefix maps to the selected CDN and upload directory"),
+        ("optional-wp-config", "CMS initialization reports critical failures"),
+    ],
+)
 def test_fstab_and_rewrite_support_do_not_mask_unapplied_or_mismatched_configuration(mutation, failed):
     template = fstab_cms_template()
     resources = template["Resources"]

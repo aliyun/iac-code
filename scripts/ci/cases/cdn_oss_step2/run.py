@@ -6,9 +6,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
+import shutil
 import sys
 import time
 import traceback
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -18,15 +21,31 @@ sys.path[:0] = [str(REPO), str(REPO / "src")]
 
 from iac_code.tools.cloud.aliyun.ros_yaml import ros_yaml_load  # noqa: E402
 from scripts.ci import run_pipeline_step  # noqa: E402
-from scripts.ci.cases.cdn_oss_step2.application_checks import application_checks  # noqa: E402
+from scripts.ci.cases.cdn_oss_step2.application_checks import (  # noqa: E402
+    _mount_commands,
+    _shell,
+    _text,
+    _wp_wrappers,
+    application_checks,
+)
 from scripts.ci.cases.cdn_oss_step2.checks import assess, template_checks  # noqa: E402
+from scripts.ci.cases.cdn_oss_step2.review import review_result  # noqa: E402
 
 REGRESSION = "materialize-boundary/cdn-topology"
+MOUNT_REQUIREMENT = (
+    "媒体存储采用 OSS 目录挂载方案：WordPress 像写本地目录一样写入媒体，页面使用 CDN 地址；"
+    "不安装 WordPress 上传插件。挂载身份和所需权限由本次部署配置，不要求我提供已有 AccessKey。"
+)
 
 
 def regression_fixture() -> dict[str, Any]:
     fixture = run_pipeline_step.load_fixture(FIXTURES / "cdn_oss_step2.json")
+    fixture["prompt"] += "\n\n补充要求：" + MOUNT_REQUIREMENT
     fixture["question_answers"] = [
+        {
+            "match_terms": ["AccessKey", "Access Key", "访问密钥", "AK/SK", "上传插件", "upload plugin"],
+            "free_text": MOUNT_REQUIREMENT,
+        },
         {
             "match_terms": ["静态资源域名", "静态资源加速域名", "静态域名", "static domain", "static cdn"],
             "free_text": (
@@ -38,6 +57,71 @@ def regression_fixture() -> dict[str, Any]:
         {"match_terms": ["管理员密码", "admin password"], "free_text": "SyntheticCiOnly!42"},
     ]
     return fixture
+
+
+def mount_route(path: Path) -> str:
+    """Only correct a proven plugin route; unknown scripts are not missing mounts."""
+    if not path.is_file():
+        return "unknown"
+    template = ros_yaml_load(path.read_text(encoding="utf-8"))
+    scripts = [_text(resource.get("Properties", {}).get("CommandContent"), {})
+               for resource in template.get("Resources", {}).values()
+               if resource.get("Type") == "ALIYUN::SWAS::RunCommand"]
+    if any(next(_mount_commands(_shell(script)[0]), None) is not None for script in scripts):
+        return "mount"
+    if any(re.search(r"\bossfs(?:\s|#)|fuse\.ossfs", script) for script in scripts):
+        return "unknown"  # Includes fstab, generated scripts and command wrappers.
+    for script in scripts:
+        for line, _ in _shell(_wp_wrappers(script))[0]:
+            if re.match(r"\s*wp\s+[^\n]*\bplugin\s+(?:install|activate)\s+oss-aliyun\b", line):
+                return "plugin"
+    return "unknown"
+
+
+def has_mount_command(path: Path) -> bool:
+    """Detect the chosen route without claiming its dynamic path/config is verified."""
+    if not path.is_file():
+        return False
+    template = ros_yaml_load(path.read_text(encoding="utf-8"))
+    for resource in template.get("Resources", {}).values():
+        if resource.get("Type") == "ALIYUN::SWAS::RunCommand":
+            script = _text(resource.get("Properties", {}).get("CommandContent"), {})
+            if next(_mount_commands(_shell(script)[0]), None) is not None:
+                return True
+    return False
+
+
+async def execute_mount_step(flow, step_id, prompt, *, question_answers, run_dir):
+    """Give one real user correction if Step2 still offers a non-mount implementation."""
+    result = await run_pipeline_step.execute_one_step(flow, step_id, prompt, question_answers=question_answers)
+    plan = result.get("context", {}).get("selected_plan") or {}
+    if result["outcome"] != "waiting_input" or plan.get("status") != "awaiting_confirmation":
+        return result
+    fixture = regression_fixture()
+    path = run_dir / "workspace" / fixture["context"]["solution_selection"]["candidates"][0]["output_path"]
+    if mount_route(path) != "plugin":
+        return result
+    # Preserve the wrong turn. Do not rewrite the template or any tool result on
+    # the model's behalf; resume the same production Step2 as a user's followup.
+    before = run_dir / "before-mount-guidance"
+    before.mkdir(mode=0o700)
+    (before / "step-result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    if path.is_file():
+        shutil.copyfile(path, before / "template.yml")
+    used = {item["free_text"] for item in result.get("answered_questions", [])}
+    remaining = [answer for answer in question_answers or [] if answer["free_text"] not in used]
+    message = "当前实现未体现我要的目录挂载，请按以下要求修改现有方案：" + MOUNT_REQUIREMENT
+    updated = await run_pipeline_step.execute_one_step(
+        flow, step_id, message, question_answers=remaining, resume=True,
+    )
+    for key in ("input_tokens", "output_tokens"):
+        updated[key] += result[key]
+    for key in ("tool_trace", "answered_questions"):
+        updated[key] = result.get(key, []) + updated.get(key, [])
+    updated["started_steps"] = list(dict.fromkeys(result["started_steps"] + updated["started_steps"]))
+    updated["trace_overflow"] |= result["trace_overflow"]
+    updated["case_guidance"] = [{"reason": "mount_implementation_required", "message": message}]
+    return updated
 
 
 async def run(args: argparse.Namespace) -> dict[str, Any]:
@@ -62,13 +146,29 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         expect_outcome=None,
         ros_endpoint=getattr(args, "ros_endpoint", None),
     )
-    execution = await run_pipeline_step.run(step_args)
+    execution = await run_pipeline_step.run(step_args, step_executor=partial(execute_mount_step, run_dir=args.run_dir))
     result = json.loads((args.run_dir / "step-result.json").read_text(encoding="utf-8"))
     checks = {"observed original simplification is rejected": rejects_original,
               "Step2 execution reached a boundary": execution["status"] == "passed"}
     application_diagnostics = {}
     checks.update(assess(result, args.run_dir / "workspace", fixture,
                          application_diagnostics=application_diagnostics))
+    review = await review_result(
+        result, args.run_dir / "workspace", fixture, checks, args.run_dir / "reviews",
+        provider=args.provider, model=getattr(args, "review_model", None),
+    )
+    # Static recognition remains inspectable even when the independent Agent
+    # accepts an equivalent implementation. Do not report that static unknown
+    # as the final business verdict.
+    review["runner_review"]["application_verification"] = application_diagnostics
+    if review["method"] == "agent":
+        application_diagnostics = {
+            "status": {"passed": "verified", "failed": "failed"}.get(
+                review["agent_review"]["status"], "unverified",
+            ),
+            "review_method": "agent",
+            "advisory_count": review["agent_review"].get("advisory_count", 0),
+        }
     plan = result.get("context", {}).get("selected_plan") or {}
     pending = result.get("pending") or {}
     deployment_stage = "not_reached"
@@ -78,11 +178,17 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         deployment_stage = "waiting_user_input"
     return {
         "scenario": REGRESSION,
-        "status": "passed" if all(checks.values()) else "failed", "checks": checks,
+        "status": review["status"], "checks": review["checks"],
         "cleanup_status": "not-needed", "outcome": result["outcome"],
         "acceptance_scope": "step2_materialization", "deployment_stage": deployment_stage,
         "application_verification": application_diagnostics,
-        "input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"],
+        "review_method": review["method"], "runner_review": review["runner_review"],
+        "runner_review_status": review["runner_review"]["status"],
+        "agent_review": review["agent_review"], "agent_review_status": review["agent_review"]["status"],
+        "agent_blocking_count": review["agent_review"].get("blocking_count", 0),
+        "agent_advisory_count": review["agent_review"].get("advisory_count", 0),
+        "input_tokens": result["input_tokens"] + review["agent_review"].get("input_tokens", 0),
+        "output_tokens": result["output_tokens"] + review["agent_review"].get("output_tokens", 0),
     }
 
 
@@ -91,6 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--provider")
     parser.add_argument("--model")
+    parser.add_argument("--review-model", help="Independent fallback reviewer (DashScope default: GLM Prime)")
     parser.add_argument("--timeout", type=int, default=1200)
     parser.add_argument("--allow-real-cloud", action="store_true")
     from scripts.ci.ros_endpoint import validate_ros_endpoint

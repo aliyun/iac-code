@@ -93,16 +93,36 @@ def _shell(script: str) -> tuple[list[tuple[str, dict[str, str]]], dict[str, str
             continue
         formatted = re.fullmatch(r"\s*(\w+)=\$\((printf\s+.+)\)\s*", line)
         if formatted:
+            previous = variables.copy()
+            variables.pop(formatted[1], None)
             try:
                 arguments = shlex.split(formatted[2])
                 pattern = arguments[1]
                 if not re.search(r"%(?!s|%)", pattern) and not any("$(" in word or "`" in word for word in arguments):
-                    variables[formatted[1]] = pattern % tuple(_expand(word, variables) for word in arguments[2:])
+                    variables[formatted[1]] = pattern % tuple(_expand(word, previous) for word in arguments[2:])
             except (ValueError, TypeError, IndexError):
                 pass  # Unknown command substitutions are never evaluated.
         if len(words) == 1 and re.match(r"^[A-Za-z_]\w*=", words[0]) and "$(" not in words[0]:
             name, value = words[0].split("=", 1)
-            variables[name] = _expand(value, variables)
+            quoted = re.fullmatch(r"\s*[A-Za-z_]\w*='[^']*'\s*", line)
+            variables[name] = value if quoted else _expand(value, variables)
+        elif not formatted:
+            assignment = re.match(r"\s*([A-Za-z_]\w*)=", line)
+            conditional = re.match(r"\s*if\b[^;]*;\s*then\s+([A-Za-z_]\w*)=", line)
+            if conditional or assignment:
+                name = (conditional or assignment)[1]
+                # Keep one opaque origin per runtime assignment. Reusing its
+                # descendants is comparable; another assignment is a new origin.
+                # No command substitution is executed or assumed to return a path.
+                directory_find = re.fullmatch(
+                    r'''\s*\w+=\$\(find(?:\s+/[\w./-]+)+\s+(?:-maxdepth\s+\d+\s+)?'''
+                    r'''-type\s+f\s+-name\s+wp-config\.php\s+-printf\s+['"]%h\\n['"]'''
+                    r'''(?:\s+2>/dev/null)?(?:\s*\|\s*head\s+-n\s+1)?(?:\s*\|\|\s*true)?\s*\)\s*''', line,
+                )
+                if conditional or directory_find or re.search(r"=\$\(dirname\s+", line):
+                    variables[name] = f"__shell_{name}_{len(records)}__"
+                else:
+                    variables.pop(name, None)  # Never retain a stale literal.
         records.append((line, variables.copy()))
     return records, files
 
@@ -147,23 +167,34 @@ def _ossfs_config(script: str) -> dict[str, Any] | None:
         bucket, _, remote_prefix = bucket.partition(":/")
         root = str(options.get("_wp_root", ""))
         upload = str(options.get("upload_path", ""))
-        if not upload and root.startswith("/"):
+        configured_upload = upload
+        if not upload and _path_origin(root):
             upload = posixpath.join(root, "wp-content/uploads")
-        elif upload and not upload.startswith("/") and root.startswith("/"):
+        elif upload and not _path_origin(upload) and _path_origin(root):
             upload = posixpath.join(root, upload)
-        if not upload.startswith("/") or not mount.startswith("/"):
+        if not _path_origin(upload) or _path_origin(upload) != _path_origin(mount):
             continue
         relative = posixpath.relpath(upload, mount)
         inside_mount = relative != ".." and not relative.startswith("../")
         prefix = "/".join(part for part in (remote_prefix.strip("/"), "" if relative == "." else relative) if part)
         options["upload_path"] = upload
+        options["_upload_path_setting"] = configured_upload
         password = re.search(r"passwd_file=([^,\s]+)", mount_options)
         password_file = password[1] if password else "/etc/passwd-ossfs"
-        credentials = []
+        credential_files: dict[str, list[str]] = {}
         for write, scope in records:
-            # Only a credential triple redirected to the file used by OSSFS.
-            redirect = re.fullmatch(r"\s*((?:printf|echo)\s+.+?)\s*>\s*(\S+)\s*", write)
-            if redirect and _expand(redirect[2].strip("\"'"), scope) == password_file:
+            # Follow private-file replacement as well as a direct write. A
+            # temporary credential file is ineffective until moved into place.
+            words = shlex.split(write, comments=True)
+            if len(words) == 3 and words[0] == "mv":
+                source, target = (_expand(word, scope) for word in words[1:])
+                credential_files[target] = credential_files.pop(source, [])
+            redirect = re.fullmatch(r"\s*((?:printf|echo)\s+.+?)\s*(>>?)\s*([^>\s]+)\s*", write)
+            if redirect:
+                target = _expand(redirect[3].strip("\"'"), scope)
+                credentials = credential_files.setdefault(target, [])
+                if redirect[2] == ">":
+                    credentials.clear()
                 fields = [_expand(word, scope) for word in shlex.split(redirect[1])]
                 if len(fields) == 5 and fields[:2] == ["printf", "%s:%s:%s\\n"]:
                     credentials.append(":".join(fields[2:]))
@@ -171,12 +202,27 @@ def _ossfs_config(script: str) -> dict[str, Any] | None:
                     credentials.append(bucket + ":" + ":".join(fields[2:]))
                 elif len(fields) == 2 and fields[0] == "echo":
                     credentials.append(fields[1])
+            else:
+                overwrite = re.search(r"(?<!>)>>?\s*([^>\s]+)", write)
+                if overwrite:
+                    credential_files.pop(_expand(overwrite[1].strip("\"'"), scope), None)
         return {
             "bucket": bucket, "options": options, "object_prefix": prefix,
-            "inside_mount": inside_mount, "credentials": credentials, "php": php,
+            "inside_mount": inside_mount, "credentials": credential_files.get(password_file, []), "php": php,
             "conditional": conditional, "password_file": password_file,
         }
     return None
+
+
+def _path_origin(path: str) -> str:
+    """Identify absolute paths or a tracked runtime root, without resolving it."""
+    if path.startswith("/"):
+        return "/"
+    origin = posixpath.normpath(path).partition("/")[0]
+    if not origin.startswith("__shell_") or not origin.endswith("__"):
+        return ""
+    name, separator, version = origin[len("__shell_"):-2].rpartition("_")
+    return origin if separator and re.fullmatch(r"[A-Za-z_]\w*", name) and version.isdecimal() else ""
 
 
 def _mount_commands(records):
@@ -206,8 +252,9 @@ def _mount_commands(records):
 
 def _wp_wrappers(script: str) -> str:
     """Expand defined, single-command wp wrappers with exact argument forwarding."""
+    script = _wp_command_variables(script)
     declarations = re.findall(r"(?m)^[ \t]*([A-Za-z_]\w*)\(\)[ \t]*\{", script)
-    statements = {line for line, _ in _shell(script)[0]}
+    statements = dict(_shell(script)[0])
     wrappers = {}
     pattern = r"(?m)^[ \t]*([A-Za-z_]\w*)\(\)[ \t]*\{[ \t]*\n?[ \t]*([^\n]+?)[ \t]*\n?[ \t]*\}[ \t]*$"
     for match in re.finditer(pattern, script):
@@ -221,18 +268,95 @@ def _wp_wrappers(script: str) -> str:
             words = shlex.split(body)
         except ValueError:
             continue
-        if not words or words[0] != "wp" or words[-1] != "$@" or not all(
+        if words[:1] == ["php"]:
+            body = body[3:].lstrip()
+            words = words[1:]
+        if not words:
+            continue
+        program = words[0]
+        variable = re.fullmatch(r"\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))", program)
+        if variable:
+            name = variable[1] or variable[2]
+            # Only a literal, stable executable assignment before the definition;
+            # quoted shell data and arbitrary command substitutions do not count.
+            assignments = re.findall(r"(?m)^[ \t]*(?:export[ \t]+)?" + re.escape(name) + r"=.*$", script)
+            if (len(assignments) != 1 or re.search(r"\bunset[ \t]+" + re.escape(name) + r"\b", script)
+                    or not re.match(r'^(?:"' + re.escape(program) + r'"|' + re.escape(program) + r')\s', body)):
+                continue
+            literal = re.fullmatch(r"\s*" + re.escape(name) + r"=['\"]?(/[\w/.-]+/wp|wp)['\"]?", assignments[0])
+            program = statements[match[0].splitlines()[0]].get(name, "")
+            if literal is None or program != literal[1]:
+                continue
+        if (program != "wp" and not (program.startswith("/") and posixpath.basename(program) == "wp")):
+            continue
+        if words[-1] != "$@" or not all(
             word in {"--allow-root", "--quiet", "--no-color"} or word.startswith("--path=")
             for word in words[1:-1]
         ):
             continue
-        wrappers[match[1]] = (match.end(), body[:-4].rstrip())
+        # Canonicalize only the executable; keep arguments and their quoting so
+        # downstream option and failure checks see the actual forwarded command.
+        executable = re.match(r'''^(?:"[^"]*"|'[^']*'|[^\s"']+)''', body)
+        wrappers[match[1]] = (match.end(), "wp" + body[executable.end():-4].rstrip())
 
     def expand(match):
         definition = wrappers.get(match[2])
         return match[1] + definition[1] if definition and match.start() >= definition[0] else match[0]
 
-    return re.sub(r"(?m)^([ \t]*(?:if[ \t]+(?:![ \t]+)?)?)([A-Za-z_]\w*)(?=[ \t])", expand, script)
+    expanded = re.sub(r"(?m)^([ \t]*(?:if[ \t]+(?:![ \t]+)?)?)([A-Za-z_]\w*)(?=[ \t])", expand, script)
+    statements = {line for line, _ in _shell(expanded)[0]}
+    return "\n".join(
+        re.sub(r"^([ \t]*(?:if[ \t]+(?:![ \t]+)?)?)/(?:[\w.-]+/)*wp(?=[ \t])", r"\1wp", line)
+        if line in statements else line
+        for line in expanded.split("\n")
+    )
+
+
+def _wp_command_variables(script: str) -> str:
+    """Recognize known wp prefixes and quoted, single-executable variables."""
+    rewrites: dict[str, set[str]] = {}
+    for line, variables in _shell(script)[0]:
+        call = re.match(r'''^([ \t]*(?:if[ \t]+(?:![ \t]+)?)?)(["']?)\$(?:\{(\w+)\}|(\w+))\2(?=[ \t])''', line)
+        if not call or call[2] == "'":
+            continue
+        name = call[3] or call[4]
+        if call[2] and (len(re.findall(r"(?m)^[ \t]*(?:export[ \t]+)?" + re.escape(name) + r"=", script)) != 1
+                        or re.search(r"\bunset\s+" + re.escape(name) + r"\b", script)):
+            continue  # Function bodies read executable variables at call time.
+        prefix = variables.get(name, "")
+        try:
+            words = shlex.split(prefix)
+        except ValueError:
+            rewrites.setdefault(line, set()).add(line)
+            continue
+        executable = bool(words) and (words[0] == "wp" or (
+            words[0].startswith("/") and posixpath.basename(words[0]) == "wp"
+        ))
+        if not executable or call[2] and len(words) != 1 or not all(
+            word in {"--allow-root", "--quiet", "--no-color"} or word.startswith("--path=") and "$" not in word
+            for word in words[1:]
+        ):
+            rewrites.setdefault(line, set()).add(line)
+            continue
+        replacement = call[1] + shlex.join(["wp", *words[1:]]) + line[call.end():]
+        rewrites.setdefault(line, set()).add(replacement)
+    # Repeated text with different scopes is ambiguous; do not choose one.
+    return "\n".join(
+        next(iter(rewrites[line])) if len(rewrites.get(line, ())) == 1 else line
+        for line in script.split("\n")
+    )
+
+
+def _config_flags(words: list[str]) -> dict[str, str]:
+    flags = {}
+    tail = iter(words)
+    for word in tail:
+        if not word.startswith("--"):
+            continue
+        name, separator, value = word[2:].partition("=")
+        if name in {"anchor", "placement", "type"}:
+            flags[name] = value if separator else next(tail, "")
+    return flags
 
 
 def _wp_options(script: str) -> dict[str, Any]:
@@ -246,7 +370,16 @@ def _wp_options(script: str) -> dict[str, Any]:
             continue
         if not words:
             continue
-        words = [_expand(word, assignments) for word in words]
+        # Shell splits an unquoted argument variable, but preserves a quoted
+        # variable as one word. shlex alone loses this distinction.
+        argument_variables = set(re.findall(r'''(?<![\w"'])\$(\w+)(?=\s|$)''', line))
+        expanded = []
+        for position, word in enumerate(words):
+            if position and word.startswith("$") and word[1:] in argument_variables:
+                expanded.extend(_expand(word, assignments).split())
+            else:
+                expanded.append(_expand(word, assignments))
+        words = expanded
         if words[0] == "cd" and len(words) == 2:
             cwd = words[1]
         if words[0] == "su" and "-c" in words:
@@ -255,10 +388,10 @@ def _wp_options(script: str) -> dict[str, Any]:
         if not words:
             continue
         # Do not count echo, comments, descriptions, or an unused JSON blob.
-        if words[0] != "wp" or "option" not in words:
+        if words[0] != "wp":
             continue
-        index = words.index("option")
-        if words[index : index + 2] != ["option", "update"] or len(words) < index + 4:
+        index = next((i for i, word in enumerate(words) if word in {"option", "config"}), len(words))
+        if words[index : index + 2] not in (["option", "update"], ["config", "set"]) or len(words) < index + 4:
             continue
         name = words[index + 2]
         values = []
@@ -275,11 +408,58 @@ def _wp_options(script: str) -> dict[str, Any]:
         if root:
             options["_wp_root"] = root
         value = _expand(value, assignments)
+        if words[index] == "config":
+            flags = _config_flags(words)
+            if (flags.get("type", "constant") == "constant"
+                    and name in {"WP_HOME", "WP_SITEURL", "WP_CONTENT_URL", "WP_CONTENT_DIR", "UPLOADS"}):
+                options["_constant_" + name] = value
+                if name == "WP_SITEURL":
+                    anchor = flags.get("anchor")
+                    placement = flags.get("placement", "before")
+                    # The default anchor is the stop-editing comment, before
+                    # bootstrap on either side. EOF is after bootstrap. Only
+                    # recognize an explicit loader anchor with known semantics.
+                    before = None
+                    if anchor is None and placement in {"before", "after"}:
+                        before = True
+                    elif anchor == "EOF":
+                        before = False
+                    elif (anchor and placement in {"before", "after"} and re.fullmatch(
+                        r'''require(?:_once)?\s+ABSPATH\s*\.\s*['"]wp-settings\.php['"]\s*;''', anchor,
+                    )):
+                        before = placement == "before"
+                    options["_siteurl_before_bootstrap"] = before
+            continue
         try:
             options[name] = json.loads(value) if name == "oss_options" else value
         except json.JSONDecodeError:
             continue
     return options
+
+
+def _media_url(options: dict[str, Any], script: str) -> str:
+    """Accept explicit core URLs or WordPress's known standard-layout default."""
+    if any("_constant_" + name in options for name in ("WP_CONTENT_URL", "WP_CONTENT_DIR", "UPLOADS")) or re.search(
+        r'''\bdefine\s*\(\s*['"](?:WP_CONTENT_URL|WP_CONTENT_DIR|UPLOADS|WP_SITEURL)['"]''', script,
+    ):
+        return ""
+    explicit = str(options.get("upload_url_path", "")).rstrip("/")
+    if explicit:
+        return explicit
+    siteurl = str(options.get("siteurl", "")).rstrip("/")
+    constant = options.get("_constant_WP_SITEURL")
+    if constant is not None:
+        before = options.get("_siteurl_before_bootstrap", True)
+        if before is True:
+            siteurl = str(constant).rstrip("/")
+        elif before is None and str(constant).rstrip("/") != siteurl:
+            return ""  # An unknown insertion point cannot prove the effective URL.
+    # Custom constants/layouts require explicit evidence instead of guessing
+    # their effective URL. Plugin JSON is not the core option's runtime source.
+    if (options.get("_upload_path_setting", options.get("upload_path")) in {"", "wp-content/uploads"}
+            and re.match(r"^https?://[^/\s]+(?:/[^\s]*)?$", siteurl)):
+        return siteurl + "/wp-content/uploads"
+    return ""
 
 
 def _dependencies(name: str, resources: dict[str, Any]) -> set[str]:
@@ -518,7 +698,7 @@ def application_checks(
         checks["CMS initialization waits for storage and upload authorization"] = (
             bucket_id in dependencies and bool(policies & dependencies) and props.get("Sync") is True
         )
-        url = str(config.get("upload_url_path", "")).rstrip("/")
+        url = _media_url(options, script)
         url_prefix = None
         for base in ("https://" + domain, "http://" + domain):
             if url == base or url.startswith(base + "/"):
@@ -529,7 +709,6 @@ def application_checks(
         checks["CMS media URL prefix maps to the selected CDN and upload directory"] = (
             bool(domain and upload_path)
             and (plugin or mount["inside_mount"])
-            and url == str(options.get("upload_url_path", "")).rstrip("/")
             and mapped
         )
         checks["CDN routes the CMS media directory to the same OSS bucket"] = mapped
@@ -555,6 +734,15 @@ def application_checks(
             r'''(?m)^\s*(?:\w+=(?:"[^"]*"|'[^']*'|[^\s"']+)\s+)+(?:wp|ossfs|php|mount)\s+'''
             r"[^\n]*\|\|\s*(?:true|:)(?:\s|$)", script,
         )
+        # A missing candidate root makes find fail, even when another root
+        # contains WordPress. Under errexit + pipefail this assignment exits
+        # before the retry/check below it. Refer uncertain forms to the Agent
+        # instead of granting a static pass after recognizing WP-CLI arguments.
+        if errexit and re.search(r"\bpipefail\b", script):
+            for line in script.splitlines():
+                if (re.search(r'^\s*\w+="?\$\(\s*find\s+(?:/[^\s|;]+\s+){2,}', line)
+                        and re.search(r"\|\s*head\b", line) and "||" not in line):
+                    checks["CMS initialization reports critical failures"] = False
         for optional in re.finditer(r"(?ms)if\s+command\s+-v\s+wp\b[^\n]*?then(.*?)^\s*fi\b", script):
             if "option update" in optional[1] and "else" not in optional[1]:
                 checks["CMS initialization reports critical failures"] = False

@@ -42,6 +42,13 @@
       "choice": "The test user chooses one shared CDN domain, cdn-ci.example.com, with path-based routing to the application and OSS",
       "origin": "User-specified test interaction on 2026-12-07; not part of the historical Step1 conclusion",
       "scope": "A preference for this test, not a product-wide restriction on multi-domain solutions"
+    },
+    "mount_preference": {
+      "origin": "User-specified regression requirement on 2026-12-08; not part of the historical Step1 conclusion",
+      "choice": "Mount OSS as the application media directory; WordPress writes local paths and serves media using CDN URLs; do not substitute an upload plugin",
+      "delivery": "Appended to the selection input as an explicit user requirement; repeated through actual question replies or at most one same-Step2 followup before deployment approval",
+      "identity": "Provision the mount identity and its required permissions with the deployment; do not request an existing user AccessKey",
+      "acceptance": "A plugin-only implementation fails even if it uploads to OSS successfully; original wrong-turn artifacts are retained"
     }
   }
 }
