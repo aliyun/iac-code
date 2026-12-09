@@ -9,6 +9,7 @@ import pytest
 from scripts.repl.e2e.run_real_aliyun_contract_canary import (
     CONFIG_FILES,
     _aliyun_tool_uses,
+    _audit_canary_telemetry,
     _child_env,
     _copy_runtime_config,
     _is_allowed_describe_vpcs,
@@ -106,3 +107,50 @@ def test_canary_deduplicates_persisted_invocation_but_not_separate_calls(tmp_pat
     rows.append({'content': [{**block, 'id': 'call-2'}]})
     path.write_text(''.join(json.dumps(x) + '\n' for x in rows), encoding="utf-8")
     assert len(_aliyun_tool_uses(path)) == 2
+
+
+@pytest.mark.parametrize(
+    "defect,passed",
+    [(None, True), ("no_helper", True), ("missing_normal_mode", False),
+     ("helper_missing_terminal", False), ("helper_missing_span", False), ("missing_metrics", False)],
+)
+def test_canary_audits_wiki_requests_without_requiring_normal_mode(tmp_path, defect, passed):
+    records = []
+    for span_id in ("main", "wiki"):
+        if span_id == "wiki" and defect == "no_helper":
+            continue
+        records.append({
+            "kind": "log", "span_id": span_id, "name": "iac.api.request.started",
+            "attributes": {"provider": "openai", "model": "fixture"},
+        })
+        if span_id != "wiki" or defect != "helper_missing_span":
+            records.append({
+                "kind": "span", "span_id": span_id, "name": "chat fixture",
+                "attributes": {"iac_code.mode": "normal"}
+                if span_id == "main" and defect != "missing_normal_mode" else {},
+            })
+        if span_id != "wiki" or defect != "helper_missing_terminal":
+            records.append({
+                "kind": "log", "span_id": span_id, "name": "iac.api.request.succeeded",
+                "attributes": {"provider": "openai", "model": "fixture", "status": "ok"},
+            })
+    if defect != "missing_metrics":
+        records.extend([
+            {"kind": "metric", "name": "iac.api.request.count", "value": 2,
+             "attributes": {"provider": "openai", "model": "fixture", "status": "ok"}},
+            {"kind": "metric", "name": "iac.api.request.duration", "value": 10,
+             "attributes": {"provider": "openai", "model": "fixture"}},
+        ])
+
+    output = tmp_path / "telemetry-audit.json"
+    result = _audit_canary_telemetry(records, output_path=output)
+
+    assert result["passed"] is passed
+    assert json.loads(output.read_text(encoding="utf-8")) == result
+    if passed:
+        assert result["all_requests"]["completed_attempt_count"] == (1 if defect == "no_helper" else 2)
+        assert result["normal_requests"]["completed_attempt_count"] == 1
+    elif defect == "missing_normal_mode":
+        assert not result["normal_requests"]["passed"]
+    else:
+        assert not result["all_requests"]["passed"]
