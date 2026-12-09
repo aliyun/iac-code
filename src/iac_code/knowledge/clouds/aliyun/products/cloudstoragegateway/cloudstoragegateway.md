@@ -6,10 +6,13 @@
 
 本页同时覆盖网关集群**创建**资源 `ALIYUN::CloudStorageGateway::StorageBundle`（新建集群），字段约束与完整模板示例见「ALIYUN::CloudStorageGateway::StorageBundle 属性约束与输出」章节，官方来源已列入「官方来源」。它与只读数据源 `DATASOURCE::CloudStorageGateway::StorageBundle` 是不同资源类型：前者创建集群、必填输入 `StorageBundleName`，后者查询已有集群、必填输入 `StorageBundleId`。新建集群用该创建资源；查询**已有**集群仍用单数/复数数据源。三者是不同资源类型，输入与输出清单须分别按各自类型核对，不得混用。
 
+本页同时覆盖网关日志资源 `ALIYUN::CloudStorageGateway::GatewayLogging`（创建类资源，为既有网关启用日志，日志目标由日志服务 SLS 的 project/logstore 名称指定），字段约束、环境前置条件、输出说明与完整模板示例见「ALIYUN::CloudStorageGateway::GatewayLogging 属性约束与输出」章节，官方来源已列入「官方来源」。该资源不创建网关：目标网关是环境前置条件，其 ID 由调用方提供，或引用本模板已声明的 `ALIYUN::CloudStorageGateway::Gateway` 资源的 `GatewayId` 输出。它与创建网关的 `ALIYUN::CloudStorageGateway::Gateway` 是不同资源类型：前者为既有网关启用日志、必填输入 `GatewayId`/`SlsLogstore`/`SlsProject`，后者创建网关、必填输入 `Category`/`Location`/`Name`/`Type`。上文逐段递进的覆盖说明应合并理解：本页现覆盖 Gateway、GatewayLogging、StorageBundle 三个创建类资源，以及 `DATASOURCE::CloudStorageGateway::StorageBundle`、`DATASOURCE::CloudStorageGateway::StorageBundles` 两个只读数据源；五者是不同资源类型，输入与输出清单须分别按各自类型核对，不得混用。
+
 ## 导航
 
 - 资源与数据源速查、资源关系与典型场景（先查已有 StorageBundle，再声明 Gateway）
 - Gateway 必填、可选与条件必填属性
+- GatewayLogging 日志资源（ALIYUN::CloudStorageGateway::GatewayLogging）必填属性、环境前置条件、输出说明与为既有网关启用日志的完整模板示例
 - StorageBundle 创建资源（ALIYUN::CloudStorageGateway::StorageBundle）属性约束、输出与新建集群完整模板示例
 - StorageBundle 数据源输入与输出
 - 模板示例（占位符最短局部）
@@ -21,6 +24,7 @@
 ## 官方来源
 
 - Gateway 资源文档：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudstoragegateway-gateway
+- GatewayLogging 资源文档（为网关启用日志）：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudstoragegateway-gatewaylogging
 - StorageBundle 创建资源文档（新建网关集群）：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudstoragegateway-storagebundle
 - StorageBundle 数据源文档：https://help.aliyun.com/zh/ros/developer-reference/datasource-cloudstoragegateway-storagebundle
 - StorageBundles 列表数据源文档：https://help.aliyun.com/zh/ros/developer-reference/datasource-cloudstoragegateway-storagebundles
@@ -31,6 +35,7 @@
 | 类型 | 用途 | 必填属性（Properties 下） | 可用输出属性（Fn::GetAtt） |
 | --- | --- | --- | --- |
 | `ALIYUN::CloudStorageGateway::Gateway` | 创建网关 | `Category`、`Location`、`Name`、`Type` | `GatewayId` |
+| `ALIYUN::CloudStorageGateway::GatewayLogging` | 为既有网关启用日志（创建类资源，不创建网关，目标网关须已存在或由本模板先行创建） | `GatewayId`、`SlsLogstore`、`SlsProject` | 离线摘要未列出可用输出属性（属未确认，不是「没有输出」）；资源本身可经 `Ref` 引用，`Fn::GetAtt` 属性清单启用前须查官方 schema |
 | `DATASOURCE::CloudStorageGateway::StorageBundle` | 查询已有网关集群（只读，不创建资源，目标集群须已存在） | `StorageBundleId` | `CreateTime`、`Description`、`StorageBundleId`、`StorageBundleName` |
 | `DATASOURCE::CloudStorageGateway::StorageBundles` | 查询已有网关集群列表（只读，不创建资源，目标集群须已存在） | 离线摘要未列必填属性；已确认输入仅可选 `RefreshOptions` | `StorageBundleIds`、`StorageBundles` |
 | `ALIYUN::CloudStorageGateway::StorageBundle` | 新建网关集群（创建类资源，会创建云资源） | `StorageBundleName` | `CreateTime`、`Description`、`StorageBundleId`、`StorageBundleName` |
@@ -44,6 +49,8 @@
 - `Gateway.Properties.StorageBundleId` 取单个集群 ID（string），不能整体接收列表数据源的 `StorageBundleIds` 输出；需要单个 ID 时改用单数数据源查询、由调用方参数直接提供，或按 ROS 官方文档确认的列表元素选择方式处理（元素结构未确认时先查官方 schema）。
 - 典型编排：同一模板 `Resources` 中先声明数据源查询已有 StorageBundle，再声明 Gateway，让 Gateway 的 `Properties.StorageBundleId` 通过 `Fn::GetAtt` 引用数据源的 `StorageBundleId` 输出，形成隐式依赖（先查询、后创建）；集群 ID 也可由调用方参数经 `Ref` 直接提供。引用表达式：`{"Fn::GetAtt": ["<数据源逻辑ID>", "StorageBundleId"]}`。
 - 新建集群编排：无可复用集群时，先声明 `ALIYUN::CloudStorageGateway::StorageBundle` 资源新建集群，再让 Gateway 的 `Properties.StorageBundleId` 通过 `{"Fn::GetAtt": ["<集群资源逻辑ID>", "StorageBundleId"]}` 引用该资源输出，形成隐式依赖（先建集群、后建网关）。该资源输出与单数数据源输出同名 `StorageBundleId`，`Fn::GetAtt` 的第一个元素须为本模板中实际声明的逻辑 ID，按「新建」或「查已有」场景选型，不得混用。
+- 启用网关日志：以既有网关为环境前置条件，声明 `ALIYUN::CloudStorageGateway::GatewayLogging`，其 `Properties.GatewayId` 由调用方参数经 `Ref` 提供已知网关 ID；同一模板中已声明 Gateway 资源时，也可通过 `{"Fn::GetAtt": ["<网关逻辑ID>", "GatewayId"]}` 引用该资源输出，形成隐式依赖（先建网关、后启用日志）。`Properties.SlsProject`、`Properties.SlsLogstore` 由调用方提供日志服务 project/logstore 名称。网关与 SLS 项目/日志库是否真实存在、服务开通与授权属部署期条件，只能在部署时确认，本页离线校验不覆盖、不宣称已验证。
+- 选型区分：创建网关用 `ALIYUN::CloudStorageGateway::Gateway`，为既有网关启用日志用 `ALIYUN::CloudStorageGateway::GatewayLogging`，新建网关集群用 `ALIYUN::CloudStorageGateway::StorageBundle`，查询已有集群用单数/复数数据源。各类型的必填输入与输出清单分别按各自类型核对，不得跨类型套用属性名；`GatewayLogging.Properties.GatewayId` 是输入，`Gateway` 的 `GatewayId` 是输出，二者经 `Fn::GetAtt` 对接而非同名互换。
 - 数据源输出属性经 `Fn::GetAtt` 获取，不属于 `Properties`，可用于 `Outputs` 或其他资源属性，合法属性清单见上表。
 - 条件化启用/跳过：需要按参数取值启用或跳过资源/输出时，在 `Conditions` 中用 `Fn::Equals` 定义条件（第一操作数 `{"Ref": "<参数名>"}`，第二操作数为对应字面值），并在资源或输出上写 `"Condition": "<条件名>"`。输出引用被条件化的资源时，应为输出设置相同条件，避免条件不成立时引用未创建的资源。用户要求为每个取值定义条件时，须逐一声明全部条件，包括未挂到任何资源或输出的条件，不得只声明被引用的条件。
 
@@ -73,6 +80,62 @@
 - `Properties.UntrustedEnvInstanceType`（string）：非可信环境实例规格；摘要未提供枚举，需要时查官方 schema。
 
 输出：`Fn::GetAtt` 可取 `GatewayId`。
+
+## ALIYUN::CloudStorageGateway::GatewayLogging 属性约束与输出
+
+`ALIYUN::CloudStorageGateway::GatewayLogging` 用于为网关启用日志（GatewayLogging），属创建类资源；日志目标由 `SlsProject` 与 `SlsLogstore` 指定，即日志服务（SLS）的 project 名称与 logstore（日志库）名称。本资源不创建网关，而是以既有网关为环境前置条件，`GatewayId` 指向要启用日志的网关；它与 `ALIYUN::CloudStorageGateway::Gateway`（创建网关）、`ALIYUN::CloudStorageGateway::StorageBundle`（新建集群）是不同资源类型，类型名与输入/输出清单不得混用（易错差异见「易错点与必要校验」）。官方来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudstoragegateway-gatewaylogging 。
+
+以下字段均为该资源 `Properties` 下的顶层属性，无嵌套配置对象或列表项；不得凭字段名或 API/SDK 参数推断 ROS 层级：
+
+- `Properties.GatewayId`（string，必填）：网关 ID，指向要启用日志的既有网关，由调用方提供已知网关 ID；同一模板中已声明 `ALIYUN::CloudStorageGateway::Gateway` 时，也可通过 `{"Fn::GetAtt": ["<网关逻辑ID>", "GatewayId"]}` 引用其输出（新建网关的集群/网络条件见上文 Gateway 与 StorageBundle 章节）。取单个网关 ID（string），不能整体接收列表类输出。
+- `Properties.SlsProject`（string，必填）：日志服务 SLS 的 project 名称（名称而非 ID），由调用方提供。
+- `Properties.SlsLogstore`（string，必填）：日志服务 SLS 的 logstore 名称（名称而非 ID），由调用方提供；与 `SlsProject` 是两个独立属性，分别指定项目与项目内的日志库，不得合并、互换或省略其一。
+
+必填性与属性补充范围：离线官方摘要确认的必填输入即上述三项（均为 string），且未列出可选属性；其他部署模式的条件必选项与摘要未覆盖的属性，须依据该资源官方定义（`GetResourceType`）核对，不得从 Gateway、StorageBundle 或 SLS 侧 API/SDK 参数推断额外必填项或嵌套结构。生成模板时仅补充用户要求、必填或条件必填的属性，不主动补齐可选默认值（通用规则见「引用与命名通用规则」）。
+
+环境前置条件与适用范围：本场景以既有网关为前置条件，`GatewayId` 须指向真实存在的网关，`SlsProject`/`SlsLogstore` 须指向调用方在日志服务侧使用的 project/logstore。本页不覆盖 SLS 侧项目/日志库的创建资源，需要新建时查询日志服务官方资源目录。目标网关与 SLS project/logstore 是否真实存在、名称是否合规、地域与账号权限是否满足、日志是否实际投递，均属部署期条件，只能在部署时确认；本页离线校验不覆盖，也不宣称已验证。摘要未给出这三个属性的长度、字符集或枚举约束，需要时先查官方 schema，不得臆造取值。
+
+输出：公开需求指定的输出表达为 `{"Ref": "Primary"}`，即 `Ref` 引用本模板中已声明的该资源逻辑 ID；`Ref` 引用已声明资源属 ROS 通用能力，与 `Fn::GetAtt` 的合法目标分别见「引用与命名通用规则」。离线官方摘要的「可用输出属性」一栏未列出 `ALIYUN::CloudStorageGateway::GatewayLogging` 的任何 `Fn::GetAtt` 属性，应视为**未确认**而非「没有输出」：需要经 `Fn::GetAtt` 读取具体属性时，先按「查询顺序与重试」查该类型官方 schema/文档确认属性名与类型，确认前不得写入未经核实的属性名，也不得把 Gateway 的 `GatewayId` 或 StorageBundle 的输出清单套用到本资源。`Ref` 的实际返回值以部署结果为准，离线不作断言。
+
+### GatewayLogging 为既有网关启用日志完整模板示例
+
+下例为完整原生 ROS JSON 模板，适用于「为既有网关启用日志并输出该日志资源引用」的最小场景：仅声明一个创建资源 `Primary`（`ALIYUN::CloudStorageGateway::GatewayLogging`），其 `Properties.GatewayId`、`Properties.SlsLogstore`、`Properties.SlsProject` 分别通过 `Ref` 引用 String 参数 `PrimaryGatewayId`、`PrimarySlsLogstore`、`PrimarySlsProject`；输出 `PrimaryResult` 的 `Value` 为 `{"Ref": "Primary"}`。既有网关为环境前置条件，本例不创建 Gateway，也不创建 SLS 资源。本例的逻辑 ID `Primary`、参数名 `PrimaryGatewayId`/`PrimarySlsLogstore`/`PrimarySlsProject`、输出名 `PrimaryResult` 及上述引用表达式为该公开需求逐字指定，须原样保留，不得改名、加后缀或用其他名称替代（通用规则见「引用与命名通用规则」）；它们也不构成其他场景的默认命名。
+
+输入说明：三个参数均由调用方提供，`Type` 为 `String` 且不写 `Default`（ROS 以「无默认值」表达必填，调用方必须传值）；`PrimaryGatewayId` 传既有网关 ID，`PrimarySlsProject`、`PrimarySlsLogstore` 传日志服务 project/logstore 名称，本例不代填任何具体取值，实际取值须满足官方 schema 与目标 SLS 命名规则（约束未确认处先查官方文档）。本例未写参数级 `AllowedValues`、`AssociationProperty` 等元数据：官方未给出这三个属性的枚举，产品级关联值不得臆造（决断规则见「易错点与必要校验」）；参数全部由调用方提供时不主动施加额外取值约束。按需求仅使用指定的资源、属性与输出：不添加 Gateway、StorageBundle 或数据源资源，不添加 `Conditions`、`Metadata` 或其他输出，每个资源的 `Properties` 均显式写出；若用户要求按参数取值启用/跳过资源，套用「最小条件控制与输出引用模式（占位符）」的通用规则另行条件化，不在本例中主动添加。示例仅证明 JSON 语法与引用结构（离线），网关与 SLS 目标是否存在、权限与部署结果只能在部署时确认。
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryGatewayId": {
+      "Type": "String"
+    },
+    "PrimarySlsLogstore": {
+      "Type": "String"
+    },
+    "PrimarySlsProject": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "ALIYUN::CloudStorageGateway::GatewayLogging",
+      "Properties": {
+        "GatewayId": {"Ref": "PrimaryGatewayId"},
+        "SlsLogstore": {"Ref": "PrimarySlsLogstore"},
+        "SlsProject": {"Ref": "PrimarySlsProject"}
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": {"Ref": "Primary"}
+    }
+  }
+}
+```
+
+创建后校验：离线阶段逐项核对 JSON 可解析、`ROSTemplateFormatVersion` 为 `"2015-09-01"`、三个必填属性已显式提供且各自 `Ref` 指向已声明的 String 参数、`Resources` 仅含 `Primary` 且类型逐字为 `ALIYUN::CloudStorageGateway::GatewayLogging`、输出 `PrimaryResult` 的 `Value` 逐字为 `{"Ref": "Primary"}`。部署成功后经输出 `PrimaryResult` 读取该资源引用；日志是否实际写入目标 logstore 属部署期/运行时验证，实际取值以部署结果为准，离线校验不等同、不宣称已完成。
 
 ## ALIYUN::CloudStorageGateway::StorageBundle 属性约束与输出
 
@@ -250,6 +313,7 @@
 - **逻辑 ID 逐字保留**：用户明确指定的资源逻辑 ID 必须原样保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。本页不固化任何具体场景 ID，示例中的逻辑 ID 仅为占位符，不构成默认命名。
 - **逐字保留的范围不止逻辑 ID**：用户明确指定的参数名、输出名、条件名与引用表达式同样原样保留，包括 `Ref` / `Fn::GetAtt` 的目标与属性名、`Fn::Equals` 的操作数顺序。知识库示例即使给出另一种有效写法，也按用户本次指定的写法逐项核对与交付；示例中的名称只服务于该示例，不得当作其他场景的默认命名。
 - **占位符与逐字指定名称的区分**：上两条中「示例中的逻辑 ID 仅为占位符」只适用于以 `<...>` 标注的占位片段（见「模板示例（占位符，最短局部）」与「最小条件控制与输出引用模式（占位符）」），套用时替换为用户指定名称并逐字保留；「StorageBundle 新建集群完整模板示例」与「StorageBundles 完整模板示例（查询已有网关集群列表）」中的逻辑 ID、参数名、输出名与引用表达式由对应公开需求逐字指定，在该示例内必须原样使用，不得改成占位符、加后缀或换成其他名称。两类名称都不构成其他场景的默认命名。
+- **逐字指定名称的范围补充**：「GatewayLogging 为既有网关启用日志完整模板示例」中的逻辑 ID `Primary`、参数名 `PrimaryGatewayId`/`PrimarySlsLogstore`/`PrimarySlsProject`、输出名 `PrimaryResult` 与引用表达式同样由对应公开需求逐字指定，在该示例内必须原样使用，不构成其他场景的默认命名。题面指定输出使用 `Ref`（如 `{"Ref": "Primary"}`）时按题面表达式交付，不得因其他示例使用 `Fn::GetAtt` 而改写；`Ref` 指向已声明资源合法，与 `Fn::GetAtt` 的合法目标规则分别核对。
 - **每个资源显式写出 `Properties`**：用户要求「明示每个资源的 Properties」时，`Resources` 下每个资源都写出 `Properties` 键（与 `Type`、`Condition` 同级），属性值可为字面值或引用表达式；不得因属性可选而整体省略该键，也不得把属性平铺到资源定义顶层。
 - **Ref 与 Fn::GetAtt 合法目标分别说明，不得合并**：
   - `Ref`：可引用已声明资源、已声明参数，或支持的 ROS 伪参数（具体清单以 ROS 官方文档为准）。
@@ -271,6 +335,9 @@
 - 单数与复数数据源输出清单不同：`StorageBundle` 为 `CreateTime`/`Description`/`StorageBundleId`/`StorageBundleName`；`StorageBundles` 为 `StorageBundleIds`/`StorageBundles`。不得对 `StorageBundles` 取 `StorageBundleId` 等单数属性，也不得对单数数据源取 `StorageBundleIds`；类型名末尾的 `s` 与输出属性名须与该资源自身官方清单逐字对应，漏写或多写 `s` 都会导致引用错误。
 - 创建资源与数据源同名不同类：`ALIYUN::CloudStorageGateway::StorageBundle`（新建集群）输入仅 `StorageBundleName`（必填）与 `Description`（可选），没有 `StorageBundleId` 输入；`DATASOURCE::CloudStorageGateway::StorageBundle`（查询已有集群）必填输入为 `StorageBundleId`。两者输出属性名恰好相同（`CreateTime`/`Description`/`StorageBundleId`/`StorageBundleName`），但类型前缀 `ALIYUN::` 与 `DATASOURCE::` 及输入约束不同，`Fn::GetAtt` 仍须按各自资源类型的官方清单分别核对，写模板前逐字核对类型名，不得跨类型套用。
 - 术语限定：上文「数据源的 `StorageBundleId` 恒必填」以及把 `CreateTime`、`Description`、`StorageBundleId`、`StorageBundleName` 泛称为「数据源」输出清单的两处表述，仅适用于单数 `DATASOURCE::CloudStorageGateway::StorageBundle`；复数 `DATASOURCE::CloudStorageGateway::StorageBundles` 没有 `StorageBundleId` 输入（离线摘要已确认的输入只有可选 `RefreshOptions`），其输出按上一条与「DATASOURCE::CloudStorageGateway::StorageBundles 属性与输出」章节核对，不得套用单数清单。
+- GatewayLogging 三项必填均为 string：`GatewayId`、`SlsLogstore`、`SlsProject` 缺一不可；`SlsProject` 与 `SlsLogstore` 是名称而非 ID，且为两个独立属性，不得合并或互相替代。JSON 可解析不代表满足必填约束，需逐项核对。
+- `GatewayLogging.Properties.GatewayId` 是**输入**属性，`Gateway` 的 `GatewayId` 是**输出**属性（经 `Fn::GetAtt` 获取）：名称相同但层级与方向不同，可经 `{"Fn::GetAtt": ["<网关逻辑ID>", "GatewayId"]}` 对接，不得把 GatewayLogging 的输入当作可取属性的输出，也不得对参数或伪参数取属性。
+- GatewayLogging 输出未确认：离线摘要「可用输出属性」未列出该类型的 `Fn::GetAtt` 属性，不得据此断言「没有输出」，也不得套用 Gateway 的 `GatewayId` 或 StorageBundle 的输出清单；公开示例按需求用 `{"Ref": "Primary"}`，`Ref` 指向已声明资源本身，与 `Fn::GetAtt` 的合法目标集合不同（见「引用与命名通用规则」）。
 - 通用参数元数据（`AssociationProperty`、`Label` 等）按通用模板参数规范编写，见 [template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)。本页离线摘要未给两类资源提供产品级 `AssociationProperty` 取值，不得臆造产品特定的关联值。通用规范「所有参数必须添加 `AssociationProperty`」与取值未确认冲突时按此决断：先查官方 schema/文档确认产品级取值；查询临时失败且重试一次后仍不可用时，省略 `AssociationProperty`，保留 `Label` 与 `ParameterGroups` 分组，并在交付说明中注明产品级关联值未确认；省略该控制台元数据不影响 JSON 语法与引用结构的离线检查，不得为凑齐元数据而编造取值。
 - 参数元数据的层级与填写范围：`AssociationProperty` 与 `AssociationPropertyMetadata` 位于 `Parameters` 下对应参数定义内（与 `Type`、`Default`、`AllowedValues` 同级），属参数级控制台元数据，不写入资源 `Properties`，也不得凭资源属性名或 API/SDK 参数推断其内部结构；仅按用户明确指定的字段和值填写，不主动补写未要求的元数据键，产品级取值未确认时按上一条决断处理。
 - 参数级 `AllowedValues` 区分两种来源：用户明确指定某参数的取值列表时（含自定义选择类参数，其取值并非产品属性枚举），按用户给出的取值与顺序逐字写入，不增删、不改名，不受下句「仅官方枚举」限制；自行主动添加的 `AllowedValues` 属可选增强，仅可复用官方已给出的属性枚举（如 `Location` 的 `Cloud`/`On_Premise`、`Type` 的 `File`/`Iscsi`），官方未枚举取值的属性（如 `Category`）不得编造参数级取值列表。用户未要求且参数全部由调用方提供时可不写 `AllowedValues`，避免对调用方取值施加额外约束。
@@ -285,6 +352,7 @@
 6. 若环境未提供 `aliyun_api`/`ros_stack` 在线工具，`ValidateTemplate` 无法执行：完成本节离线检查，并在交付说明中注明未做在线校验。离线校验只证明语法与引用正确，不等同于云端验证：库存、权限、部署与运行时健康未经部署验证，不得宣称已验证。
 7. 数据源输出引用配对：`Fn::GetAtt` 的第一个元素是已声明资源的逻辑 ID（逐字保留用户指定名称），第二个元素在该资源类型的官方输出清单内；复数与单数数据源的清单分别核对，不混用。
 8. 新建 StorageBundle 时：`Properties.StorageBundleName` 已显式提供（字面值或 `Ref` 已声明参数）且满足 1–60 个字符与官方字符集（截断部分先查 schema）；如写 `Description` 则为 0–128 个字符；`Fn::GetAtt` 第二元素限 `CreateTime`/`Description`/`StorageBundleId`/`StorageBundleName`，不得换成复数数据源的 `StorageBundleIds`/`StorageBundles`。
+9. 启用网关日志时：`GatewayLogging` 的 `Properties.GatewayId`、`Properties.SlsLogstore`、`Properties.SlsProject` 三项均已显式提供（字面值或 `Ref` 已声明 String 参数）且均为 string；输出表达式按用户指定逐字核对（如 `{"Ref": "Primary"}`），`Ref` 目标为已声明资源；若对本资源使用 `Fn::GetAtt`，第二元素须先经官方 schema 确认（摘要未列出），未确认前不写。
 
 ## 查询顺序与重试
 
@@ -296,3 +364,4 @@
 6. 数据源选型与核对顺序：先判断需要「单个已知集群」还是「集群集合」→ 选定单数 `StorageBundle` 或复数 `StorageBundles` → 查该类型的官方输出清单 → 再写 `Fn::GetAtt`；不要先写表达式再反找属性，也不要跨类型套用属性名。
 7. `StorageBundles` 数据源未确认项：离线摘要仅确认 `RefreshOptions`（含 `Always`/`Never` 枚举）与输出属性名 `StorageBundleIds`、`StorageBundles`；其他过滤输入、输出类型与列表元素结构未覆盖，引用前须按第 2 条工具顺序查官方 schema，临时失败按第 3、4 条至多重试一次并标注未确认项。
 8. `ALIYUN::CloudStorageGateway::StorageBundle` 创建资源未确认项：`StorageBundleName` 的完整允许字符集与起始字符要求（摘要截断）、输出属性类型，以及其他部署模式的条件必选项；启用前按第 2 条工具顺序查官方 schema，临时失败按第 3、4 条至多重试一次并标注未确认项，不得据临时失败判定资源类型不受支持。
+9. `ALIYUN::CloudStorageGateway::GatewayLogging` 未确认项：离线摘要仅确认三个必填 string 属性 `GatewayId`、`SlsLogstore`、`SlsProject`，「可用输出属性」未列出任何属性；输出属性名与类型、其他部署模式的条件必选项、名称长度/字符集约束均须按第 2 条工具顺序查官方 schema（`GetResourceType` 的 `ResourceType` 传 `ALIYUN::CloudStorageGateway::GatewayLogging`），临时失败按第 3、4 条至多重试一次并标注未确认项，不得据临时失败判定资源类型不受支持，也不得把「摘要未列出」写成「产品无输出」。
