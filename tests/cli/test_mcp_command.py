@@ -3852,6 +3852,9 @@ def test_mcp_manual_auth_browser_env_failure_prints_authorization_url(monkeypatc
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setenv("IAC_CODE_MCP_DISABLE_KEYRING", "1")
+    # Observe this fixture's failure exit even when Windows startup is slow.
+    # The product's short probe also permits browsers that remain running.
+    monkeypatch.setattr(oauth_module, "_BROWSER_OPEN_EXIT_TIMEOUT_SECONDS", 10.0)
     browser_command, browser_log = _failing_browser_command(tmp_path)
     monkeypatch.setenv("BROWSER", browser_command)
     oauth_server = FakeOAuthServer()

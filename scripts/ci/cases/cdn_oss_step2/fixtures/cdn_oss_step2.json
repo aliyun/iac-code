@@ -1,0 +1,1080 @@
+{
+  "prompt": "{\"selected_candidate_index\":0,\"selected_candidate_name\":\"轻量单机加速版\"}",
+  "context": {
+    "solution_selection": {
+      "candidate_set_id": "ci-observed-candidate-set",
+      "candidates": [
+        {
+          "applicable_scenarios": [
+            "首版外贸官网 / 产品展示站上线，访问量还不确定",
+            "需要后台改内容和询盘表单入库，但不想承担数据库与负载均衡的固定费用",
+            "预算敏感，先用最低固定成本验证中东、欧洲市场的访问效果"
+          ],
+          "candidate_id": "candidate-0",
+          "cons": [
+            "单机故障即整站不可用：没有第二台服务器，也没有跨可用区冗余",
+            "数据库与 Web 同机：磁盘写满、系统重置或实例故障会同时影响站点与数据，备份需要自己写脚本或手动快照",
+            "自建 MySQL 的慢查询、备份校验、主从切换都要自己运维；数据量或写入增长后必须迁移到 RDS",
+            "SWAS 套餐只支持升配不支持降配，CPU、内存、带宽、系统盘不能单独扩容"
+          ],
+          "hard_constraints": [],
+          "name": "轻量单机加速版",
+          "output_path": "templates/0-solution.yml",
+          "problems_solved": [
+            "境外访问慢：CDN 全站加速把产品图、CSS/JS、落地页缓存到欧洲与中东边缘节点，不依赖源站物理距离",
+            "内容可维护：后台改产品与多语言文案即生效，不需要改动部署",
+            "初期不想为数据库单独付费：MySQL 与 CMS 同机，零额外数据库固定费用"
+          ],
+          "products": [
+            "CDN",
+            "SWAS",
+            "OSS",
+            "RDS",
+            "Internet"
+          ],
+          "pros": [
+            "固定成本最低：单台 SWAS 2 vCPU/4 GiB 套餐 ¥112/月，已含 50 GiB ESSD 与 200 Mbps 峰值带宽，无 RDS、无负载均衡固定费用",
+            "SWAS 内置应用镜像与防火墙管理，建站和环境搭建比裸 ECS 快，套餐支持升配",
+            "静态资源放 OSS 经 CDN 分发，图片视频不占系统盘、也不消耗源站带宽"
+          ],
+          "resource_intents": [
+            {
+              "action": "create",
+              "notes": "全站加速，动态请求回源法兰克福",
+              "product": "CDN",
+              "role": "中东/欧洲边缘加速与静态缓存",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "notes": "单台 2 vCPU / 4 GiB，应用镜像快速建站",
+              "product": "SWAS",
+              "role": "运行 CMS 应用与自建 MySQL",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "OSS",
+              "role": "图片、视频、下载资料等静态资源存储",
+              "source": "inferred"
+            },
+            {
+              "action": "forbid",
+              "notes": "数据库与 CMS 同机部署，后续可平滑迁移到方案二/三",
+              "product": "RDS",
+              "role": "本方案不单独购买数据库",
+              "source": "inferred"
+            }
+          ],
+          "resource_inventory": [
+            {
+              "billing_method": "按流量计费",
+              "lifecycle": "create",
+              "product": "CDN",
+              "purpose": "全站加速：欧洲/中东边缘节点缓存静态资源、动态请求加速回源",
+              "quantity": 1,
+              "recommended_spec": "全站加速域名，HTTPS 回源，静态资源 TTL 7 天、HTML 10 分钟",
+              "resource_id": "site-cdn",
+              "resource_type": "ALIYUN::CDN::Domain",
+              "rough_cost": "按流量，单价与月流量待确认"
+            },
+            {
+              "billing_method": "包年包月",
+              "lifecycle": "create",
+              "product": "SWAS",
+              "purpose": "运行 CMS 与同机 MySQL",
+              "quantity": 1,
+              "recommended_spec": "2 vCPU / 4 GiB / 50 GiB ESSD，200 Mbps 峰值带宽（swas.s.c2m4s50b1.linux）",
+              "resource_id": "app-swas",
+              "resource_type": "ALIYUN::SWAS::Instance",
+              "rough_cost": "¥112/月（本地域套餐包月价）"
+            },
+            {
+              "billing_method": "按量计费",
+              "lifecycle": "create",
+              "product": "OSS",
+              "purpose": "存放产品图、视频、宣传册等静态资源",
+              "quantity": 1,
+              "recommended_spec": "标准存储，私有 Bucket + CDN 回源鉴权",
+              "resource_id": "static-oss",
+              "resource_type": "ALIYUN::OSS::Bucket",
+              "rough_cost": "约 ¥10～50/月（按存储量，待确认）"
+            }
+          ],
+          "risks": [],
+          "rough_cost": {
+            "assumptions": [
+              "地域：eu-central-1（德国法兰克福），贴欧洲市场、经 CDN 覆盖中东",
+              "计费方式：SWAS 套餐包年包月，价格取当前地域 ListPlans 包月价 ¥112（swas.s.c2m4s50b1.linux，2 vCPU/4 GiB/50 GiB ESSD）",
+              "规格假设：单台 2 vCPU / 4 GiB，日访问量数千级的小型外贸站",
+              "CDN 与 OSS 为用量型费用，本合计不含其流量与存储金额"
+            ],
+            "confidence": "medium",
+            "cost_range": "固定费用约 ¥112/月（SWAS 2c4g 套餐）；CDN 流量、OSS 存储与请求费用按用量另计",
+            "currency": "CNY",
+            "exclusions": [
+              "CDN 流量费（境外节点按流量计费，单价与月流量待确认）",
+              "OSS 存储、请求与外网流出费用",
+              "SWAS 超额流量费用",
+              "域名注册与 SSL 证书费用",
+              "短信、邮件推送等第三方服务"
+            ],
+            "items": [
+              {
+                "cost": "按流量，单价与月流量待确认",
+                "name": "CDN",
+                "spec": "全站加速域名，HTTPS 回源，静态资源 TTL 7 天、HTML 10 分钟"
+              },
+              {
+                "cost": "¥112/月（本地域套餐包月价）",
+                "name": "SWAS",
+                "spec": "2 vCPU / 4 GiB / 50 GiB ESSD，200 Mbps 峰值带宽（swas.s.c2m4s50b1.linux）"
+              },
+              {
+                "cost": "约 ¥10～50/月（按存储量，待确认）",
+                "name": "OSS",
+                "spec": "标准存储，私有 Bucket + CDN 回源鉴权"
+              }
+            ]
+          },
+          "summary": "法兰克福（eu-central-1）1 台轻量应用服务器 2 vCPU/4 GiB 同时运行 CMS 与 MySQL，图片视频放 OSS，前置 CDN 全站加速覆盖欧洲与中东边缘节点。最低固定成本先把站跑起来。",
+          "topology": "中东 / 欧洲访问者 → CDN 全站加速 → 轻量应用服务器 2c4g → OSS 静态资源",
+          "topology_graph": {
+            "edges": [
+              {
+                "label": "HTTPS",
+                "relation": "traffic",
+                "source": "public-user",
+                "target": "cdn"
+              },
+              {
+                "label": "动态请求回源",
+                "relation": "traffic",
+                "source": "cdn",
+                "target": "swas"
+              },
+              {
+                "label": "静态资源回源",
+                "relation": "traffic",
+                "source": "cdn",
+                "target": "oss"
+              },
+              {
+                "label": "上传与引用",
+                "relation": "dependency",
+                "source": "swas",
+                "target": "oss"
+              }
+            ],
+            "nodes": [
+              {
+                "id": "public-user",
+                "label": "中东 / 欧洲访问者",
+                "product": "Internet",
+                "role": "公网访问"
+              },
+              {
+                "id": "cdn",
+                "label": "CDN 全站加速",
+                "product": "CDN",
+                "role": "边缘缓存与就近接入"
+              },
+              {
+                "id": "swas",
+                "label": "轻量应用服务器 2c4g",
+                "product": "SWAS",
+                "role": "CMS + 自建 MySQL"
+              },
+              {
+                "id": "oss",
+                "label": "OSS 静态资源",
+                "product": "OSS",
+                "role": "媒体与附件存储"
+              }
+            ]
+          },
+          "tradeoffs": [],
+          "why_recommended": [
+            "你明确说主要市场是中东和欧洲、要求打开快：源站放法兰克福，欧洲访客近源访问，中东访客由 CDN 边缘节点就近响应，不需要在多地域各买一台服务器",
+            "你没提可用性等级和预算区间，说明当前核心是把站跑起来：单台 SWAS 套餐固定 ¥112/月，是这套方案里唯一的大额固定支出",
+            "你选了「带后台管理的动态站」：SWAS 提供 WordPress/Docker 等应用镜像，CMS 与 MySQL 同机即可满足后台改内容和询盘入库"
+          ]
+        },
+        {
+          "applicable_scenarios": [
+            "已有稳定询盘流量的外贸官网，需要后台持续改内容与查询入库",
+            "希望数据库托管、自动备份，不想自己运维 MySQL",
+            "预算中等，接受单台应用服务器，但要求数据与 Web 分离"
+          ],
+          "candidate_id": "candidate-1",
+          "cons": [
+            "应用层仍无冗余：这台 ECS 或所在可用区故障时，站点要等重启或迁移才能恢复",
+            "RDS 用基础版（单机），没有主备自动切换，实例故障需分钟级恢复，期间站点不可写入",
+            "比轻量单机版每月多约 ¥460 固定费用（ECS ¥145 + RDS ¥416），其中数据库是主要增量"
+          ],
+          "hard_constraints": [],
+          "name": "托管数据库均衡版",
+          "output_path": "templates/1-solution.yml",
+          "problems_solved": [
+            "数据库与 Web 同机导致的数据与站点同时失效：RDS 独立部署，ECS 故障或重置不影响数据",
+            "自建 MySQL 的备份与监控负担：RDS 自带自动备份、监控与慢查询日志",
+            "Web 层与数据库耦合：两者可独立扩容，数据库容量压力不再逼着升级整台服务器"
+          ],
+          "products": [
+            "ECS",
+            "RDS",
+            "CDN",
+            "OSS",
+            "EIP",
+            "VPC",
+            "ALB",
+            "Internet"
+          ],
+          "pros": [
+            "数据库托管：RDS MySQL 8.0 提供自动备份、主备可用区可选、监控告警，省去运维 MySQL 的人力",
+            "ECS 与 RDS 分离，后续加机器或换规格只动一层，不影响另一层",
+            "单台 ECS + EIP + CDN 拓扑简单，后期要上高可用时可直接把 ECS 挂到 ALB 服务器组，不需要重做架构"
+          ],
+          "resource_intents": [
+            {
+              "action": "create",
+              "product": "CDN",
+              "role": "中东/欧洲边缘加速",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "ECS",
+              "role": "运行 CMS 应用",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "RDS",
+              "role": "MySQL 数据库，承载内容与询盘数据",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "OSS",
+              "role": "静态资源存储",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "EIP",
+              "role": "ECS 公网入口",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "VPC",
+              "role": "ECS 与 RDS 的私有网络",
+              "source": "inferred"
+            },
+            {
+              "action": "forbid",
+              "product": "ALB",
+              "role": "本方案不引入负载均衡",
+              "source": "inferred"
+            }
+          ],
+          "resource_inventory": [
+            {
+              "billing_method": "包年包月",
+              "lifecycle": "create",
+              "product": "ECS",
+              "purpose": "运行 CMS 应用与 Web 服务",
+              "quantity": 1,
+              "recommended_spec": "2 vCPU / 4 GiB，40 GiB ESSD 系统盘（ecs.e-c1m2.large），最终规格以库存和询价为准",
+              "resource_id": "web-ecs",
+              "resource_type": "ALIYUN::ECS::Instance",
+              "rough_cost": "¥144.66/月（不含公网带宽）"
+            },
+            {
+              "billing_method": "包年包月",
+              "lifecycle": "create",
+              "product": "RDS",
+              "purpose": "CMS 内容库、询盘与订单数据",
+              "quantity": 1,
+              "recommended_spec": "MySQL 8.0，基础版，2 核 / 4 GiB，100 GiB ESSD PL1（mysql.n2.medium.1）",
+              "resource_id": "cms-rds",
+              "resource_type": "ALIYUN::RDS::DBInstance",
+              "rough_cost": "¥416/月"
+            },
+            {
+              "billing_method": "按量计费",
+              "lifecycle": "create",
+              "product": "CDN",
+              "purpose": "静态资源与页面缓存，中东/欧洲边缘就近响应",
+              "quantity": 1,
+              "recommended_spec": "全站加速域名，HTTPS 回源，静态资源 TTL 7 天",
+              "resource_id": "site-cdn",
+              "resource_type": "ALIYUN::CDN::Domain",
+              "rough_cost": "按流量，单价与月流量待确认"
+            },
+            {
+              "billing_method": "按量计费",
+              "lifecycle": "create",
+              "product": "OSS",
+              "purpose": "产品图、视频、宣传册等静态资源",
+              "quantity": 1,
+              "recommended_spec": "标准存储，私有 Bucket + CDN 回源鉴权",
+              "resource_id": "static-oss",
+              "resource_type": "ALIYUN::OSS::Bucket",
+              "rough_cost": "约 ¥10～50/月（按存储量，待确认）"
+            },
+            {
+              "billing_method": "按量计费",
+              "lifecycle": "create",
+              "product": "EIP",
+              "purpose": "ECS 公网入口，供 CDN 回源与运维访问",
+              "quantity": 1,
+              "recommended_spec": "按使用流量计费，绑定 ECS 网卡",
+              "resource_id": "web-eip",
+              "resource_type": "ALIYUN::VPC::EipAddress",
+              "rough_cost": "流量费另计，IP 保有费按规则"
+            },
+            {
+              "billing_method": "免费",
+              "lifecycle": "create",
+              "product": "VPC",
+              "purpose": "承载 ECS 与 RDS 的私网通信",
+              "quantity": 1,
+              "recommended_spec": "VPC + 单可用区交换机，ECS 与 RDS 内网互通，RDS 不开放公网",
+              "resource_id": "site-vpc",
+              "resource_type": "ALIYUN::ECS::VPC",
+              "rough_cost": "免费"
+            }
+          ],
+          "risks": [],
+          "rough_cost": {
+            "assumptions": [
+              "地域：eu-central-1（德国法兰克福），欧洲近源、经 CDN 覆盖中东",
+              "计费方式：ECS 与 RDS 按包年包月估算，ECS 为 ecs.e-c1m2.large（2 vCPU/4 GiB）+ 40 GiB ESSD，价格为本地域 DescribePrice 结果 ¥144.66/月（不含公网带宽）",
+              "RDS：MySQL 8.0、基础版、mysql.n2.medium.1（2 核/4 GiB）、100 GiB ESSD PL1，本地域 DescribePrice 结果 ¥416/月",
+              "公网出口为 EIP 按使用流量，流量费用不进入合计",
+              "CDN 与 OSS 为用量型费用，本合计不含其金额"
+            ],
+            "confidence": "medium",
+            "cost_range": "固定费用约 ¥560～¥620/月（ECS ¥145 + RDS ¥416）；CDN 流量、EIP 公网流量、OSS 用量另计",
+            "currency": "CNY",
+            "exclusions": [
+              "CDN 流量费（单价与月流量待确认）",
+              "EIP 公网流量费与 IP 保有费（按规则与流量另计）",
+              "OSS 存储、请求与外网流出费用",
+              "SLB/ALB 固定费用（本方案未启用负载均衡）",
+              "域名注册与 SSL 证书费用"
+            ],
+            "items": [
+              {
+                "cost": "¥144.66/月（不含公网带宽）",
+                "name": "ECS",
+                "spec": "2 vCPU / 4 GiB，40 GiB ESSD 系统盘（ecs.e-c1m2.large），最终规格以库存和询价为准"
+              },
+              {
+                "cost": "¥416/月",
+                "name": "RDS",
+                "spec": "MySQL 8.0，基础版，2 核 / 4 GiB，100 GiB ESSD PL1（mysql.n2.medium.1）"
+              },
+              {
+                "cost": "按流量，单价与月流量待确认",
+                "name": "CDN",
+                "spec": "全站加速域名，HTTPS 回源，静态资源 TTL 7 天"
+              },
+              {
+                "cost": "约 ¥10～50/月（按存储量，待确认）",
+                "name": "OSS",
+                "spec": "标准存储，私有 Bucket + CDN 回源鉴权"
+              },
+              {
+                "cost": "流量费另计，IP 保有费按规则",
+                "name": "EIP",
+                "spec": "按使用流量计费，绑定 ECS 网卡"
+              },
+              {
+                "cost": "免费",
+                "name": "VPC",
+                "spec": "VPC + 单可用区交换机，ECS 与 RDS 内网互通，RDS 不开放公网"
+              }
+            ]
+          },
+          "summary": "法兰克福 1 台 ECS（2 vCPU/4 GiB）运行 CMS，数据库独立使用 RDS MySQL 8.0 基础版（2 核/4 GiB/100 GiB ESSD），静态资源走 OSS + CDN 全站加速，公网入口为 EIP。",
+          "topology": "中东 / 欧洲访问者 → CDN 全站加速 → 公网 EIP → CMS 应用 ECS 2c4g → RDS MySQL 基础版 2c4g → OSS 静态资源 → VPC 私有网络",
+          "topology_graph": {
+            "edges": [
+              {
+                "label": "HTTPS",
+                "relation": "traffic",
+                "source": "public-user",
+                "target": "cdn"
+              },
+              {
+                "label": "回源 HTTPS",
+                "relation": "traffic",
+                "source": "cdn",
+                "target": "web-eip"
+              },
+              {
+                "label": "公网入站",
+                "relation": "traffic",
+                "source": "web-eip",
+                "target": "web-ecs"
+              },
+              {
+                "label": "内网 3306",
+                "relation": "traffic",
+                "source": "web-ecs",
+                "target": "cms-rds"
+              },
+              {
+                "label": "上传与引用",
+                "relation": "dependency",
+                "source": "web-ecs",
+                "target": "static-oss"
+              },
+              {
+                "label": "静态资源回源",
+                "relation": "traffic",
+                "source": "cdn",
+                "target": "static-oss"
+              }
+            ],
+            "nodes": [
+              {
+                "id": "public-user",
+                "label": "中东 / 欧洲访问者",
+                "product": "Internet",
+                "role": "公网访问"
+              },
+              {
+                "id": "cdn",
+                "label": "CDN 全站加速",
+                "product": "CDN",
+                "role": "边缘缓存"
+              },
+              {
+                "id": "web-eip",
+                "label": "公网 EIP",
+                "product": "EIP",
+                "role": "源站公网入口"
+              },
+              {
+                "group": "site-vpc",
+                "id": "web-ecs",
+                "label": "CMS 应用 ECS 2c4g",
+                "product": "ECS",
+                "role": "应用计算"
+              },
+              {
+                "group": "site-vpc",
+                "id": "cms-rds",
+                "label": "RDS MySQL 基础版 2c4g",
+                "product": "RDS",
+                "role": "内容与询盘数据"
+              },
+              {
+                "id": "static-oss",
+                "label": "OSS 静态资源",
+                "product": "OSS",
+                "role": "媒体与附件存储"
+              },
+              {
+                "id": "site-vpc",
+                "label": "VPC 私有网络",
+                "product": "VPC",
+                "role": "网络隔离"
+              }
+            ]
+          },
+          "tradeoffs": [],
+          "why_recommended": [
+            "你选了带后台管理的动态站，站点会产生持续查询与写入：把 MySQL 放到 RDS，ECS 只承担应用，数据库挂了不影响磁盘数据，与单机方案的关键区别就在这",
+            "你要求中东、欧洲打开快：源站法兰克福，静态资源与页面缓存交给 CDN 边缘节点，动态请求走 EIP 直达源站",
+            "固定成本约 ¥560～¥620/月，仍远低于高可用方案，适合流量在中小规模、可用性要求为「能接受短时恢复」的阶段"
+          ]
+        },
+        {
+          "applicable_scenarios": [
+            "外贸询盘/订单直接依赖官网，站点停机即损失商机，需要单台或单可用区故障不中断",
+            "已有明确流量，需要后续平滑横向扩容（加 ECS 不改架构）",
+            "对数据库可用性有要求，需要主备自动切换与自动备份"
+          ],
+          "candidate_id": "candidate-2",
+          "cons": [
+            "固定成本约为均衡版的 2.5 倍：多一台 ECS、一个 ALB 计费项，RDS 从基础版升到高可用版",
+            "组件更多（ALB、监听、服务器组、双可用区交换机），配置和排障复杂度明显上升",
+            "要求应用无状态：会话要放 RDS 或 Redis，否则摘除节点会导致用户掉登录",
+            "仍有单地域风险：法兰克福整体故障时中东/欧洲访问都会受影响，跨地域容灾需要另一套架构"
+          ],
+          "hard_constraints": [],
+          "name": "双可用区高可用版",
+          "output_path": "templates/2-solution.yml",
+          "problems_solved": [
+            "单台 ECS 故障导致整站不可用：ALB 后挂 2 台跨可用区 ECS，健康检查摘除异常节点",
+            "数据库实例故障需人工恢复：RDS 高可用版主备双可用区，故障自动切换",
+            "HTTPS 证书与入口分散管理：证书与监听统一在 ALB 上配置"
+          ],
+          "products": [
+            "ALB",
+            "ECS",
+            "RDS",
+            "CDN",
+            "OSS",
+            "VPC",
+            "Internet"
+          ],
+          "pros": [
+            "计算层跨可用区冗余，单台 ECS 或单个可用区故障时流量自动切到另一台",
+            "ALB 原生健康检查、HTTPS 证书与路径转发，后续加机器只需注册到服务器组",
+            "RDS 高可用版主备自动切换 + 自动备份，数据库故障不停机",
+            "Web 层可独立横向扩容，与数据库规格解耦"
+          ],
+          "resource_intents": [
+            {
+              "action": "create",
+              "product": "CDN",
+              "role": "中东/欧洲边缘加速",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "ALB",
+              "role": "公网七层入口与健康检查",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "ECS",
+              "role": "CMS 应用节点，跨可用区部署 2 台",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "RDS",
+              "role": "MySQL 高可用版，主备自动切换",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "OSS",
+              "role": "静态资源存储",
+              "source": "inferred"
+            },
+            {
+              "action": "create",
+              "product": "VPC",
+              "role": "双可用区交换机与私网通信",
+              "source": "inferred"
+            }
+          ],
+          "resource_inventory": [
+            {
+              "billing_method": "按量计费或包年包月",
+              "lifecycle": "create",
+              "product": "ALB",
+              "purpose": "公网七层入口，HTTPS 终止与健康检查",
+              "quantity": 1,
+              "recommended_spec": "应用型负载均衡，双可用区 ZoneMappings，HTTP 跳转 HTTPS，服务器组健康检查 /health",
+              "resource_id": "site-alb",
+              "resource_type": "ALIYUN::ALB::LoadBalancer",
+              "rough_cost": "约 ¥400～¥700/月（实例费 + LCU，待询价确认）"
+            },
+            {
+              "billing_method": "包年包月",
+              "lifecycle": "create",
+              "product": "ECS",
+              "purpose": "运行 CMS 应用，两可用区各一台",
+              "quantity": 2,
+              "recommended_spec": "2 vCPU / 4 GiB，40 GiB ESSD（ecs.e-c1m2.large）× 2，无公网 IP",
+              "resource_id": "web-ecs",
+              "resource_type": "ALIYUN::ECS::InstanceGroup",
+              "rough_cost": "约 ¥290/月（2 × ¥144.66）"
+            },
+            {
+              "billing_method": "包年包月",
+              "lifecycle": "create",
+              "product": "RDS",
+              "purpose": "CMS 内容库、询盘与订单数据，主备自动切换",
+              "quantity": 1,
+              "recommended_spec": "MySQL 8.0 高可用版，2 核 / 4 GiB，100 GiB ESSD PL1",
+              "resource_id": "cms-rds-ha",
+              "resource_type": "ALIYUN::RDS::DBInstance",
+              "rough_cost": "约 ¥700～¥900/月（高可用版估算，待询价确认）"
+            },
+            {
+              "billing_method": "按量计费",
+              "lifecycle": "create",
+              "product": "CDN",
+              "purpose": "静态资源与页面缓存，中东/欧洲边缘就近响应",
+              "quantity": 1,
+              "recommended_spec": "全站加速域名，回源 ALB 域名，HTTPS 回源",
+              "resource_id": "site-cdn",
+              "resource_type": "ALIYUN::CDN::Domain",
+              "rough_cost": "按流量，单价与月流量待确认"
+            },
+            {
+              "billing_method": "按量计费",
+              "lifecycle": "create",
+              "product": "OSS",
+              "purpose": "产品图、视频、宣传册等静态资源",
+              "quantity": 1,
+              "recommended_spec": "标准存储，私有 Bucket + CDN 回源鉴权",
+              "resource_id": "static-oss",
+              "resource_type": "ALIYUN::OSS::Bucket",
+              "rough_cost": "约 ¥10～50/月（按存储量，待确认）"
+            },
+            {
+              "billing_method": "免费",
+              "lifecycle": "create",
+              "product": "VPC",
+              "purpose": "双可用区交换机，承载 ECS 与 RDS",
+              "quantity": 1,
+              "recommended_spec": "VPC 内两个可用区交换机，RDS 不开放公网",
+              "resource_id": "site-vpc",
+              "resource_type": "ALIYUN::ECS::VPC",
+              "rough_cost": "免费"
+            }
+          ],
+          "risks": [],
+          "rough_cost": {
+            "assumptions": [
+              "地域：eu-central-1（德国法兰克福），欧洲近源、经 CDN 覆盖中东",
+              "ECS 单价参考本地域 DescribePrice：ecs.e-c1m2.large（2 vCPU/4 GiB）+ 40 GiB ESSD 约 ¥144.66/月/台，2 台",
+              "RDS MySQL Master 规格按 2 核/4 GiB、100 GiB ESSD PL1 估算；高可用版价格为区间估算，需按最终询价确认",
+              "ALB 按实例费 + LCU 估算，未做精确询价",
+              "CDN 与 OSS 为用量型费用，本合计不含其金额"
+            ],
+            "confidence": "low",
+            "cost_range": "固定费用约 ¥1,400～¥1,900/月（ALB ¥400～700 + ECS ¥290 + RDS 高可用 ¥700～900）；CDN 流量、ALB LCU 用量、OSS 用量另计",
+            "currency": "CNY",
+            "exclusions": [
+              "CDN 流量费（单价与月流量待确认）",
+              "ALB LCU 用量费（连接数、请求数、处理流量超出部分）",
+              "OSS 存储、请求与外网流出费用",
+              "SSL 证书、域名费用",
+              "多地域部署的跨地域流量（本方案单地域双可用区，不含跨地域复制）"
+            ],
+            "items": [
+              {
+                "cost": "约 ¥400～¥700/月（实例费 + LCU，待询价确认）",
+                "name": "ALB",
+                "spec": "应用型负载均衡，双可用区 ZoneMappings，HTTP 跳转 HTTPS，服务器组健康检查 /health"
+              },
+              {
+                "cost": "约 ¥290/月（2 × ¥144.66）",
+                "name": "ECS",
+                "spec": "2 vCPU / 4 GiB，40 GiB ESSD（ecs.e-c1m2.large）× 2，无公网 IP × 2"
+              },
+              {
+                "cost": "约 ¥700～¥900/月（高可用版估算，待询价确认）",
+                "name": "RDS",
+                "spec": "MySQL 8.0 高可用版，2 核 / 4 GiB，100 GiB ESSD PL1"
+              },
+              {
+                "cost": "按流量，单价与月流量待确认",
+                "name": "CDN",
+                "spec": "全站加速域名，回源 ALB 域名，HTTPS 回源"
+              },
+              {
+                "cost": "约 ¥10～50/月（按存储量，待确认）",
+                "name": "OSS",
+                "spec": "标准存储，私有 Bucket + CDN 回源鉴权"
+              },
+              {
+                "cost": "免费",
+                "name": "VPC",
+                "spec": "VPC 内两个可用区交换机，RDS 不开放公网"
+              }
+            ]
+          },
+          "summary": "公网 ALB + 2 台 ECS 分布在同一地域两个可用区，后端 RDS MySQL 高可用版（主备自动切换），静态资源 OSS + CDN 全站加速覆盖欧洲与中东。",
+          "topology": "中东 / 欧洲访问者 → CDN 全站加速 → 公网 ALB → CMS ECS × 2（跨可用区） → RDS MySQL 高可用版 → OSS 静态资源 → VPC 私有网络",
+          "topology_graph": {
+            "edges": [
+              {
+                "label": "HTTPS",
+                "relation": "traffic",
+                "source": "public-user",
+                "target": "cdn"
+              },
+              {
+                "label": "回源 HTTPS",
+                "relation": "traffic",
+                "source": "cdn",
+                "target": "site-alb"
+              },
+              {
+                "label": "HTTP/HTTPS",
+                "relation": "traffic",
+                "source": "site-alb",
+                "target": "web-ecs"
+              },
+              {
+                "label": "内网 3306",
+                "relation": "traffic",
+                "source": "web-ecs",
+                "target": "cms-rds-ha"
+              },
+              {
+                "label": "上传与引用",
+                "relation": "dependency",
+                "source": "web-ecs",
+                "target": "static-oss"
+              },
+              {
+                "label": "静态资源回源",
+                "relation": "traffic",
+                "source": "cdn",
+                "target": "static-oss"
+              }
+            ],
+            "nodes": [
+              {
+                "id": "public-user",
+                "label": "中东 / 欧洲访问者",
+                "product": "Internet",
+                "role": "公网访问"
+              },
+              {
+                "id": "cdn",
+                "label": "CDN 全站加速",
+                "product": "CDN",
+                "role": "边缘缓存"
+              },
+              {
+                "id": "site-alb",
+                "label": "公网 ALB",
+                "product": "ALB",
+                "role": "七层入口与健康检查"
+              },
+              {
+                "group": "site-vpc",
+                "id": "web-ecs",
+                "label": "CMS ECS × 2（跨可用区）",
+                "product": "ECS",
+                "role": "应用计算"
+              },
+              {
+                "group": "site-vpc",
+                "id": "cms-rds-ha",
+                "label": "RDS MySQL 高可用版",
+                "product": "RDS",
+                "role": "主备数据"
+              },
+              {
+                "id": "static-oss",
+                "label": "OSS 静态资源",
+                "product": "OSS",
+                "role": "媒体与附件存储"
+              },
+              {
+                "id": "site-vpc",
+                "label": "VPC 私有网络",
+                "product": "VPC",
+                "role": "双可用区网络"
+              }
+            ]
+          },
+          "tradeoffs": [],
+          "why_recommended": [
+            "你要求打开速度快，且站点要承担中东、欧洲客户访问：ALB + 双可用区 ECS 保证源站本身不因单机故障拖慢或中断，CDN 边缘负责就近响应",
+            "外贸站的询盘就是商机，站点长时间不可用等于丢单：ALB 健康检查自动摘除故障节点，RDS 高可用版主备自动切换",
+            "你还没有给出流量规模，这台架构的好处是扩容只加 ECS 到服务器组，不改变拓扑"
+          ]
+        }
+      ],
+      "continue_pipeline": true,
+      "intent": {
+        "additional_notes": "用户仅说明「外贸国际网站、打开速度快、主要市场中东欧洲」，并通过澄清确认为带后台管理的动态站；未指定阿里云产品、规格、预算和已有资源，故全部资源标为 inferred。地域未由用户指定，按主要市场推断为 eu-central-1（德国法兰克福），欧洲近源、中东经 CDN 覆盖；该地域已确认 SWAS 套餐、ECS 与 RDS 报价可查。CDN 与 OSS 用量费缺少可靠价格依据，未计入固定费用合计。",
+        "budget_constraint": null,
+        "business_type": "外贸企业官网（带后台管理的动态 CMS 站点）",
+        "cloud_platform": "aliyun",
+        "core_requirements": [
+          "CDN",
+          "OSS",
+          "SWAS 或 ECS",
+          "RDS MySQL",
+          "ALB（高可用方案）"
+        ],
+        "hard_constraints": [],
+        "non_functional": {
+          "availability": "用户未明确可用性等级，三个候选按成本/托管/高可用递进",
+          "deployment_target": "公网可访问的 HTTPS 站点，含后台管理入口",
+          "performance": "中东与欧洲访问打开速度快：源站就近放法兰克福，配合 CDN 边缘节点覆盖欧洲与中东",
+          "region_preference": "eu-central-1"
+        },
+        "resource_intents": [
+          {
+            "action": "create",
+            "product": "CDN",
+            "role": "中东/欧洲边缘加速与静态缓存",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "product": "SWAS",
+            "role": "轻量方案中运行 CMS 与同机数据库",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "product": "ECS",
+            "role": "CMS 应用计算节点",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "product": "RDS",
+            "role": "MySQL 数据库，承载内容与询盘数据",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "product": "OSS",
+            "role": "产品图、视频等静态资源存储",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "product": "ALB",
+            "role": "高可用方案的公网七层入口与健康检查",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "product": "VPC",
+            "role": "应用与数据库的私有网络",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "product": "EIP",
+            "role": "单机/均衡方案的源站公网入口",
+            "source": "inferred"
+          }
+        ],
+        "scale_hint": "用户未给出访问量、并发或数据规模；按中小型外贸展示/询盘站（日访问数千级）规划，规格以库存与询价为准"
+      },
+      "is_infra_intent": true,
+      "options": [
+        {
+          "candidate_index": 0,
+          "name": "轻量单机加速版",
+          "summary": "法兰克福（eu-central-1）1 台轻量应用服务器 2 vCPU/4 GiB 同时运行 CMS 与 MySQL，图片视频放 OSS，前置 CDN 全站加速覆盖欧洲与中东边缘节点。最低固定成本先把站跑起来。；固定费用约 ¥112/月（SWAS 2c4g 套餐）；CDN 流量、OSS 存储与请求费用按用量另计；单机故障即整站不可用：没有第二台服务器，也没有跨可用区冗余"
+        },
+        {
+          "candidate_index": 1,
+          "name": "托管数据库均衡版",
+          "summary": "法兰克福 1 台 ECS（2 vCPU/4 GiB）运行 CMS，数据库独立使用 RDS MySQL 8.0 基础版（2 核/4 GiB/100 GiB ESSD），静态资源走 OSS + CDN 全站加速，公网入口为 EIP。；固定费用约 ¥560～¥620/月（ECS ¥145 + RDS ¥416）；CDN 流量、EIP 公网流量、OSS 用量另计；应用层仍无冗余：这台 ECS 或所在可用区故障时，站点要等重启或迁移才能恢复"
+        },
+        {
+          "candidate_index": 2,
+          "name": "双可用区高可用版",
+          "summary": "公网 ALB + 2 台 ECS 分布在同一地域两个可用区，后端 RDS MySQL 高可用版（主备自动切换），静态资源 OSS + CDN 全站加速覆盖欧洲与中东。；固定费用约 ¥1,400～¥1,900/月（ALB ¥400～700 + ECS ¥290 + RDS 高可用 ¥700～900）；CDN 流量、ALB LCU 用量、OSS 用量另计；固定成本约为均衡版的 2.5 倍：多一台 ECS、一个 ALB 计费项，RDS 从基础版升到高可用版"
+        }
+      ],
+      "selected_candidate": {
+        "applicable_scenarios": [
+          "首版外贸官网 / 产品展示站上线，访问量还不确定",
+          "需要后台改内容和询盘表单入库，但不想承担数据库与负载均衡的固定费用",
+          "预算敏感，先用最低固定成本验证中东、欧洲市场的访问效果"
+        ],
+        "candidate_id": "candidate-0",
+        "cons": [
+          "单机故障即整站不可用：没有第二台服务器，也没有跨可用区冗余",
+          "数据库与 Web 同机：磁盘写满、系统重置或实例故障会同时影响站点与数据，备份需要自己写脚本或手动快照",
+          "自建 MySQL 的慢查询、备份校验、主从切换都要自己运维；数据量或写入增长后必须迁移到 RDS",
+          "SWAS 套餐只支持升配不支持降配，CPU、内存、带宽、系统盘不能单独扩容"
+        ],
+        "hard_constraints": [],
+        "name": "轻量单机加速版",
+        "output_path": "templates/0-solution.yml",
+        "problems_solved": [
+          "境外访问慢：CDN 全站加速把产品图、CSS/JS、落地页缓存到欧洲与中东边缘节点，不依赖源站物理距离",
+          "内容可维护：后台改产品与多语言文案即生效，不需要改动部署",
+          "初期不想为数据库单独付费：MySQL 与 CMS 同机，零额外数据库固定费用"
+        ],
+        "products": [
+          "CDN",
+          "SWAS",
+          "OSS",
+          "RDS",
+          "Internet"
+        ],
+        "pros": [
+          "固定成本最低：单台 SWAS 2 vCPU/4 GiB 套餐 ¥112/月，已含 50 GiB ESSD 与 200 Mbps 峰值带宽，无 RDS、无负载均衡固定费用",
+          "SWAS 内置应用镜像与防火墙管理，建站和环境搭建比裸 ECS 快，套餐支持升配",
+          "静态资源放 OSS 经 CDN 分发，图片视频不占系统盘、也不消耗源站带宽"
+        ],
+        "resource_intents": [
+          {
+            "action": "create",
+            "notes": "全站加速，动态请求回源法兰克福",
+            "product": "CDN",
+            "role": "中东/欧洲边缘加速与静态缓存",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "notes": "单台 2 vCPU / 4 GiB，应用镜像快速建站",
+            "product": "SWAS",
+            "role": "运行 CMS 应用与自建 MySQL",
+            "source": "inferred"
+          },
+          {
+            "action": "create",
+            "product": "OSS",
+            "role": "图片、视频、下载资料等静态资源存储",
+            "source": "inferred"
+          },
+          {
+            "action": "forbid",
+            "notes": "数据库与 CMS 同机部署，后续可平滑迁移到方案二/三",
+            "product": "RDS",
+            "role": "本方案不单独购买数据库",
+            "source": "inferred"
+          }
+        ],
+        "resource_inventory": [
+          {
+            "billing_method": "按流量计费",
+            "lifecycle": "create",
+            "product": "CDN",
+            "purpose": "全站加速：欧洲/中东边缘节点缓存静态资源、动态请求加速回源",
+            "quantity": 1,
+            "recommended_spec": "全站加速域名，HTTPS 回源，静态资源 TTL 7 天、HTML 10 分钟",
+            "resource_id": "site-cdn",
+            "resource_type": "ALIYUN::CDN::Domain",
+            "rough_cost": "按流量，单价与月流量待确认"
+          },
+          {
+            "billing_method": "包年包月",
+            "lifecycle": "create",
+            "product": "SWAS",
+            "purpose": "运行 CMS 与同机 MySQL",
+            "quantity": 1,
+            "recommended_spec": "2 vCPU / 4 GiB / 50 GiB ESSD，200 Mbps 峰值带宽（swas.s.c2m4s50b1.linux）",
+            "resource_id": "app-swas",
+            "resource_type": "ALIYUN::SWAS::Instance",
+            "rough_cost": "¥112/月（本地域套餐包月价）"
+          },
+          {
+            "billing_method": "按量计费",
+            "lifecycle": "create",
+            "product": "OSS",
+            "purpose": "存放产品图、视频、宣传册等静态资源",
+            "quantity": 1,
+            "recommended_spec": "标准存储，私有 Bucket + CDN 回源鉴权",
+            "resource_id": "static-oss",
+            "resource_type": "ALIYUN::OSS::Bucket",
+            "rough_cost": "约 ¥10～50/月（按存储量，待确认）"
+          }
+        ],
+        "risks": [],
+        "rough_cost": {
+          "assumptions": [
+            "地域：eu-central-1（德国法兰克福），贴欧洲市场、经 CDN 覆盖中东",
+            "计费方式：SWAS 套餐包年包月，价格取当前地域 ListPlans 包月价 ¥112（swas.s.c2m4s50b1.linux，2 vCPU/4 GiB/50 GiB ESSD）",
+            "规格假设：单台 2 vCPU / 4 GiB，日访问量数千级的小型外贸站",
+            "CDN 与 OSS 为用量型费用，本合计不含其流量与存储金额"
+          ],
+          "confidence": "medium",
+          "cost_range": "固定费用约 ¥112/月（SWAS 2c4g 套餐）；CDN 流量、OSS 存储与请求费用按用量另计",
+          "currency": "CNY",
+          "exclusions": [
+            "CDN 流量费（境外节点按流量计费，单价与月流量待确认）",
+            "OSS 存储、请求与外网流出费用",
+            "SWAS 超额流量费用",
+            "域名注册与 SSL 证书费用",
+            "短信、邮件推送等第三方服务"
+          ],
+          "items": [
+            {
+              "cost": "按流量，单价与月流量待确认",
+              "name": "CDN",
+              "spec": "全站加速域名，HTTPS 回源，静态资源 TTL 7 天、HTML 10 分钟"
+            },
+            {
+              "cost": "¥112/月（本地域套餐包月价）",
+              "name": "SWAS",
+              "spec": "2 vCPU / 4 GiB / 50 GiB ESSD，200 Mbps 峰值带宽（swas.s.c2m4s50b1.linux）"
+            },
+            {
+              "cost": "约 ¥10～50/月（按存储量，待确认）",
+              "name": "OSS",
+              "spec": "标准存储，私有 Bucket + CDN 回源鉴权"
+            }
+          ]
+        },
+        "summary": "法兰克福（eu-central-1）1 台轻量应用服务器 2 vCPU/4 GiB 同时运行 CMS 与 MySQL，图片视频放 OSS，前置 CDN 全站加速覆盖欧洲与中东边缘节点。最低固定成本先把站跑起来。",
+        "topology": "中东 / 欧洲访问者 → CDN 全站加速 → 轻量应用服务器 2c4g → OSS 静态资源",
+        "topology_graph": {
+          "edges": [
+            {
+              "label": "HTTPS",
+              "relation": "traffic",
+              "source": "public-user",
+              "target": "cdn"
+            },
+            {
+              "label": "动态请求回源",
+              "relation": "traffic",
+              "source": "cdn",
+              "target": "swas"
+            },
+            {
+              "label": "静态资源回源",
+              "relation": "traffic",
+              "source": "cdn",
+              "target": "oss"
+            },
+            {
+              "label": "上传与引用",
+              "relation": "dependency",
+              "source": "swas",
+              "target": "oss"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "public-user",
+              "label": "中东 / 欧洲访问者",
+              "product": "Internet",
+              "role": "公网访问"
+            },
+            {
+              "id": "cdn",
+              "label": "CDN 全站加速",
+              "product": "CDN",
+              "role": "边缘缓存与就近接入"
+            },
+            {
+              "id": "swas",
+              "label": "轻量应用服务器 2c4g",
+              "product": "SWAS",
+              "role": "CMS + 自建 MySQL"
+            },
+            {
+              "id": "oss",
+              "label": "OSS 静态资源",
+              "product": "OSS",
+              "role": "媒体与附件存储"
+            }
+          ]
+        },
+        "tradeoffs": [],
+        "why_recommended": [
+          "你明确说主要市场是中东和欧洲、要求打开快：源站放法兰克福，欧洲访客近源访问，中东访客由 CDN 边缘节点就近响应，不需要在多地域各买一台服务器",
+          "你没提可用性等级和预算区间，说明当前核心是把站跑起来：单台 SWAS 套餐固定 ¥112/月，是这套方案里唯一的大额固定支出",
+          "你选了「带后台管理的动态站」：SWAS 提供 WordPress/Docker 等应用镜像，CMS 与 MySQL 同机即可满足后台改内容和询盘入库"
+        ]
+      },
+      "selected_candidate_index": 0,
+      "selected_candidate_name": "轻量单机加速版",
+      "status": "selected",
+      "user_input": "{\"selected_candidate_index\":0,\"selected_candidate_name\":\"轻量单机加速版\"}",
+      "user_prompt": "选择要实现并部署的方案"
+    }
+  }
+}

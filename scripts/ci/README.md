@@ -36,6 +36,8 @@ uv run --no-sync python scripts/ci/run_e2e.py \
 
 真实 LLM 与云资源用例显式运行：
 
+真实 E2E 子进程统一显式设置 `IAC_CODE_WIKI_AUTO_SEARCH=true`，包含单步 Pipeline 回归；不依赖父进程开关能穿过环境隔离。确定性契约测试仍使用各自隔离的配置，专门验证开关关闭行为的测试不受影响。
+
 ```bash
 uv run --no-sync python scripts/ci/run_e2e.py --suite live --jobs 4 \
   --credential-source-dir /path/to/test-only-config \
@@ -79,6 +81,13 @@ uv run --no-sync python scripts/ci/run_e2e.py \
   --credential-source-dir /path/to/test-config --jobs 2 --retries 0
 ```
 
+`resource-plan-intent-a2a` 使用真实多模态模型和本地 A2A HTTP/SSE，验证云资源清单图片分析的部署意图澄清。四个独立上下文覆盖：意愿不明后选择生成部署方案、意愿不明后选择仅咨询、首轮明确部署、首轮明确仅咨询。检查先解读再提问、确认前不结束、选择部署后展示候选，以及明确意图时不重复询问。只复制 LLM 凭证，不接收云凭证、不选择候选或进入 Step2；CI 默认使用合成图片，私有原图可通过 runner 的 `--image` 参数复放，不提交原图。单次 CI 只分配一个多模态模型。
+
+```bash
+uv run --no-sync python scripts/ci/run_e2e.py --case resource-plan-intent-a2a \
+  --case-model resource-plan-intent-a2a=qwen3.8-flash --credential-source-dir /path/to/test-config
+```
+
 `promotional-offer-followup-a2a` 通过生产 HTTP/SSE A2A Server 验证真实模型：先为“最低 2G、推荐 4G”的旅游 Agent 规划服务器，再保留会话追问活动商品，最后明确咨询活动购买资格。流程验收检查方案展示、续聊不误推进；第三轮明确暂不部署、仅咨询活动时，须展示同地域助手链接；允许保留原方案与候选批次、停留在 Step1，也允许 `rejected` 分流并在结束原因中保存链接，两者均不得误推进部署。最低值／推荐值提取单列为 `model_quality.minimum_memory_extraction` 非阻塞观察，保留 `failed` 与原始约束；无方案时记为 `not_exercised`，不再影响 E2E 退出码。公开 JSON、Markdown 和 HTML 报告保留观察状态，完整输入、输出和约束证据仍在私有用例目录。测试不替换模型或工具结果、不选择部署方案，仅复制 LLM 凭证与 settings，不接收云凭证、不查询实际活动资格；首轮历史附图中的规格以文本复现。四模型覆盖需分别指定每个 `--text-model` 运行，不把单次调度当成四模型全覆盖。
 
 ```bash
@@ -119,6 +128,60 @@ uv run --no-sync python scripts/ci/run_e2e.py --case ssf-a2a-happy-multi-plan \
 这些额度限制的是同时运行的用例，不是所有内部模型请求；实际 RPM/TPM 也受同账号其他调用影响。提高并发后需观察真实限流和运行机资源，不能根据小型请求探针保证长用例吞吐。
 
 ## CI 接入
+
+### 单独执行一个 Pipeline 步骤
+
+用 `--pipeline <目录名> --step <步骤 id>` 替代套件选择。从 JSON 文件注入前置结论，
+复用生产 PipelineRunner、当前 surface 的提示词、skill、工具和 hook；不运行前序步骤，
+在目标步骤完成、未配置回复的用户输入、请求权限或回退时结束，也不执行下一步或回退目标。
+
+例如注入脱敏后的原场景 Step1 结论，只运行 Step2：
+
+```bash
+uv run --no-sync python scripts/ci/run_e2e.py \
+  --pipeline selling_solution_first --step materialize_selected_candidate \
+  --context-file scripts/ci/cases/cdn_oss_step2/fixtures/cdn_oss_step2.json \
+  --credential-source-dir /path/to/test-only-config \
+  --text-model deepseek-v4.1-flash-1017 --jobs 1 --retries 0 \
+  --run-dir /tmp/cdn-step2-check
+```
+
+`--step-surface` 可选 `repl/web/a2a/a2a_rich`（默认 `a2a`）；
+`--step-prompt` 覆盖 fixture 中的输入，`--step-timeout` 默认 900 秒。
+可加 `--expect-outcome completed|waiting_input|rollback|permission_required` 固定预期边界。
+缺少域名等外部输入时可能等待澄清；不能完整实现时应解释并回退，不能将单源站模板算作成功交付。
+
+fixture 字段均可省略，但目标步骤依赖的上游结论必须齐全：
+
+```json
+{
+  "context": {"solution_selection": {"selected_candidate": {"name": "example"}}},
+  "prompt": "实现用户选中的方案",
+  "files": {"templates/existing.yml": "模板文本，可选"}
+}
+```
+
+可选的 `question_answers` 配置模拟用户自由输入，例如
+`[{"match_terms":["domain","域名"],"free_text":"cdn-ci.example.com"}]`。
+仅在真实 `ask_user_question` 的问题包含匹配词且允许自由输入时，通过其回复通道提交；每条配置最多消费一次。
+未匹配的问题继续等待，不自动同意部署、权限或资源选择，回答正文只保存在私有运行记录中。
+
+`context` 的键是 `pipeline.yaml` 中的结论字段，不是步骤 id；可带当前步骤的已有结论，
+用于复测参数调整等情形。`files` 是工作目录内的相对路径与 UTF-8 文本内容。
+每次使用新的运行目录，工作区不会复用旧文件。只选择仓库内已定义的顶层步骤；并行步骤的子流程仍由生产引擎执行。
+
+沿用 CI 的隔离配置、模型池和凭证 helper，但不接受 `--allow-cloud-write`。
+文件生成、文档和只读查询可正常执行；不会自动确认云写操作，部署与 shell 工具禁用。
+`summary.json` 中的通过表示到达预期执行边界，**不等于模板业务验收通过**。
+完整上下文、待回答问题与模板留在私有用例目录的 `step-result.json` 和 `workspace/`，须复核功能与连接关系。
+执行异常的详细原因保存在同目录的私有 `error.txt`。公开报告不导出这些正文，不要上传配置、会话或原始日志。
+
+### Step2 CDN 方案完整性回归
+
+CDN 用例的驱动、验收、数据和运行说明集中在
+[cases/cdn_oss_step2/](cases/cdn_oss_step2/README.md)。
+真实回归仍使用 `--case ssf-step2-cdn-topology`；离线验收测试使用
+`--case ssf-step2-materialize-boundary-contract`。
 
 `coupon-budget-a2a` 使用真实模型、HTTP/SSE A2A 和只读云 API，验证默认月费、明确小时与时长后的估价，以及当前部署中的优惠券查询不被分流。它也验证优惠券指南中的两条 API、字段与分页，不购买资源或实际使用优惠券：
 
@@ -245,7 +308,7 @@ uv run python scripts/ci/run_e2e.py --case ssf-step1-followup-a2a --case ssf-ste
 
 产品知识、ROS／Terraform 模板及参数规范统一使用 `knowledge://` 地址，Wiki 与 Skill 均直接引用。优惠券指南位于 `knowledge://clouds/aliyun/products/bss/coupons.md`，预定义方案说明与 YAML 位于 `knowledge://clouds/aliyun/solutions/`，各保留一份。参数推荐流程与执行脚本按原目录维护，Desktop 使用已有的 `iac-code-tf2ros` helper。
 
-新增自动搜索的用例设计见 [Wiki 自动搜索 E2E 用例设计](wiki_auto_search_e2e_plan.md)：8 个确定性进程用例、4 组四文本模型真实验收，以及现有 CLI／Web 的展示恢复检查。覆盖首轮串行、后续异步、空关键词、晚到结果与恢复去重；允许辅助快照丢失，不增加补备份或补偿机制。自动搜索已接入 AgentLoop、步骤配置、CLI／Web 进度和历史。8 个 `wiki-auto-*-contract` 已注册，共 31 个子样本覆盖恢复、异步错误和澄清回复提词，均已实际通过。4 个 `wiki-auto-*-a2a` 已注册到 live-readonly，使用 `--wiki-auto-search` 在隔离服务端显式开启；四模型首轮 16 个组合已执行，仍有模型漏读／事实依据不足等未通过项，详见用例设计的验收记录；既有五个 case 默认行为不变。
+新增自动搜索的用例设计见 [Wiki 自动搜索 E2E 用例设计](wiki_auto_search_e2e_plan.md)：8 个确定性进程用例、4 组四文本模型真实验收，以及现有 CLI／Web 的展示恢复检查。覆盖首轮串行、后续异步、空关键词、晚到结果与恢复去重；允许辅助快照丢失，不增加补备份或补偿机制。自动搜索已接入 AgentLoop、步骤配置、CLI／Web 进度和历史。8 个 `wiki-auto-*-contract` 已注册，共 31 个子样本覆盖恢复、异步错误和澄清回复提词，均已实际通过。4 个 `wiki-auto-*-a2a` 已注册到 live-readonly；四模型首轮 16 个组合已执行，仍有模型漏读／事实依据不足等未通过项，详见用例设计的验收记录。当前真实 E2E 统一开启 auto wiki，既有 `knowledge-wiki-*-a2a` 用例也沿用这一设置。
 
 五个 `knowledge-wiki-*-a2a` 用例归入 `live-readonly`，通过真实 HTTP/SSE A2A 与真实模型执行，不创建云资源：
 
