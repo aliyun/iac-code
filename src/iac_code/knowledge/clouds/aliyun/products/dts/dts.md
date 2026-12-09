@@ -4,6 +4,8 @@
 
 本页同时覆盖 `ALIYUN::DTS::ConsumerGroup`（为数据订阅 / 变更跟踪实例创建消费组）的参数约束、依赖接线、输出属性与完整 ROS JSON 示例，并在「模板编写通用规则」给出最小条件控制与输出引用示意。
 
+本页同时覆盖 `DATASOURCE::DTS::JobMonitorRules`（批量查询 DTS 任务的告警 / 监控规则，只读数据源）的适用前提、输入属性、输出与列表项字段层级、完整 ROS JSON 示例与易错差异，见「数据源：DATASOURCE::DTS::JobMonitorRules」。
+
 适用范围：`ROSTemplateFormatVersion` 为 `2015-09-01` 的 ROS 模板中的 DTS 资源编排。字段依据官方 GetResourceType 属性摘要与官方文档核对；摘要截断或未覆盖处已在正文注明，任务依赖被截断内容时按「官方来源」与「查询顺序与重试」查询确认，不得凭记忆或 API/SDK 参数推断 ROS 层级与属性名。本页仅支撑模板生成与离线校验，不宣称库存、权限、部署或运行时健康已验证。
 
 ## 导航
@@ -13,6 +15,7 @@
 - [产品知识与专题导航](knowledge://clouds/aliyun/products/index.md)
 - 本页章节：资源关系与典型场景；ALIYUN::DTS::Instance 属性；DATASOURCE::DTS::MigrationJob 属性；条件约束与易错差异；模板编写通用规则；查询顺序与重试；必要校验；官方来源。
 - 消费组资源：本页「资源：ALIYUN::DTS::ConsumerGroup」章节（必填属性、依赖接线、输出属性、条件控制与完整 ROS JSON 示例）；最小条件控制与输出引用示意见「模板编写通用规则」。
+- 监控规则数据源：本页「数据源：DATASOURCE::DTS::JobMonitorRules」章节（只读批量查询前提、`RefreshOptions` 取值、`DtsJobIds` / `JobMonitorRules` 输出与列表项字段路径、完整 ROS JSON 示例）；与单数类型 `DATASOURCE::DTS::JobMonitorRule` 的差异见「条件约束与易错差异」。
 
 ## 资源关系与典型场景
 
@@ -24,6 +27,8 @@
 - 数据源输出（如 `InstanceClass`、`SourceEndpointEngineName`、`DtsInstanceId`）可作为 `Outputs` 的取值来源。
 - 两个资源的属性均为 `Properties` 下的平铺字段；摘要未展开嵌套配置对象或列表项（如端点配置），需要时查询官方 `GetResourceType` schema，不得凭字段名推断 ROS 层级。
 - `ALIYUN::DTS::ConsumerGroup`：为数据订阅（变更跟踪）实例创建消费组，是产生实际云端资源的类型，属性同样为 `Properties` 下的平铺字段；`Properties.SubscriptionInstanceId` 须指向已存在的订阅实例。订阅实例在本模板内由 `ALIYUN::DTS::Instance`（`Type` 为 `SUBSCRIBE`）创建时，用 `Fn::GetAtt` 取实例输出 `InstanceId` 传入，ROS 通过引用自动建立隐式依赖（实例先创建，消费组后创建）；实例已存在（栈外）时由已声明参数经 `Ref` 传入，此时无栈内依赖。其输出属性（`ConsumerGroupID`、`ConsumerGroupName`、`SubscriptionInstanceId`）可作为 `Outputs` 取值来源，详见「资源：ALIYUN::DTS::ConsumerGroup」。
+- `DATASOURCE::DTS::JobMonitorRules`：只读数据源，批量查询已存在 DTS 任务（迁移、同步或订阅）的告警 / 监控规则，不创建或修改任何云端资源。环境条件是目标账号与地域下已有配置了监控规则的任务，不要求本模板创建 `ALIYUN::DTS::Instance`；查询结果由输出 `DtsJobIds`（任务 ID 列表）与 `JobMonitorRules`（规则详情列表）返回，详见「数据源：DATASOURCE::DTS::JobMonitorRules」。
+- 依赖方向：该数据源官方属性表只列出 `RefreshOptions`（刷新策略），未列出任务 ID、实例 ID 类输入属性，因此与 `ALIYUN::DTS::Instance`、`ALIYUN::DTS::ConsumerGroup` 之间没有栈内引用依赖，已有任务属栈外环境条件。需要按单个任务查询其告警规则时改用单数类型 `DATASOURCE::DTS::JobMonitorRule`（`Properties.DtsJobId` 必填），不要给复数类型补写未核实的过滤属性。
 
 最短局部示例（占位符仅示意结构，非完整模板；实际逻辑 ID 以用户指定为准，须逐字保留）：
 
@@ -185,6 +190,83 @@
 
 `Fn::GetAtt` 可用输出：`CreateTime`、`DestinationEndpointEngineName`、`DestinationSourceEndpointRegion`、`DtsInstanceId`、`InstanceClass`、`PaymentType`、`SourceEndpointEngineName`、`SourceEndpointRegion`。注意输出属性名为 `PaymentType`（非 `PayType`）；`DestinationSourceEndpointRegion` 为官方给定标识，须逐字使用；数据源没有 `InstanceId` 输出，需要实例 ID 时使用 `DtsInstanceId`。
 
+## 数据源：DATASOURCE::DTS::JobMonitorRules
+
+用途：批量查询 DTS 任务的告警（监控）规则。只读数据源，不创建、修改或删除任何云端资源，也不启动或停止任务；与按单个任务查询的单数类型 `DATASOURCE::DTS::JobMonitorRule` 是两个不同的资源类型。
+
+适用前提与资源选型：
+
+- 环境条件：目标账号 / 地域下已存在 DTS 任务（迁移、同步或订阅）且已配置监控规则；数据源只读取这些既有任务的规则，本模板无需创建 `ALIYUN::DTS::Instance`，也无需消费组。
+- 与实例 / 消费组的关系：官方「语法 / 属性」表只列出 `RefreshOptions` 一个输入属性，未列出实例 ID、任务 ID 或消费组参数，因此与 `ALIYUN::DTS::Instance`、`ALIYUN::DTS::ConsumerGroup` 之间不存在栈内引用依赖；已有任务是栈外环境条件，查询结果反映查询时刻的既有配置。
+- 按单个任务查询其告警规则：选用单数类型 `DATASOURCE::DTS::JobMonitorRule`，其 `Properties.DtsJobId` 为必填 string、`RefreshOptions` 可选；不要把该类型的 `DtsJobId` 写入复数类型的 `Properties`。
+- 查询迁移作业的规格、端点引擎、地域等信息：用 `DATASOURCE::DTS::MigrationJob`（按 `DtsInstanceId` 查询），与本类型的告警规则查询用途不同，输入与输出属性均不可互换。
+
+### 输入属性
+
+官方属性表只给出一个输入属性，直接位于该资源 `Properties` 下（平铺字段，摘要与页面均未展开嵌套配置对象或列表项）：
+
+| 属性 | 类型 | 必填 | 允许更新 | 约束 |
+| --- | --- | --- | --- | --- |
+| `RefreshOptions` | string | 否 | 是 | 资源栈更新时数据源资源的刷新策略；AllowedValues：`Always`、`Never`。`Never` 表示栈更新时不刷新数据源资源，`Always` 表示栈更新时刷新数据源资源（离线摘要中该取值说明截断，完整语义以官方页面为准）。该字段控制 ROS 数据源在栈更新时的刷新行为，不是 DTS 监控规则本身的配置项 |
+
+- 可选属性按需填写：仅在用户要求或任务明确需要时写入，不主动补齐可选默认值；官方属性表未给出默认值，不要凭记忆为参数或属性填写 `Default`。
+- 官方摘要与页面未列出任务 ID、实例 ID、地域、分页或过滤类输入属性。任务确需此类字段时，先按「查询顺序与重试」查 ROS `GetResourceType`（`ResourceType` 传 `DATASOURCE::DTS::JobMonitorRules`）核实属性名、类型与必填性；无法确认时在交付说明中注明，不得写入模板，也不得凭 API/SDK 参数或其他 DTS 类型的字段名推断本类型的 ROS 层级。
+
+### 输出属性
+
+`Fn::GetAtt` 可用输出为下列两个顶层属性，均为列表：
+
+| 输出 | 类型 | 说明 |
+| --- | --- | --- |
+| `DtsJobIds` | list | 查询到告警规则的迁移、同步或订阅任务 ID 列表 |
+| `JobMonitorRules` | list | 告警规则详情列表 |
+
+- 输出名逐字使用 `DtsJobIds`（复数，末尾 `s`），不是 `DtsJobId`，也不是 `JobMonitorRule`，不要与 `DATASOURCE::DTS::MigrationJob` 的 `DtsInstanceId` 或 `ALIYUN::DTS::Instance` 的输出 `InstanceId` 混淆；`Fn::GetAtt` 只能取上表两个顶层输出，且被取属性的资源必须是已声明的该数据源资源。
+- `JobMonitorRules` 列表项字段（属于输出列表的元素，既不是资源 `Properties` 输入，也不是可独立 `Fn::GetAtt` 的顶层属性）：`Type`、`JobType`、`State`、`Phone`、`Times`、`Period`、`NoticeValue`、`DelayRuleTime`、`JobId`。需要其中某个字段时，先取整个 `JobMonitorRules` 列表，再按 ROS 函数处理列表元素（通用函数用法见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)）；不得写成 `Fn::GetAtt ["<逻辑ID>", "State"]` 这类把列表项字段当顶层属性的形式。
+- 列表项中的 `JobId` 是规则所属任务 ID，与 `DtsJobIds` 的元素同属任务标识，但两者的逐项对应关系官方页面未展开；依赖对应关系或列表项字段的完整取值范围时查官方文档确认。
+- 摘要与页面未给出 `Ref` 该数据源的返回值；需要任务 ID 列表时使用 `Fn::GetAtt` 取 `DtsJobIds`。
+
+### 完整 ROS JSON 示例
+
+适用场景：账号下已存在配置了监控规则的 DTS 任务，用只读数据源批量查询这些任务的告警规则，并把任务 ID 列表经模板输出返回。唯一资源逻辑 ID 为 `Primary`；唯一输入参数 `PrimaryRefreshOptions` 为 String、不设 `Default`、由调用方提供，`Properties.RefreshOptions` 经 `Ref` 引用该参数；唯一输出 `PrimaryResult` 的取值精确为 `{"Fn::GetAtt": ["Primary", "DtsJobIds"]}`。本例仅使用指定的资源、属性与输出，`Properties` 显式写出，不含条件控制，也不创建 DTS 实例：
+
+```json
+{
+  "ROSTemplateFormatVersion": "2015-09-01",
+  "Parameters": {
+    "PrimaryRefreshOptions": {
+      "Type": "String",
+      "AllowedValues": ["Always", "Never"]
+    }
+  },
+  "Resources": {
+    "Primary": {
+      "Type": "DATASOURCE::DTS::JobMonitorRules",
+      "Properties": {
+        "RefreshOptions": { "Ref": "PrimaryRefreshOptions" }
+      }
+    }
+  },
+  "Outputs": {
+    "PrimaryResult": {
+      "Value": { "Fn::GetAtt": ["Primary", "DtsJobIds"] }
+    }
+  }
+}
+```
+
+输入与适用性说明：
+
+- 参数：`PrimaryRefreshOptions`（String，AllowedValues `Always`、`Never`）决定资源栈更新时是否重新查询数据源；取值由调用方提供，模板不写死取值，也不设 `Default`。
+- 参数元数据按题面裁剪：本例在参数上写出 `AllowedValues`（`Always`、`Never`）是为了显式表达官方 schema 对 `RefreshOptions` 的取值约束，属可选元数据；题面只指定 String 参数、未指定其他元数据时，参数定义写 `{ "Type": "String" }` 即可，不主动添加 `AllowedValues`、`Default`、`AssociationProperty` / `AssociationPropertyMetadata`（与「模板编写通用规则」的「题面优先与参数元数据」一致）。无论是否写出该元数据，`Properties.RefreshOptions` 的取值都只能是官方枚举 `Always` 或 `Never`。
+- 属性：`Properties` 只含官方属性表确认的 `RefreshOptions`。不要为「限定某个任务」而添加 `DtsJobId`（那是单数类型 `DATASOURCE::DTS::JobMonitorRule` 的必填输入），也不要添加 `DtsInstanceId`（属 `DATASOURCE::DTS::MigrationJob`）；此类字段未经本类型官方 schema 确认前不得写入。
+- 输出：`PrimaryResult` 返回 `DtsJobIds` 列表。需要规则详情时按题面指定的输出名另取 `JobMonitorRules`，本例不额外添加资源、属性或输出。
+- 条件部署变体：任务要求以条件控制是否部署时，按「模板编写通用规则」在本例基础上增加 `Conditions`，并在数据源与经 `Fn::GetAtt` 引用它的输出定义顶层设置相同 `Condition`；不得改变题面指定的逻辑 ID、参数名、输出名与引用表达式。
+- 命名：逻辑 ID `Primary`、参数名 `PrimaryRefreshOptions`、输出名 `PrimaryResult` 为本例任务指定的命名，须逐字保留；其他任务以用户指定命名为准，不得套用示例名称（见「模板编写通用规则」）。
+- 校验范围：本例只支撑模板生成与离线结构、引用校验；查询是否返回规则、返回哪些任务取决于云端既有任务与规则配置，本文不宣称库存、权限、部署或运行时健康已验证。
+
+官方来源：https://help.aliyun.com/zh/ros/developer-reference/datasource-dts-jobmonitorrules
+
 ## 条件约束与易错差异
 
 - 地域与任务互斥：`SourceRegion`/`DestinationRegion` 与 `JobId` 二选一；指定 `JobId` 复用已有任务时不再填写地域与端点参数（完整清单以官方 schema 为准）。
@@ -198,6 +280,9 @@
 - 消费组依赖与接线：`ALIYUN::DTS::ConsumerGroup` 不创建订阅实例；`SubscriptionInstanceId` 须传订阅（变更跟踪，`SUBSCRIBE`）实例 ID，不要传迁移（`MIGRATION`）或同步（`SYNC`）实例 ID，也不是任务 ID `JobId`；同模板串联时取实例的 `InstanceId` 输出，勿误用 `JobId`。
 - 消费组输出大小写与同名回显：输出属性为 `ConsumerGroupID`（末尾 `ID` 全大写），不是 `ConsumerGroupId`；`ConsumerGroupName`、`SubscriptionInstanceId` 既是输入属性也是输出属性，作为 `Fn::GetAtt` 输出时是只读回显。
 - 消费组敏感输入与约束缺失：`ConsumerGroupPassword` 经 `NoEcho: true` 的 String 参数传入，不写死明文；`NoEcho` 写在 `Parameters` 下对应参数定义内，不是资源属性。摘要未给出消费组名称/用户名/密码的长度、字符或复杂度约束，任务依赖时查官方 schema 或文档确认，不引入未核实的限制或取值。
+- 监控规则数据源选型（复数与单数）：`DATASOURCE::DTS::JobMonitorRules` 批量查询告警规则，官方属性表只有可选 `RefreshOptions`；`DATASOURCE::DTS::JobMonitorRule` 按单个任务查询，`DtsJobId` 必填。两者类型名只差末尾 `s`，输入与输出清单不同，不可互相套用；按任务过滤的需求应改用单数类型或先核实官方 schema，不要给复数类型补写未核实属性。
+- 监控规则输出层级与命名：`Fn::GetAtt` 只能取 `DtsJobIds`、`JobMonitorRules` 两个顶层列表输出；`Type`、`JobType`、`State`、`Phone`、`Times`、`Period`、`NoticeValue`、`DelayRuleTime`、`JobId` 是 `JobMonitorRules` 的列表项字段，不是资源顶层输出，也不是 `Properties` 输入。输出名为复数 `DtsJobIds`，不要写成 `DtsJobId`。
+- 数据源刷新策略：`RefreshOptions` 在 `DATASOURCE::DTS::JobMonitorRules` 与 `DATASOURCE::DTS::MigrationJob` 中均为可选 string，AllowedValues `Always`、`Never`，仅在题面要求时写入，不主动补默认值。它只影响资源栈更新时是否重新查询数据源，不代表部署能力或运行时健康已验证。
 
 ## 模板编写通用规则
 
@@ -254,12 +339,16 @@
 4. 摘要不足 → `web_fetch` 获取完整官方文档。
 5. 重试与降级：当 `GetResourceType` 返回 "temporarily unavailable" 或文档搜索出现域名解析失败（name resolution）时，短等待后对同一调用重试一次；仍失败则报告临时故障，不要判定该 API 或资源类型不受支持；可回退使用本参考已核实字段，并做本地 JSON 解析与结构校验。工具本身不存在（如清单中没有 `aliyun_api`）不是临时故障，不要重试该调用，直接改用可用工具或本地校验。不要循环重试同一搜索，更不得转而凭记忆编造属性。
 
+数据源类型（`DATASOURCE::*`）的查询顺序与资源类型相同：先用 `GetResourceType` 核对输入属性清单（确认字段属于该类型，避免把单数类型或相邻类型的字段写入本类型），再核对输出属性清单（`Fn::GetAtt` 只能取清单内的顶层属性，列表项字段不是顶层输出）；两个清单都未覆盖的字段不得凭 API/SDK 参数或字段名推断，按上述重试与降级处理并在交付说明中注明未确认项。
+
 ## 必要校验
 
 - 模板 JSON 可解析，`ROSTemplateFormatVersion` 为 `2015-09-01`。
 - 逐项核对引用目标（两条规则分别核对，不得合并）：`Ref` 指向已声明资源、已声明参数或支持的 ROS 伪参数；`Fn::GetAtt` 只能指向已声明资源，且属性名在该资源的输出属性清单内，不得以参数或伪参数作为被取属性的资源。
 - 必填属性齐全；枚举、范围与条件约束（预付费配套、Serverless、`JobId` 互斥等）逐项满足。
 - 消费组模板：四个必填属性齐全且位于 `Properties` 下；引用逐项指向已声明参数或资源；`Fn::GetAtt` 仅使用 `ConsumerGroupID`、`ConsumerGroupName`、`SubscriptionInstanceId` 且逐字匹配（`ID` 全大写）；`NoEcho` 等敏感参数元数据按题面逐项核对；条件部署时资源与输出的 `Condition` 一致且位于定义顶层。
+- 监控规则数据源模板：资源类型逐字为 `DATASOURCE::DTS::JobMonitorRules`，`Properties` 显式写出且只含官方属性表确认的字段（本类型仅 `RefreshOptions`）；`RefreshOptions` 经 `Ref` 指向已声明的 String 参数，题面要求调用方提供时该参数不设 `Default`；`Fn::GetAtt` 仅使用 `DtsJobIds` / `JobMonitorRules` 且逐字匹配，输出名与取值表达式按题面逐项核对；不得把单数类型的 `DtsJobId` 或 `JobMonitorRules` 列表项字段当作本类型的输入属性或顶层输出。
+- 参数元数据逐项核对：题面明确指定的参数字段（类型、`AllowedValues`、`NoEcho`、`AssociationProperty` / `AssociationPropertyMetadata` 等）逐字写入并回读；题面未指定的元数据不自行添加，题面要求由调用方提供的参数不设 `Default`。这些字段位于 `Parameters` 下对应参数定义内，不是资源 `Properties`。
 - 云端 `ValidateTemplate`（共享 Wiki 经 `aliyun_api` / `ros_stack` 调用）仅在相应工具实际可用时执行；工具缺失时用 bash/python 做本地校验：JSON 可解析、版本号、必填属性、枚举与范围、`Ref` / `Fn::GetAtt` 目标逐项断言。本地校验仅证明模板可解析、结构与引用约束满足，未执行云端 `ValidateTemplate` 时不得宣称库存、权限、部署或运行时健康已验证，并在交付说明中如实注明校验范围。
 
 ## 官方来源
@@ -267,4 +356,6 @@
 - `ALIYUN::DTS::Instance`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-dts-instance
 - `ALIYUN::DTS::ConsumerGroup`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-dts-consumergroup#concept-2044096
 - `DATASOURCE::DTS::MigrationJob`：https://help.aliyun.com/zh/ros/developer-reference/datasource-dts-migrationjob
+- `DATASOURCE::DTS::JobMonitorRules`：https://help.aliyun.com/zh/ros/developer-reference/datasource-dts-jobmonitorrules
+- `DATASOURCE::DTS::JobMonitorRule`（单数类型，用于对照 `DtsJobId` 必填差异）：https://help.aliyun.com/zh/ros/developer-reference/datasource-dts-jobmonitorrule
 - 字段依据编辑器离线提供的官方 GetResourceType 属性摘要（含 AllowedValues 与 Range）；摘要截断处已在正文注明，依赖被截断内容时以上述官方页面为准。
