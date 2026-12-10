@@ -1,11 +1,11 @@
 # 函数计算 FC / FC3 ROS 参考
 
-函数计算（Function Compute，FC）是事件驱动的全托管计算服务：上传代码后由平台准备计算资源，弹性、可靠地运行代码，并提供日志、监控和报警能力。[产品入口](https://help.aliyun.com/zh/functioncompute/)与[产品概述](https://help.aliyun.com/zh/functioncompute/what-is-function-compute)说明其用途。本页保留 FC3 与旧版 FC 资源知识；两套体系按目标函数现状选择，不因本页目录名为 FC3 而改写旧版类型。
+函数计算（Function Compute，FC）是事件驱动的全托管计算服务：上传代码后由平台准备计算资源并弹性可靠运行，提供日志、监控与报警。[产品入口](https://help.aliyun.com/zh/functioncompute/) · [产品概述](https://help.aliyun.com/zh/functioncompute/what-is-function-compute)。按目标函数现状选择体系，不因目录名改写旧版类型。
 
-## 先确定资源体系与复用边界
+## 资源体系与复用边界
 
-- FC3 使用 `ALIYUN::FC3::*`，函数是一级实体，没有 Service 层级；执行角色、日志、VPC 与公网出站配置在函数上。旧版使用 `ALIYUN::FC::*`，Function 从属于 Service，版本、别名与预留配置的定位属性也不同，属性结构不可混用。[版本差异](https://help.aliyun.com/zh/functioncompute/feature-updates-in-function-compute-3)
-- 附着到已有函数时，只声明所需入口或配置资源并传入其名称，不为引用而重复创建函数；同栈新建时才声明函数资源，并用该类型的合法输出建立依赖。模板与离线校验不能证明库存、权限、配额、部署结果或运行时可达性。
+- FC3 用 `ALIYUN::FC3::*`：函数是一级实体，无 Service 层级，执行角色、日志、VPC 与公网出站配置在函数上。旧版 `ALIYUN::FC::*` 的 Function 从属于 Service，版本、别名与预留配置的定位属性不同，结构不可混用。[版本差异](https://help.aliyun.com/zh/functioncompute/feature-updates-in-function-compute-3)
+- 附着已有函数时只声明入口或配置资源并传入名称，不重复创建函数；同栈新建才声明函数资源，用合法输出建立依赖。模板与离线校验不能证明库存、权限、配额、部署结果或运行时可达。
 
 ## FC3 函数、入口与运行策略
 
@@ -17,7 +17,7 @@
 - **`ALIYUN::FC3::ConcurrencyConfig`**：用 `ReservedConcurrency` 为函数预留账号并发额度；它不同于 Function 的单实例并发 `InstanceConcurrency`，也不负责预留实例数量。[并发额度配置](knowledge://clouds/aliyun/products/fc3/concurrencyconfig.md) · [Schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-concurrencyconfig)
 - **`ALIYUN::FC3::ProvisionConfig`**：为函数配置预留实例以及定时、指标追踪策略，减少冷启动；`FunctionName` 与 `DefaultTarget` 必填，`Qualifier` 可选。选择前先核对账号配额，并与并发额度配置区分。[预留实例配置](knowledge://clouds/aliyun/products/fc3/provisionconfig.md) · [Schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-provisionconfig)
 
-其他已覆盖的 FC3 类型包括用于域名、路由和证书的 `ALIYUN::FC3::CustomDomain`、部署时主动执行函数的 `ALIYUN::FC3::FunctionInvoker`，以及 VPC 绑定的 `ALIYUN::FC3::VpcBinding`；它们不是 Function 的默认依赖，选用条件与字段查询入口见[其他生命周期资源](knowledge://clouds/aliyun/products/fc3/fc3-function.md)。
+`ALIYUN::FC3::CustomDomain` 管理域名路由与证书（[接入与路由核对](knowledge://clouds/aliyun/products/fc3/custom-domain-access.md)）；`ALIYUN::FC3::FunctionInvoker` 部署时主动执行函数，`ALIYUN::FC3::VpcBinding` 绑定 VPC。非 Function 默认依赖，见[其他生命周期资源](knowledge://clouds/aliyun/products/fc3/fc3-function.md)。
 
 ## 旧版 FC 服务、发布与依赖
 
@@ -27,6 +27,8 @@
 - **`ALIYUN::FC::Alias`**：为旧版服务提供稳定别名，`AliasName`、`ServiceName` 必填，`VersionId` 可选、用于指向主版本；只需声明名称与服务时不要猜补版本值。切换前先盘点并确认目标 Alias 已由当前栈管理，且服务、函数及新旧已发布版本齐备；随后仅修改 `VersionId`，保持别名名称、服务、灰度配置及其他属性不变。模板差异与 ROS 变更集都不得波及其他资源或既有属性。前置依赖、查找顺序、触发器衔接与变更集核对见[别名最小切换](knowledge://clouds/aliyun/products/fc3/alias-version-rollout.md) · [Schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-alias#concept-2454767)
 - **`ALIYUN::FC::ProvisionConfig`**：为旧版服务下的函数别名配置固定预留实例，`ServiceName`、`FunctionName`、`Qualifier`、`Target` 均必填；目标服务、函数与别名须存在，不能套用 FC3 字段。[旧版预留配置](knowledge://clouds/aliyun/products/fc3/provisionconfig.md) · [Schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-provisionconfig#concept-2487597)
 - **`ALIYUN::FC::Layer`**：创建旧版层以复用公共依赖、运行时或工具库，独立声明且不要求随层创建 Service；`Code`、`CompatibleRuntime`、`LayerName` 的组合约束与 FC3 LayerVersion 不同。[层与依赖复用](knowledge://clouds/aliyun/products/fc3/fc-layer.md) · [Schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-layer#concept-c972875)
+- **`ALIYUN::FC::CustomDomain`**：旧版域名入口，路由到既有函数或别名；目标须已存在或同栈先建，路由与输出引用一致，不改别名指向，不承诺云端结果。[接入与输出核对](knowledge://clouds/aliyun/products/fc3/custom-domain-access.md) · [Schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-customdomain#concept-xsc-jmm-4fb)
+- **`ALIYUN::FC::Trigger`**：旧版函数的事件入口，`ServiceName`、`FunctionName` 定位函数，`Qualifier` 可选、默认 `LATEST`；指向别名时切换主版本无须改触发器。[触发器衔接](knowledge://clouds/aliyun/products/fc3/alias-version-rollout.md) · [Schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-trigger)
 
 ## 只读别名查询
 

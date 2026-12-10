@@ -33,4 +33,4 @@ Function 的 `InstanceConcurrency` 表示单实例同时处理的请求数；`AL
 
 ## 其他 FC3 生命周期资源
 
-`ALIYUN::FC3::CustomDomain` 用于自定义域名、路由和证书，`ALIYUN::FC3::FunctionInvoker` 用于部署时主动执行函数，`ALIYUN::FC3::VpcBinding` 用于 VPC 绑定。它们不是创建 Function 的默认依赖，只有需要相应能力时才选用；本页未展开的字段查 [FC3 资源索引](https://help.aliyun.com/zh/ros/fc3-resources)，不推断未核对的结构。
+`ALIYUN::FC3::CustomDomain` 用于自定义域名、路由和证书，接入前提与路由核对见[自定义域名接入与路由核对](knowledge://clouds/aliyun/products/fc3/custom-domain-access.md)；`ALIYUN::FC3::FunctionInvoker` 用于部署时主动执行函数，`ALIYUN::FC3::VpcBinding` 用于 VPC 绑定。它们不是创建 Function 的默认依赖，只有需要相应能力时才选用；本页未展开的字段查 [FC3 资源索引](https://help.aliyun.com/zh/ros/fc3-resources)，不推断未核对的结构。
