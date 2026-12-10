@@ -1,0 +1,44 @@
+# 资源 schema 核实与结构校验
+
+返回主入口：[内容安全 Aligreen](knowledge://clouds/aliyun/products/aligreen/aligreen.md)。本页给出 `ALIYUN::Aligreen::BizType` 与 `ALIYUN::Aligreen::Callback` 的字段核实顺序、已知截断点、瞬时故障重试口径与离线结构校验口径。
+
+## 何时需要核实
+
+先用主入口、[业务场景专题](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)、[回调专题](knowledge://clouds/aliyun/products/aligreen/callback-notification.md)和随任务提供的离线官方 schema 摘要完成选型与属性、枚举、长度、输出核对。出现以下情况再查询官方定义：
+
+- 摘要中字段缺失或描述被截断（见下方“已知需查证的截断点”）。
+- 需要确认摘要未覆盖的关联字段、条件必填项或版本差异。
+- 任务必需但本页与专题未给出依据的字段；仍无法确认的，在交付说明中如实列出未确认项，不臆造参数值、产品支持范围或云端部署结果。
+
+## 查询入口
+
+- 属性定义：调用 `aliyun_api(product="ros", action="GetResourceType", params={"ResourceType": "<完整资源类型>"})`，如传入 `ALIYUN::Aligreen::Callback`，确认必填性、类型、`AllowedValues`、`Length` 与可用输出。
+- 语义或枚举补充：用 `aliyun_doc_search`（ROS 传 `category_id=28850`），或直接查阅官方文档：[BizType 资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-biztype)、[Callback 资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback)、[CreateBizType API（行业分类取值）](https://help.aliyun.com/document_detail/210982.html)。
+- 来源 URL 仅记录出处，离线环境下不联网抓取。
+
+## 已知需查证的截断点
+
+离线摘要中以下描述被截断，只给出查询入口，不在正文推断缺失细节：
+
+- `IndustryInfo` 的完整行业分类枚举：见 [CreateBizType API 文档](https://help.aliyun.com/document_detail/210982.html)，摘录未给出完整取值，不得当作校验白名单。
+- `Description` 的长度上限：以官方资源 schema 或 `GetResourceType` 为准。
+
+## 瞬时故障重试
+
+- ROS `GetResourceType` 返回“暂时不可用”等状态失败，或文档搜索遇到网络/DNS 瞬时错误（如域名解析失败）时：短暂等待后对同一调用重试一次。
+- 仍失败则如实报告临时故障，基于已确认的离线知识继续编写，并在交付说明中列出未确认项；文档搜索失败可改用本页引用的官方文档 URL。
+- 不得把查询失败当作 API 不支持，也不得因此臆造字段、取值或产品支持范围。
+
+## 离线结构校验口径
+
+对生成的 ROS 原生 JSON 模板至少核对：
+
+- 模板为合法 JSON，`ROSTemplateFormatVersion` 为 `2015-09-01`；资源类型使用完整名称 `ALIYUN::Aligreen::BizType`、`ALIYUN::Aligreen::Callback`，所用属性直接位于该资源 `Properties` 下。
+- 必填属性齐全且显式写入（含等于服务默认值的 `CiteTemplate: false`；`CiteTemplate: true` 时 `IndustryInfo` 已提供）；类型、枚举、列表长度与字符数上限符合官方 schema 及对应专题的规则。
+- 参数类型与属性类型匹配：boolean 属性对应 `Boolean` 参数、list 属性对应 `Json` 参数或字面量数组、string 属性对应 `String` 参数，不用 `String` 参数承载列表。
+- `Ref` 目标为已声明资源、已声明参数或支持的 ROS 伪参数（以 ROS 官方模板语法为准）；`Fn::GetAtt` 第一个元素为已声明资源的逻辑 ID，参数或伪参数不能作为被取属性的资源，第二个元素在该资源官方输出列表内（清单见对应专题；`BizTypeImport` 只能输入，`CallbackId` 只能输出）。
+- 仅包含用户要求的资源与输出，不擅自添加可选默认值或未要求的元数据。
+
+## 校验边界
+
+以上属于模板生成与离线核对；离线校验通过不代表云端部署、库存、权限或运行时健康已验证，交付时不做此类宣称。
