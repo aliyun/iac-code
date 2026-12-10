@@ -1,148 +1,37 @@
-# 应用实时监控服务 ARMS ROS 资源参考
+# 应用实时监控服务 ARMS 产品入口
 
-本页（`knowledge://clouds/aliyun/products/arms/arms.md`）是应用实时监控服务 ARMS 的 ROS 知识文档，依据 ROS 官方资源文档离线摘要整理 `ALIYUN::ARMS::Rum`（创建 RUM 应用）与 `DATASOURCE::ARMS::XTraceApp`（按 PID 查询已有 XTrace 应用）的属性、返回值、依赖关系与条件约束，并给出通用模板编写规则与必要校验。
+应用实时监控服务 ARMS（Application Real-Time Monitoring Service）是阿里云应用性能管理（APM）类监控产品，可基于前端、应用、业务自定义等维度构建秒级响应的应用监控能力（[产品指南](https://help.aliyun.com/zh/arms/)）。在 ROS 模板中先判断“同栈创建新应用”还是“复用已有应用”，再选择资源类型并核对字段约束。
 
-## 导航
+## 核心选型
 
-- 资源汇总与依赖：见「资源总览」「资源关系」
-- 属性、条件必填与返回值：见「ALIYUN::ARMS::Rum（创建 RUM 应用）」「DATASOURCE::ARMS::XTraceApp（查询已有 XTrace 应用）」
-- 引用运算符、命名保留与填写规则：见「引用与模板编写通用规则」
-- 组合示例：见「典型场景示例」
-- 字段查询与工具重试：见「查询顺序、工具选择与重试」
-- 交付检查清单：见「必要校验」
-- 相关专题：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)、[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)（AssociationProperty、Label、分组）、[产品知识导航](knowledge://clouds/aliyun/products/index.md)
+| ROS 类型 | 适用判断 | 操作专题 |
+| --- | --- | --- |
+| `ALIYUN::ARMS::Rum` | 需要创建并管理真实用户监控（RUM）应用；端型由 `SiteType` 选择，Android 场景还受 `PackageName` 条件约束。 | [创建 RUM 应用](knowledge://clouds/aliyun/products/arms/create-rum-app.md) |
+| `ALIYUN::ARMS::RetcodeApp` | 需要创建并管理前端监控/浏览器监控应用；不用于查询已有应用。 | [创建前端监控应用](knowledge://clouds/aliyun/products/arms/create-retcode-app.md) |
+| `DATASOURCE::ARMS::XTraceApp` | 已有 XTrace 应用，栈内只需要按调用方提供的 `Pid` 读取信息。 | [查询已有 XTrace 应用](knowledge://clouds/aliyun/products/arms/query-xtrace-app.md) |
 
-## 适用范围与验证边界
+## 创建与复用判断
 
-- 适用于生成与离线校验涉及上述两类资源的阿里云原生 ROS 模板（`ROSTemplateFormatVersion` 为 `"2015-09-01"`）。
-- 本页约束仅适用于上述两个资源类型，不推广为 ARMS 产品或其他产品的全局限制；不得据此删除或改写模板中既有的非目标资源。
-- 本页仅覆盖已列出的字段；其他 ARMS 资源类型、未覆盖字段、嵌套项结构或版本差异，使用前应通过 ROS `GetResourceType` 查询官方 schema 或核对官方资源文档，无法确认时明确说明，不得凭字段名或 API/SDK 参数推断 ROS 层级与取值。
-- 验证边界为模板生成与离线模板校验，不代表已验证云端库存、权限、部署或运行时健康。
+- 需要新应用并由 ROS 管理生命周期时，选择 `ALIYUN::ARMS::Rum` 或 `ALIYUN::ARMS::RetcodeApp`；已有 XTrace 应用只需要引用属性时，选择 `DATASOURCE::ARMS::XTraceApp`。不要为了读取详情而创建替代应用，也不要用数据源承担创建、更新或删除职责。
+- 三个类型之间没有已核对资料给出的必然依赖，无需为创建其中之一额外声明其他 ARMS 资源。`Pid` 不默认跨资源复用；只有确认目标对象相同且业务明确要求时，才把一方返回值用作另一方输入。
+- `Tags`、`ResourceGroupId` 在 `Rum` 中是可写输入，在 `XTraceApp` 中是只读返回属性；`XTraceApp` 的 `Pid` 既是查询输入又是返回属性，输入写在 `Properties`，输出经 `Fn::GetAtt` 读取。
+- 创建型资源和数据源资源的返回属性都只能通过 `Fn::GetAtt` 读取，不能写入 `Properties`。
 
-## 资源总览
+## 共同边界
 
-| 资源类型 | 用途 | 必填属性 | 可用返回属性 |
-| --- | --- | --- | --- |
-| `ALIYUN::ARMS::Rum` | 创建 RUM（真实用户监控）应用 | `AppName`、`SiteType` | `CdnDomain`、`Endpoint`、`Pid` |
-| `DATASOURCE::ARMS::XTraceApp` | 按 `Pid` 查询已有 XTrace 应用 | `Pid` | `CreateTime`、`Pid`、`ResourceGroupId`、`Tags`、`XTraceAppName` |
+- 字段枚举、长度、条件必填和地域约束是具体 ROS 资源的字段级约束，不是 ARMS 产品全局限制，也不是资源栈所在地域的自动映射。
+- 未在本入口展开的字段、嵌套结构或版本差异，先核对对应官方资源定义；需要实时 schema 时通过 ROS `GetResourceType` 查询，不要用 API/SDK 参数名推断 ROS 属性层级或取值。
+- 只写必填、条件必填和业务要求的属性，不主动补齐未要求的可选默认值。模板结构与引用正确不代表账号已开通、目标地域可用、权限充足或部署成功。
 
-## 资源关系
+## 官方资料
 
-- `ALIYUN::ARMS::Rum` 创建 RUM 应用，是栈管理的资源，创建后可通过 `Fn::GetAtt` 获取返回属性。
-- `DATASOURCE::ARMS::XTraceApp` 只查询**已有**的 XTrace 应用，只读取信息，不创建、不管理应用；目标应用须在查询前已存在，必填输入 `Pid` 由调用方提供（字面值或 `Ref` 已声明参数）。
-- 两者无必然依赖：官方文档未给出「RUM 应用返回的 `Pid` 可直接作为 `DATASOURCE::ARMS::XTraceApp` 查询输入」的关系，不得默认二者互通；仅当用户明确要求且确认目标应用类型匹配时，才把一个资源的输出用作另一资源的输入。
+- [ARMS 产品指南](https://help.aliyun.com/zh/arms/)
+- [`ALIYUN::ARMS::Rum` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-arms-rum#concept-6366590)
+- [`ALIYUN::ARMS::RetcodeApp` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-arms-retcodeapp#concept-2478123)
+- [`DATASOURCE::ARMS::XTraceApp` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-arms-xtraceapp)
 
-## ALIYUN::ARMS::Rum（创建 RUM 应用）
+## 相关导航
 
-可写属性均直接位于资源 `Properties` 下；除 `Tags` 为列表外均为字符串字段，无嵌套配置对象：
-
-| 属性路径 | 类型 | 必填 | 约束与说明 |
-| --- | --- | --- | --- |
-| `Properties.AppName` | string | 必填 | RUM 应用名称，最长 64 字符；通过参数施加长度约束时不应超过该资源层上限。 |
-| `Properties.SiteType` | string | 必填 | 应用类型，枚举（小写）：`web`、`miniapp`、`ios`、`android`。 |
-| `Properties.PackageName` | string | 条件必填 | Android 应用包名；`SiteType` 为 `android` 时必填，其他类型不主动填写。 |
-| `Properties.AppGroup` | string | 可选 | 应用所属分组。 |
-| `Properties.Description` | string | 可选 | 应用描述。 |
-| `Properties.Language` | string | 可选 | 应用的编程语言。 |
-| `Properties.NickName` | string | 可选 | 应用昵称。 |
-| `Properties.RealRegionId` | string | 可选 | 应用所在地域；可留空或设置为华东 2 金融云（China East 2 Finance）；摘要未给出具体取值字符串，使用前经官方 schema 确认，不得推断其他取值。 |
-| `Properties.ResourceGroupId` | string | 可选 | 应用所属资源组 ID。 |
-| `Properties.Source` | string | 可选 | 来源，保留参数，不主动填写。 |
-| `Properties.Tags` | list | 可选 | 标签列表，每项为键值对，最多 20 项（`Length.Max = 20`）；列表项子字段名与完整属性路径摘要未给出，生成前查官方 schema 确认（工具选择见「查询顺序、工具选择与重试」），不得凭 API/SDK 参数名推断嵌套字段。 |
-
-返回属性（`Fn::GetAtt` 合法目标）：`CdnDomain`、`Endpoint`、`Pid`；各返回字段的详细语义以官方资源文档为准。
-
-## DATASOURCE::ARMS::XTraceApp（查询已有 XTrace 应用）
-
-可写属性均直接位于资源 `Properties` 下：
-
-| 属性路径 | 类型 | 必填 | 约束与说明 |
-| --- | --- | --- | --- |
-| `Properties.Pid` | string | 必填 | 待查询已有 XTrace 应用的进程标识（PID），由调用方提供（字面值或参数引用），必须指向已有应用。 |
-| `Properties.RefreshOptions` | string | 可选 | 栈更新时数据源资源的刷新策略，枚举：`Always`、`Never`；`Never` 表示栈更新时不刷新数据源资源；`Always` 的完整语义与默认值摘要未给出，需要精确语义时核对官方文档；不主动补齐该可选属性。 |
-
-返回属性（`Fn::GetAtt` 合法目标）：`CreateTime`、`Pid`、`ResourceGroupId`、`Tags`、`XTraceAppName`；返回 `Tags` 的结构未在摘要中展开，需要嵌套解析时查询官方 schema。
-
-### 字段方向易错差异
-
-- 数据源的可写属性只有 `Pid` 与 `RefreshOptions`；`CreateTime`、`XTraceAppName`、`Tags`、`ResourceGroupId` 是返回属性，只能读取，不能写入 `Properties`。
-- `Pid` 既是数据源的必填入参，也是其返回属性，二者同名但层级不同：输入 `Properties.Pid` 是查询条件，`Fn::GetAtt` 取到的 `Pid` 是查询结果；在 Outputs 中应通过 `Fn::GetAtt` 获取返回属性。
-- `Tags`、`ResourceGroupId` 在 Rum 中是可写输入，在 XTraceApp 中是只读输出，方向相反，勿混用。
-- `PackageName` 的条件必填只针对 `SiteType` 为 `android`，不要对其他类型补齐。
-
-## 引用与模板编写通用规则
-
-- 命名保留：用户明确指定的资源逻辑 ID 必须逐字保留，`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用本页示例名称替代；用户明确指定的参数名、输出名同样逐字保留。本页占位符不是默认命名，本规则优先于本页任何示例。
-- 引用目标（两个运算符分别核对，不得合并为同一组合法目标）：
-  - `Ref`：可以引用已声明的资源、已声明的参数或支持的 ROS 伪参数（如 `ALIYUN::Region`、`ALIYUN::StackId`）；引用资源时的具体返回值与可用伪参数列表以官方文档为准。
-  - `Fn::GetAtt`：只能获取已声明资源的合法返回属性，形式为 `{"Fn::GetAtt": ["<资源逻辑ID>", "<属性名>"]}`；属性名必须在该资源类型的可用返回属性列表内（见上文两资源小节）；参数与伪参数不能作为被取属性的资源。
-- 最小填写：生成或修改业务模板时，仅补充用户要求、必填或条件必填的属性，不主动补齐可选属性及其默认值；常用可选能力在用户要求或场景需要时启用并满足其启用条件：`Tags` 用于绑定标签（最多 20 项）、`ResourceGroupId` 用于指定资源组、`PackageName` 仅在创建 Android 应用时必填、`RefreshOptions` 仅在需要控制栈更新时数据源刷新行为时设置。
-- 显式取值：用户以文字明确指定的取值、资源模式、版本或规格必须落实到对应 ROS 属性，即使等于服务默认值也显式写入；这与「不主动补齐可选默认值」不冲突：前者是用户要求，后者是未经要求。用户指定的命名及未授权改动的部分必须保留。
-- 参数约束对齐：参数级约束（`MinLength`/`MaxLength` 等）是模板输入约束，不改变产品字段约束；参数传入产品字段时，其约束应与官方限制对齐（如传入 `AppName` 的参数长度约束不应超过 64 字符），避免通过参数校验却超出产品限制的输入。
-- 元数据与范围优先级：参数的 `AssociationProperty` 等元数据仅在核实官方支持取值后填写，未确认时省略，不得自拟取值；本规则优先于「所有参数都添加 AssociationProperty」等通用最佳实践，不得为满足最佳实践而猜测取值。输出的 `Label`、`Description` 等附加元数据同样不主动补齐：用户明确限定模板范围（如仅使用指定的资源、输出或字段）或要求保留指定结构时，只交付要求的内容，通用最佳实践与本页示例均让位于用户明确约束；用户未限定且元数据取值已核实时，方可按最佳实践补充。
-- 条件一致性：需要按条件创建时，在 `Conditions` 中用 `Fn::Equals` 比较（如某个模式参数的 `Ref` 与其某个允许值），并在对应资源上挂 `Condition`；引用该资源属性的输出应使用相同条件，避免条件不成立时引用未创建的资源。
-
-## 典型场景示例
-
-场景：创建一个 RUM 应用，同时按调用方提供的 PID 查询已有 XTrace 应用，并在 Outputs 中引用两个资源的返回属性。示例以通过 JSON 解析与结构校验（实时校验工具可用时再加 ROS 模板校验）为离线可验证标准，不写入未经核实的参数取值，不宣称云端部署结果；实际生成时以用户指定的名称逐字替换占位符。该场景仅为组合示例，不表示 ARMS 仅支持这两类资源，也不表示两者之间存在依赖。
-
-```json
-{
-  "ROSTemplateFormatVersion": "2015-09-01",
-  "Parameters": {
-    "<XTracePidParam>": { "Type": "String" }
-  },
-  "Resources": {
-    "<RumApp>": {
-      "Type": "ALIYUN::ARMS::Rum",
-      "Properties": {
-        "AppName": "<rum-app-name>",
-        "SiteType": "web"
-      }
-    },
-    "<XTraceQuery>": {
-      "Type": "DATASOURCE::ARMS::XTraceApp",
-      "Properties": {
-        "Pid": { "Ref": "<XTracePidParam>" }
-      }
-    }
-  },
-  "Outputs": {
-    "<RumPidOut>": { "Value": { "Fn::GetAtt": ["<RumApp>", "Pid"] } },
-    "<XTraceNameOut>": { "Value": { "Fn::GetAtt": ["<XTraceQuery>", "XTraceAppName"] } }
-  }
-}
-```
-
-要点：
-
-- 每个资源显式声明 `Properties`；只写必填属性（Rum 的 `AppName`、`SiteType`，数据源的 `Pid`），不补齐可选默认值。
-- 数据源 `Pid` 通过 `Ref` 引用已声明参数；Outputs 通过 `Fn::GetAtt` 获取已声明资源的合法返回属性。
-
-## 查询顺序、工具选择与重试
-
-1. 优先使用本页已核对的字段、枚举与约束（来自官方离线摘要）。
-2. 工具选择（先确认当前环境实际可用的工具列表，再决定查询路径）：
-   - `aliyun_doc_search`：官方文档搜索，ROS 主题传 `category_id=28850`，用于定位官方资源文档与字段说明。
-   - `aliyun_api_doc`：查询 API 文档/契约（如 `GetResourceType`、`ValidateTemplate` 的出入参说明），用于了解 API 用法；不要假定它返回实时资源属性 schema。
-   - 实时属性 schema 与模板校验需要 `aliyun_api` 等实际调用工具（如 `aliyun_api(product="ros", action="GetResourceType", params={"ResourceType": "<类型>"})`）；执行环境未必提供 `aliyun_api`/`ros_stack`，缺失时不要尝试调用或重试，直接改用离线官方知识与本地校验。
-3. 本页未覆盖的字段、嵌套项结构、版本差异或需官方确认的取值：按上述工具选择查询目标官方 schema 或核对官方资源文档；来源 URL 仅用于溯源，不要尝试联网抓取；API/SDK 的参数字段不能用来推断 ROS 属性层级，一切以 ROS 资源 schema 为准；无法确认时明确标注「未经官方 schema 确认」，不得猜测取值或虚构属性。
-4. 重试边界（区分两类失败）：工具不存在或环境不支持不是临时故障，不重试，按第 2 条改走离线路径；工具存在但返回「临时不可用」时，短暂等待后对同一调用重试一次，仍失败则如实报告临时失败并基于离线知识继续，不得把该 API 当作不支持或资源类型不存在，也不要反复重试。
-5. 在线文档搜索因网络/DNS 解析失败时：不要反复重试，改用离线官方知识；无法确认的字段按第 3 条标注。
-
-## 必要校验
-
-1. 模板为合法 JSON/YAML，且包含 `ROSTemplateFormatVersion` 为 `"2015-09-01"`。
-2. 资源 `Type` 拼写正确；必填属性齐全：Rum 的 `AppName`、`SiteType`，XTraceApp 的 `Pid`。
-3. 枚举取值合法（`SiteType`、`RefreshOptions`）；长度约束与官方一致；条件必填满足（`android` 时含 `PackageName`）。
-4. `Fn::GetAtt` 的逻辑 ID 指向已声明资源且属性名在其返回属性列表内；`Ref` 目标为已声明资源、参数或支持的伪参数。
-5. 用户指定的逻辑 ID、参数名、输出名与引用表达式逐字保留，逐项核对；用户限定范围时，确认未添加未要求的资源、输出或元数据，未改动未授权部分。
-6. 带 `Condition` 的资源与引用其属性的输出挂相同条件。
-7. 实时调用工具可用时使用 ROS 模板校验（`ValidateTemplate`）验证模板；不可用时以本地离线校验为交付的可验证标准：用 python3 `json` 模块解析模板（YAML 用等价解析器），按第 1–6 条逐项断言（格式版本、必填属性、枚举与约束、引用表达式、命名逐字保留）；本地校验通过仅证明结构与引用正确，不宣称云端校验、部署或运行时结果。
-
-## 官方来源
-
-- `ALIYUN::ARMS::Rum`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-arms-rum#concept-6366590
-- `DATASOURCE::ARMS::XTraceApp`：https://help.aliyun.com/zh/ros/developer-reference/datasource-arms-xtraceapp
-
-本文依据所提供的 ROS 官方资源目录与 `GetResourceType` 属性离线摘要整理；URL 记录来源出处，不代表已实时联网核验。未覆盖字段、被截断的语义与版本差异以上述官方文档及实时 schema 为准。
+- [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)
+- [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)
+- [产品知识导航](knowledge://clouds/aliyun/products/index.md)
