@@ -1,0 +1,36 @@
+# 复用已有 DashVector 集群与引用边界
+
+返回主入口：[向量检索服务 DashVector](knowledge://clouds/aliyun/products/dashvector/dashvector.md)。已有集群的名称、`ClusterType` 与 `ReplicaCount` 已满足要求，且不需要本栈管理其生命周期时，优先复用，避免重复创建造成同名冲突或资源浪费。需要新建时见[随栈创建 DashVector 集群](knowledge://clouds/aliyun/products/dashvector/create-cluster.md)。
+
+## 栈外实例标识与连接地址来源
+
+复用栈外集群时，`InstanceId`（实例标识）、`Endpoint`（访问地址）等取值由既有栈的输出、调用方或外部记录提供，不要臆造本栈资源引用。只有本栈声明了 `ALIYUN::DashVector::Cluster` 时，才能用 `Fn::GetAtt` 从该资源取输出。
+
+## IgnoreExisting：同名集群处理
+
+- `IgnoreExisting` 为可选 boolean。官方摘录说明取 `False` 时 ROS 执行唯一性检查，同名集群已存在则报错。
+- 取 `True` 的完整语义与默认值未在当前证据中给出，使用前先查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)。
+- 不要把该属性理解为导入、查询或修改既有集群的通用机制。
+
+## 条件创建
+
+是否创建集群由通用 ROS 条件控制，不是 DashVector 产品级限制：资源与输出绑定同一条件，条件名须与 `Conditions` 中的声明一致；条件为 false 时资源不创建，输出保持一致。条件、`Fn::Equals` 与嵌套栈语法见 [ROS 模板通用指南](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+
+## 输出与引用边界
+
+依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)：
+
+- `Fn::GetAtt` 对本资源可取的官方输出属性为 `ClusterName`、`Endpoint`、`InstanceId`：实例标识用 `InstanceId`，访问地址用 `Endpoint`，名称用 `ClusterName`。`Status` 等不在官方输出列表中的属性不得使用。写法为 `{"Fn::GetAtt": ["<资源逻辑ID>", "<属性名>"]}`。
+- `Fn::GetAtt` 第一个元素必须是已声明资源的逻辑 ID；参数与伪参数不能作为被取属性的资源目标。
+- `Ref` 的合法目标是已声明的资源、已声明的参数或支持的 ROS 伪参数（以 ROS 官方文档为准）。两个函数的合法目标集合不同，不得混用。
+- 资源级 `Ref` 的返回值语义未在当前证据中确认；需要引用集群时优先使用 `Fn::GetAtt`，必要时经 ROS `GetResourceType` 或官方文档核实后再用 `Ref`。
+
+## 易错边界
+
+- 使用非官方输出属性，或把参数、伪参数当作 `Fn::GetAtt` 的资源目标。
+- 把 `IgnoreExisting` 当作导入或接管既有集群的机制。
+- 复用栈外集群时臆造本栈资源引用或输出。
+
+## 官方来源
+
+- [ALIYUN::DashVector::Cluster ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)
