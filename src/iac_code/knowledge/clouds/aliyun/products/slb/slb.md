@@ -50,43 +50,23 @@
 
 ## NLB 配置要点
 
-网络型负载均衡使用 `ALIYUN::NLB::LoadBalancer`、`ALIYUN::NLB::ServerGroup` 和 `ALIYUN::NLB::Listener`。以下字段位于各资源的 `Properties` 下。模板引用与外部参数写法见 [ROS 模板](knowledge://clouds/aliyun/products/ros/ros-template.md) 和 [参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
+NLB（Network Load Balancer）是面向 `TCP`、`UDP` 和 `TCPSSL` 的四层负载均衡，适合高并发连接、低延迟转发与自动弹性，单实例可达 1 亿并发连接；需要 URL、Header、Cookie 等七层内容路由时选择 ALB。[什么是 NLB](https://help.aliyun.com/zh/slb/network-load-balancer/product-overview/what-is-nlb/)
 
-### 实例与网络
+完整创建通常由三类资源组成，字段写在各资源 `Properties` 下；既有实例只做查询或新增配套资源时，使用 `DATASOURCE::NLB::LoadBalancer`，不要为读取属性重复创建实例：
 
-- `LoadBalancer` 必填 `VpcId`、`AddressType`（`Internet` 或 `Intranet`）和 `ZoneMappings`。每个映射项填写 `ZoneId` 与 `VSwitchId`，交换机须属于目标 VPC 且位于该可用区。按目标地域的可用区支持和容灾要求配置数量。
-- 私网实例使用 `Intranet`。公网地址相关的 `ZoneMappings[].AllocationId` 和 `BandwidthPackageId` 按公网场景选择。
-- 实例的地址版本字段为 `AddressIpVersion`（`Ipv4` 或 `DualStack`）。按量计费可用 `LoadBalancerBillingConfig.PayType: PostPay`。配置删除保护时，`DeletionProtectionConfig.Enabled` 使用字符串 `"true"` 或 `"false"`。`CrossZoneEnabled` 和 `TrafficAffinityEnabled` 为可选布尔属性。
-- 复用已有网络与证书时通过参数接收。常用 `AssociationProperty` 为 `ALIYUN::ECS::VPC::VPCId`、`ALIYUN::ECS::ZoneId`、`ALIYUN::VPC::VSwitch::VSwitchId` 和 `ALIYUN::CAS::Certificate::CertificateId`。可用 `AssociationPropertyMetadata` 按 VPC 和可用区筛选交换机。
+- `ALIYUN::NLB::LoadBalancer`：创建实例，确定 VPC、公私网地址、可用区与交换机。见 [创建 NLB 实例与网络规划](knowledge://clouds/aliyun/products/slb/nlb-instance.md)。
+- `ALIYUN::NLB::ServerGroup`：定义后端池、后端协议、调度与健康检查，依赖实例 VPC 与监听协议。见 [配置 NLB 服务器组与健康检查](knowledge://clouds/aliyun/products/slb/nlb-server-group.md)。
+- `ALIYUN::NLB::Listener`：暴露协议与端口，直接引用实例和服务器组；协议配对、TLS 与源地址决策见 [配置 NLB 监听与协议配对](knowledge://clouds/aliyun/products/slb/nlb-listener.md)。
+- `DATASOURCE::NLB::LoadBalancer`：按实例 ID 只读查询既有实例，用于复用判断与输出引用。见 [查询并复用已有 NLB 实例](knowledge://clouds/aliyun/products/slb/nlb-reuse-instance.md)。
 
-### 服务器组与健康检查
+### 选择与依赖
 
-- `ServerGroup` 必填 `VpcId` 和 `ServerGroupName`。常规同 VPC 拓扑中，实例与服务器组使用同一个 VPC。`ServerGroupType` 支持 `Instance` 和 `Ip`，按需通过 `Servers` 列表配置后端，可先创建空组。
-- 服务器组的地址版本字段拼写为 `AddressIPVersion`。`Scheduler` 可用 `Rr`、`Wrr`、`Sch`、`Tch` 和 `Qch`，其中 QUIC ID 哈希仅用于 UDP 后端。全端口、保留客户端地址和会话保持分别由 `AnyPortEnabled`、`PreserveClientIpEnabled` 和 `PersistenceEnabled` 控制，均为布尔属性。
-- 健康检查写在 `ServerGroup.Properties.HealthCheckConfig`。用 `HealthCheckEnabled: true` 启用，`HealthCheckType` 在公开 ROS 规范中取 `Tcp` 或 `Http`。`HealthCheckConnectPort` 为 0–65535 的整数，`0` 表示使用后端端口。
-- HTTP 检查使用 `HealthCheckUrl` 配置以斜杠开头的路径。可选的 `HttpCheckMethod` 支持 `GET`（默认）和 `HEAD`，仅在 HTTP 检查中生效。`HealthCheckHttpCode` 为字符串列表，`HealthCheckDomain` 为字符串。`HealthCheckConnectTimeout` 为 1–300 秒，`HealthyThreshold` 和 `UnhealthyThreshold` 均为 2–10 的整数。
+- 同栈交付完整 NLB：监听直接引用同栈实例与服务器组；复用既有 NLB 时，`LoadBalancerId` 由参数或数据源输出提供，不新建实例。
+- 创建前先固定 VPC、公私网形态、可用区、交换机与后端协议边界；具体条件见实例、服务器组和监听专题。
+- 监听协议会影响服务器组 `Protocol`、TLS 终止与客户端源地址处理；具体配对和适用条件见监听专题。
+- 健康检查的设计、字段差异与数值范围来源见服务器组专题。
 
-### 监听、转发与证书
-
-- `Listener` 必填 `LoadBalancerId`、`ListenerProtocol` 和 `ListenerPort`。单组转发填 `ServerGroupId`。同栈依赖可用 `Fn::GetAtt` 取实例的 `LoadBalancerId` 和组的 `ServerGroupId`。实例域名和监听 ID 分别取 `DNSName` 和 `ListenerId`。
-- 普通单端口范围为 1–65535。全端口监听在 NLB API 和回读的 ROS 资源 schema 中允许 `ListenerPort: 0`，并配置 `StartPort` 与 `EndPort`。ROS 公开属性表的 `ListenerPort` 范围从 1 开始，使用全端口前须核对目标部署环境。多组转发使用 `ServerGroupTuples`，其中各项为 `ServerGroupId` 与 `Weight`。
-- `TCP` 监听连接 `TCP` 组，`UDP` 监听连接 `UDP` 组。`TCPSSL` 在监听侧终止 TLS，后端使用 `Protocol: TCP`，且服务器组的 `PreserveClientIpEnabled` 设为 `false`。通过 `CertificateIds` 列表提供一个服务器证书，列表项可引用证书 ID 参数。若借助 `ProxyProtocolEnabled` 向后端传递源地址，后端须支持 Proxy Protocol。
-- NLB API 文档还列出 TCP 和 UDP 监听可选的 `TCP_UDP` 组。回读的 ROS 服务器组 `Protocol` 枚举为 `TCP`、`UDP`、`TCPSSL`，使用 API 扩展能力前应核对目标 ROS schema。
-
-### 数值范围核对
-
-| 属性 | 公开 ROS 属性表 | 2026-12-07 ROS GetResourceType 回读 | NLB API |
-| --- | --- | --- | --- |
-| `Listener.IdleTimeout` | 1–60 秒 | 1–900 秒 | TCP/TCPSSL 为 10–900 秒，UDP 为 10–90 秒 |
-| `ServerGroup.HealthCheckConfig.HealthCheckInterval` | 5–50 秒，默认 10 秒 | 1–50 秒 | TCP/HTTP 检查为 1–50 秒 |
-
-按目标 ROS 环境与所用协议选择取值。需要覆盖三处文档时，连接空闲超时用 10–60 秒，TCP/HTTP 健康检查间隔用 5–50 秒。
-
-- [ROS NLB 实例](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-loadbalancer)
-- [ROS NLB 服务器组](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-servergroup)
-- [ROS NLB 监听](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-listener)
-- [NLB CreateListener API](https://help.aliyun.com/zh/slb/network-load-balancer/developer-reference/api-nlb-2022-04-30-createlistener)
-- [NLB CreateServerGroup API](https://help.aliyun.com/zh/slb/network-load-balancer/developer-reference/api-nlb-2022-04-30-createservergroup)
+模板引用与外部参数写法见 [ROS 模板](knowledge://clouds/aliyun/products/ros/ros-template.md) 和 [参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
 
 ## HTTPS 配置建议
 
