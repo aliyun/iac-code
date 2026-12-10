@@ -47,8 +47,19 @@ VPC: 10.0.0.0/16
 
 ## NAT 网关
 
-- 公网访问：ECS 无公网 IP 时，通过 NAT 网关（`ALIYUN::VPC::NatGateway`）SNAT 访问公网
-- 公网入站：通过 DNAT 规则映射端口到内网（不推荐，优先用 SLB）
+NAT 网关为 VPC 内无公网 IP 的资源提供地址转换：SNAT 供私网资源主动访问公网，DNAT 把公网端口映射到私网实例。公网 NAT（`NetworkType: internet`）须先绑定 EIP 才能生效；私网 NAT（`NetworkType: intranet`）面向 VPC 之间或 VPC 与线下网络之间的私网地址转换（如网段重叠互访），不绑定 EIP，也不能提供公网访问。两类网关的字段约束不可混用，取值见 [NatGateway schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-natgateway)。
+
+选型：出站优先用 NAT 网关 SNAT 集中出公网，避免逐台给 ECS 绑定 EIP；入站优先用 SLB，仅在需要把固定公网端口映射到指定私网实例时用 DNAT。
+
+公网 NAT 场景的 ROS 资源分工如下；属性组合、端口/协议取值与更新能力见下文「增强型公网 NAT 网关的 ROS 资源组合」，依赖顺序、复用与新建的选择、条件必填与易错边界见[配置公网 NAT 出入站](knowledge://clouds/aliyun/products/vpc/vpc-nat-public-access.md)。
+
+- `ALIYUN::VPC::NatGateway`：创建网关。`VpcId`、`VSwitchId` 必填，且交换机必须属于该 VPC；增强型取 `NatType: Enhanced`（当前 schema 仅收录此取值），部署在指定交换机中。返回 `NatGatewayId`、`SNatTableId`、`ForwardTableId` 供后续资源引用。
+- `ALIYUN::VPC::EIP`：分配可独立持有的公网地址，仅新建地址时声明本资源。返回属性 `AllocationId`（分配 ID）与 `EipAddress`（公网地址）用途不同，不能互相替代；复用存量 EIP 时不创建本资源，只创建绑定（[EIP schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eip)）。
+- `ALIYUN::VPC::EIPAssociation`：把 EIP 绑定到网关，是 SNAT/DNAT 条目生效的前提。`AllocationId` 指向 EIP 分配 ID，`InstanceId` 指向网关；绑定 NAT 网关时 `InstanceType: Nat` 条件必填，须显式写入，不能省略后依赖默认值（[EIPAssociation schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eipassociation)）。
+- `ALIYUN::VPC::SnatEntry`：出站规则，依赖网关的 SNAT 表与已绑定的公网地址，按交换机或网段放通出网（[SnatEntry schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-snatentry)）。
+- `ALIYUN::VPC::ForwardEntry`：入站端口映射，依赖网关的 DNAT 表与已绑定地址，把公网端口映射到 VPC 内私网后端（[ForwardEntry schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-forwardentry)）。
+
+复用已有网络时可用 `DATASOURCE::VPC::Vpc` 按 `VpcId` 查询存量 VPC 的网段、交换机等属性做兼容核对，`VpcId` 必填（[schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-vpc-vpc)）。
 
 ## 增强型公网 NAT 网关的 ROS 资源组合
 
