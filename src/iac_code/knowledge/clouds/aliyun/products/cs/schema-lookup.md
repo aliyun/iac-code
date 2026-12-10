@@ -1,0 +1,32 @@
+# 字段核对与资料查询
+
+返回主参考：[容器服务 Kubernetes 版（ACK / CS）](knowledge://clouds/aliyun/products/cs/cs.md)。本页用于处理 CS 与 ACK Template 的字段缺口、部分取值和官方资料冲突；不用于验证云端部署结果。
+
+## 查询顺序
+
+1. 先确认目标 ROS 类型；集群、节点池、授权与数据源的 schema 相互独立，不跨类型套用。
+2. 再读取本产品对应专题。已覆盖且未标注版本或地域差异的判断可直接采用；来源 URL 用于追溯出处。
+3. 专题未覆盖、标注随版本或地域变化、或存在冲突的字段，查目标资源官方 ROS 文档，重点核对必填、条件必填、类型、枚举、嵌套路径与返回属性。
+4. 文档仍不明确时，用 `ROS/GetResourceType` 查询目标类型元数据；它适合确认字段名、层级和返回值，不是云端部署结果验证。
+5. 仍无法确认时说明缺口，不猜测字段、默认值或部署能力。
+
+## 冲突与部分取值处理
+
+- 官方资源文档适合确认语义与条件；`GetResourceType` 适合确认机器可读的 schema 细节。两者冲突时，以当前目标资源类型定义与同页示例共同核对，不要只按 API/SDK 参数名推断 ROS 属性。
+- 官方样例只给出部分取值时，称为常见示例并链接官方完整定义，不能写成完整枚举或校验白名单。例如 `AnyCluster.ClusterConfig` 内部键、节点池磁盘类型、授权角色名和数据源筛选值都应按目标 schema 处理。
+- 已知文档差异保留“先核对目标资源定义”的处理方式，不臆测统一结论：`ClusterNodePool.InternetMaxBandwidthOut` 属性表标注 1~100 而同页示例使用 `0`；`GrantPermissions.UserId` 的 RAM 用户/角色表述不一致；`AssociationPropertyMetadata.KubernetesVersion` 的自动选择键在取值表与示例中存在拼写差异。
+- 官方入口暂时不可用时，改用另一官方入口或已核对的离线资料；不要把资料查询失败当作资源或字段不存在。确定性字段错误应先修正查询对象本身。
+- 字段核对通过只证明静态结构与引用关系符合资料，不代表云端资源已创建、权限已生效、库存可用或应用已部署。
+
+## 资料入口
+
+- [ROS GetResourceType](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)
+- [ManagedKubernetesCluster](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-managedkubernetescluster)
+- [ClusterNodePool](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusternodepool)
+- [ASKCluster](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-askcluster)
+- [AnyCluster](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-anycluster#concept-2493842)
+- [GrantPermissions](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-grantpermissions)
+- [ClusterUserKubeconfig](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig)
+- [KubernetesClusters](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters)
+- [ClusterNodePools](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7)
+- [AssociationProperty 取值表](https://help.aliyun.com/zh/ros/cs-resources)
