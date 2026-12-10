@@ -1,107 +1,42 @@
-# 阿里云负载均衡选型指南
+# 阿里云负载均衡 SLB 选型与操作入口
 
-## 产品对比
+阿里云负载均衡 SLB 将公网或私网入口流量按监听和转发策略分发到多台后端服务器，用于扩展服务能力并提升可用性。产品族分为 CLB、ALB 和 NLB；先根据协议层级、路由能力、性能和既有拓扑选择产品，再决定复用已有实例还是同栈创建。
 
-| 产品 | 层级 | 协议 | 适用场景 |
-|------|------|------|----------|
-| CLB（传统型） | L4/L7 | TCP/UDP/HTTP/HTTPS | 通用场景，成本低 |
-| ALB（应用型） | L7 | HTTP/HTTPS/QUIC | 高级路由、微服务网关 |
-| NLB（网络型） | L4 | TCP/UDP/TCPSSL | 超高性能、极低延迟 |
+## 核心选型
 
-### 选型决策树
-
-```
-需要 L7 路由（URL/Header/Cookie 转发）？
-├── 是 → ALB（应用型负载均衡）
-│         - 基于内容的路由
-│         - 重写/重定向
-│         - WAF 集成
-│         - WebSocket/HTTP2
-└── 否 → 需要超高性能（百万 QPS / 极低延迟）？
-          ├── 是 → NLB（网络型负载均衡）
-          │         - 保持客户端源 IP
-          │         - UDP 支持
-          └── 否 → CLB（传统型负载均衡）
-                    - 成本最低
-                    - 配置简单
-                    - TCP/HTTP 均支持
-```
-
-## CLB 配置要点
-
-涉及 3 个资源类型：
-- `ALIYUN::SLB::LoadBalancer`：创建实例，关键属性 `AddressType`（internet/intranet）、`LoadBalancerSpec`
-- `ALIYUN::SLB::Listener`：配置监听，关键属性 `Protocol`、`ListenerPort`、`BackendServerPort`、`HealthCheck`
-- `ALIYUN::SLB::BackendServerAttachment`：绑定后端服务器
-
-## ALB 配置要点
-
-涉及 3 个资源类型：
-- `ALIYUN::ALB::LoadBalancer`：创建实例，需配置 `ZoneMappings`（至少 2 个可用区）
-- `ALIYUN::ALB::ServerGroup`：配置服务器组和健康检查
-- `ALIYUN::ALB::Listener`：配置监听，通过 `DefaultActions` 的 `ForwardGroup` 关联 ServerGroup
-
-## ALB ROS 资源参考
-
-- `ALIYUN::ALB::LoadBalancer` 用 `VpcId` 选择专有网络，每个 `ZoneMappings` 项用 `ZoneId` 与对应可用区的 `VSwitchId`，至少指定两个可用区。实例版本用 `LoadBalancerEdition`（`Basic`、`Standard`、`StandardWithWaf`），地址用 `AddressType`（`Intranet` 或 `Internet`）和 `AddressIpVersion`（`IPv4` 或 `DualStack`）。按量计费用 `LoadBalancerBillingConfig.PayType: PostPay`，删除保护用布尔属性 `DeletionProtectionEnabled`。使用 `Fn::GetAtt` 取 `DNSName` 可获得实例域名。 [LoadBalancer](https://help.aliyun.com/zh/ros/developer-reference/aliyun-alb-loadbalancer)
-- `ALIYUN::ALB::ServerGroup` 用 `VpcId` 选择所属 VPC。同 VPC 的 ECS 后端可用 `ServerGroupType: Instance`，HTTP 后端用 `Protocol: HTTP`。显式开启 HTTP 健康检查时，在 `HealthCheckConfig` 内填写 `HealthCheckEnabled: true`、`HealthCheckProtocol: HTTP`，按需配置 `HealthCheckPath`、`HealthCheckConnectPort` 和 `HealthCheckCodes`，如 `["http_2xx"]`。 [ServerGroup](https://help.aliyun.com/zh/ros/developer-reference/aliyun-alb-servergroup)
-- `ALIYUN::ALB::Listener` 的 `LoadBalancerId` 指向目标实例，`ListenerPort` 为 1–65535 的整数。HTTPS 监听通过 `Certificates[].CertificateId` 引用实际证书，可使用 `ALIYUN::CAS::Certificate::CertificateId` 关联已有证书。布尔属性 `Http2Enabled` 仅适用于 HTTPS 监听。默认转发用 `DefaultActions[].Type: ForwardGroup`，后端组 ID 写在 `DefaultActions[].ForwardGroupConfig.ServerGroupTuples[].ServerGroupId`。同栈声明的后端组可通过 `Fn::GetAtt` 取 `ServerGroupId`，也可传入已有服务器组 ID。 [Listener](https://help.aliyun.com/zh/ros/developer-reference/aliyun-alb-listener) · [证书参数关联](https://help.aliyun.com/zh/ros/cas-resources)
-- 使用 `ALIYUN::ALB::Rule` 按条件路由时，通过 `ListenerId` 关联监听。同一监听下 `Priority` 须唯一，范围 1–10000，数值越小优先级越高。路径匹配用 `RuleConditions[].Type: Path` 和 `RuleConditions[].PathConfig.Values`；转发用 `RuleActions[].Type: ForwardGroup`、`RuleActions[].Order`（1–50000 的整数）和 `RuleActions[].ForwardGroupConfig.ServerGroupTuples[].ServerGroupId`。可按需在组列表项中配置整数权重 `Weight`（0–100）。公开 ROS 文档和 ROS `GetResourceType` 都以 `Type` 命名条件项与动作项的类型字段。 [Rule](https://help.aliyun.com/zh/ros/developer-reference/aliyun-alb-rule)
-
-## NLB 配置要点
-
-网络型负载均衡使用 `ALIYUN::NLB::LoadBalancer`、`ALIYUN::NLB::ServerGroup` 和 `ALIYUN::NLB::Listener`。以下字段位于各资源的 `Properties` 下。模板引用与外部参数写法见 [ROS 模板](knowledge://clouds/aliyun/products/ros/ros-template.md) 和 [参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
-
-### 实例与网络
-
-- `LoadBalancer` 必填 `VpcId`、`AddressType`（`Internet` 或 `Intranet`）和 `ZoneMappings`。每个映射项填写 `ZoneId` 与 `VSwitchId`，交换机须属于目标 VPC 且位于该可用区。按目标地域的可用区支持和容灾要求配置数量。
-- 私网实例使用 `Intranet`。公网地址相关的 `ZoneMappings[].AllocationId` 和 `BandwidthPackageId` 按公网场景选择。
-- 实例的地址版本字段为 `AddressIpVersion`（`Ipv4` 或 `DualStack`）。按量计费可用 `LoadBalancerBillingConfig.PayType: PostPay`。配置删除保护时，`DeletionProtectionConfig.Enabled` 使用字符串 `"true"` 或 `"false"`。`CrossZoneEnabled` 和 `TrafficAffinityEnabled` 为可选布尔属性。
-- 复用已有网络与证书时通过参数接收。常用 `AssociationProperty` 为 `ALIYUN::ECS::VPC::VPCId`、`ALIYUN::ECS::ZoneId`、`ALIYUN::VPC::VSwitch::VSwitchId` 和 `ALIYUN::CAS::Certificate::CertificateId`。可用 `AssociationPropertyMetadata` 按 VPC 和可用区筛选交换机。
-
-### 服务器组与健康检查
-
-- `ServerGroup` 必填 `VpcId` 和 `ServerGroupName`。常规同 VPC 拓扑中，实例与服务器组使用同一个 VPC。`ServerGroupType` 支持 `Instance` 和 `Ip`，按需通过 `Servers` 列表配置后端，可先创建空组。
-- 服务器组的地址版本字段拼写为 `AddressIPVersion`。`Scheduler` 可用 `Rr`、`Wrr`、`Sch`、`Tch` 和 `Qch`，其中 QUIC ID 哈希仅用于 UDP 后端。全端口、保留客户端地址和会话保持分别由 `AnyPortEnabled`、`PreserveClientIpEnabled` 和 `PersistenceEnabled` 控制，均为布尔属性。
-- 健康检查写在 `ServerGroup.Properties.HealthCheckConfig`。用 `HealthCheckEnabled: true` 启用，`HealthCheckType` 在公开 ROS 规范中取 `Tcp` 或 `Http`。`HealthCheckConnectPort` 为 0–65535 的整数，`0` 表示使用后端端口。
-- HTTP 检查使用 `HealthCheckUrl` 配置以斜杠开头的路径。可选的 `HttpCheckMethod` 支持 `GET`（默认）和 `HEAD`，仅在 HTTP 检查中生效。`HealthCheckHttpCode` 为字符串列表，`HealthCheckDomain` 为字符串。`HealthCheckConnectTimeout` 为 1–300 秒，`HealthyThreshold` 和 `UnhealthyThreshold` 均为 2–10 的整数。
-
-### 监听、转发与证书
-
-- `Listener` 必填 `LoadBalancerId`、`ListenerProtocol` 和 `ListenerPort`。单组转发填 `ServerGroupId`。同栈依赖可用 `Fn::GetAtt` 取实例的 `LoadBalancerId` 和组的 `ServerGroupId`。实例域名和监听 ID 分别取 `DNSName` 和 `ListenerId`。
-- 普通单端口范围为 1–65535。全端口监听在 NLB API 和回读的 ROS 资源 schema 中允许 `ListenerPort: 0`，并配置 `StartPort` 与 `EndPort`。ROS 公开属性表的 `ListenerPort` 范围从 1 开始，使用全端口前须核对目标部署环境。多组转发使用 `ServerGroupTuples`，其中各项为 `ServerGroupId` 与 `Weight`。
-- `TCP` 监听连接 `TCP` 组，`UDP` 监听连接 `UDP` 组。`TCPSSL` 在监听侧终止 TLS，后端使用 `Protocol: TCP`，且服务器组的 `PreserveClientIpEnabled` 设为 `false`。通过 `CertificateIds` 列表提供一个服务器证书，列表项可引用证书 ID 参数。若借助 `ProxyProtocolEnabled` 向后端传递源地址，后端须支持 Proxy Protocol。
-- NLB API 文档还列出 TCP 和 UDP 监听可选的 `TCP_UDP` 组。回读的 ROS 服务器组 `Protocol` 枚举为 `TCP`、`UDP`、`TCPSSL`，使用 API 扩展能力前应核对目标 ROS schema。
-
-### 数值范围核对
-
-| 属性 | 公开 ROS 属性表 | 2026-12-07 ROS GetResourceType 回读 | NLB API |
+| 产品 | 层级与常见协议 | 何时选择 | 关键前提 |
 | --- | --- | --- | --- |
-| `Listener.IdleTimeout` | 1–60 秒 | 1–900 秒 | TCP/TCPSSL 为 10–900 秒，UDP 为 10–90 秒 |
-| `ServerGroup.HealthCheckConfig.HealthCheckInterval` | 5–50 秒，默认 10 秒 | 1–50 秒 | TCP/HTTP 检查为 1–50 秒 |
+| CLB | L4/L7：TCP、UDP、HTTP、HTTPS | 通用负载均衡、成本优先或延续既有 CLB 拓扑 | VPC 部署核对 `VSwitchId`，实例规格受地域和可用区支持 |
+| ALB | L7：HTTP、HTTPS、QUIC | URL/Header/Cookie 路由、重定向、微服务或 Ingress 网关 | `ZoneMappings` 至少两个可用区，交换机属于同一 VPC |
+| NLB | L4：TCP、UDP、TCPSSL | 超高性能、极低延迟、UDP 或保留客户端源 IP | 实例、服务器组和监听按 VPC 与可用区统一规划 |
 
-按目标 ROS 环境与所用协议选择取值。需要覆盖三处文档时，连接空闲超时用 10–60 秒，TCP/HTTP 健康检查间隔用 5–50 秒。
+官方产品说明：[CLB](https://help.aliyun.com/zh/slb/classic-load-balancer/product-overview/what-is-clb/) · [ALB](https://help.aliyun.com/zh/slb/application-load-balancer/what-is-alb) · [NLB](https://help.aliyun.com/zh/slb/network-load-balancer/product-overview/what-is-nlb/)。
 
-- [ROS NLB 实例](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-loadbalancer)
-- [ROS NLB 服务器组](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-servergroup)
-- [ROS NLB 监听](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nlb-listener)
-- [NLB CreateListener API](https://help.aliyun.com/zh/slb/network-load-balancer/developer-reference/api-nlb-2022-04-30-createlistener)
-- [NLB CreateServerGroup API](https://help.aliyun.com/zh/slb/network-load-balancer/developer-reference/api-nlb-2022-04-30-createservergroup)
+选择顺序可概括为：需要应用层路由、HTTP 到 HTTPS 统一入口、WAF 或 HTTP/2 时优先 ALB；只需四层且追求性能、源 IP 保留或 UDP 时优先 NLB；已有 CLB 或仅需简单通用四层/七层能力时评估 CLB。不要只按实例规格或价格选择，协议、证书终止、源地址和会话保持都会改变后端设计。
 
-## HTTPS 配置建议
+## 复用还是同栈创建
 
-- 证书上传到阿里云证书管理服务（SSL Certificates Service）
-- SLB/ALB 监听器配置 HTTPS，引用证书 ID
-- HTTP → HTTPS 重定向：ALB 支持配置监听器重定向规则
+- 只读取既有 CLB/NLB 实例：分别使用 `DATASOURCE::SLB::LoadBalancer` 与 `DATASOURCE::NLB::LoadBalancer`，经参数传入实例 ID，取网络与状态输出，不重复创建实例；条件化复用时，数据源资源与引用其输出的资源、栈输出使用同一 `Condition`。
+- 查询 ALB 可用区：使用 `DATASOURCE::ALB::Zones`，它只返回可用区信息，不创建 ALB；复用已有 ALB 实例、服务器组或监听时经参数传入对应 ID。
+- 同栈统一管理生命周期：CLB 用 `ALIYUN::SLB::LoadBalancer`、`ALIYUN::SLB::Listener`、`ALIYUN::SLB::BackendServerAttachment`；ALB 用 `ALIYUN::ALB::LoadBalancer`、`ALIYUN::ALB::ServerGroup`、`ALIYUN::ALB::Listener`、按需 `ALIYUN::ALB::Rule` 与 `ALIYUN::ALB::HealthCheckTemplate`；NLB 用 `ALIYUN::NLB::LoadBalancer`、`ALIYUN::NLB::ServerGroup`、`ALIYUN::NLB::Listener`。同栈 ID 用 `Fn::GetAtt` 传递。
+- 模板引用和参数写法见 [ROS 模板](knowledge://clouds/aliyun/products/ros/ros-template.md) 与 [参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
 
-## 健康检查最佳实践
+## 按需读取专题
 
-- 配置专用健康检查接口（如 `/health`），返回 200 即视为健康
-- 阈值设置：健康阈值 3 次，不健康阈值 3 次，间隔 5 秒
-- 避免用业务接口做健康检查（防止误判）
+- [CLB 实例、监听与后端挂载](knowledge://clouds/aliyun/products/slb/slb-clb-instance-and-listeners.md)：公网/私网、VPC、规格、监听、后端挂载和 `DATASOURCE::SLB::LoadBalancer` 查询。
+- [ALB 实例与可用区规划](knowledge://clouds/aliyun/products/slb/alb-instance-and-zones.md)：`DATASOURCE::ALB::Zones`、`ZoneMappings`、实例版本、地址版本和输出。
+- [ALB 后端与健康检查](knowledge://clouds/aliyun/products/slb/alb-health-check.md)：`ALIYUN::ALB::ServerGroup`、内联健康检查与 `ALIYUN::ALB::HealthCheckTemplate`。
+- [ALB 监听与转发路由](knowledge://clouds/aliyun/products/slb/alb-listener-and-routing.md)：证书、HTTP/2、默认转发、规则优先级和权重。
+- [NLB 实例与网络规划](knowledge://clouds/aliyun/products/slb/nlb-instance-and-network.md)：VPC、VSwitch、公网 EIP/带宽包、地址版本和删除保护。
+- [配置 NLB 监听、后端与健康检查](knowledge://clouds/aliyun/products/slb/nlb-listener-and-backend.md)：服务器组、调度、源 IP、Proxy Protocol、TLS、健康检查和端口转发。
+- [查询与复用已有 NLB 实例](knowledge://clouds/aliyun/products/slb/nlb-reuse-and-query.md)：`DATASOURCE::NLB::LoadBalancer` 的用途、刷新策略和输出。
+- [核对 NLB 字段范围与 schema](knowledge://clouds/aliyun/products/slb/nlb-schema-ranges.md)：`IdleTimeout`、`HealthCheckInterval` 和来源差异的查询顺序。
+- [SLB 证书、健康检查与会话保持](knowledge://clouds/aliyun/products/slb/slb-https-health-and-sessions.md)：三类产品共用的证书、HTTPS 入口、健康检查和会话决策。
 
-## 会话保持
+## 易错速查
 
-- CLB：支持基于 Cookie 的会话保持
-- ALB：支持基于 Cookie 和源 IP 的会话保持
-- 无状态应用：不需要会话保持，水平扩展更灵活
+- 地址版本大小写不同：CLB 资源 `AddressIPVersion`，CLB 数据源输出 `AddressIpVersion`；ALB `AddressIpVersion` 取 `IPv4`/`DualStack`；NLB 实例 `AddressIpVersion` 取 `Ipv4`/`DualStack`，NLB 服务器组为 `AddressIPVersion`。
+- NLB `DeletionProtectionConfig.Enabled` 是字符串 `"true"`/`"false"`，不是 JSON boolean；ALB 删除保护 `DeletionProtectionEnabled` 是布尔属性。
+- NLB `TCPSSL` 须与后端 `Protocol: TCP`、`PreserveClientIpEnabled: false` 和 Proxy Protocol 决策一起评估。
+- ALB 同一监听下规则 `Priority` 必须唯一；健康检查模板和服务器组内联配置不要同时维护同一策略。
+- NLB 的 `IdleTimeout` 与 `HealthCheckInterval` 在公开 ROS 文档、目标环境 `GetResourceType` 回读和 NLB API 中的范围不同；全端口监听与服务器组协议枚举也有来源差异，落值前先核对专题。
