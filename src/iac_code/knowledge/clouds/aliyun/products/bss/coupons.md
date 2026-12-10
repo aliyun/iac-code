@@ -1,6 +1,6 @@
 # 阿里云优惠券查询与预算判断
 
-- 返回主参考：[阿里云费用中心（BSS ROS 资源字段、条件约束与模板生成规则）](knowledge://clouds/aliyun/products/bss/bss.md)
+- 返回主参考：[阿里云费用中心（BSS 产品入口）](knowledge://clouds/aliyun/products/bss/bss.md)
 
 ## 使用原则
 
