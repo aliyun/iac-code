@@ -1,5 +1,7 @@
 # 阿里云优惠券查询与预算判断
 
+- 返回产品入口：[阿里云费用中心（BSS）](knowledge://clouds/aliyun/products/bss/bss.md)
+
 ## 使用原则
 
 用户询问优惠券、代金券或抵扣预算时，按需查询当前账号的券及适用条件。不要仅凭“学生券”“通用券”或面值，承诺可以用于目标配置。
@@ -8,37 +10,25 @@
 
 ## 查询优惠券
 
-使用当前会话的云凭证，只查询当前账号，不设置跨账号查询参数：
-
-```python
-aliyun_api(product="BssOpenApi", version="2023-09-30", action="DescribeCoupon",
-           region_id="cn-hangzhou", params={"CurrentPage": 1, "PageSize": 20})
-```
+使用当前会话的云凭证，调用 `BssOpenApi`（版本 `2023-09-30`）的 `DescribeCoupon`，只查询当前账号，不设置跨账号查询参数；接入区域使用中心化服务区域（常见示例 `cn-hangzhou`），分页传入 `CurrentPage`、`PageSize`，常见从第 1 页、每页 20 条开始。
 
 返回 `Data` 为券数组，`CurrentPage`、`PageSize`、`TotalCount` 表示分页。需要继续寻找目标券时递增 `CurrentPage`；未读完列表时不能宣称账号没有该券。不要只按面值选择券；结合用户说明、券类型、状态和限制识别，多个候选无法区分时再澄清。不同券可能省略部分字段，缺失值保留未知，不当作零余额、无限制或已满足资格。
 
-| 信息 | 返回字段与处理 |
-|---|---|
-| 券标识与类型 | `CouponId`、`CouponType`、`CouponTypeName`；不把不同类型的券都当作现金余额 |
-| 金额 | `Amount` 为面值，`RemainAmount` 为余额，金额为字符串；计算时使用十进制金额并核对 `Currency` |
-| 状态与期限 | `Status`、`StartTime`、`EndTime`；时间带时区，状态与当前时间均需核对，不能只看余额 |
-| 消费场景 | `YhOrderTypes`，核对是否包含本次新购、续费或按量付费账单等场景 |
-| 金额与购买时长限制 | `MoneyLimit`、`OrderTimeRule`；仅使用返回的明确规则，空值不等于无限制 |
-| 首购等限制 | `FirstBuy`、`Remark`；有首购限制不代表当前账号已经满足资格 |
-| 商品范围 | `ItemNames`、`SuitItemType`，必要时按下节查询编码；不能忽略白名单或黑名单语义 |
+关键返回字段与处理：
+
+- 券标识与类型：`CouponId`、`CouponType`、`CouponTypeName`；不把不同类型的券都当作现金余额。
+- 金额：`Amount` 为面值，`RemainAmount` 为余额，金额为字符串；计算时使用十进制金额并核对 `Currency`。
+- 状态与期限：`Status`、`StartTime`、`EndTime`；时间带时区，状态与当前时间均需核对，不能只看余额。
+- 消费场景：`YhOrderTypes`，核对是否包含本次新购、续费或按量付费账单等场景。
+- 金额与购买时长限制：`MoneyLimit`、`OrderTimeRule`；仅使用返回的明确规则，空值不等于无限制。
+- 首购等限制：`FirstBuy`、`Remark`；有首购限制不代表当前账号已经满足资格。
+- 商品范围：`ItemNames`、`SuitItemType`，必要时按下节查询编码；不能忽略白名单或黑名单语义。
 
 适用场景和门槛按该张券的实际字段判断，不根据券类型统一推断“抵用券无门槛”或“满减券不能用于按量付费”。
 
 ## 查询适用商品
 
-用上一接口返回的真实 `CouponId`，不要猜测或复用示例 ID：
-
-```python
-aliyun_api(product="BssOpenApi", version="2023-09-30", action="DescribeCouponItemList",
-           region_id="cn-hangzhou", params={
-               "CouponId": coupon_id, "CurrentPage": 1, "PageSize": 20
-           })
-```
+用上一接口返回的真实 `CouponId`，调用同一版本的 `DescribeCouponItemList`，传入该 `CouponId` 与分页参数 `CurrentPage`、`PageSize`，不要猜测或复用示例 ID。
 
 `Data` 为商品列表，每项包含 `Code` 和 `Name`，同样按 `TotalCount` 分页。结合该券的 `SuitItemType` 解释结果：`white` 表示指定商品适用，`black` 表示指定商品不适用，`all` 表示全产品通用范围；不能把黑名单中的商品当成可用商品。
 
@@ -64,7 +54,7 @@ aliyun_api(product="BssOpenApi", version="2023-09-30", action="DescribeCouponIte
 
 用户明确要求重新查询或换用另一张券，而本轮查询失败时，不得把此前成功查询的券当成本轮依据；当前券余额、可抵扣金额和需补现金均保留待确认，不能沿用上一张券的门槛或排除规则计算。
 
-用户已明确要求查询或重新查询时，按现有工具权限直接发起只读查询，不再用 `ask_user_question` 询问是否查询或确认查询方式。若查询后仍有多张券且无法确定目标券，再请用户选择；工具本身要求的权限确认仍走原权限机制。
+用户已明确要求查询或重新查询时，按现有工具权限直接发起只读查询，不再反问是否查询或确认查询方式。若查询后仍有多张券且无法确定目标券，再请用户选择；工具本身要求的权限确认仍走原权限机制。
 
 所需只读权限分别为 `bss:DescribeCoupon` 和 `bss:DescribeCouponItemList`（资源 `*`）；费用中心或子账号还可能因折扣查询权限受限，按接口实际错误提示处理，不自行改权限。查询 API 不会领取、使用、冻结或验证实际结算抵扣。
 
