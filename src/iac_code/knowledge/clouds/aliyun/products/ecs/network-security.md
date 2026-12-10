@@ -1,0 +1,35 @@
+# 网络与安全访问
+
+本页给出带宽计费、安全组规则与命令执行的操作细节；`VSwitchId` 显式必填与公网入口最小化等硬约束见主入口。
+
+## 公网带宽计费
+
+- 默认按流量计费：适合流量不稳定的业务。
+- 按带宽计费：适合流量持续稳定、高带宽场景。
+- 公网 IP 可选按量购买 EIP，支持弹性绑定/解绑。
+
+## 安全组入方向规则
+
+业务只开必要端口：Web 放行 80/443；层间通信用 `SourceGroupId` 按安全组放行，而不是放开网段。应用部署用 RunCommand/Invocation，不必为部署开放 SSH/RDP。
+
+用户明确要求 SSH 或含跳板机、须开 22/3389 时，`SourceCidrIp` 必须限定来源，严禁 `0.0.0.0/0`：
+
+- 执行 `curl -s https://api.ipify.org` 取当前公网 IP，写成 `<ip>/32`。
+- 获取失败时请用户提供白名单 IP，不得回退到 `0.0.0.0/0`。
+
+## 批量配置安全组出方向规则
+
+`ALIYUN::ECS::SecurityGroupEgresses` 为目标安全组批量声明出方向规则。必填的 `Properties.SecurityGroupId` 既可引用已有安全组 ID 参数，也可引用同栈的安全组资源。必填的 `Properties.Permissions` 是规则对象列表，最多 100 项，可以直接填写或整体引用 `Json` 参数。
+
+- 每项必填 `Permissions[].IpProtocol` 和 `Permissions[].PortRange`。协议常见取值有 `tcp`、`udp`、`icmp`、`gre`、`all`、`icmpv6`，完整枚举以资源定义为准。TCP/UDP 端口范围使用 `起始端口/结束端口`，例如 `443/443`。
+- 按目标类型使用 `Permissions[].DestCidrIp`（IPv4）、`Ipv6DestCidrIp`（IPv6）、`DestGroupId` 或 `DestPrefixListId`。`SourceCidrIp` 与 `SourcePortRange` 用于五元组的源端约束。
+- 当前 ROS schema 未声明可通过 `Fn::GetAtt` 读取的返回属性。需要输出目标安全组 ID 时，可复用 `SecurityGroupId` 的输入表达式。
+
+依据：[SecurityGroupEgresses 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-securitygroupegresses)。
+
+## 在实例中执行命令
+
+应用部署通过云助手 RunCommand/Invocation 执行命令，无需登录凭证（凭证默认策略见主入口）：
+
+- ROS 模板：参见 [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)「在实例中执行命令」章节。
+- Terraform：参见 [terraform-template.md](knowledge://clouds/aliyun/products/ros/terraform-template.md)「在实例中执行命令」章节。

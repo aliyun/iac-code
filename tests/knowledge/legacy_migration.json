@@ -638,6 +638,31 @@
       }
     ]
   },
+  "reorganized_topics": {
+    "ecs": {
+      "sizing.md": ["规格族选择", "实例规格", "存储配置推荐", "AutoPL"],
+      "availability.md": ["DescribeInstanceTypes", "DescribeAvailableResource"],
+      "describe-price.md": ["DescribePrice", "TradePrice"],
+      "network-security.md": ["公网带宽计费", "SourceCidrIp", "SecurityGroupEgresses", "在实例中执行命令"]
+    },
+    "rds": {
+      "create-instance.md": ["VpcId", "DBInstanceClass", "DBInstanceStorageType", "自动备份", "跨地域备份", "连接池", "慢查询日志", "只读实例"],
+      "availability.md": ["DescribeAvailableZones", "DescribeAvailableClasses", "DBInstanceStorageRange"],
+      "database-accounts.md": ["MasterUserType", "AccountPrivilege", "ReadOnly"]
+    },
+    "redis": {
+      "selection-and-architecture.md": ["复制延迟", "容量、带宽、连接数和 QPS", "TTL", "慢查询", "全量阻塞扫描"],
+      "availability.md": ["DescribeAvailableResource", "可用区"],
+      "connection-address.md": ["IP 白名单", "TLS", "代理模式", "直连模式", "同一 Slot"],
+      "persistence-and-recovery.md": ["RDB", "AOF", "恢复"]
+    },
+    "ga": {
+      "instance-routing.md": ["BandwidthBillingType", "Anycast", "智能路由", "自定义路由", "场景复核"],
+      "endpoint-operations.md": ["EndpointGroups", "AccelerateRegionId", "EndpointGroupRegion", "健康检查", "X-Forwarded-For", "ICP"],
+      "resource-schema.md": ["GetResourceType", "alicloud_ga_accelerator", "ALIYUN::GA::Accelerator"],
+      "availability.md": ["ListAvailableAccelerateAreas", "ListAvailableBusiRegions", "ListIspTypes"]
+    }
+  },
   "template_documents": [
     {
       "source": "src/iac_code/skills/bundled/iac_aliyun/references/ros-template.md",
