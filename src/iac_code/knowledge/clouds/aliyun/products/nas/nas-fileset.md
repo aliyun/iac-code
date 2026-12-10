@@ -7,7 +7,7 @@
 - 已有文件系统，需要在其下创建目录级管理单元，而不是新建整套 NAS 链路。
 - 典型场景是在已有 CPFS 文件系统下新建文件集；其他文件系统类型是否支持 Fileset 未在离线官方资料中确认，使用前查询目标官方 ROS Schema，不得把 CPFS 场景推广为产品全局限制。
 
-依赖关系：`Fileset` 通过 `FileSystemId` 依附于已有文件系统；`FileSystemPath` 指定文件集绝对路径。它不声明网络或权限组属性，不产生挂载域名，也不替代 `MountTarget`；客户端网络接入与访问放行仍由挂载点与权限组/规则承担。
+依赖关系：`Fileset` 通过 `FileSystemId` 依附于已有文件系统；`FileSystemPath` 指定文件集绝对路径。它不声明网络或权限组属性，不产生挂载域名，也不替代 `MountTarget`；客户端网络接入与访问放行仍由挂载点与权限组/规则承担。文件集还可作为数据流动的绑定对象：`ALIYUN::NAS::DataFlow` 通过 `FsetId` 引用文件集，见 [NAS 数据流动](knowledge://clouds/aliyun/products/nas/nas-dataflow.md)。
 
 ## 字段与输出
 

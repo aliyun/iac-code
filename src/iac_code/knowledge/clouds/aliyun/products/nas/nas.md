@@ -9,7 +9,8 @@
 - `ALIYUN::NAS::MountTarget`：挂载点，把文件系统、权限组与 VPC 网络关联起来；返回 `MountTargetDomain`，详见同上专题。
 - `ALIYUN::NAS::AccessGroup` 与 `ALIYUN::NAS::AccessRule`：分别承担权限容器与客户端授权规则，返回 `AccessGroupName` 与 `AccessRuleId`，详见 [NAS 访问权限](knowledge://clouds/aliyun/products/nas/nas-access-control.md)。
 - `ALIYUN::NAS::Fileset`：已有文件系统下的目录级管理单元，典型用于 CPFS；返回 `FsetId` 等属性，详见 [NAS 文件集](knowledge://clouds/aliyun/products/nas/nas-fileset.md)。
-- 关联链：可用区查询结果影响文件系统与交换机选择；`MountTarget` 引用 `FileSystemId` 与 `AccessGroupName`；`AccessRule` 引用 `AccessGroupName`；`Fileset` 引用 `FileSystemId`，但不替代挂载点。
+- `ALIYUN::NAS::DataFlow`：在既有文件系统（官方示例为 CPFS）与同地域 OSS 存储桶之间配置数据流动；复用既有文件系统与文件集（`FsetId`），只声明本资源，吞吐须小于文件系统 IO 带宽；返回 `DataFlowId`、`FileSystemId`。前置条件、字段约束与局部写法见 [NAS 数据流动](knowledge://clouds/aliyun/products/nas/nas-dataflow.md)。
+- 关联链：可用区查询结果影响文件系统与交换机选择；`MountTarget` 引用 `FileSystemId` 与 `AccessGroupName`；`AccessRule` 引用 `AccessGroupName`；`Fileset` 引用 `FileSystemId`，但不替代挂载点；`DataFlow` 引用 `FileSystemId` 与 `FsetId`。
 
 ## 可用区查询（`DATASOURCE::NAS::Zones`）
 
@@ -49,7 +50,7 @@
 
 ## 核心选型与操作判断
 
-- 工具选择：仅查询可用区时使用 `DATASOURCE::NAS::Zones`；需要创建或变更文件系统、挂载点、权限、文件集时改用对应 `ALIYUN::NAS::*` 类型。数据源输出本身不创建 NAS 资源。
+- 工具选择：仅查询可用区时使用 `DATASOURCE::NAS::Zones`；需要创建或变更文件系统、挂载点、权限、文件集、数据流动时改用对应 `ALIYUN::NAS::*` 类型。数据源输出本身不创建 NAS 资源。
 - 新建完整链路时，先用 `DATASOURCE::NAS::Zones` 确认目标文件系统类型在地域内的可用区，再创建 `FileSystem`、`AccessGroup`、`AccessRule` 与 `MountTarget`。可用区与存储类型支持随地域和时间变化，不要把某次查询结果固化为静态白名单。
 - `FileSystem` 的类型（常见如 `standard`、`extreme`、`cpfs`）会改变其他属性的有效性与必填性；不要把通用型的协议、存储类型或计费组合沿用到极速型或 CPFS。
 - VPC 挂载的网络、权限组与可用区边界见 [NAS 文件系统与挂载点](knowledge://clouds/aliyun/products/nas/nas-filesystem-mounttarget.md) 与 [NAS 访问权限](knowledge://clouds/aliyun/products/nas/nas-access-control.md)；选择交换机时同时考虑客户端可达路径。
@@ -73,4 +74,5 @@
 - `ALIYUN::NAS::AccessGroup`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessgroup
 - `ALIYUN::NAS::AccessRule`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessrule
 - `ALIYUN::NAS::Fileset`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-fileset
+- `ALIYUN::NAS::DataFlow`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-dataflow
 - 官方 ROS 模板示例：https://github.com/aliyun/ros-templates/blob/master/resources/nas/nas.yml
