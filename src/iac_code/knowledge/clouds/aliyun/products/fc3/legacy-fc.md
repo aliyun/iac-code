@@ -1,0 +1,37 @@
+# 旧版 FC 2.0：服务、函数与版本
+
+返回主参考：[函数计算 FC（FC3）ROS 参考](knowledge://clouds/aliyun/products/fc3/fc3.md)。
+
+## 何时采用
+
+维护 FC 2.0 存量资源或业务明确指定旧版类型时使用 `ALIYUN::FC::*`；新建 Serverless 应用优先 FC3（见主参考核心选型）。旧版函数必须从属服务，服务级承载日志、NAS、VPC 等配置；两套体系属性结构不可混用，按指定类型生成，不要擅自改名或换类型。
+
+## ALIYUN::FC::Service（服务）
+
+服务是旧版函数与服务级公共配置的容器（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-service#concept-186414)）。必填 `ServiceName`（String，长度 1~128）。常用可选输入（仅在业务要求时写入，均位于 `Properties` 顶层）：
+
+- `Description`；`InternetAccess`（Boolean，true 开启公网访问）；`Role`（授权函数计算访问用户云资源如推送日志的角色）。
+- `LogConfig`、`NasConfig`、`VpcConfig`、`OssMountConfig`、`TracingConfig`（均为 Map，分别是日志投递、NAS 挂载、VPC 网络（在指定 VPC 内创建 ENI）、OSS 挂载与链路追踪）；子字段未在本页展开，需要时查官方类型页，不得凭 FC API/SDK 参数名推断层级。
+- `DeletionForce`（Boolean，默认 false）：仅在指定 `VpcConfig` 时有意义，true 时删除服务不等待网络接口清理。
+- `Tags`（List，最多 20 项，每项 `Key` 必填、`Value` 可选）；`VpcBindings`（List，最多 20 项）：限定函数仅能通过指定 VPC 调用，默认未绑定时可通过公网与内网端点调用。
+
+`Fn::GetAtt` 返回值完整列表：`InternetAccess`、`LogProject`、`Logstore`、`Role`、`ServiceId`、`ServiceName`、`Tags`、`VpcId`。这些是 Service 管理资源的输入/输出，不是数据源或 FC3 资源的字段。
+
+## ALIYUN::FC::Function（旧版函数）
+
+旧版函数必须从属于 `ALIYUN::FC::Service`，通过 `ServiceName` 定位所属服务；这是与 FC3 函数（顶层一级实体）的关键差异，不要套用 `ALIYUN::FC3::Function` 的属性写法。必填四项（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-function)）：
+
+- `ServiceName`（String，1~128）：所属服务，同栈新建用 `Fn::GetAtt` 取 Service 的 `ServiceName`，复用已有服务用参数 `Ref`。
+- `FunctionName`（String，1~128）：以字母或下划线开头，可含字母、下划线、数字、短划线。
+- `Runtime`：官方页常见示例有 `nodejs6`、`nodejs8`、`nodejs10`、`nodejs12`、`python3`、`java8`、`custom`、`custom-container`，取值随产品演进，写入前核对官方类型页，不要把示例当完整枚举。
+- `Handler`：函数执行入口（如 `index.handler`），格式与语言相关，须与代码包实际入口一致。
+
+与 FC3 的关键差异及条件字段：`Timeout` 取值 1~600 秒、默认 3（FC3 为 1~86400）；`InitializationTimeout` 1~300 秒、默认 3，配合可选 `Initializer` 初始化入口；`CAPort`（自定义 HTTP Server 监听端口，默认 9000）在 `Runtime` 为 custom/custom-container 时生效；`CustomContainerConfig` 在 `Runtime` 为 custom-container 时生效。`Code`（Map，代码 ZIP 包）、`MemorySize`、`EnvironmentVariables`、`InstanceConcurrency`（1~100）等可选，仅在业务要求时写入。
+
+更新行为：`ServiceName`、`FunctionName` 不允许更新；`Handler`、`Runtime`、`Code`、`Timeout` 等允许更新。`Fn::GetAtt`：`FunctionId`、`ServiceName`、`ARN`、`FunctionName`、`ServiceId`。
+
+## ALIYUN::FC::Version（服务版本发布）
+
+为 `ServiceName` 指定的旧版服务发布版本，供后续按版本引用（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-version#concept-2454758)）。必填 `ServiceName`（String，长度 1~128）；`Description` 可选，官方摘要未列约束，仅在业务要求时写入。服务须已存在（参数传入并 `Ref`）或同栈新建（对已声明 Service 资源 `Fn::GetAtt` 取 `ServiceName`）。
+
+`Fn::GetAtt` 返回值完整列表：`ServiceName`、`VersionId`。`VersionId` 是发布出的版本标识；只需要传入的服务名本身时也可 `Ref` 入参。与 FC3 函数级版本类型 `ALIYUN::FC3::FunctionVersion`（见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)）是服务级与函数级两套类型，字段不可混用、不要互相替代。服务是否存在、版本能否发布成功属账号侧事实，离线校验不能证明。
