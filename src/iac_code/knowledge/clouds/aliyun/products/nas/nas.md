@@ -1,0 +1,45 @@
+# 文件存储 NAS
+
+阿里云文件存储 NAS 是面向 ECS、E-HPC、容器服务等计算节点的共享分布式文件系统，兼容 POSIX 文件接口；ROS 编排使用 `ALIYUN::NAS::*` 与 `DATASOURCE::NAS::*` 类型。本页覆盖文件系统、挂载点、权限组、权限规则、文件集与可用区查询。
+
+## 选型与依赖
+
+- 先定 `FileSystemType`：`standard` 为默认通用型，`extreme` 为极速型，`cpfs` 为文件存储 CPFS；类型决定条件必填与容量/吞吐语义，勿跨类型沿用参数。
+- 网络与权限分开规划：`MountTarget` 决定文件系统接入哪个网络；`AccessGroup` 与 `AccessRule` 决定哪些来源网段、以何种读写与身份映射访问。
+- 既有 VPC、交换机、文件系统、权限组用无默认值参数并以 `Ref` 绑定；同栈子资源用 `Fn::GetAtt` 读取父资源返回属性。
+- 创建前用 `DATASOURCE::NAS::Zones` 查询目标地域与类型的可用区；协议、存储规格、容量与带宽组合随地域变化，不要外推。
+- 在既有 CPFS 文件系统内做独立管理单元时评估 `ALIYUN::NAS::Fileset`；它不替代文件系统、挂载点或权限控制。
+
+## 资源与关键约束
+
+- `ALIYUN::NAS::FileSystem`：创建文件系统本体，返回 `FileSystemId`。必填 `ProtocolType` 与 `StorageType`；通用型协议常见示例 `NFS`、`SMB`，存储规格常见示例 `Performance`、`Capacity`，完整取值以资源定义为准。`extreme` 与 `cpfs` 必填 `Capacity`；`cpfs` 还必填 `VpcId`、`VSwitchId` 与 `Bandwidth`。`EncryptType` 仅在 `standard` 或 `extreme` 下有效；`ChargeType` 为 `Subscription` 时必填 `Duration`。同时指定 `VpcId` 与 `VSwitchId` 会预配默认挂载点，显式声明 `MountTarget` 时先确认是否重复。
+- `ALIYUN::NAS::MountTarget`：把文件系统接入网络，返回 `MountTargetDomain`。必填 `FileSystemId`、`NetworkType` 与 `AccessGroupName`；`NetworkType` 取 `Classic` 或 `Vpc`。VPC 挂载需提供相互匹配的既有 `VpcId` 与 `VSwitchId`；`FileSystemId`、网络类型与网络位置不可更新，`AccessGroupName` 可更新。取得域名不等于客户端可挂载，还需网络可达、协议客户端与权限规则配合。
+- `ALIYUN::NAS::AccessGroup`：创建权限组容器，返回 `AccessGroupName`。必填 `AccessGroupType` 与 `AccessGroupName`；类型取 `Vpc` 或 `Classic`，名称长度 3–64 个字符，以英文字母（大小写）、数字或中横线开头。`FileSystemType` 可选，取 `standard`（默认）、`extreme` 或 `cpfs`，且不可更新。权限组可独立交付，实际与文件系统的关联由挂载点完成。
+- `ALIYUN::NAS::AccessRule`：在权限组下声明单条授权，返回 `AccessRuleId`。必填 `AccessGroupName`，该属性不可更新。`RWAccessType` 取 `RDWR`（默认）或 `RDONLY`；`UserAccessType` 取 `no_squash`（默认）、`root_squash` 或 `all_squash`；`Priority` 为 1–100 的整数，默认 1。`SourceCidrIp` 用于 IPv4 地址或网段；`Ipv6SourceCidrIp` 用于 IPv6 CIDR，仅极速型 NAS 中国内地各地域且文件系统已开启 IPv6 时支持，并只支持 VPC 网络；IPv4 与 IPv6 互斥。应把来源网段收窄到实际客户端网段。
+- `ALIYUN::NAS::Fileset`：在既有 CPFS 文件系统内按绝对路径创建文件集，返回 `FsetId`、`FileSystemId` 与 `FileSystemPath`。必填 `FileSystemId` 与 `FileSystemPath`；CPFS 文件系统 ID 以 `cpfs-` 开头；路径父目录必须已存在。
+- `DATASOURCE::NAS::Zones`：只读查询可用区，返回 `ZoneIds` 与 `Zones`。`FileSystemType` 可选取 `standard`、`extreme` 或 `cpfs`，默认 `all`；`RefreshOptions` 取 `Always` 或 `Never`。
+
+## 操作决策
+
+- 同栈创建时，挂载点用 `Fn::GetAtt` 引用 `FileSystem` 的 `FileSystemId`，规则用 `Fn::GetAtt` 引用 `AccessGroup` 的 `AccessGroupName`；既有资源用无默认值参数并以 `Ref` 绑定。
+- 权限组及其规则可独立创建交付；只调整授权时不必重建文件系统或挂载点。
+- 只需选择可用区时优先用 `DATASOURCE::NAS::Zones`，不要为查询而创建文件系统或挂载点。
+- 跨类型不要沿用同一组字段；`extreme` 与 `cpfs` 的条件必填与枚举须逐项核对官方定义。
+
+## 易错边界
+
+- `AccessGroupType` 与 `NetworkType` 都可取 `Vpc`，但分属不同资源，不能混用或互相替代。
+- 通用型、极速型与 CPFS 的必填字段和枚举不同，不要互相套用。
+- 协议、存储规格、容量与带宽的支持随地域和可用区变化，创建前先查询目标地域。
+- 取得 `MountTargetDomain` 不等于客户端可挂载；还需网络可达、协议客户端与权限规则配合。
+- 摘录或样例只列出部分取值时按常见示例处理，完整枚举与校验规则以官方定义为准，不据此推断缺失约束。
+
+## 官方资料
+
+- 产品概述：https://help.aliyun.com/zh/nas/product-overview/what-is-nas
+- `ALIYUN::NAS::FileSystem`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-filesystem
+- `ALIYUN::NAS::MountTarget`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-mounttarget
+- `ALIYUN::NAS::AccessGroup`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessgroup
+- `ALIYUN::NAS::AccessRule`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessrule
+- `ALIYUN::NAS::Fileset`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-fileset
+- `DATASOURCE::NAS::Zones`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-zones
