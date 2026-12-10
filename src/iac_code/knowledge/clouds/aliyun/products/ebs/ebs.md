@@ -1,138 +1,32 @@
-# 块存储 EBS ROS 知识参考
+# 块存储 EBS：云盘异步复制与容灾
 
-本页地址：`knowledge://clouds/aliyun/products/ebs/ebs.md`。适用于阿里云 ROS 原生模板（JSON/YAML）中块存储 EBS 异步复制对的声明与查询，覆盖 `ALIYUN::EBS::DiskReplicaPair`（创建并管理复制对）与 `DATASOURCE::EBS::DiskReplicaPair`（查询已有复制对）；其他 EBS 资源类型不在本页范围内，使用前查官方资源目录。字段约束依据官方 GetResourceType 属性摘要与官方资源文档整理（见文末来源）；摘要截断或未覆盖的字段，使用时应查询目标官方 schema（ROS `GetResourceType` 或对应官方文档），无法确认时须显式说明，不得凭字段名或 API/SDK 参数推断 ROS 层级。通用 ROS 模板写法（条件部署、常用函数、Outputs Label 等）另见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。本页仅支撑模板生成与离线校验，不构成库存、权限、部署或运行时健康的验证结论。
+块存储 EBS 通过异步复制将生产站点的主盘数据复制到其他可用区或其他地域的备盘；生产站点故障时，可将业务切换到灾备站点，保障业务连续性。单盘使用异步复制对，多块盘需要统一管理和一致恢复点时使用复制对一致性组。产品能力与容灾流程见[云盘容灾概述](https://help.aliyun.com/zh/ecs/user-guide/overview-8/)。ROS 声明复制关系、组成员关系或只读查询，不替代云盘兼容性、权限、库存、数据同步和切换状态检查。
 
-## 导航
+## 按操作选择 ROS 资源
 
-- [资源关系与最小使用场景](#资源关系与最小使用场景)
-- [复制对资源的输入约束](#复制对资源的输入约束)
-- [数据源的输入约束](#数据源的输入约束)
-- [可引用输出属性](#可引用输出属性)
-- [通用模板编写规则](#通用模板编写规则)
-- [查询顺序与临时失败重试](#查询顺序与临时失败重试)
-- [校验与适用边界](#校验与适用边界)
-- [官方来源](#官方来源)
+### 创建主盘到备盘的复制关系
 
-## 资源关系与最小使用场景
+`ALIYUN::EBS::DiskReplicaPair` 创建并管理一个异步复制对，不创建两端云盘。`DiskId`、`SourceZoneId` 定位主盘及生产可用区，`DestinationDiskId`、`DestinationRegionId`、`DestinationZoneId` 定位备盘及灾备站点，五项均为必填输入。复用已有云盘时由调用方提供 ID；同栈建盘时仍须单独声明云盘资源，并按其 schema 选择确实返回盘 ID 的引用。创建后通过 `ReplicaPairId` 输出标识复制对。
 
-- `ALIYUN::EBS::DiskReplicaPair`：声明生产站点主盘到灾备站点备盘的异步复制对（容灾场景）。生产端由 `DiskId`（主盘 ID）与 `SourceZoneId`（生产站点可用区）描述；灾备端由 `DestinationDiskId`（备盘 ID）、`DestinationRegionId`（灾备地域）、`DestinationZoneId`（灾备可用区）描述。灾备地域独立指定，可表达跨地域容灾。该资源不创建云盘，盘 ID 为已有云盘 ID，由调用方经 `String` 参数提供，或 `Ref` 引用模板中已声明的盘资源；云盘资源本身的类型与约束不在本页来源范围内，需要时查询官方 schema。创建后以输出属性 `ReplicaPairId` 标识该复制对。
-- `DATASOURCE::EBS::DiskReplicaPair`：只读数据源，按必填属性 `ReplicaPairId` 查询一个已存在的复制对，不创建云资源；`RefreshOptions` 控制栈更新时的刷新策略。
-- 衔接方式：托管资源的输出 `ReplicaPairId` 可通过 `Fn::GetAtt` 作为数据源 `Properties.ReplicaPairId` 的取值，形成显式依赖；仅查询已有复制对时，只需声明数据源，`ReplicaPairId` 写 `{"Ref": "<复制对ID参数>"}`。两类资源的可用输出属性一致（见[可引用输出属性](#可引用输出属性)），输出取值可经 `Fn::GetAtt` 取自任一已声明资源。
+云盘前提、带宽、RPO、付费、标签和查询衔接见[创建与查询云盘异步复制对](knowledge://clouds/aliyun/products/ebs/create-and-query-disk-replica-pair.md)，字段定义见[官方 ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ebs-diskreplicapair#concept-0ab3310)。
 
-最小局部示例（`<...>` 为占位符，须替换为用户指定的逻辑 ID 与参数名，不构成命名建议；参数需在 `Parameters` 中声明为 `String`、由调用方提供，此处从略；不是完整模板）：
+### 查询一个已有复制对
 
-```json
-{
-  "Resources": {
-    "<复制对逻辑ID>": {
-      "Type": "ALIYUN::EBS::DiskReplicaPair",
-      "Properties": {
-        "DiskId": {"Ref": "<主盘ID参数>"},
-        "SourceZoneId": {"Ref": "<生产站点可用区参数>"},
-        "DestinationDiskId": {"Ref": "<备盘ID参数>"},
-        "DestinationRegionId": {"Ref": "<灾备站点地域参数>"},
-        "DestinationZoneId": {"Ref": "<灾备站点可用区参数>"}
-      }
-    },
-    "<查询逻辑ID>": {
-      "Type": "DATASOURCE::EBS::DiskReplicaPair",
-      "Properties": {
-        "ReplicaPairId": {"Fn::GetAtt": ["<复制对逻辑ID>", "ReplicaPairId"]}
-      }
-    }
-  },
-  "Outputs": {
-    "<输出名>": {
-      "Value": {"Fn::GetAtt": ["<复制对逻辑ID>", "DiskId"]}
-    }
-  }
-}
-```
+`DATASOURCE::EBS::DiskReplicaPair` 按必填的 `Properties.ReplicaPairId` 查询一个已有复制对，不创建云盘或复制关系，也不接管外部关系。查询栈外对象时传入已有 ID；查询同栈对象时可引用托管资源的 `ReplicaPairId` 输出以形成依赖。只需要同栈新建复制对的输出时，直接读取托管资源即可，通常无需再声明数据源。`RefreshOptions` 控制栈更新时的数据源刷新，不是复制开关。
 
-条件化启用（通用 ROS 能力，不是 EBS 的全局限制）：需要按环境或模式选择资源时，常用模式是一个必填字符串参数配 `AllowedValues`，每个取值对应一个 `Fn::Equals` 条件（第一个操作数 `Ref` 该参数，第二个操作数为对应枚举值），资源与输出通过 `Condition` 挂接相应条件。参数名、条件名与枚举值由用户场景决定，本页不固化；写法详见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)的条件部署章节。
+复用与同栈查询的选择、刷新策略和输出范围见[创建与查询云盘异步复制对](knowledge://clouds/aliyun/products/ebs/create-and-query-disk-replica-pair.md)，字段定义见[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-ebs-diskreplicapair)。
 
-## 复制对资源的输入约束
+### 将复制对加入一致性复制组
 
-`ALIYUN::EBS::DiskReplicaPair` 的下列字段均为 `Properties` 的直接子属性；官方摘要未给出嵌套配置对象。
+`ALIYUN::EBS::DiskReplicaPairAddition` 建立复制对与复制对一致性组的成员关系，不是向复制对添加云盘，也不创建复制对或一致性组。`ReplicaGroupId` 定位目标组，`ReplicaPairId` 定位待加入的复制对；两者可来自已有对象，复制对 ID 也可取自同栈 `ALIYUN::EBS::DiskReplicaPair`。一致性组仍须先存在或由同栈资源提供，并保证先于成员关系就绪。
 
-| 属性 | 类型 | 必填 | 约束与启用条件 |
-| --- | --- | --- | --- |
-| `DiskId` | string | 是 | 生产站点主盘 ID |
-| `SourceZoneId` | string | 是 | 生产站点所属可用区 ID |
-| `DestinationDiskId` | string | 是 | 灾备站点备盘 ID |
-| `DestinationRegionId` | string | 是 | 灾备站点所属地域 ID |
-| `DestinationZoneId` | string | 是 | 灾备站点所属可用区 ID |
-| `Bandwidth` | integer | 否 | 异步复制带宽，单位 Kbps；AllowedValues：`10240`、`20480`、`51200`、`102400`；官方示例：10240 Kbps 即 10 Mbps（其余档位换算未经官方给出，不外推） |
-| `Description` | string | 否 | 复制关系描述；2~256 个英文或中文字符；不能以 `http:/` 开头（摘要在此截断，完整前缀限制以官方类型定义为准） |
-| `DiskReplicaPairName` | string | 否 | 复制关系名称；2~128 个字符，须以字母或中文开头（摘要截断，其余字符集规则以官方类型定义为准） |
-| `PaymentType` | string | 否 | 资源付费类型；摘要未给出枚举值与默认值，使用前查询官方 schema |
-| `Period` | integer | 条件必填 | 购买时长；AllowedValues：`1`、`2`、`3`、`6`、`12`、`24`、`36`、`60`；预付费时必填（官方表述见下方易错差异）；时长单位由 `PeriodUnit` 指定 |
-| `PeriodUnit` | string | 否 | 购买时长单位；AllowedValues 仅 `Month`；默认值 `Month` |
-| `RPO` | integer | 否 | RPO 值（官方描述为一致性组设置的 RPO），单位秒；当前仅支持 `900` |
-| `ResourceGroupId` | string | 否 | 资源组 ID |
-| `Tags` | list | 否 | 完整路径 `Properties.Tags`；最多 20 项（Length.Max = 20）；列表项内部结构摘要未给出，使用前查官方 schema |
+多盘一致恢复的采用条件、两个 ID 的必填性与依赖顺序、更新边界和输出范围见[将异步复制对加入一致性复制组](knowledge://clouds/aliyun/products/ebs/add-disk-replica-pair-to-group.md)，操作定义见[官方 ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ebs-diskreplicapairaddition#concept-08d537b)。
 
-易错差异：官方摘要对 `Period` 的条件必填写作“ChargeType = PrePay 时必填”，而本资源的 ROS 付费属性名为 `PaymentType`，属性列表中未列出 `ChargeType`（API 侧参数名）。条件必填的确切字段名与取值应以官方 schema/文档核对，不得凭摘要措辞、字段名或 API/SDK 参数名推断联动关系或 ROS 层级；`PaymentType` 枚举未确认前不得臆造取值。
+## 核心选型与关键约束
 
-嵌套层级说明：`Properties.Tags` 是列表；如需填写列表项字段，应写明完整路径 `Properties.Tags[n].<字段>` 并以官方 schema 确认项结构。常用嵌套字段须核对所属资源与完整属性路径，区分 `Properties`、配置对象与列表项。
-
-## 数据源的输入约束
-
-`DATASOURCE::EBS::DiskReplicaPair` 的属性位于 `Properties` 下：
-
-| 属性 | 类型 | 必填 | 约束 |
-| --- | --- | --- | --- |
-| `ReplicaPairId` | string | 是 | 要查询的复制对 ID，须指向已存在的复制对（可来自本模板托管资源的 `ReplicaPairId` 输出，或由参数传入） |
-| `RefreshOptions` | string | 否 | 栈更新时数据源资源的刷新策略；AllowedValues：`Always`、`Never`；`Never` 表示栈更新时从不刷新数据源资源（摘要截断，`Always` 的完整语义与默认值以官方文档为准） |
-
-## 可引用输出属性
-
-两类资源提供相同的 14 个输出属性（分别经各自官方页面核对），可用 `Fn::GetAtt` 获取（只能以已声明资源为目标）：
-
-`Bandwidth`、`CreateTime`、`Description`、`DestinationDiskId`、`DestinationRegionId`、`DestinationZoneId`、`DiskId`、`DiskReplicaPairName`、`PaymentType`、`RPO`、`ReplicaPairId`、`ResourceGroupId`、`SourceZoneId`、`Tags`
-
-- 属性名区分大小写，必须逐字取自上述清单；清单外属性不可引用。需要清单外字段或怀疑版本差异时，先查目标官方 schema 确认，再写入模板。
-- 输出 `DiskId` 返回主盘 ID，不是复制对 ID；复制对 ID 用 `ReplicaPairId`。
-- 对 `ALIYUN::EBS::DiskReplicaPair`，`CreateTime` 与 `ReplicaPairId` 仅是输出属性，不是输入属性；对 `DATASOURCE::EBS::DiskReplicaPair`，`ReplicaPairId` 既是必填输入也是输出。
-- 两类资源 `Ref` 的返回值未在离线摘要中给出；需要以 `Ref` 取资源标识时，先查询官方 schema 确认。
-
-## 通用模板编写规则
-
-以下规则适用于生成或修改任何业务模板，不限于 EBS：
-
-1. 逻辑 ID 与用户指定内容逐字保留：用户明确指定的资源逻辑 ID 必须逐字保留，`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代；本页占位符不是命名建议。用户指定的参数名、条件名、枚举取值及顺序、要求保留的声明（包括未被资源或输出引用的条件）必须原样保留，不得以“未使用”等理由自行省略或删除；未授权改动的部分必须保留。
-2. `Ref` 的合法目标：模板中已声明的资源、已声明的参数，以及受支持的 ROS 伪参数。使用前逐项核对目标已在模板中声明（伪参数须为 ROS 支持项）。
-3. `Fn::GetAtt` 的合法目标：仅限已声明资源的合法输出属性，写法 `{"Fn::GetAtt": ["<资源逻辑ID>", "<属性名>"]}`；属性名必须属于该资源类型的可用输出属性清单。参数与伪参数不能作为被取属性的资源。两个运算符的合法目标集合不同，须分别核对，不得混用或合并为同一组目标。
-4. 最小属性补齐：仅补充用户明确要求、必填或条件必填的属性，不主动补齐可选默认值（如 `Bandwidth`、`PeriodUnit`、`RPO`、`ResourceGroupId`、`Tags`、`RefreshOptions`）。用户以文字明确指定的模式、版本或规格，即使等于服务默认值，也要显式写入对应 ROS 属性，并在回读时确认无遗漏。常用可选能力可以介绍并说明启用条件（如预付费才需要 `Period`），但仅在用户要求或满足启用条件时写入。
-5. 显式结构：每个资源显式写出 `Properties` 对象；条件分支在 `Conditions` 中定义（如 `Fn::Equals` 比较参数取值），资源与输出通过 `Condition` 关联。参数元数据 `AssociationProperty`、`AssociationPropertyMetadata` 位于 `Parameters` 下对应参数的定义内（完整路径 `Parameters.<参数名>.AssociationProperty` / `Parameters.<参数名>.AssociationPropertyMetadata`），只按用户指定的字段和值填写，不添加未经确认的元数据。
-6. 未确认字段：任务必需但本页与摘要未覆盖的字段（如 `PaymentType` 枚举、`Tags` 列表项结构、`Ref` 返回值、截断的命名规则），应查询目标资源类型的官方 schema（`GetResourceType` 或官方文档）；仍无法确认时，在交付说明中显式说明未确认，不得猜测取值或层级。
-7. 约束按资源类型适用：本页字段约束仅适用于对应资源类型；修改既有模板时不得据此删除或改写非目标资源。某一任务指定的资源模式、条件名或枚举值只适用于该任务，不得推广为产品的全局限制。
-
-## 查询顺序与临时失败重试
-
-1. 先读本页与 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)，再核对随任务提供的离线官方知识，确认资源类型、必填属性、枚举与输出。
-2. 未覆盖或存疑字段：查询目标为 ROS `GetResourceType` 官方 schema，技能约定写法 `aliyun_api(product="ros", action="GetResourceType", params={"ResourceType": "<资源类型>"})`。工具可用性以当前环境实际工具列表为准：离线模板生成环境可能只提供 `aliyun_api_doc` 而没有 `aliyun_api`，应选用列表中可用的查询工具，不得调用列表中不存在的工具。用 `aliyun_doc_search` 检索官方使用说明（ROS 类目 `category_id=28850`）；摘要不足且网络可用时，用 `web_fetch` 获取完整官方文档确认截断或未覆盖字段。
-3. 临时故障重试：API 元数据暂时不可用、文档检索域名解析失败等属临时错误。短暂等待后对同一调用重试一次；仍失败则如实报告临时失败，改用已确认的离线知识继续，不得把该 API 当作不支持，也不得据失败结果臆造字段约束。
-4. 来源 URL 仅记录出处；离线环境下不需要也不应尝试联网抓取。
-
-## 校验与适用边界
-
-必要离线校验：
-- 模板可解析（JSON/YAML 语法合法），`ROSTemplateFormatVersion` 为 `2015-09-01`，资源 `Type` 正确。
-- 必填与条件必填属性齐全；取值落在 AllowedValues 或官方枚举、范围内（`Bandwidth`、`Period`、`PeriodUnit`、`RPO`、`RefreshOptions`、`Tags` 数量上限）。
-- 逐项核对 `Ref` / `Fn::GetAtt`：目标已声明、属性在可用清单内、用户指定逻辑 ID 逐字一致。
-- 每个属性绑定的参数须与用户为该属性指定的参数一一对应；名称相近的参数（如地域与可用区）不得互换。
-- 条件引用一致；用户要求保留的声明齐全，未被以“未使用”为由删除。
-- 输出仅引用合法属性；交付前回读已写入的文件，交付说明中回显的模板必须与文件内容逐项一致，防止转写偏差。
-
-云端校验边界：
-- `ValidateTemplate` 等云端校验依赖 API 与网络可用；离线校验通过不代表云端校验通过。
-- 模板生成与离线校验不证明库存、权限、可部署性或运行时健康；不得在交付说明中宣称这些已验证。
-
-摘要截断或未覆盖项（`Description` 完整前缀限制、`DiskReplicaPairName` 其余字符集、`PaymentType` 枚举、`Period` 条件必填的确切字段名与取值、`RefreshOptions` 的 `Always` 语义与默认值、`Tags` 列表项结构、`Ref` 返回值）使用前应以官方来源确认。
-
-## 官方来源
-
-- `ALIYUN::EBS::DiskReplicaPair`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-ebs-diskreplicapair#concept-0ab3310
-- `DATASOURCE::EBS::DiskReplicaPair`：https://help.aliyun.com/zh/ros/developer-reference/datasource-ebs-diskreplicapair
-- 本页字段约束依据上述官方文档与官方 GetResourceType 属性摘要整理；来源 URL 仅记录出处，无需联网获取。
+- **单盘保护或多盘一致恢复**：一个复制对保护一对主备盘；多块盘需要统一管理并恢复到同一时间点时，再采用一致性复制组，并核对组容量和站点支持条件。
+- **先核对云盘前提**：一块云盘只能创建一个异步复制关系，启动复制后备盘只读。盘型、性能级别、容量、加密状态及其他操作限制会改变部署结论，创建前按创建专题和产品指南逐项核对。
+- **按标识和资源类型取输出**：查询和加入组使用复制对 ID，不要拿云盘 ID 替代。`ALIYUN::EBS::DiskReplicaPairAddition` 仅输出 `ReplicaGroupId`、`ReplicaPairId`，不能套用复制对或数据源的输出清单。
+- **只为已选能力配置属性**：预付费需要同时规划购买时长；带宽、RPO、资源组、标签和数据源刷新策略按实际需求设置，不为“补全”模板添加可选默认值。完整字符规则、标签项结构或资源 `Ref` 返回值不明确时，查目标环境的 ROS `GetResourceType` 或官方资源页，不从 API/SDK 字段名推断。
+- **条件资源与输出保持一致**：按环境或模式启用资源时，在 `Conditions` 中定义条件；引用条件资源的输出也应使用相同 `Condition`。通用 `Ref`、`Fn::GetAtt` 和条件写法见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)，具体任务指定的名称、参数绑定和取值不作为 EBS 的全局限制。
+- **区分离线与云端结论**：模板可解析及字段、引用核对不证明地域和云盘组合受支持，也不证明库存、权限、前置状态、云端部署或容灾运行健康；这些结论需另行验证。
