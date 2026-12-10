@@ -1,0 +1,28 @@
+# 核验模板字段与引用
+
+返回[API 网关产品入口](knowledge://clouds/aliyun/products/apigateway/apigateway.md)。
+
+本页适用于生成或修改包含 `ALIYUN::ApiGateway::Instance`、`DATASOURCE::ApiGateway::Instance` 的 ROS 原生 JSON 模板时的字段核验、工具失败处置与交付前离线校验。目标是避免把未核实字段、错误资源类型的输出属性或环境网络问题误判为产品约束；本页只覆盖模板生成与离线校验，不宣称库存、权限、部署或运行时健康已验证。
+
+## 五步操作
+
+1. **读取知识页**：用 `read_file` 按完整 `knowledge://` 绝对路径读取。先读[产品入口](knowledge://clouds/aliyun/products/apigateway/apigateway.md)确定资源选型，再按需读取[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)或[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)，不必一次读完全部专题。
+2. **核对字段顺序**：本入口与专题的离线官方摘要 → 官方资源文档 → ROS `GetResourceType`。未覆盖、被截断或版本冲突的约束（如 `Duration` 的 `Year` 分支、`AutoPay` 账户前提、`Tags` 子字段约束、`RefreshOptions` 默认值）不得凭记忆补值；仍无法确认时在交付说明中明确指出，不得臆造取值。
+3. **处理 `GetResourceType` 临时失败**：元数据提示 `temporarily unavailable` 时，短暂等待后对同一调用重试一次；仍失败则报告临时性失败并改用本地知识页继续，不要据此判定 API 不受支持或改用猜测值。
+4. **处理文档搜索网络错误**：DNS/网络错误（如 `Temporary failure in name resolution`）属环境网络限制而非关键词错误：不要循环换关键词重试，改用本地知识页与离线官方资料继续，并标注未核实字段。
+5. **解析并复核模板**：写入后先用 Python `json` 模块（`json.load` / `json.loads`）确认 JSON 可解析（`ROSTemplateFormatVersion` 应为 `2015-09-01`），再按业务专题核对产品字段、枚举、条件必填与输出归属。JSON 语法通过只证明结构可解析，不证明库存、权限或产品语义。
+
+## 产品离线校验清单
+
+- 实例资源必填 `HttpsPolicy`、`InstanceName`、`InstanceSpec`、`ZoneId`；数据源必填 `InstanceId`；`ChargeType=PrePaid` 时补 `PricingCycle`，并核对 `Duration` 与周期匹配。
+- `HttpsPolicy`、`ChargeType`、`PricingCycle`、`RefreshOptions` 取值在官方枚举或 `AllowedValues` 内；`Duration` 范围与 `Tags` 数量上限（不超过 20）合规。
+- 每个 `Ref` 目标是已声明资源、已声明参数或支持的 ROS 伪参数；每个 `Fn::GetAtt` 的第一元素是已声明资源逻辑 ID，第二元素属于该资源类型的合法输出属性。
+- 仅写入模板明确需要、必填或条件必填的属性，不主动补齐可选默认值；也不因本产品约束删除模板中其他非目标资源。
+- 以上只覆盖模板结构与字段合法性，不宣称库存、权限、部署或运行时健康已验证。
+
+## 官方资源定义
+
+- `ALIYUN::ApiGateway::Instance`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991
+- `DATASOURCE::ApiGateway::Instance`：https://help.aliyun.com/zh/ros/developer-reference/datasource-apigateway-instance
+
+模板整体结构、条件函数与参数元数据分别见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)与[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
