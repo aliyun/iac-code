@@ -29,10 +29,12 @@
 
 ## CLB 配置要点
 
-涉及 3 个资源类型：
-- `ALIYUN::SLB::LoadBalancer`：创建实例，关键属性 `AddressType`（internet/intranet）、`LoadBalancerSpec`
-- `ALIYUN::SLB::Listener`：配置监听，关键属性 `Protocol`、`ListenerPort`、`BackendServerPort`、`HealthCheck`
-- `ALIYUN::SLB::BackendServerAttachment`：绑定后端服务器
+CLB 分发流量到多台后端，扩展服务能力并提升可用性。
+
+- `ALIYUN::SLB::LoadBalancer`：创建实例，网络与规格影响选择；复用实例用 `DATASOURCE::SLB::LoadBalancer` 查询，`LoadBalancerId` 必填：[实例](knowledge://clouds/aliyun/products/slb/slb-create-instance.md)。
+- `ALIYUN::SLB::Listener`：创建 `tcp`/`udp`/`http`/`https` 监听，依赖 `LoadBalancerId`；协议决定证书、健康检查与会话保持：[监听](knowledge://clouds/aliyun/products/slb/slb-configure-listener.md)。
+- `ALIYUN::SLB::BackendServerAttachment`：把已有后端挂到默认服务器组，监听配 `BackendServerPort`：[后端](knowledge://clouds/aliyun/products/slb/slb-attach-backend-servers.md)。
+- `ALIYUN::SLB::VServerGroup`：创建虚拟服务器组，后端各带 `Port`/`Weight`；监听用 `Fn::GetAtt` 取 `VServerGroupId`，与默认组二选一：[虚拟组](knowledge://clouds/aliyun/products/slb/slb-create-vserver-group.md)。
 
 ## ALB 配置要点
 
