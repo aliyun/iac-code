@@ -47,8 +47,14 @@ VPC: 10.0.0.0/16
 
 ## NAT 网关
 
-- 公网访问：ECS 无公网 IP 时，通过 NAT 网关（`ALIYUN::VPC::NatGateway`）SNAT 访问公网
-- 公网入站：通过 DNAT 规则映射端口到内网（不推荐，优先用 SLB）
+NAT 网关为 VPC 内资源提供集中式地址转换：公网 NAT 网关绑定 EIP，SNAT 让无公网 IP 的实例共享 EIP 主动出网、收敛出口 IP，DNAT 把公网端口映射到私网目标；VPC NAT 网关只做私网地址转换，不提供公网能力。流量是否经过 NAT 网关由 VPC 路由表决定（[什么是 NAT 网关](https://help.aliyun.com/zh/nat-gateway/product-overview/what-is-nat-gateway)）。
+
+- 出网选型：多台无公网 IP 的实例统一出网，用 `ALIYUN::VPC::NatGateway` 加 `ALIYUN::VPC::SnatEntry`；单实例也可自行绑定 EIP。入站对外服务优先 SLB，仅明确需要把端口映射到指定私网目标时用 `ALIYUN::VPC::ForwardEntry`；EIP 与网关的绑定由 `ALIYUN::VPC::EIPAssociation` 完成，只绑定已有 EIP，不创建 EIP。
+- 形态与前提：`NetworkType` 取 `internet`（公网 NAT）或 `intranet`（VPC NAT，用于重叠网段互访等私网转换）；当前 ROS 定义中 `NatType` 仅接受 `Enhanced`。`VpcId`、`VSwitchId` 必填且创建后不可更新，增强型网关会在该交换机内占用一个空闲私网 IP；创建前用 `ListEnhanhcedNatGatewayAvailableZones` 查询支持的可用区、`DescribeVSwitches` 确认交换机有可用 IP（[NatGateway schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-natgateway)）。
+- 计费与容灾：`InternetChargeType` 取 `PayByLcu`（按使用量）或 `PayBySpec`（按规格）；`InstanceChargeType` 默认 `PostPaid`，包年包月常见写法为 `PrePaid`，完整取值与别名以官方定义为准；`AvailabilityMode` 按容灾要求取 `CrossAZ` 或 `SingleAZ`。
+- 复用已有 VPC：先用 `DATASOURCE::VPC::Vpc`（必填 `VpcId`）只读查询 `CidrBlock`、`VSwitchIds`、`SecondaryCidrBlocks` 等属性，核对网关交换机归属与网段关系；`RefreshOptions`（`Always` / `Never`）控制栈更新时是否重新查询（[数据源 schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-vpc-vpc)）。
+
+四类资源的属性与引用关系见下一节资源组合表；配置顺序、SNAT 源粒度、变更边界与易错点见 [NAT 公网出入站配置决策](knowledge://clouds/aliyun/products/vpc/vpc-nat-public-access.md)。
 
 ## 增强型公网 NAT 网关的 ROS 资源组合
 
