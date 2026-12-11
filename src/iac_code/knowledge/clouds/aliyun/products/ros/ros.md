@@ -5,3 +5,4 @@
 - [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)
 - [Terraform 模板最佳实践](knowledge://clouds/aliyun/products/ros/terraform-template.md)
 - [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)
+- [阿里云 ROS 产品目录](knowledge://clouds/aliyun/products/ros/product-catalog.md)

@@ -2,8 +2,6 @@
 
 相关选型：[产品指南](knowledge://clouds/aliyun/products/ecs/ecs.md)。[实例规格与存储推荐](knowledge://clouds/aliyun/products/ecs/sizing.md)。
 
-## 可用性查询
-
 ### 1. 查询候选规格的实际 vCPU / 内存
 
 对每个拟采用的 `InstanceType` 调用：
@@ -52,3 +50,5 @@ aliyun_api(product="ecs", action="DescribeAvailableResource", params={
    - 仅当用户未明确 vCPU/内存时，整档位都不可用才可选同实例族中最接近的可用规格
    - 用户已明确 vCPU/内存时，不得选择最接近值、升级或降级；报告 `InstanceType` 参数冲突
 5. 云盘类型按「存储配置推荐」生成，并以可用磁盘类型查询结果做最终校验
+
+确定可用区和实例规格后，按业务需要核对[网络与安全访问](knowledge://clouds/aliyun/products/ecs/network-security.md)中的公网带宽和安全组规则。

@@ -21,6 +21,7 @@ from iac_code.types.permissions import ToolPermissionContext
 
 PACKAGE = get_iac_code_application_root()
 WIKI = PACKAGE / "knowledge"
+ALIYUN_PRODUCTS = WIKI / "clouds/aliyun/products"
 
 
 def test_bundled_wiki_contains_no_symbolic_links():
@@ -56,8 +57,33 @@ def test_plain_markdown_links_and_navigation_budget():
         pending.extend(links.get(path, []))
     assert {p.resolve() for p in pages} <= reachable
     for path in WIKI.rglob("index.md"):
+        if path == ALIYUN_PRODUCTS / "index.md":
+            continue  # The complete product directory is checked through ReadFileTool below.
         text = path.read_text(encoding="utf-8")
         assert len(text.splitlines()) <= 80 and len(text) <= 6000
+
+
+@pytest.mark.asyncio
+async def test_aliyun_product_index_directly_lists_all_bundled_product_guides(tmp_path):
+    result = await ReadFileTool().execute(
+        tool_input={"path": "knowledge://clouds/aliyun/products/index.md"},
+        context=ToolContext(cwd=str(tmp_path)),
+    )
+    assert not result.is_error
+    assert not result.metadata["file_page"]["has_more"]
+
+    content = result.content.replace("\r\n", "\n")
+    body = re.sub(r"(?m)^ *\d+\t", "", content.split("\n\n", 1)[1])
+    heading, _, entries = body.partition("\n\n")
+    assert heading == "# 阿里云产品导航"
+    listed = []
+    for entry in entries.strip().splitlines():
+        match = re.fullmatch(r"- \[.+\]\(knowledge://clouds/aliyun/products/([^/]+)/\1\.md\)", entry)
+        assert match, entry
+        listed.append(match[1])
+    expected = {guide.stem for guide in ALIYUN_PRODUCTS.glob("*/*.md") if guide.stem == guide.parent.name}
+    assert set(listed) == expected
+    assert len(listed) == len(expected)
 
 
 @pytest.mark.asyncio
@@ -83,18 +109,15 @@ async def test_wiki_grep_and_reads_do_not_include_administrative_records(tmp_pat
     assert "aliases:" not in body.content
 
 
-def test_all_legacy_sections_preserved_in_new_authoritative_locations():
+def test_legacy_guidance_remains_in_wiki_entries_and_topics():
     inventory = json.loads(Path(__file__).with_name("legacy_migration.json").read_text(encoding="utf-8"))
     assert {s["product"] for s in inventory["sections"]} == {"ecs", "swas", "rds", "redis", "slb", "vpc", "oss", "ga"}
+    reorganized_topics = inventory["reorganized_topics"]
     for section in inventory["sections"]:
         target = WIKI / section["target"]
+        if target.name in reorganized_topics.get(section["product"], {}):
+            continue
         text = target.read_text(encoding="utf-8")
-        # Keep the original migration digest while allowing this factual clarification.
-        if section["product"] == "ecs" and section["heading"] == "实例规格推荐策略":
-            text = text.replace(
-                "- **经济型 e**：低成本共享型实例，不采用 CPU 积分机制，",
-                "- **经济型 e**：低成本共享型实例，",
-            )
         # Product instructions keep their content; template links now target the shared Wiki.
         if section["heading"] == "在实例中执行 Shell 命令":
             for name in ("ros-template", "terraform-template"):
@@ -105,6 +128,12 @@ def test_all_legacy_sections_preserved_in_new_authoritative_locations():
         blocks = re.split(r"(?m)(?=^#{1,2} )", text)
         matches = [block.strip() for block in blocks if block.startswith("## " + section["heading"] + "\n")]
         assert any(hashlib.sha256(block.encode()).hexdigest() == section["sha256"] for block in matches), section
+
+    for product, topics in reorganized_topics.items():
+        for name, expected_phrases in topics.items():
+            body = (ALIYUN_PRODUCTS / product / name).read_text(encoding="utf-8")
+            for phrase in expected_phrases:
+                assert phrase in body, (product, name, phrase)
 
 
 def test_migrated_template_documents_preserve_content_without_skill_aliases():
