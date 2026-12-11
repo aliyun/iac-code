@@ -636,6 +636,46 @@
         "url": "https://github.com/sy-records/aliyun-oss-wordpress/blob/master/aliyun-oss-wordpress.php",
         "verified_at": "2026-12-03"
       }
+    ],
+    "common/applications/deepseek-harness.md": [
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh/0.2.2-rc.5",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/index.md",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/public-deployments.md",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/SAFETY.md",
+        "verified_at": "2026-12-10"
+      }
+    ],
+    "clouds/aliyun/products/vpc/vpn.md": [
+      {
+        "url": "https://help.aliyun.com/zh/vpn/product-overview/what-is-vpn-gateway",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/vpn/sub-product-ssl-vpn/getting-started/connect-a-client-to-a-vpc",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ecs/user-guide/security-group-rules",
+        "verified_at": "2026-12-10"
+      }
     ]
   },
   "template_documents": [
