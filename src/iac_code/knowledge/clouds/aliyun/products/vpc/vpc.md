@@ -3,6 +3,7 @@
 ## 相关知识
 
 - [EIP 费用估算](knowledge://clouds/aliyun/products/vpc/public-network-billing.md)
+- [VPN 与私网访问](knowledge://clouds/aliyun/products/vpc/vpn.md)：安全组按已确认的实际访问来源放行，已有来源不明时先查证或询问，不能用目标 VPC 网段或推荐私网范围代替。
 
 ## CIDR 规划原则
 
