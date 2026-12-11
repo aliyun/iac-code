@@ -5034,6 +5034,16 @@ class PipelineRunner:
                         step_resume_messages,
                     )
                 if (
+                    self._transcript_storage is not None
+                    and step_precompleted_tools
+                    and "ask_user_question" in step_precompleted_tools
+                    and step_resume_messages
+                ):
+                    # Resumed answers are injected into history, so AgentLoop
+                    # will not append them. Persist the reconciled real result
+                    # before another question or restart reloads the transcript.
+                    self._transcript_storage.save(self._cwd, attempt["transcript_id"], step_resume_messages)
+                if (
                     first_step
                     and first_step_user_input_is_restored
                     and resume_running_step
