@@ -32,6 +32,9 @@ class FakeTranscriptStorage:
     def load(self, cwd, session_id):
         return list(self.messages_by_id.get(session_id, []))
 
+    def save(self, cwd, session_id, messages):
+        self.messages_by_id[session_id] = list(messages)
+
     @staticmethod
     def repair_interrupted(messages):
         return list(messages)
