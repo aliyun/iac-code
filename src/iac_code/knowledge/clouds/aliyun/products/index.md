@@ -7,6 +7,7 @@
 - [SLB（CLB / ALB / NLB / 负载均衡)](knowledge://clouds/aliyun/products/slb/slb.md)
 - [VPC（EIP / 弹性公网IP / 交换机 / VSwitch)](knowledge://clouds/aliyun/products/vpc/vpc.md)
 - [OSS（对象存储)](knowledge://clouds/aliyun/products/oss/oss.md)
+- [CDN（加速域名 / 多源站 / 条件回源 / 私有 OSS 鉴权）](knowledge://clouds/aliyun/products/cdn/cdn.md)
 - [GA（全球加速 / Anycast)](knowledge://clouds/aliyun/products/ga/ga.md)
 - [ROS（资源编排 / ROS 与 Terraform 模板 / 参数规范）](knowledge://clouds/aliyun/products/ros/ros.md)
 - [费用中心（BssOpenApi / 优惠券 / 代金券）](knowledge://clouds/aliyun/products/bss/bss.md)
