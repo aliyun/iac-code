@@ -13,6 +13,7 @@
 - **只读查询存量域名**：使用 `DATASOURCE::DNS::Domains`。查询当前账号及调用凭证可见的已有托管域名，可按关键字、分组、资源组过滤；该数据源不创建、不修改域名，也不购买实例。详见[已有域名查询](knowledge://clouds/aliyun/products/dns/dns-domain-inventory-query.md)。
 - **GTM 地址池**：使用 `ALIYUN::DNS::AddressPool`。前提是已有 GTM 实例并填写其 `InstanceId`；本资源组织一组同类型 IPv4、IPv6 或域名地址并配置负载均衡，不创建 GTM 实例。详见[全局流量管理地址池与访问策略](knowledge://clouds/aliyun/products/dns/dns-gtm-traffic-management.md)。
 - **GTM 访问策略**：使用 `ALIYUN::DNS::AccessStrategy`。前提是已有 GTM 实例和地址池；策略按地理位置或访问延时选择默认地址池，并可在默认池不可用时切换到故障转移池。详见[全局流量管理地址池与访问策略](knowledge://clouds/aliyun/products/dns/dns-gtm-traffic-management.md)。
+- **预先登记容灾预案**：使用 `ALIYUN::DNS::RecoveryPlan`。故障地址池已存在并经业务确认、需要在模板中预先新增容灾预案而非事后手工登记时采用；`FaultAddrPool` 与 `Name` 必填且允许更新，输出可引用 `RecoveryPlanId`。它是预案登记，与访问策略内的故障转移池用途不同，官方未描述执行或切流语义。详见[容灾预案预先登记](knowledge://clouds/aliyun/products/dns/dns-recovery-plan.md)。
 
 ## 复用已有资源与同栈创建
 
@@ -40,3 +41,4 @@
 - [DATASOURCE::DNS::Domains](https://help.aliyun.com/zh/ros/developer-reference/datasource-dns-domains)
 - [ALIYUN::DNS::AddressPool](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-addresspool)
 - [ALIYUN::DNS::AccessStrategy](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-accessstrategy)
+- [ALIYUN::DNS::RecoveryPlan](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-recoveryplan)

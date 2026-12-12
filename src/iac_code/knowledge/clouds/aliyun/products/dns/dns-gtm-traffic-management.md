@@ -7,6 +7,7 @@
 ## 何时采用
 
 - 需要多地址负载均衡、按访问来源或访问延时调度、默认池不可用时切换备用池时采用。
+- 需要把已确认的故障地址池在模板中预先登记为容灾预案时，使用 `ALIYUN::DNS::RecoveryPlan`，见[容灾预案预先登记](knowledge://clouds/aliyun/products/dns/dns-recovery-plan.md)；访问策略的 `FailoverAddrPool` 是策略内故障转移池配置，与新增容灾预案用途不同。
 - 只添加普通公网解析记录时不需要这两个资源，普通记录用 `ALIYUN::DNS::DomainRecord`。
 - 需要新建 GTM 实例时，先查官方 DNS/GTM 资源清单确认资源类型；不要把 `ALIYUN::DNS::Instance` 或 API 名称当作 GTM 实例创建资源。
 
