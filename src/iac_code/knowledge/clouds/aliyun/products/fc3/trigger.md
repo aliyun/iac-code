@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-为函数声明定时、HTTP、OSS 等事件入口时用 `ALIYUN::FC3::Trigger`，与函数生命周期独立，按 `FunctionName` 附着到同栈新建或已有函数。必填 `FunctionName`、`TriggerType`、`TriggerName`、`TriggerConfig`（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-trigger)）。部署期只执行一次的初始化动作用 `ALIYUN::FC3::FunctionInvoker`，不要用触发器替代，见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)。
+为函数声明定时、HTTP、OSS 等事件入口时用 `ALIYUN::FC3::Trigger`，与函数生命周期独立，按 `FunctionName` 附着到同栈新建或已有函数。本页仅覆盖 FC3；旧版 FC 2.0 用 `ALIYUN::FC::Trigger`，见[旧版事件触发器](knowledge://clouds/aliyun/products/fc3/legacy-fc-trigger.md)。必填 `FunctionName`、`TriggerType`、`TriggerName`、`TriggerConfig`（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-trigger)）。部署期只执行一次的初始化动作用 `ALIYUN::FC3::FunctionInvoker`，不要用触发器替代，见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)。
 
 ## 依赖与写法
 

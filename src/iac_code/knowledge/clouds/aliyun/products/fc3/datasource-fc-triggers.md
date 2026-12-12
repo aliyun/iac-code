@@ -6,7 +6,7 @@
 
 账号中已有旧版 FC 2.0 服务与函数、触发器不在本栈创建或修改，只需按服务名加函数名定位、可选按名称前缀筛选，并把触发器名称列表或详情用于输出与后续引用时，用 `DATASOURCE::FC::Triggers`。该类型用于获取触发器列表，只查询，不创建、修改或删除任何云资源；不要为查询顺带声明 `ALIYUN::FC::Service`、`ALIYUN::FC::Function` 或触发器管理资源（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-triggers)）。
 
-适用前提：命名空间是 `DATASOURCE::FC`（不是 `FC3`），`ServiceName` 加 `FunctionName` 共同定位旧版 FC 2.0 体系中的函数，两个字段缺一不可；FC3 无服务层级、函数是一级实体，FC3 对象不套用本查询，面向 FC3 时另行核对对应数据源类型。与单触发器管理资源分工：本数据源只读取既有列表，需要创建、修改或删除单个触发器时用对应管理资源（FC3 见[配置事件触发器](knowledge://clouds/aliyun/products/fc3/trigger.md)），不要用数据源替代管理动作，也不要为了查询去声明触发器。与[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)、[服务别名查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)的分工：Services 查账号内服务，Aliases 查指定服务下的别名，本类型查指定服务与函数下的触发器。
+适用前提：命名空间是 `DATASOURCE::FC`（不是 `FC3`），`ServiceName` 加 `FunctionName` 共同定位旧版 FC 2.0 体系中的函数，两个字段缺一不可；FC3 无服务层级、函数是一级实体，FC3 对象不套用本查询，面向 FC3 时另行核对对应数据源类型。与单触发器管理资源分工：本数据源只读取既有列表，需要创建、修改或删除单个触发器时用对应管理资源（FC3 见[配置事件触发器](knowledge://clouds/aliyun/products/fc3/trigger.md)，旧版 FC 2.0 见[旧版事件触发器](knowledge://clouds/aliyun/products/fc3/legacy-fc-trigger.md)），不要用数据源替代管理动作，也不要为了查询去声明触发器。与[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)、[服务别名查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)的分工：Services 查账号内服务，Aliases 查指定服务下的别名，本类型查指定服务与函数下的触发器。
 
 ## 输入约束与刷新策略
 

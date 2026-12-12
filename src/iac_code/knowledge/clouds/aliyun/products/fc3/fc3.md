@@ -20,6 +20,7 @@
 
 ### 事件入口与调用行为
 - `ALIYUN::FC3::Trigger`：定时、HTTP、OSS 等事件入口，按 `FunctionName` 附着，与函数生命周期独立。见[配置事件触发器](knowledge://clouds/aliyun/products/fc3/trigger.md)。
+- `ALIYUN::FC::Trigger`：旧版触发器，按 `ServiceName`+`FunctionName` 定位函数；按事件源在 `oss`、`log`、`tablestore`、`timer`、`mns_topic`、`cdn_events`、`http` 中选 `TriggerType`，`timer`/`http` 无需 `InvocationRole` 与 `SourceArn`，其余类型两者必填；`http` 仅随函数创建且不与其他类型并存。见[旧版事件触发器](knowledge://clouds/aliyun/products/fc3/legacy-fc-trigger.md)。
 - `ALIYUN::FC3::AsyncInvokeConfig`：异步调用行为（任务模式、事件存活时间、重试、成功/失败目标），不改动函数本体。见[异步调用配置](knowledge://clouds/aliyun/products/fc3/asyncinvokeconfig.md)。
 - `ALIYUN::FC3::FunctionInvoker`：栈创建/更新时主动调用函数（初始化类动作），不是长期事件入口。见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)。
 
@@ -29,11 +30,11 @@
 - `ALIYUN::FC::ProvisionConfig`：旧版预留配置，按 `ServiceName`+`FunctionName`+`Qualifier` 三元组定位已有对象。两者见[预留实例配置](knowledge://clouds/aliyun/products/fc3/provisionconfig.md)。
 
 ### 版本发布与只读查询
-- `ALIYUN::FC3::FunctionVersion`：为 FC3 函数发布版本，见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)；`ALIYUN::FC::Version`：为旧版服务发布版本（`ServiceName` 定位），见[旧版服务、函数与版本](knowledge://clouds/aliyun/products/fc3/legacy-fc.md)。两者是函数级与服务级两套版本类型，字段与返回值不可混用、不要互相替代。
+- `ALIYUN::FC3::FunctionVersion`：为 FC3 函数发布版本，见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)；`ALIYUN::FC::Version`：为旧版服务发布版本（`ServiceName` 定位），见[旧版服务、函数与版本](knowledge://clouds/aliyun/products/fc3/legacy-fc.md)。两套字段与返回值不可混用。
 - `DATASOURCE::FC::Aliases`：只读查询已有旧版服务下的别名列表，服务已存在且不在本栈创建时使用。见[服务别名查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)。
 - `DATASOURCE::FC::CustomDomains`：只读查询已有自定义域名列表，可选 `Prefix` 筛选；取名称用 `DomainNames`，需协议、证书、路由等详情用 `CustomDomains`，不在本栈创建或修改域名。见[自定义域名列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-customdomains.md)。
-- `DATASOURCE::FC::Functions`：只读查询旧版指定服务下已有函数列表，服务与函数不在本栈创建或修改、仅需名称或详情用于输出与引用时使用；必填 `ServiceName`，可选 `Qualifier`、`Prefix` 与 `RefreshOptions` 刷新策略，FC3 无服务层级不套用。见[函数列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-functions.md)。
-- `DATASOURCE::FC::Services`：只读查询账号中已有旧版 FC 2.0 服务列表，按可选 `Prefix` 名称前缀筛选，服务不在本栈创建或修改、仅需名称列表或详情用于输出与后续引用时使用；FC3 函数级对象不套用本查询。见[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)。
+- `DATASOURCE::FC::Functions`：只读查询旧版指定服务下已有函数列表；必填 `ServiceName`，可选 `Qualifier`、`Prefix`、`RefreshOptions`。见[函数列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-functions.md)。
+- `DATASOURCE::FC::Services`：只读查询已有旧版服务列表，可选 `Prefix`。见[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)。
 - `DATASOURCE::FC::Triggers`：只读查询旧版指定服务与函数下已有触发器列表，适用于触发器不在本栈创建或修改的场景；FC3 无服务层级，不套用。定位字段、前缀与刷新策略、输出选择见[触发器列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-triggers.md)。
 
 ### 域名与访问控制
@@ -41,6 +42,6 @@
 
 ## 关键操作判断
 
-- 字段查证顺序：先读本入口与专题；未覆盖或存疑的查官方 ROS 类型页，或按完整类型名（含命名空间）查 API 元数据。ROS 层级、必填性与返回值以类型页为准；未展开对象查 FC API 结构文档，FC 3.0 接口指定 API 版本 `2023-03-30`，两类文档不可替代。
+- 字段查证顺序：先读本入口与专题；未覆盖或存疑的查官方 ROS 类型页，或按完整类型名查 API 元数据。ROS 层级、必填性与返回值以类型页为准；未展开对象查 FC API 结构文档，FC 3.0 接口指定 API 版本 `2023-03-30`，两类文档不可替代。
 - 区分错误性质：元数据 “temporarily unavailable”、域名解析失败属瞬时故障，不代表类型不存在，稍候原样重试一次；仍失败则如实报告临时不可用并改用已核对离线知识，不要反复重试或断言类型不受支持。类型名/字段拼写、缺版本或查询参数错误先修正；必需字段无法确认时标注未确认，不猜测取值或层级。
 - 触发器与配置资源只声明入口或策略；账号侧事实与核实边界见核心选型。完整类型清单见 [FC3 资源索引](https://help.aliyun.com/zh/ros/fc3-resources)与[资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)。
