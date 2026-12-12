@@ -31,6 +31,7 @@
 - [KubernetesClusters](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters)
 - [KubernetesCluster 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetescluster)
 - [ClusterNodePools](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7)
+- [ClusterApplicationResources](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusterapplicationresources)
 - [ClusterApplication](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusterapplication)
 - [ClusterAddons](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusteraddons)
 - [AssociationProperty 取值表](https://help.aliyun.com/zh/ros/cs-resources)

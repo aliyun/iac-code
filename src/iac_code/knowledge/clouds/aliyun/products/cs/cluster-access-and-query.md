@@ -4,7 +4,7 @@
 
 ## 何时查询或授权
 
-- 集群查询按三种场景选型：已知集群 ID 且只需把该 ID 传给下游资源或输出时，直接声明 String 参数并 `Ref`，不追加任何集群数据源；只掌握名称、类型、形态或规格等条件时用 `DATASOURCE::CS::KubernetesClusters` 列表查询定位；已知集群 ID 但下游资源或栈输出需要读取集群运行详情（访问地址、状态、版本、网络、网段等）时，用 `DATASOURCE::CS::KubernetesCluster` 单集群详情查询，见下文。
+- 集群查询按场景选型：已知集群 ID 且只需把该 ID 传给下游资源或输出时，直接声明 String 参数并 `Ref`，不追加任何集群数据源；只掌握名称、类型、形态或规格等条件时用 `DATASOURCE::CS::KubernetesClusters` 列表查询定位；已知集群 ID 但下游资源或栈输出需要读取集群运行详情（访问地址、状态、版本、网络、网段等）时，用 `DATASOURCE::CS::KubernetesCluster` 单集群详情查询，见下文。下游资源或栈输出需要读取集群内指定类型资源（如 Service、ConfigMap、Namespace）的信息时，用 `DATASOURCE::CS::ClusterApplicationResources`，见[查询集群内 Kubernetes 资源](knowledge://clouds/aliyun/products/cs/cluster-application-resources.md)。
 - 查询单个集群下的节点池用 `DATASOURCE::CS::ClusterNodePools`；需要集群访问凭证用 `DATASOURCE::CS::ClusterUserKubeconfig`；需要为 RAM 用户或角色授予集群权限用 `ALIYUN::CS::GrantPermissions`。三者职责不同，不能互相替代。
 - 控制台需要选择既有 ACK 集群 ID 时，参数可使用 `AssociationProperty: ALIYUN::CS::Cluster::ClusterId`，联动筛选通过 `AssociationPropertyMetadata` 常见键如 `RegionId`、`ClusterState` 提供。仅在用户要求或确需控制台选择时写入；未给出的键与完整枚举以[官方取值表](https://help.aliyun.com/zh/ros/cs-resources)为准。
 
@@ -32,7 +32,7 @@
 ```
 
 - 依赖闭合：`ClusterId` 直接引用同栈集群资源或其返回值时形成隐式依赖，查询发生在集群创建之后；未直接引用时用 `DependsOn` 指向本模板集群资源，模板外集群不能作为 `DependsOn` 目标，既有集群 ID 来自参数时不写 `DependsOn`。按环境或模式条件化查询时，本数据源与引用其返回属性的输出声明同一 `Condition`，见下文「条件化查询与边界」。
-- 职责边界：集群访问凭证用 `DATASOURCE::CS::ClusterUserKubeconfig`，节点池用 `DATASOURCE::CS::ClusterNodePools`，本类型不返回 kubeconfig 或节点池列表；查询成功不代表集群健康或应用已部署。
+- 职责边界：集群访问凭证用 `DATASOURCE::CS::ClusterUserKubeconfig`，节点池用 `DATASOURCE::CS::ClusterNodePools`，本类型不返回 kubeconfig、节点池列表或集群内 Kubernetes 对象（后者用 `DATASOURCE::CS::ClusterApplicationResources`）；查询成功不代表集群健康或应用已部署。
 
 ## 节点池查询
 
@@ -67,4 +67,4 @@
 - 按环境或模式只执行部分查询时，可在数据源与输出上使用 ROS `Condition`；条件成立时 `ClusterId` 等必填属性仍须完整，条件不成立时不查询、不输出。条件定义与适用语法见[ROS Conditions](https://help.aliyun.com/zh/ros/user-guide/conditions)。
 - 数据源查询发生在资源栈执行时；生成模板不代表已取得集群、节点池或凭证，也不预设数量、状态或具体 ID。网段冲突、实例可用性、权限、库存与部署结果需结合真实环境确认。
 
-官方依据：[KubernetesCluster](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetescluster)、[ClusterUserKubeconfig](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig)、[KubernetesClusters](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters)、[ClusterNodePools](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7)、[GrantPermissions](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-grantpermissions)、[AssociationProperty 取值表](https://help.aliyun.com/zh/ros/cs-resources)。
+官方依据：[KubernetesCluster](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetescluster)、[ClusterUserKubeconfig](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig)、[KubernetesClusters](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters)、[ClusterNodePools](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7)、[GrantPermissions](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-grantpermissions)、[ClusterApplicationResources](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusterapplicationresources)、[AssociationProperty 取值表](https://help.aliyun.com/zh/ros/cs-resources)。
