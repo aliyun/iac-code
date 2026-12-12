@@ -38,7 +38,7 @@
 
 ## 复用与易错边界
 
-- 已有文件系统：用无默认值参数传入 `FileSystemId`，避免为新增挂载点重建存储。已有 VPC 与交换机仍经参数传入，不由 NAS 资源创建。
+- 已有文件系统：用无默认值参数传入 `FileSystemId`，避免为新增挂载点重建存储。已有 VPC 与交换机仍经参数传入，不由 NAS 资源创建；需要其存储类型、协议、可用区等属性时用 `DATASOURCE::NAS::FileSystem` 查询，见[查询既有 NAS 文件系统信息](knowledge://clouds/aliyun/products/nas/nas-filesystem-lookup.md)。
 - 同栈文件系统：`MountTarget` 用 `Fn::GetAtt` 取 `FileSystemId` 建立依赖；既有网络与权限组可用参数复用。
 - 易错点：极速型或 CPFS 漏掉容量、带宽、可用区或网络字段；`VSwitchId` 不属于 `VpcId`；权限组网络类型与挂载点不一致；通用型同时预配默认挂载点和显式挂载点；把部署成功等同于客户端挂载成功。
 
