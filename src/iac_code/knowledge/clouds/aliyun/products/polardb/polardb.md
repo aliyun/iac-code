@@ -8,7 +8,7 @@ PolarDB 是阿里云自研的云原生关系型数据库，采用计算存储分
 - **复用已有集群**：不声明 `DBCluster`，已知集群 ID 经 String 参数传入各资源的 `DBClusterId`。
 - **动态发现已有资源**：集群用 `DATASOURCE::POLARDB::DBClusters`；GDN ID 未知或只知成员集群 ID 时用 `DATASOURCE::POLARDB::GlobalDatabaseNetworks` 列账号下 GDN。见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)与[GDN 列表](knowledge://clouds/aliyun/products/polardb/query-global-database-networks.md)。
 - **先查可售规格再新建**：`DATASOURCE::POLARDB::DBNodeClasses` 按可用区、引擎版本与 `PayType`（必填）只读查可售规格，输出驱动 `DBNodeClass`，见[规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md)。
-- **调参前查模板**：ID 未知先 `ParameterGroups` 按引擎与版本列候选，再 `ParameterGroup` 查详情，核对版本与重启；均只读，见[模板](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md)与[详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md)。
+- **参数模板**：新建仅 MySQL，见[创建与排查](knowledge://clouds/aliyun/products/polardb/create-parameter-group.md)；查询见[模板](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md)与[详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md)。
 
 ## 资源导航
 
@@ -24,12 +24,13 @@ PolarDB 是阿里云自研的云原生关系型数据库，采用计算存储分
 | `ALIYUN::POLARDB::DBClusterAccessWhiteList` | 独立管理白名单分组或创建后调整；建集群时一次性设置用 `DBCluster.SecurityIPList` | 依赖集群 | [复用](knowledge://clouds/aliyun/products/polardb/cluster-create-or-reuse.md) |
 | `ALIYUN::POLARDB::AITask` | 为既有集群开通 PolarDB for AI；仅明确要求时声明，不创建集群、库或账号 | 依赖集群、已存在的数据库账号与 AI 节点 | [开通 AI](knowledge://clouds/aliyun/products/polardb/enable-ai-task.md) |
 | `ALIYUN::POLARDB::Extensions` | 为集群内库安装扩展（插件），可单库或多库批量；仅明确要求时声明，账号与目标库须就绪 | 集群 ID、账号名与库名列表必填不可更新；无返回属性 | [扩展](knowledge://clouds/aliyun/products/polardb/install-extensions.md) |
+| `ALIYUN::POLARDB::ParameterGroup` | 为 MySQL 5.6/5.7/8.0 集群创建参数模板；不可更新 | 不依赖同栈集群；见专题 | [创建](knowledge://clouds/aliyun/products/polardb/create-parameter-group.md) |
 | `DATASOURCE::POLARDB::DBClusters` | 按筛选条件只读查询已有集群列表，供下游或输出引用 | 集群须已存在；输出为列表 | [集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md) |
 | `DATASOURCE::POLARDB::GlobalDatabaseNetworks` | GDN ID 未知或只知成员集群 ID 时，只读列当前账号 GDN，定位目标与成员 | 筛选可选；不填列全部；`RefreshOptions` 默认 `Never`；输出 `GdnIds`/详情 | [GDN 列表](knowledge://clouds/aliyun/products/polardb/query-global-database-networks.md) |
 | `DATASOURCE::POLARDB::GlobalDatabaseNetwork` | 按已知 `GdnId` 只读查当前账号下单个 GDN，核对成员与连接 | GDN 须已存在；只读不改动 | [GDN 详情](knowledge://clouds/aliyun/products/polardb/query-global-database-network.md) |
 | `DATASOURCE::POLARDB::DBNodeClasses` | 新建前按条件只读查可售规格；查规格不等于查集群 | `PayType` 必填；指定 `DBType` 须同时指定 `DBVersion`；输出为列表 | [规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md) |
-| `DATASOURCE::POLARDB::ParameterGroups` | 模板 ID 未知时按引擎与版本只读列候选，选出 ID 转详情 | `DbVersion`/`DbType` 可选可更新（描述互换见专题）；`RefreshOptions` 默认 `Never`；输出为列表 | [模板](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md) |
-| `DATASOURCE::POLARDB::ParameterGroup` | 按已知 ID 只读查单个模板详情，核对版本与重启影响 | `ParameterGroupId` 必填；`RefreshOptions` 默认 `Never`；输出含 `Parameters`/`DbType`/`DbVersion`/`ForceRestart` | [详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md) |
+| `DATASOURCE::POLARDB::ParameterGroups` | 模板 ID 未知时列候选 | 筛选可选；输出列表；描述互换见专题 | [模板](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md) |
+| `DATASOURCE::POLARDB::ParameterGroup` | 按已知 ID 查详情，核对版本与重启 | `ParameterGroupId` 必填；输出含 `Parameters` 与 `ForceRestart` | [详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md) |
 
 ## 跨资源共性规则
 

@@ -9,7 +9,7 @@
 - 已知模板 ID、需要核对模板内容与影响：声明本类型，把返回属性输出供人工核对或下游判断。
 - 模板 ID 未知：本类型按 ID 查单个模板，不做列表发现；先用 `DATASOURCE::POLARDB::ParameterGroups` 在目标地域按引擎与版本只读列出候选模板、选出 ID（见[查询参数模板列表](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md)），或经控制台确认 ID 再传入，不要臆造 ID。
 - 与其他只读查询同属只读发现，但对象不同，不能互相替代：按地域列出候选模板用 `DATASOURCE::POLARDB::ParameterGroups`（见[查询参数模板列表](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md)）；查账号里已有哪些集群用 `DATASOURCE::POLARDB::DBClusters`（见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)）；查当前能买什么规格用 `DATASOURCE::POLARDB::DBNodeClasses`（见[查询可售卖节点规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md)）；本类型查的是单个参数模板，查模板不等于查集群，也不校验可售规格。
-- 边界：现有官方依据只覆盖查询。模板的创建、修改以及把模板应用到集群的能力未核实，本页不覆盖、不推断写法；需要时查 PolarDB 产品文档与控制台（[产品指南](https://help.aliyun.com/zh/polardb/)）。
+- 边界：本数据源只做查询，不创建、不修改、不删除模板，也不改动集群。创建模板见[创建参数模板与配置排查](knowledge://clouds/aliyun/products/polardb/create-parameter-group.md)；修改以及把模板应用到集群的路径仍以官方资源页与产品文档为准（[产品指南](https://help.aliyun.com/zh/polardb/)），本页不推断写法。
 
 ## 属性与刷新策略
 
