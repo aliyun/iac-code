@@ -8,6 +8,7 @@
 
 - 需要在模板中读取账号下已有域名列表、域名 ID 集合或域名详情，供输出、核对或后续引用时采用。
 - 需要按域名关键字、域名分组或资源组缩小查询范围时采用。
+- 目标是查询某个已确定域名下的解析记录时，改用 `DATASOURCE::DNS::DomainRecords`；域名列表查询回答“账号内有哪些域名”，记录列表查询以必填 `DomainName` 为前提，见[解析记录列表查询](knowledge://clouds/aliyun/products/dns/dns-domain-records-query.md)。
 - 不适用于“让域名出现”：账号下尚无托管域名时，先用 `ALIYUN::DNS::Domain` 新增托管；需要添加解析记录时用 `ALIYUN::DNS::DomainRecord`。不要把数据源当成创建资源。
 
 ## 查询条件与语义

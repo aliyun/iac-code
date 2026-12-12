@@ -10,6 +10,7 @@
 - **添加解析记录**：域名已托管，或同栈由 `ALIYUN::DNS::Domain` 创建时，使用 `ALIYUN::DNS::DomainRecord`。一个逻辑资源对应一条记录；多条记录声明多个资源。
 - **同栈接入再添加记录**：记录的 `DomainName` 用 `Fn::GetAtt` 取域名资源的 `DomainName` 输出，避免调用方重复输入同一域名。
 - **只需查询存量域名**：改用 `DATASOURCE::DNS::Domains`。数据源不能让域名出现；需要普通解析记录时也不必声明 `ALIYUN::DNS::Instance`。
+- **只需查询或核对存量解析记录**：改用 `DATASOURCE::DNS::DomainRecords`。它只读返回记录 ID 与记录明细，不创建记录；搜索模式与输出引用见[解析记录列表查询](knowledge://clouds/aliyun/products/dns/dns-domain-records-query.md)。
 
 ## 域名托管与 NS 委派
 

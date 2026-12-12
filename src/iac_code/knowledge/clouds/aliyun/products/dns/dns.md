@@ -7,6 +7,7 @@
 ## 资源选型
 
 - **已托管域名添加解析记录**：使用 `ALIYUN::DNS::DomainRecord`。前提是域名已经托管在当前账号；一条逻辑资源对应一条记录，不需要重复声明托管域或购买实例。配置判断见[域名接入与解析记录配置](knowledge://clouds/aliyun/products/dns/dns-domain-hosting-and-records.md)。
+- **只读查询域名下存量解析记录**：使用 `DATASOURCE::DNS::DomainRecords`。以已托管域名为前提读取记录列表，输出 `DomainRecordIds` 或 `DomainRecords` 供核对与后续引用，不创建或修改记录；`DomainName` 必填，搜索条件分组与刷新策略见[解析记录列表查询](knowledge://clouds/aliyun/products/dns/dns-domain-records-query.md)。
 - **新域名首次接入托管**：使用 `ALIYUN::DNS::Domain`。仅在域名尚未托管时创建；同栈添加记录时，记录的 `DomainName` 可引用该资源输出的 `DomainName`。详见[域名接入与解析记录配置](knowledge://clouds/aliyun/products/dns/dns-domain-hosting-and-records.md)。
 - **新购付费解析实例**：使用 `ALIYUN::DNS::Instance`。当业务需要付费版本、DNS 防护、更多可绑定域名或公网缓存解析能力时采用；仅添加解析记录或查询存量域名不需要该资源。详见[付费解析实例选购](knowledge://clouds/aliyun/products/dns/dns-paid-instance-selection.md)。
 - **缓存权威代理域名（回源已有权威 DNS）**：使用 `ALIYUN::DNS::CacheDomain`。企业已有自建或第三方权威 DNS、希望借助云上缓存解析对外服务而不用把记录迁入托管时采用，而不是普通托管加解析记录；前提是已有可关联的解析实例（`InstanceId` 必填，复用已有或同栈新购；新购实例按缓存公网区 `CachedPublicZone` 选型）。域名与源站 `Host`/`Port` 创建后不可原地更新，输出可引用 `DomainName`。详见[缓存域名接入与回源配置](knowledge://clouds/aliyun/products/dns/dns-cache-domain.md)。
@@ -40,6 +41,7 @@
 - [ALIYUN::DNS::Instance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-instance)
 - [ALIYUN::DNS::CacheDomain](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-cachedomain)
 - [DATASOURCE::DNS::DomainGroups](https://help.aliyun.com/zh/ros/developer-reference/datasource-dns-domaingroups)
+- [DATASOURCE::DNS::DomainRecords](https://help.aliyun.com/zh/ros/developer-reference/datasource-dns-domainrecords)
 - [DATASOURCE::DNS::Domains](https://help.aliyun.com/zh/ros/developer-reference/datasource-dns-domains)
 - [ALIYUN::DNS::AddressPool](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-addresspool)
 - [ALIYUN::DNS::AccessStrategy](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-accessstrategy)
