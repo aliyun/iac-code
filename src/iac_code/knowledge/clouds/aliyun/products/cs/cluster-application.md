@@ -7,7 +7,7 @@
 - 已有目标集群（同栈新建集群资源，或经 String 参数传入既有集群 ID），需要把 Kubernetes YAML 清单实际部署到该集群时，声明 `ALIYUN::CS::ClusterApplication`。该类型执行容器应用部署，不创建集群或节点池，但默认 `RolePolicy` 会自动创建并绑定管理员角色，授权影响见下文；集群创建选型见[创建集群](knowledge://clouds/aliyun/products/cs/cluster-creation.md)。
 - 与 `ALIYUN::ACK::Template` 分工不同：后者只把 YAML 保存为编排模板资产，保存模板不代表已部署，见[管理 Kubernetes 编排模板](knowledge://clouds/aliyun/products/cs/kubernetes-template.md)；需要真正把 YAML 应用到集群时用本类型。
 - 与 `ALIYUN::CS::ClusterAddons` 分工不同：后者为集群安装组件（如网络插件、日志服务类 addon），本类型部署业务 YAML 清单；安装或调整集群组件不用本类型，见[安装集群组件](knowledge://clouds/aliyun/products/cs/cluster-addons.md)。
-- 已知集群 ID 直接经参数引用；只有按名称、类型等条件定位集群时才用集群数据源，见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。
+- 已知集群 ID 直接经参数引用；按名称、类型等条件定位集群用列表查询，需要读取集群详情输出时用单集群详情查询，见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。
 
 ## 依赖与建栈前定案
 

@@ -8,7 +8,7 @@
 - 与 `ALIYUN::CS::ClusterApplication` 分工不同：后者把 Kubernetes YAML 清单字符串（`YamlContent`）应用到集群，本类型按 `ChartUrl` 部署 Helm Chart，`Type` 仅取 `helm`，不接收裸 YAML 清单；按内容形态选类型，两者输入形态与可更新性都不同，不能互相替代，见[部署容器应用](knowledge://clouds/aliyun/products/cs/cluster-application.md)。
 - 与 `ALIYUN::CS::ClusterAddons` 分工不同：后者为集群安装组件（addon），本类型部署业务 Helm 应用，见[安装集群组件](knowledge://clouds/aliyun/products/cs/cluster-addons.md)。
 - 与 `ALIYUN::ACK::Template` 分工不同：后者只把 YAML 保存为编排模板资产，保存不代表已部署，见[管理 Kubernetes 编排模板](knowledge://clouds/aliyun/products/cs/kubernetes-template.md)。
-- 已知集群 ID 直接经参数引用，不重复创建集群；只有按名称、类型等条件定位集群时才用集群数据源，见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。
+- 已知集群 ID 直接经参数引用，不重复创建集群；按名称、类型等条件定位集群用列表查询，需要读取集群详情输出时用单集群详情查询，见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。
 
 ## 必填输入与建栈前定案
 

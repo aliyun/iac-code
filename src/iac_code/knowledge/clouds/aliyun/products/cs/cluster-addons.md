@@ -8,7 +8,7 @@
 - 在既有集群上保持集群与已装组件现状、以最小变更新增组件安装时，只新增本资源声明，不改动集群资源本身，也不为此重建集群。
 - 与 `ALIYUN::CS::ClusterApplication` 分工不同：后者把 Kubernetes YAML 清单部署为集群内的应用，本类型安装和管理集群组件，两者不能互相替代，见[部署容器应用](knowledge://clouds/aliyun/products/cs/cluster-application.md)；只保存编排模板资产用 `ALIYUN::ACK::Template`，见[管理 Kubernetes 编排模板](knowledge://clouds/aliyun/products/cs/kubernetes-template.md)。
 - 随集群创建一次性确定的初始组件写在托管集群自身的 `Addons` 列表，见[创建集群](knowledge://clouds/aliyun/products/cs/cluster-creation.md)；集群建成后新增组件或调整组件配置用本类型，其 `Addons` 允许更新。两处 `Addons` 属不同资源的 schema，约束分别核对，不互相套用。
-- 已知集群 ID 直接经参数引用，不重复创建集群；只有按名称、类型等条件定位集群时才用集群数据源，见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。
+- 已知集群 ID 直接经参数引用，不重复创建集群；按名称、类型等条件定位集群用列表查询，需要读取集群详情输出时用单集群详情查询，见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。
 
 ## 依赖与建栈前定案
 
