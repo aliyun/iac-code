@@ -12,7 +12,7 @@
 
 ## 关键选择
 
-- `InstanceType` 取 `HostedPublicZone` 或 `CachedPublicZone`，分别对应托管公网区与缓存公网区；按权威托管还是缓存场景选择，与 `Version` 的配套条件以官方资源 schema 为准。
+- `InstanceType` 取 `HostedPublicZone` 或 `CachedPublicZone`，分别对应托管公网区与缓存公网区；按权威托管还是缓存场景选择，与 `Version` 的配套条件以官方资源 schema 为准。缓存公网区实例下添加缓存域名（权威代理）并回源自建/第三方权威 DNS 的判断见[缓存域名接入与回源配置](knowledge://clouds/aliyun/products/dns/dns-cache-domain.md)。
 - `Version` 必填，允许值为 `version_personal`、`version_enterprise_basic`、`version_enterprise_advanced`、`version_cached_basic`。官方说明创建后仅支持升级，初始版本应按当前业务能力选择。
 - `DNSSecurity` 必填，取值 `no`、`basic`、`advanced`，按是否需要 DNS 攻击防护以及防护等级选择。
 - `DomainNumbers` 必填，范围为 1–100，表示可绑定域名数量；应覆盖当前及计划接入的域名数。它是域名数量约束，不是解析记录数量。
