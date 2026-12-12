@@ -7,7 +7,7 @@
 - 复用栈外已有主题，需要回读配置与运行态统计——消息最长存活时间、消息体最大长度、当前消息数、日志开关、公网/内网访问地址、创建与最近修改时间——而不创建、不修改主题时，用本数据源。
 - 主题就在同栈创建、所需输出创建资源已提供（`TopicUrl`、`TopicName`、`ARN.WithSlash`）时，直接对 `ALIYUN::MNS::Topic` 的输出 `Fn::GetAtt` 取值，不为回读另加查询；创建资源不提供消息数等运行态统计与 `TopicInnerUrl`，确需这些输出才引入本数据源（创建侧约束见[主题发布订阅与消息路由](knowledge://clouds/aliyun/products/mns/topic-pubsub.md)）。
 - 需要新建主题或调整其可更新配置（如 `MaximumMessageSize`、`LoggingEnabled`）时用 `ALIYUN::MNS::Topic`；本数据源只读，不能替代创建，也不能借它修改主题。
-- 只读对象是队列或订阅时改用对应数据源：队列见[队列创建与只读查询](knowledge://clouds/aliyun/products/mns/queue-create-and-query.md)与[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)，订阅须“主题名 + 订阅名”双必填，见[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)。
+- 只读对象是队列或订阅时改用对应数据源：队列见[队列创建与只读查询](knowledge://clouds/aliyun/products/mns/queue-create-and-query.md)与[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)，订阅须“主题名 + 订阅名”双必填，见[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)；需要账号级主题名称/详情列表（盘点多个主题）时改用 `DATASOURCE::MNS::Topics`，见[账号级主题盘点与列表查询](knowledge://clouds/aliyun/products/mns/topics-inventory-and-refresh.md)。
 - 结果是查询时刻的快照，不是实时监控；栈更新时是否重新查询由 `RefreshOptions` 决定（见下）。
 
 ## 输入与依赖
@@ -23,7 +23,7 @@
 - 可选、允许更新；有效值 `Never`（默认）与 `Always`：`Never` 在资源栈更新时从不刷新数据源，输出沿用此前查询的快照，可能滞后于主题实际配置与消息数；`Always` 在每次栈更新时重新查询最新详情。
 - 决策：一次性回读、取值相对稳定（地址、创建时间、配置上限）时沿用默认 `Never`——省略该属性与显式写 `Never` 等价，不必为表达默认值而补写；希望栈更新后输出反映最新消息数、日志开关或最近修改时间（如主题配置已在栈外调整、消息持续进出）时显式写 `Always`。用户明确要求写出某取值时，即使等于默认值也按要求显式写入。
 - 该策略只作用于栈更新时机，不是持续轮询、持续观测或报警；需另选相应产品能力并核对官方资料。`Never` 下的 `MessageCount` 等运行态是查询时刻快照，交付说明应注明时效，不当实时监控用。
-- 上述默认值与语义对本类型经官方文档核实，`DATASOURCE::MNS::Queues` 与 `DATASOURCE::MNS::Subscription` 亦同（分别见[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)、[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)）；单队列 `DATASOURCE::MNS::Queue` 的默认值现有摘录未覆盖，不要跨类型套用。
+- 上述默认值与语义对本类型经官方文档核实，`DATASOURCE::MNS::Queues`、`DATASOURCE::MNS::Topics` 与 `DATASOURCE::MNS::Subscription` 亦同（分别见[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)、[账号级主题盘点与列表查询](knowledge://clouds/aliyun/products/mns/topics-inventory-and-refresh.md)、[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)）；单队列 `DATASOURCE::MNS::Queue` 的默认值现有摘录未覆盖，不要跨类型套用。
 
 ## 输出引用（Fn::GetAtt）
 
@@ -52,6 +52,6 @@
 - 只读复核：此类任务的模板应只含本数据源资源及所需参数、条件与输出，不应出现 `ALIYUN::MNS::Topic` 创建资源；交付前回读确认 `TopicName` 已提供、没有新建或改动主题，且输出逐项取自上面的返回值列表（元数据取舍见主入口“关键判断”）。
 - 输出名逐字核对：本数据源输出是 `MaxMessageSize`，创建资源输入是 `MaximumMessageSize`，两者不同名，跨资源复制表达式前先核对目标资源的可用输出/属性列表；`LoggingEnabled` 两边同名但方向不同（创建为可写输入、数据源为只读输出）。
 - `TopicUrl` 在创建与数据源两侧同名可用，但 `TopicInnerUrl`、`MessageCount` 等仅数据源提供，`ARN.WithSlash` 仅创建提供；不跨类型取值。
-- 常见误选型：需回读统计却新建主题；同栈创建主题后仍为其 `TopicName`、`TopicUrl` 另加数据源；把官方描述的“单个主题详情”当账号级列表枚举；把默认 `Never` 当作“栈更新会刷新”，或把 `MessageCount` 当实时值。
+- 常见误选型：需回读统计却新建主题；同栈创建主题后仍为其 `TopicName`、`TopicUrl` 另加数据源；把官方描述的“单个主题详情”当账号级列表枚举（需名称/详情列表改用 `DATASOURCE::MNS::Topics`，见[账号级主题盘点与列表查询](knowledge://clouds/aliyun/products/mns/topics-inventory-and-refresh.md)）；把默认 `Never` 当作“栈更新会刷新”，或把 `MessageCount` 当实时值。
 - 未确认项（使用前查官方文档，仍无法确认时在交付说明中如实注明，不得臆造）：主题不存在或名称不匹配时的行为；时间字段的精确格式。
 - 本页只支撑模板生成与离线校验，不证明云端库存、权限、部署结果或运行时健康。
