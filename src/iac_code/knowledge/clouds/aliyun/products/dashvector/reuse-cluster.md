@@ -1,6 +1,6 @@
 # 复用已有 DashVector 集群与引用边界
 
-返回主入口：[向量检索服务 DashVector](knowledge://clouds/aliyun/products/dashvector/dashvector.md)。已有集群的名称、`ClusterType` 与 `ReplicaCount` 已满足要求，且不需要本栈管理其生命周期时，优先复用，避免重复创建造成同名冲突或资源浪费。需要新建时见[随栈创建 DashVector 集群](knowledge://clouds/aliyun/products/dashvector/create-cluster.md)。
+返回主入口：[向量检索服务 DashVector](knowledge://clouds/aliyun/products/dashvector/dashvector.md)。已有集群的名称、`ClusterType` 与 `ReplicaCount` 已满足要求，且不需要本栈管理其生命周期时，优先复用，避免重复创建造成同名冲突或资源浪费。需要新建时见[随栈创建 DashVector 集群](knowledge://clouds/aliyun/products/dashvector/create-cluster.md)。已有集群配置不再满足要求、需变更规格或副本数时，见[集群配置迁移与既有资源保护](knowledge://clouds/aliyun/products/dashvector/migrate-cluster.md)。
 
 ## 栈外实例标识与连接地址来源
 
@@ -8,8 +8,8 @@
 
 ## IgnoreExisting：同名集群处理
 
-- `IgnoreExisting` 为可选 boolean。官方摘录说明取 `False` 时 ROS 执行唯一性检查，同名集群已存在则报错。
-- 取 `True` 的完整语义与默认值未在当前证据中给出，使用前先查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)。
+- `IgnoreExisting` 为可选 boolean。官方属性表标注取 `true` 为「忽略」、`false` 为「不忽略」；取 `False` 时 ROS 执行唯一性检查，同名集群已存在则报错。
+- 「忽略」的具体行为（是否跳过创建、输出如何取值）与默认值官方文档未说明，使用前先查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)或 ROS `GetResourceType`，不臆造语义。
 - 不要把该属性理解为导入、查询或修改既有集群的通用机制。
 
 ## 条件创建

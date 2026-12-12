@@ -36,7 +36,7 @@
 
 ## 字段不可更新
 
-官方 ROS 资源文档将 `ClusterName`、`ClusterType`、`ReplicaCount`、`IgnoreExisting` 均标记为「允许更新：否」。变更规格或副本数时，不要假设 ROS 会原地完成变更；先评估新建集群与数据迁移，或调整部署方案。
+官方 ROS 资源文档将 `ClusterName`、`ClusterType`、`ReplicaCount`、`IgnoreExisting` 均标记为「允许更新：否」。变更规格或副本数时，不要假设 ROS 会原地完成变更；先评估新建集群与数据迁移，或调整部署方案。升配适用性、ROS 更新行为与迁移决策清单见[集群配置迁移与既有资源保护](knowledge://clouds/aliyun/products/dashvector/migrate-cluster.md)。
 
 ## 创建时易错边界
 
