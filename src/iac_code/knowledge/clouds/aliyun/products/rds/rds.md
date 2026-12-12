@@ -1,8 +1,17 @@
-# 阿里云 RDS 选型指南
+# 阿里云 RDS 产品指南
 
-## 相关知识
+RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、PostgreSQL 和 MariaDB，适合把高可用、备份恢复、监控与弹性伸缩交给云服务托管。模板既可以创建数据库账号、数据库等对象，也可以只引用既有实例。 [云数据库RDS简介](https://help.aliyun.com/zh/rds/product-overview/what-is-apsaradb-rds-what-is-apsaradb-rds)
 
+## 相关专题
+
+- [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)
 - [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)
+
+## 资源选择顺序
+
+1. 只引用既有 RDS 实例、不新建实例时，使用 `DATASOURCE::RDS::DBInstance`。
+2. 创建账号、数据库或授权时，先确认目标实例，再按依赖顺序组合 `ALIYUN::RDS::Account`、`ALIYUN::RDS::Database` 和 `ALIYUN::RDS::AccountPrivilege`。
+3. 评估可创建规格时，先查询可用规格，再按引擎、系列、资源需求和可用区筛选。
 
 ## 引擎选择
 
@@ -61,12 +70,13 @@
 - `MasterUserType: Super`：超级账户，自动拥有所有数据库的全部权限，**不需要**创建 `ALIYUN::RDS::AccountPrivilege` 资源
 - `MasterUserType: Normal`：普通账户，需通过 `ALIYUN::RDS::AccountPrivilege` 单独授权数据库访问权限
 
-## 最佳实践
+## 引用既有 RDS 实例
 
-- 连接池：应用层使用连接池（如 HikariCP、pgBouncer），避免连接数暴涨
-- 慢查询：开启慢查询日志，阈值 1 秒
-- 参数调优：生产环境根据业务调整 `innodb_buffer_pool_size` 等核心参数
-- 只读实例：读多写少场景添加只读实例分担压力
+`DATASOURCE::RDS::DBInstance` 用于查询既有 RDS 实例，不创建或修改实例。模板不新建实例、仅把既有实例信息用于输出或后续配置时采用；目标实例应已存在且可查询。实例 ID 是否显式传入、栈更新时选择 `Never` 还是 `Always`、以及应暴露哪些返回属性，见 [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)。 [DBInstance 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-dbinstance)
+
+## 数据库账号与库
+
+`ALIYUN::RDS::Account` 用于在指定实例上创建数据库账号，核心依赖是 `DBInstanceId`，账号名与密码应由调用方参数传入，不要在输出中暴露密码。`ALIYUN::RDS::Database` 用于在实例下创建数据库，依赖实例 ID，并需按目标引擎选择 `CharacterSetName`。两者可以引用既有实例或同栈创建的实例；同栈创建并授权时遵循下方 `AccountPrivilege` 的依赖顺序。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
 
 ## 既有 RDS SQL Server 实例接入 AD 域
 
@@ -75,6 +85,13 @@
 ## 通过 ROS 为数据库账号授权
 
 `ALIYUN::RDS::AccountPrivilege` 为数据库账号授予访问权限。必填的 `DBInstanceId`、`AccountName`、`DBName` 和 `AccountPrivilege` 均为字符串。一次指定多个数据库时，`DBName` 和 `AccountPrivilege` 各用半角逗号分隔，名称与权限按位置一一对应。权限可选 `ReadWrite`、`ReadOnly`、`DDLOnly` 和 `DMLOnly`，按目标引擎支持情况选择。同一栈创建 `ALIYUN::RDS::Database` 和 `ALIYUN::RDS::Account` 时，按官方资源约定让数据库通过 `DependsOn` 依赖账号，并在授权资源中引用所需数据库和账号。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
+
+## 最佳实践
+
+- 连接池：应用层使用连接池（如 HikariCP、pgBouncer），避免连接数暴涨
+- 慢查询：开启慢查询日志，阈值 1 秒
+- 参数调优：生产环境根据业务调整 `innodb_buffer_pool_size` 等核心参数
+- 只读实例：读多写少场景添加只读实例分担压力
 
 ## 库存相关属性（模板中须参数化为 Parameters）
 
