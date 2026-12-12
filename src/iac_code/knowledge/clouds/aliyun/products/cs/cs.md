@@ -1,6 +1,6 @@
 # 容器服务 Kubernetes 版（ACK / CS）
 
-容器服务 Kubernetes 版（ACK）用于创建和运维 Kubernetes 集群、节点池、集群组件安装、集群访问授权与容器应用编排模板。托管集群的控制面由阿里云维护，ECS 工作节点由节点池管理；ASK（Serverless）形态不管理 ECS 工作节点。ROS 模板只是资源声明，不代表云端资源、凭证、权限、库存或应用部署结果已经验证。产品能力见 [ACK 产品文档](https://help.aliyun.com/zh/ack/)。
+容器服务 Kubernetes 版（ACK）用于创建和运维 Kubernetes 集群、节点池、集群组件安装、集群访问授权、Helm 应用部署与容器应用编排模板。托管集群的控制面由阿里云维护，ECS 工作节点由节点池管理；ASK（Serverless）形态不管理 ECS 工作节点。ROS 模板只是资源声明，不代表云端资源、凭证、权限、库存或应用部署结果已经验证。产品能力见 [ACK 产品文档](https://help.aliyun.com/zh/ack/)。
 
 ## 资源选型
 
@@ -15,6 +15,7 @@
 | 查询单个集群的节点池 | `DATASOURCE::CS::ClusterNodePools` | 必填 `ClusterId`，查询范围限单个集群；返回 `NodePoolIds` 与 `NodePools`，ASK 不适用。见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。 |
 | 获取集群访问凭证 | `DATASOURCE::CS::ClusterUserKubeconfig` | 必填 `ClusterId`；按内网/公网与有效期选择，返回的 `Config` 是敏感凭证。见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。 |
 | 部署容器应用到集群 | `ALIYUN::CS::ClusterApplication` | 把 Kubernetes YAML 字符串部署到 `ClusterId` 指定的集群（同栈新建资源引用或参数传入既有 ID）；必填 `ClusterId` 与 `YamlContent`，`ClusterId` 与 `DefaultNamespace` 不可更新，删除边界随 `CreationMode` 变化；只保存模板资产用 `ALIYUN::ACK::Template`，安装集群组件用 `ALIYUN::CS::ClusterAddons`。见[部署容器应用](knowledge://clouds/aliyun/products/cs/cluster-application.md)。 |
+| 按 Chart 地址部署 Helm 应用 | `ALIYUN::CS::ApplicationDeployment` | 已有目标集群（同栈集群资源引用或参数传入既有集群 ID）时，按 `ChartUrl` 把 Helm 应用部署到指定命名空间与应用名；必填 `ClusterId`、`ChartUrl`、`Namespace`、`Name`、`Type`（仅取 `helm`），`Values` 为可选 Map；官方属性表所列属性均不允许更新，须建栈前定案；`Fn::GetAtt` 返回 `TaskId`。部署 YAML 清单用 `ALIYUN::CS::ClusterApplication`，安装集群组件用 `ALIYUN::CS::ClusterAddons`。见[部署 Helm 应用](knowledge://clouds/aliyun/products/cs/helm-application-deployment.md)。 |
 | 为既有集群安装组件 | `ALIYUN::CS::ClusterAddons` | 为同栈新建或参数传入的既有集群安装组件；必填 `ClusterId`（不可更新，建栈前定案）与 `Addons`（可更新）。保留已装组件及其配置用 `InstalledIgnore=true`，确需覆盖已装配置才用 `OverrideExisting=true`，两者互斥且默认均为 `false`；删除仅卸载创建阶段安装的组件，默认 `RolePolicy` 自动创建并绑定管理员角色。见[安装集群组件](knowledge://clouds/aliyun/products/cs/cluster-addons.md)。 |
 | 保存 Kubernetes 编排模板 | `ALIYUN::ACK::Template` | 管理容器服务编排模板资产；必填 `Template` 与 `TemplateName`，不是集群创建或应用部署资源。见[管理 Kubernetes 编排模板](knowledge://clouds/aliyun/products/cs/kubernetes-template.md)。 |
 
@@ -38,5 +39,6 @@
 - [ClusterNodePools 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7)
 - [ClusterUserKubeconfig 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig)
 - [ClusterApplication](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusterapplication)
+- [ApplicationDeployment](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-applicationdeployment)
 - [ClusterAddons](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusteraddons)
 - [ACK Template 与 ROS 资源元数据](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)
