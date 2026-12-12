@@ -12,6 +12,8 @@
 
 更新行为：`DomainName` 不允许更新；`Protocol`、`AuthConfig` 及上述可选属性均允许更新。`Fn::GetAtt`：`DomainName`。启用 HTTPS 需要证书；路由指向的函数须存在；域名解析与备案状态在目标账号核实。HTTP 触发器自带的公网/内网地址与自定义域名是不同入口，见[配置事件触发器](knowledge://clouds/aliyun/products/fc3/trigger.md)。
 
+不要与旧版 `ALIYUN::FC::CustomDomain` 混用：后者属 FC 2.0 服务层级，路由必填 `ServiceName`，协议、证书单行转义与不可更新字段的排查见[旧版自定义域名配置排查](knowledge://clouds/aliyun/products/fc3/legacy-fc-customdomain.md)。
+
 ## ALIYUN::FC3::FunctionVersion（发布函数版本）
 
 把函数当前配置发布为版本，供后续按版本引用或让触发器 `Qualifier` 绑定固定版本（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-functionversion)）。必填 `FunctionName`（String），可选 `Description`（String），两者均标注不允许更新；目标函数须已存在或同栈声明。`Fn::GetAtt`：`FunctionName`、`Description`、`CreateTime`、`LastModifiedTime`——没有 `VersionId`，不要套用旧版服务级 `ALIYUN::FC::Version` 的返回值（`ServiceName`、`VersionId`，见[旧版服务、函数与版本](knowledge://clouds/aliyun/products/fc3/legacy-fc.md)）；两者是函数级与服务级两套版本类型，字段不可混用、不要互相替代。

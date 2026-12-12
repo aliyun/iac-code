@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-账号中已有自定义域名、不在本栈创建、修改或删除，仅需把域名名称列表或协议、证书、路由等详情经输出用于展示与后续引用，可选按名称前缀筛选时，用 `DATASOURCE::FC::CustomDomains`。官方类型页载明该类型用于获取函数服务的自定义域名列表；作为数据源仅做查询，不创建、修改或删除云资源，因此不要为查询顺带声明 `ALIYUN::FC3::CustomDomain` 等域名管理资源（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-customdomains)）。后者是单个域名的管理资源，用于创建或更新路由、证书等域名配置；需要管理域名本身时才声明它，见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)。
+账号中已有自定义域名、不在本栈创建、修改或删除，仅需把域名名称列表或协议、证书、路由等详情经输出用于展示与后续引用，可选按名称前缀筛选时，用 `DATASOURCE::FC::CustomDomains`。官方类型页载明该类型用于获取函数服务的自定义域名列表；作为数据源仅做查询，不创建、修改或删除云资源，因此不要为查询顺带声明 `ALIYUN::FC3::CustomDomain` 或旧版 `ALIYUN::FC::CustomDomain` 等管理资源（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-customdomains)）——两者用于创建或更新单个域名的路由、证书等配置，需要管理域名本身时才声明：FC3 见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)，旧版见[旧版自定义域名配置排查](knowledge://clouds/aliyun/products/fc3/legacy-fc-customdomain.md)。
 
 适用前提：类型名逐字使用 `DATASOURCE::FC::CustomDomains`，命名空间是 `DATASOURCE::FC`（不是 `FC3`，也不是管理资源 `ALIYUN::FC3::CustomDomain`）。类型页描述其为“函数服务的自定义域名列表”，返回详情的 `RouteConfig` 官方示例含 `ServiceName`；摘录未明示 FC 2.0/FC 3.0 归属，不要按本参考的 FC3 标题推断，面向 FC3 函数时先核对类型页与目标账号返回的路由字段，不要把 FC3 管理资源输入、旧版服务层级或本数据源返回字段互相套用。与同命名空间[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)的分工：本类型查自定义域名列表，服务列表查账号内服务，输出与过滤对象不同，不互相替代。
 

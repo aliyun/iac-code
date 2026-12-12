@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-维护 FC 2.0 存量资源或业务明确指定旧版类型时使用 `ALIYUN::FC::*`；新建 Serverless 应用优先 FC3（见主参考核心选型）。需要为旧版函数接事件源时，见[旧版事件触发器](knowledge://clouds/aliyun/products/fc3/legacy-fc-trigger.md)。旧版函数必须从属服务，服务级承载日志、NAS、VPC 等配置；两套体系属性结构不可混用，按指定类型生成，不要擅自改名或换类型。
+维护 FC 2.0 存量资源或业务明确指定旧版类型时使用 `ALIYUN::FC::*`；新建 Serverless 应用优先 FC3（见主参考核心选型）。需要为旧版函数接事件源时，见[旧版事件触发器](knowledge://clouds/aliyun/products/fc3/legacy-fc-trigger.md)；绑定自有域名时，见[旧版自定义域名配置排查](knowledge://clouds/aliyun/products/fc3/legacy-fc-customdomain.md)。旧版函数必须从属服务，服务级承载日志、NAS、VPC 等配置；两套体系属性结构不可混用，按指定类型生成，不要擅自改名或换类型。
 
 ## ALIYUN::FC::Service（服务）
 
