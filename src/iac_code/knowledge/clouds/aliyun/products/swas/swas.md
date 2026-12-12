@@ -24,13 +24,10 @@
 
 ## ROS 资源：批量筛选已有实例
 
-`DATASOURCE::SWAS::Instances` 同为只读数据源，按实例 ID 列表、名称、套餐类型、资源组与实例状态批量筛选部署地域中的已有实例，不创建或修改实例；需要圈定多台实例并把查询结果交给输出或下游资源引用时选用。返回 `Instances` 详情列表与 `InstanceIds` ID 列表两类输出；`Properties.RefreshOptions` 默认 `Never`（栈更新不重新查询），更新后依赖栈外最新实例信息时显式设为 `Always`。筛选合法取值、两类输出的引用示例与刷新时机判断见[按条件批量查询已有实例](knowledge://clouds/aliyun/products/swas/batch-query-instances.md)。
+`DATASOURCE::SWAS::Instances` 用于批量读取部署地域中一台或多台已有实例并交给输出或下游引用，不创建或修改实例；查询不限本栈资源，交给下游批量操作前须显式圈定范围，筛选、命中范围、输出与刷新见[按条件批量查询已有实例](knowledge://clouds/aliyun/products/swas/batch-query-instances.md)。
 
 ## 官方参考
 
-- [产品概述](https://help.aliyun.com/zh/simple-application-server/product-overview/what-is-simple-application-server)
-- [与 ECS 对比](https://help.aliyun.com/zh/simple-application-server/product-overview/comparison-between-simple-application-server-and-ecs)
-- [使用限制](https://help.aliyun.com/zh/simple-application-server/product-overview/limits)
 - [计费项](https://help.aliyun.com/zh/simple-application-server/product-overview/billable-items)
 - [DATASOURCE::SWAS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)
 - [DATASOURCE::SWAS::Instances](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)
