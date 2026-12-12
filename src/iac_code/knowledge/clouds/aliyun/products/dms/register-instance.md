@@ -6,6 +6,7 @@
 
 使用 `ALIYUN::DMS::Instance` 把一个已有数据库实例注册到 DMS，纳入 DMS 的管理、授权、审计或查询体系（字段与条件以 [官方 Instance 页](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dms-instance#concept-1930538) 为准）。该资源建立注册关系，不创建数据库实例本身，也不替代 RDS、ECS、Redis、MongoDB 等产品资源。
 
+- 新版录入选择：需求或调用方明确要求新版 DMS 录入时，不使用本资源，改用 `ALIYUN::DMS::Instance2`，见 [DMS 新版数据库实例录入](knowledge://clouds/aliyun/products/dms/register-instance2.md)；两者的 DBA 标识与条件必填不同，不要因字段同名迁移约束。
 - 同栈创建：先创建或引用底层实例并获得可访问的连接信息，再注册到 DMS；底层资源变更仍由对应云产品资源管理。
 - 复用存量：数据库已经注册到 DMS 时，不需要为了查询它而重复声明 Instance；后续查询见 [DMS 数据库查询](knowledge://clouds/aliyun/products/dms/query-database.md)。
 - 只录入用户：不需要注册实例，使用 [DMS 用户录入](knowledge://clouds/aliyun/products/dms/enroll-user.md)。

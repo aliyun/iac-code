@@ -6,7 +6,7 @@
 
 使用 `ALIYUN::DMS::User` 把本企业新用户录入 DMS（字段、更新能力与输出以 [官方 User 页](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dms-user#concept-1957117) 为准）。适用前提是已经存在阿里云 UID：该资源把既有 UID 登记为 DMS 用户，并可配置状态、角色、用户名与联系电话；官方属性清单未提供创建阿里云账号或设置登录密码的属性。
 
-如果目标只是查询数据库元数据或注册数据库实例，不要使用 User；分别采用 [DMS 数据库查询](knowledge://clouds/aliyun/products/dms/query-database.md) 或 [DMS 数据库实例注册](knowledge://clouds/aliyun/products/dms/register-instance.md)。
+如果目标只是查询数据库元数据或注册/录入数据库实例，不要使用 User；分别采用 [DMS 数据库查询](knowledge://clouds/aliyun/products/dms/query-database.md)，或按版本选择 [DMS 数据库实例注册](knowledge://clouds/aliyun/products/dms/register-instance.md)、[DMS 新版数据库实例录入](knowledge://clouds/aliyun/products/dms/register-instance2.md)。
 
 建模顺序：先确认调用方已提供既有阿里云 UID；再按企业管理要求选择 `Status` 与 `RoleNames`；最后按需引用 `UserId`、`RoleIds`、`ParentUid` 等输出。
 
@@ -20,7 +20,7 @@
 - `UserName` 与 `Mobile` 均为可选 String；官方页未给出格式、唯一性或必填条件，未核实前不要添加额外校验规则。
 - 官方页未说明各角色的权限边界，也未说明省略 `Status` 或 `RoleNames` 时的默认值；授权与默认状态决策需结合 DMS 权限文档或企业管理要求，不要凭角色名或字段缺失推断。
 
-官方 User 页未声明与 `ALIYUN::DMS::Instance` 或 `DATASOURCE::DMS::Database` 的依赖字段或依赖要求。用户录入可与数据库注册同栈或分栈；若需求指定依赖，按该约束建模，不要默认强制耦合。
+官方 User 页未声明与 `ALIYUN::DMS::Instance`、`ALIYUN::DMS::Instance2` 或 `DATASOURCE::DMS::Database` 的依赖字段或依赖要求。用户录入可与数据库注册/录入同栈或分栈；若需求指定依赖，按该约束建模，不要默认强制耦合。
 
 ## 输出引用
 

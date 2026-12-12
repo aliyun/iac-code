@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-使用 `DATASOURCE::DMS::Database` 查询已经注册到 DMS 的单个数据库元数据（字段与输出以 [官方 Database 页](https://help.aliyun.com/zh/ros/developer-reference/datasource-dms-database) 为准）。它是只读数据源，不创建、不注册、不修改数据库；需要注册实例时使用 [DMS 数据库实例注册](knowledge://clouds/aliyun/products/dms/register-instance.md)。
+使用 `DATASOURCE::DMS::Database` 查询已经注册到 DMS 的单个数据库元数据（字段与输出以 [官方 Database 页](https://help.aliyun.com/zh/ros/developer-reference/datasource-dms-database) 为准）。它是只读数据源，不创建、不注册、不修改数据库；需要注册实例时使用 [DMS 数据库实例注册](knowledge://clouds/aliyun/products/dms/register-instance.md)，需求要求新版 DMS 录入时见 [DMS 新版数据库实例录入](knowledge://clouds/aliyun/products/dms/register-instance2.md)。
 
 必填输入为 `Host`、`Port`、`SchemaName`。可选输入包括 `RefreshOptions`、`Sid`、`Tid`：
 
@@ -31,7 +31,7 @@
 - 该数据源没有 `InstanceId` 输入；定位数据库使用 `Host` + `Port` + `SchemaName`，不要凭字段名添加 `InstanceId` 输入。
 - `Sid` 在数据源中既是可选输入也是输出；而 `ALIYUN::DMS::Instance` 的 `Sid` 是条件必填输入且不是输出。不能从实例资源 `Fn::GetAtt` 获取 `Sid`。
 - 查询失败时先核对实例是否已注册、数据库是否存在、连接信息是否与注册信息一致；数据源本身不会修复注册状态。
-- `DATASOURCE::DMS::Database` 只做查询，注册实例必须用 `ALIYUN::DMS::Instance`；同模板组合使用时必须保证注册先于查询（属性引用或 `DependsOn`）。
+- `DATASOURCE::DMS::Database` 只做查询，不能注册实例；旧版注册使用 `ALIYUN::DMS::Instance`，新版录入使用 `ALIYUN::DMS::Instance2`。同模板组合时必须保证目标注册先于查询（属性引用或 `DependsOn`）；新版录入目标是否适用本数据源，以官方数据源页与实际注册状态为准。
 - 本页只说明查询建模与依赖，不代表已验证数据库状态、权限或网络可达性。
 
 ## 官方资料
