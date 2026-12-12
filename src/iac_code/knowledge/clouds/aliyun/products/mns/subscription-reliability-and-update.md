@@ -9,6 +9,7 @@
 - 投递可靠性不足时，为推送到队列的订阅开启死信投递并指定目标队列（`DlqPolicy`），或调整推送出错后的重试策略（`NotifyStrategy`）；这两类调整可随栈更新原地完成。
 - 需要按消息标签分流时指定 `FilterTag`：未指定时默认不过滤、接收全部推送；指定后仅推送标签一致的消息。
 - 订阅身份、端点或路由必须变化时，不能当作可靠性微调处理，应重建订阅并迁移。
+- 只需回读栈外既有订阅的投递配置、不创建不修改时，改用只读数据源 `DATASOURCE::MNS::Subscription`，见[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)。
 
 ## 创建与路由约束
 
