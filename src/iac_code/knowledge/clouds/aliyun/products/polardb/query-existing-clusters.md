@@ -9,6 +9,7 @@
 - 需要按版本、引擎、资源组等条件动态发现集群列表：声明本类型。
 - 已知单个集群 ID：直接以 String 参数传入各资源的 `DBClusterId`，无需数据源。
 - 同栈新建集群：直接 `Fn::GetAtt` 引用 `DBCluster` 的返回属性；确需查询同栈新建的集群时，筛选属性不构成对集群资源的属性引用、不会形成隐式依赖，须用 `DependsOn` 保证集群创建完成后再执行查询。
+- 查询**可售卖节点规格**而非已有集群：用 `DATASOURCE::POLARDB::DBNodeClasses`，见[查询可售卖节点规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md)；本数据源只查已存在的集群，查规格不等于查集群。
 
 ## 筛选属性与刷新策略
 

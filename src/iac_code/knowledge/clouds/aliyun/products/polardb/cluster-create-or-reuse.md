@@ -13,7 +13,7 @@
 
 - `DBType`：`MySQL`、`PostgreSQL`、`Oracle`。
 - `DBVersion` 须与引擎匹配。官方资源页列出的常见组合如 MySQL→`5.6`/`8.0`、PostgreSQL→`11`/`16`、Oracle→`11`（常见示例，完整允许值随官方页更新，不据此固定取值组合）；目标地域的引擎支持与可用区库存由部署方在云端核对。查询既有集群时数据源 `DbVersion` 的筛选允许值是另一层约束，见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)。
-- `DBNodeClass`：节点规格，通常引用规格参数而非写死取值；可售规格按地域/可用区见资源页链接的各引擎规格表。Serverless 集群需使用专门节点规格（官方 PostgreSQL Serverless 示例使用 `polar.pg.sl.small`），完整取值见资源页。
+- `DBNodeClass`：节点规格，通常引用规格参数而非写死取值；可售规格按地域/可用区见资源页链接的各引擎规格表。新建前可按可用区、引擎版本与付费类型动态查询当前可售规格并回填本属性，见[查询可售卖节点规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md)。Serverless 集群需使用专门节点规格（官方 PostgreSQL Serverless 示例使用 `polar.pg.sl.small`），完整取值见资源页。
 - `PayType`：`Postpaid`（按量付费）、`Prepaid`（包年包月）。
 
 ## 网络规划
