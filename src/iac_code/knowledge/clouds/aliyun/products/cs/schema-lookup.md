@@ -15,7 +15,7 @@
 - 官方资源文档适合确认语义与条件；`GetResourceType` 适合确认机器可读的 schema 细节。两者冲突时，以当前目标资源类型定义与同页示例共同核对，不要只按 API/SDK 参数名推断 ROS 属性。
 - 官方样例只给出部分取值时，称为常见示例并链接官方完整定义，不能写成完整枚举或校验白名单。例如 `AnyCluster.ClusterConfig` 内部键、节点池磁盘类型、授权角色名和数据源筛选值都应按目标 schema 处理。
 - 已知文档差异保留“先核对目标资源定义”的处理方式，不臆测统一结论：`ClusterNodePool.InternetMaxBandwidthOut` 属性表标注 1~100 而同页示例使用 `0`；`GrantPermissions.UserId` 的 RAM 用户/角色表述不一致；`AssociationPropertyMetadata.KubernetesVersion` 的自动选择键在取值表与示例中存在拼写差异。
-- 官方入口暂时不可用时，改用另一官方入口或已核对的离线资料；不要把资料查询失败当作资源或字段不存在。确定性字段错误应先修正查询对象本身。
+- 资料接口（如 `ROS/GetResourceType`）返回临时不可用时，先短暂等待后原样重试同一查询一次；仍失败再改用另一官方入口或已核对的离线资料，并如实报告临时失败，不据此判定接口不受支持或资源、字段不存在。确定性字段错误应先修正查询对象本身，而不是反复重试。
 - 字段核对通过只证明静态结构与引用关系符合资料，不代表云端资源已创建、权限已生效、库存可用或应用已部署。
 
 ## 资料入口
@@ -29,4 +29,6 @@
 - [ClusterUserKubeconfig](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig)
 - [KubernetesClusters](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters)
 - [ClusterNodePools](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7)
+- [ClusterApplication](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusterapplication)
+- [ClusterAddons](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusteraddons)
 - [AssociationProperty 取值表](https://help.aliyun.com/zh/ros/cs-resources)

@@ -13,6 +13,7 @@
 - 托管集群 `Name` 必填，常见约束为 1~63 个字符；`VpcId` 与 `VSwitchIds` 要么同时指定以复用既有网络，要么同时留空由服务创建网络。只设置其中一个违反成对约束。交换机必须属于同一 VPC，通常覆盖不同可用区；自动创建网络的默认网段以官方文档为准。
 - ASK `Name` 常见约束为 1~63 个字符且不得以短划线开头；复用网络时 `VpcId` 与 `VSwitchIds` 成对传入，`VSwitchIds` 常见长度为 1~3。省略两者自动建网时必须提供 `ZoneId`。
 - 托管集群网络插件经 `Addons` 列表配置，列表项的 `Config` 是字符串，空配置写 `""`，不要写成对象。Flannel 常见写法为 `flannel`，需规划 `ContainerCidr`，该网段不得与 VPC 网段及 VPC 内既有集群网段冲突，创建后不可修改；`NodeCidrMask`（常见默认 25）仅对 Flannel 生效，决定每节点可分配 IP 数。
+- 集群建成后需要在既有集群上安装或补装组件时，用 `ALIYUN::CS::ClusterAddons`，见[安装集群组件](knowledge://clouds/aliyun/products/cs/cluster-addons.md)，不为此改动或重建集群资源；集群创建期的 `Addons` 列表只承载建群时的初始组件配置。
 - Terway 常见写法为 `terway-eniip`，必须提供 `PodVswitchIds`：每个节点交换机所在可用区至少一个独立 Pod 交换机，且不能与节点交换机相同；官方建议交换机网段掩码不大于 19，这是规划建议，不是校验白名单。
 - `ServiceCidr` 是 Service 虚拟网段，不得与 VPC 网段和 Pod 网段冲突。安装 Terway 的集群必须使用高级安全组；`SecurityGroupId` 复用既有安全组，留空时才由 `IsEnterpriseSecurityGroup` 决定是否新建高级安全组。
 - `SnatEntry` 只表示是否为 VPC 配置出公网 SNAT，`EndpointPublicAccess` 只控制 API Server 公网端点；两者分别按出站网络与访问入口判断，互不替代。托管集群的 `Name`、`VpcId`、`VSwitchIds`、`ClusterSpec` 与 Flannel 的 `ContainerCidr` 创建后不可更新，需在建栈前定案。

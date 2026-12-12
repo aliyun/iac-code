@@ -41,6 +41,7 @@
 - `RoleType` 为 `namespace` 时需要 `Namespace`；为 `all-clusters` 时列表项 `ClusterId` 传空字符串。可选字段 `IsCustom`、`IsRamRole`、`Namespace` 仅在用户要求或条件满足时写入。
 - 权限列表可整体由 `Json` 参数传入；若列表项要引用本模板新建集群，则把该列表项内联在 `Properties.Permissions` 中，使 `Ref` 或 `Fn::GetAtt` 出现在模板正文。授权目标为既有集群时用参数引用，不重复创建集群。
 - `UserId` 在官方中文页与 `GetResourceType` 摘要中的 RAM 用户/角色表述不一致；涉及 RAM 角色授权时结合 `IsRamRole` 并按目标 schema 确认，不猜测账号 ID。
+- 显式授权与部署时的自动授权是两回事：`ALIYUN::CS::ClusterApplication` 与 `ALIYUN::CS::ClusterAddons` 的默认 `RolePolicy` 会自动创建并绑定管理员角色，不需要该行为时显式设 `None`，见[部署容器应用](knowledge://clouds/aliyun/products/cs/cluster-application.md)与[安装集群组件](knowledge://clouds/aliyun/products/cs/cluster-addons.md)。
 - 本类型官方 `Fn::GetAtt` 返回值为「无」，需要输出时用 `Ref` 引用该资源本身，不要臆造 `PermissionId` 等属性。授权是否生效取决于 RAM 用户/角色存在性和执行账号权限，模板静态校验不能证明已授权。
 
 ## 条件化查询与边界
