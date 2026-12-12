@@ -17,7 +17,9 @@
 
 ## 复用与查询
 
-- `DATASOURCE::KMS::Instance` 的 `InstanceId` 必填；`RefreshOptions` 可选，常见取值为 `Never` 与 `Always`，默认值与完整更新行为见 [DATASOURCE::KMS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-kms-instance)。
+- `DATASOURCE::KMS::Instance` 的 `InstanceId` 必填；`RefreshOptions` 可选，有效值为 `Never`（默认值）与 `Always`：`Never` 在资源栈更新时从不重新查询数据源，各 `Fn::GetAtt` 输出保持既有旧值；`Always` 在每次资源栈更新时重新查询并刷新全部返回元数据。官方定义见 [DATASOURCE::KMS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-kms-instance)。
+- 刷新策略按“元数据会不会在栈外变化、是否被下游引用”判断：实例在栈外发生规格扩容（`Spec`）、密钥/凭据容量调整（`KeyNum`、`SecretNum`）或 VPC、交换机、可用区重新绑定（`VpcId`、`VswitchIds`、`ZoneIds`），且下游资源或栈输出通过 `Fn::GetAtt` 引用这些元数据时，设 `RefreshOptions: Always`，否则默认不刷新会让下游持续引用过期的规格、容量与网络绑定。即使设为 `Always`，栈外变更也要等到下一次栈更新才同步，不是实时感知。
+- 元数据稳定，或实例仅作固定作用域（数据源只取 `InstanceId` 传给 Key、Secret、Policy）时，保留默认 `Never` 即可。刷新策略只决定资源栈更新时是否重新查询：它不是创建或查询失败的重试开关，设为 `Always` 也只是重新查询，不会修改实例。
 - 可用 `Fn::GetAtt` 读取 `CreateTime`、`InstanceId`、`InstanceName`、`KeyNum`、`SecretNum`、`Spec`、`VpcId`、`VpcNum`、`VswitchIds`、`ZoneIds`。不要从实例资源上读取这些元数据；实例资源只返回 `InstanceId`。
 - 同栈先建实例再查询时，把实例返回的 `InstanceId` 作为数据源查询条件，并用引用关系或 `DependsOn` 保证查询发生在创建之后。
 - 实例 ID 参数可使用 AssociationProperty `ALIYUN::KMS::Instance::InstanceId`；参数通用规范见 [ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
@@ -26,6 +28,6 @@
 
 - 复用已有实例时不要再创建 `ALIYUN::KMS::Instance`，避免重复购买和引用 ID 不一致。
 - 属性名逐字区分：Key、Secret 的专属实例字段是 `DKMSInstanceId`，Policy 的作用域字段是 `KmsInstanceId`，数据源查询条件是 `InstanceId`；不得互相改写。
-- 数据源只读，不创建或变更实例；`RefreshOptions` 影响资源栈更新时的数据源刷新，不是工具重试开关，也不代表获得修改实例的能力。
+- 数据源只读，不创建或变更实例。默认 `Never` 下栈更新后输出仍是旧元数据，这是预期行为，不是查询故障；创建失败应从参数、权限与实例状态排查，不要试图靠改 `RefreshOptions` 解决。
 - `ALIYUN::KMS::NetworkRule` 约束应用访问来源，不替代实例 `Connection` 的 VPC/交换机绑定，两者用途不同。
 - 本页只提供模板侧选择与字段判断；实例库存、账号权限、地域可用性、计费结果与运行时健康须在变更前另行验证。

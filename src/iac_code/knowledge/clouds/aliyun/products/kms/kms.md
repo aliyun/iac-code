@@ -12,7 +12,7 @@
 ## 关键判断
 
 - 复用已有资源与同栈创建分别决策：复用时由调用方提供并核实 ID，不为引用而重建资源；同栈创建时用返回属性、属性引用或 `DependsOn` 表达依赖。各资源的字段与输出见对应专题。
-- `DATASOURCE::KMS::Instance` 与 `DATASOURCE::KMS::Secret` 只读，不创建或变更资源；数据源刷新策略和同栈查询顺序按对应专题核对，不把刷新当成重试开关。
+- `DATASOURCE::KMS::Instance` 与 `DATASOURCE::KMS::Secret` 只读，不创建或变更资源；实例元数据可能在栈外变化且被下游资源或输出引用时，把实例数据源 `RefreshOptions` 设为 `Always`，元数据稳定或实例仅作固定作用域时保留默认 `Never`。刷新语义、判断条件与同栈查询顺序见 [KMS 实例创建、复用与查询](knowledge://clouds/aliyun/products/kms/instance-selection.md)。
 - Key 与 Secret 存在同名字段但约束不同；实例作用域字段也因资源而异。不要跨资源套用轮转、删除恢复或实例 ID 字段，具体差异见对应专题。
 - 凭据值不得硬编码、设默认值或进入 Description 与 Outputs；KMS 输出只暴露密钥 ID、凭据名称、ARN、实例元数据等非敏感标识，并遵循最小暴露原则。
 - 未覆盖字段或取值以对应官方 ROS 资源文档为准，不凭 API、SDK 或字段名推断 ROS 属性名与层级。通用模板写法见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)，参数规范见 [ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
