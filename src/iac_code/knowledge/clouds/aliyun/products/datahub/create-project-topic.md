@@ -5,13 +5,14 @@
 ## 何时采用
 
 - 新建一整套流式数据接入：同栈先建 `ALIYUN::DATAHUB::Project`，再在其下创建 `ALIYUN::DATAHUB::Topic`。
-- 已有项目（由其他栈或手工创建）继续接入新主题：只声明 Topic，用参数或字面量传入真实项目名，不为了满足“同栈”而重建 Project。
+- 已有项目（由其他栈或手工创建）继续接入新主题：只声明 Topic，用参数或字面量传入真实项目名，不为了满足“同栈”而重建 Project。纳管存量项目、或需修改存量项目名称/描述时的迁移决策与既有项目保护见[DataHub 项目配置迁移与既有项目保护](knowledge://clouds/aliyun/products/datahub/project-config-migration.md)。
 - 只需要项目容器、暂不建主题：单独创建 Project；Project 不依赖 Topic。
 
 ## 必填字段与取值约束
 
-- `ALIYUN::DATAHUB::Project` 必填 `ProjectName`、`Comment`。`ProjectName` 长度 3–32，以字母开头，仅允许字母、数字、下划线 `_`；`Comment` 长度不超过 1024。
-- `ALIYUN::DATAHUB::Topic` 必填 `ProjectName`、`TopicName`、`RecordType`、`Comment`。`ProjectName` 使用与 Project 相同的命名约束，且必须与目标项目的真实项目名一致；`TopicName` 长度 3–64，同样以字母开头且仅允许字母、数字、下划线；`RecordType` 仅允许 `TUPLE` 或 `BLOB`。
+- `ALIYUN::DATAHUB::Project` 必填 `ProjectName`、`Comment`，官方定义对两者均标注不允许更新；存量项目处置见上方链接的迁移专题。`ProjectName` 长度 3–32 个字符，以小写英文字母开头，可包含数字、英文字母（区分大小写）和下划线 `_`（`GetResourceType` 摘要的英文描述 “Beginning with characters” 更宽松，首字符仍按资源定义的小写英文字母约束校验，不据此放行大写开头）；`Comment` 官方资源定义为 3–1024 字节（`GetResourceType` 摘要仅给出上限 1024，下限以官方资源定义为准）。
+- 创建 Project 前确认目标地域在官方资源定义列出的支持地域内；地域列表与迁移前核对项见迁移专题。
+- `ALIYUN::DATAHUB::Topic` 必填 `ProjectName`、`TopicName`、`RecordType`、`Comment`。`ProjectName` 必须与目标项目的真实项目名一致，并满足上述项目命名约束；`TopicName` 长度 3–64，以字母开头且仅允许字母、数字、下划线（官方摘要未细化首字符大小写，精确校验以官方 Topic 定义为准，不要把 Project 的小写开头约束推广到 TopicName）；`RecordType` 仅允许 `TUPLE` 或 `BLOB`。
 - Topic 的 `Comment` 官方摘要未给出长度上限：不要把 Project 的 1024 上限套用到 Topic，也不要自行推断上限；需要收敛 Topic 描述参数长度时先查官方定义。
 - `RecordSchema` 的有无由 `RecordType` 决定：`TUPLE` 必须提供，`BLOB` 不传；写法边界见记录类型专题。
 - 每个资源显式写出 `Properties`，必填属性不得省略；以上约束作用于属性最终取值，取值来自字面量或 `Ref` 参数引用时同样生效。名称经参数传入时，参数可用 `MinLength`、`MaxLength`、`AllowedPattern` 对齐属性约束，`RecordType` 可用 `AllowedValues` 收敛枚举。
@@ -33,6 +34,7 @@
 ## 传参决策
 
 - 用户未要求或业务不需要的可选属性不主动补默认值，也不要提升为必填。
+- 名称类参数的校验不得窄于官方字符集：`ProjectName` 首字符是小写英文字母，其后允许大小写英文字母、数字与下划线；把 `AllowedPattern` 收窄成“仅小写字母、数字、下划线”会拒绝合法项目名，复用含大写字母的存量项目名时同样被拒。对齐 3–32 长度与该字符集的一种写法是 `^[a-z][A-Za-z0-9_]{2,31}$`，并配合 `MinLength`、`MaxLength`；存量名被误判不合规的迁移后果见[DataHub 项目配置迁移与既有项目保护](knowledge://clouds/aliyun/products/datahub/project-config-migration.md)。
 - `AssociationProperty` 只能使用已确认取值，先查[template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)。DataHub 名称和描述类自由文本参数在已确认表中无对应项时，不要为满足通用规范而臆造取值；无法确认时省略该字段，并如实说明未确认。
 
 ## 官方 schema 核对与瞬时失败
