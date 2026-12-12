@@ -20,7 +20,7 @@
 
 ### 事件入口与调用行为
 - `ALIYUN::FC3::Trigger`：定时、HTTP、OSS 等事件入口，按 `FunctionName` 附着，与函数生命周期独立。见[配置事件触发器](knowledge://clouds/aliyun/products/fc3/trigger.md)。
-- `ALIYUN::FC::Trigger`：旧版触发器，按 `ServiceName`+`FunctionName` 定位函数；按事件源在 `oss`、`log`、`tablestore`、`timer`、`mns_topic`、`cdn_events`、`http` 中选 `TriggerType`，`timer`/`http` 无需 `InvocationRole` 与 `SourceArn`，其余类型两者必填；`http` 仅随函数创建且不与其他类型并存。见[旧版事件触发器](knowledge://clouds/aliyun/products/fc3/legacy-fc-trigger.md)。
+- `ALIYUN::FC::Trigger`：旧版触发器，按 `ServiceName`+`FunctionName` 定位函数；`TriggerType` 取值、角色与事件源 ARN 必填条件及 `http` 并存限制随事件源而定。见[旧版事件触发器](knowledge://clouds/aliyun/products/fc3/legacy-fc-trigger.md)。
 - `ALIYUN::FC3::AsyncInvokeConfig`：异步调用行为（任务模式、事件存活时间、重试、成功/失败目标），不改动函数本体。见[异步调用配置](knowledge://clouds/aliyun/products/fc3/asyncinvokeconfig.md)。
 - `ALIYUN::FC3::FunctionInvoker`：栈创建/更新时主动调用函数（初始化类动作），不是长期事件入口。见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)。
 
@@ -31,11 +31,12 @@
 
 ### 版本发布与只读查询
 - `ALIYUN::FC3::FunctionVersion`：为 FC3 函数发布版本，见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)；`ALIYUN::FC::Version`：为旧版服务发布版本（`ServiceName` 定位），见[旧版服务、函数与版本](knowledge://clouds/aliyun/products/fc3/legacy-fc.md)。两套字段与返回值不可混用。
-- `DATASOURCE::FC::Aliases`：只读查询已有旧版服务下的别名列表，服务已存在且不在本栈创建时使用。见[服务别名查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)。
-- `DATASOURCE::FC::CustomDomains`：只读查询已有自定义域名列表，可选 `Prefix` 筛选；取名称用 `DomainNames`，需协议、证书、路由等详情用 `CustomDomains`，不在本栈创建或修改域名。见[自定义域名列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-customdomains.md)。
-- `DATASOURCE::FC::Functions`：只读查询旧版指定服务下已有函数列表；必填 `ServiceName`，可选 `Qualifier`、`Prefix`、`RefreshOptions`。见[函数列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-functions.md)。
+- `ALIYUN::FC::Alias`：旧版别名，为已发布服务版本提供稳定调用入口，支持灰度分流；`ServiceName` 必填且不允许更新，仅 FC 2.0，FC3 函数不套用。约束与输出见[别名创建与灰度发布](knowledge://clouds/aliyun/products/fc3/legacy-fc-alias.md)。
+- `DATASOURCE::FC::Aliases`：只读查询已有旧版服务下的别名列表，不创建、修改别名；需新建或改分流时用 `ALIYUN::FC::Alias`。见[服务别名查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)。
+- `DATASOURCE::FC::CustomDomains`：只读查询已有自定义域名列表，可选 `Prefix` 筛选；不创建、修改域名，名称与详情输出的选择见[自定义域名列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-customdomains.md)。
+- `DATASOURCE::FC::Functions`：只读查询旧版指定服务下已有函数列表，必填 `ServiceName`。见[函数列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-functions.md)。
 - `DATASOURCE::FC::Services`：只读查询已有旧版服务列表，可选 `Prefix`。见[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)。
-- `DATASOURCE::FC::Triggers`：只读查询旧版指定服务与函数下已有触发器列表，适用于触发器不在本栈创建或修改的场景；FC3 无服务层级，不套用。定位字段、前缀与刷新策略、输出选择见[触发器列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-triggers.md)。
+- `DATASOURCE::FC::Triggers`：只读查询旧版指定服务与函数下已有触发器列表；FC3 无服务层级，不套用。定位字段、前缀与刷新策略、输出选择见[触发器列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-triggers.md)。
 
 ### 域名与访问控制
 - `ALIYUN::FC3::CustomDomain`：自定义域名（路由、证书），以自有域名对外提供服务时使用；`ALIYUN::FC3::VpcBinding`：为函数创建 VPC 绑定，与函数自身访问 VPC 的 `VpcConfig` 方向不同。见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)。

@@ -34,4 +34,4 @@
 
 为 `ServiceName` 指定的旧版服务发布版本，供后续按版本引用（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc-version#concept-2454758)）。必填 `ServiceName`（String，长度 1~128）；`Description` 可选，官方摘要未列约束，仅在业务要求时写入。服务须已存在（参数传入并 `Ref`）或同栈新建（对已声明 Service 资源 `Fn::GetAtt` 取 `ServiceName`）。
 
-`Fn::GetAtt` 返回值完整列表：`ServiceName`、`VersionId`。`VersionId` 是发布出的版本标识；只需要传入的服务名本身时也可 `Ref` 入参。与 FC3 函数级版本类型 `ALIYUN::FC3::FunctionVersion`（见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)）是服务级与函数级两套类型，字段不可混用、不要互相替代。服务是否存在、版本能否发布成功属账号侧事实，离线校验不能证明。
+`Fn::GetAtt` 返回值完整列表：`ServiceName`、`VersionId`。`VersionId` 是发布出的版本标识；只需要传入的服务名本身时也可 `Ref` 入参。与 FC3 函数级版本类型 `ALIYUN::FC3::FunctionVersion`（见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)）是服务级与函数级两套类型，字段不可混用、不要互相替代。服务是否存在、版本能否发布成功属账号侧事实，离线校验不能证明。需要为该版本提供稳定调用入口或按权重灰度分流时，用 `ALIYUN::FC::Alias` 创建别名，见[别名创建与灰度发布](knowledge://clouds/aliyun/products/fc3/legacy-fc-alias.md)。

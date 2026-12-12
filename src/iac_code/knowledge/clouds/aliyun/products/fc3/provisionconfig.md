@@ -30,7 +30,7 @@
 
 - `ServiceName`（String）：长度 1~128。
 - `FunctionName`（String）：目标服务下的已有函数名。
-- `Qualifier`（String）：预留配置作用的服务别名；别名是否存在需在目标账号核实。
+- `Qualifier`（String）：预留配置作用的服务别名；别名是否存在需在目标账号核实。同栈创建别名时用 `ALIYUN::FC::Alias` 并取其 `AliasName` 输出，见[别名创建与灰度发布](knowledge://clouds/aliyun/products/fc3/legacy-fc-alias.md)。
 - `Target`（Integer）：预留实例数量；官方摘要未列数值范围，配额需账号侧核实。由参数传入时声明 `Number` 参数并 `Ref`，调用方须传整数值，参数类型不替代资源属性约束。
 
 服务、函数与别名须在部署时真实存在：已存在时名称由参数传入，同栈新建时用对应已声明资源的合法引用。其他可选属性未在离线摘要覆盖，使用前查官方类型页，不得凭 FC API/SDK 参数名推断层级。

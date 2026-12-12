@@ -32,7 +32,7 @@
 
 ## 输入、更新与输出
 
-`ServiceName`、`FunctionName`、`TriggerName`、`TriggerType`、`TriggerConfig` 必填；`Qualifier` 可选，用于指定服务版本或别名。`ServiceName` 长度 1~128；`TriggerName` 长度 1~128，以英文字母或下划线（`_`）开头，可包含数字、英文字母、短划线（`-`）和下划线。
+`ServiceName`、`FunctionName`、`TriggerName`、`TriggerType`、`TriggerConfig` 必填；`Qualifier` 可选，用于指定服务版本或别名；需新建别名或调整灰度分流时用 `ALIYUN::FC::Alias`，约束与输出见[别名创建与灰度发布](knowledge://clouds/aliyun/products/fc3/legacy-fc-alias.md)。`ServiceName` 长度 1~128；`TriggerName` 长度 1~128，以英文字母或下划线（`_`）开头，可包含数字、英文字母、短划线（`-`）和下划线。
 
 在官方类型页列出的核心输入中，仅 `TriggerConfig` 与 `InvocationRole` 允许更新：调整触发规则或事件过滤改 `TriggerConfig`，更换事件源调用角色改 `InvocationRole`。`ServiceName`、`FunctionName`、`TriggerName`、`TriggerType`、`SourceArn` 不允许更新；服务、目标函数、触发器名称、类型或事件源变化时应新建/替换触发器，不要期待修改不可更新字段原地生效。`Fn::GetAtt` 可取 `ServiceName`、`FunctionName`、`TriggerId`、`TriggerName`、`UrlInternet`、`UrlIntranet`；需要资源标识时取 `TriggerId`，只输出名称时用 `TriggerName`。
 

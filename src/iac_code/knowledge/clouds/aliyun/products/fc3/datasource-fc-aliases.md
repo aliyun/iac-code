@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-服务已存在且不在本栈创建、只需读取其别名名称列表用于输出或后续引用时，用 `DATASOURCE::FC::Aliases`。它只查询，不创建、修改或删除别名，也不改动服务与函数，因此不要为查询声明 `ALIYUN::FC::Service`、`ALIYUN::FC::Function` 等管理资源。命名空间是 `DATASOURCE::FC`（不是 `FC3`），按 `ServiceName` 定位，属旧版 FC 2.0 体系；FC3 没有 Service 层级，面向 FC3 函数级对象时另行核对对应数据源类型，不要套用本类型字段（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-aliases#concept-2c05bf4)）。
+服务已存在且不在本栈创建、只需读取其别名名称列表用于输出或后续引用时，用 `DATASOURCE::FC::Aliases`。它只查询，不创建、修改或删除别名，也不改动服务与函数，因此不要为查询声明 `ALIYUN::FC::Service`、`ALIYUN::FC::Function` 等管理资源。需要新建别名、改指向版本或配置灰度分流时，用管理资源 `ALIYUN::FC::Alias`，见[别名创建与灰度发布](knowledge://clouds/aliyun/products/fc3/legacy-fc-alias.md)。命名空间是 `DATASOURCE::FC`（不是 `FC3`），按 `ServiceName` 定位，属旧版 FC 2.0 体系；FC3 没有 Service 层级，面向 FC3 函数级对象时另行核对对应数据源类型，不要套用本类型字段（[类型定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-fc-aliases#concept-2c05bf4)）。
 
 ## 输入约束
 
