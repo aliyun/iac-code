@@ -45,5 +45,6 @@
 - 把 `Engine`、`RamUser` 加到 `ALIYUN::ADB::Account`，或把湖仓版的必填性套到数仓版账号上。
 - 对湖仓版账号 `Fn::GetAtt` `DBClusterId` 或 `AccountType`。
 - 用账号资源代替集群资源，或假定创建账号会顺带创建集群。
+- 把换集群当成改 `DBClusterId` 的原地更新：该属性不可更新，会触发账号替换，存量业务的迁移保护见[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)。
 - 只操作目标账号资源：不据本页约束删除模板中其他既有资源，不主动添加用户未要求的资源、参数或输出。
 - 把 `GetResourceType` 临时不可用、文档搜索 DNS 解析失败当成产品能力缺失（重试与降级见上文查证顺序）。

@@ -25,7 +25,7 @@
 ## 密码怎么定
 
 - 长度 8–32，从大写字母、小写字母、数字、特殊字符四类中至少选用三类：湖仓版 schema 显式给出 `Length` 8–32 与「四类取三类」；数仓版文档页给出长度 8–32 与字符类别，「四类取三类」来自其 `GetResourceType` 描述（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)、[数仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）。
-- 特殊字符集两份文档略有出入：湖仓版文档列 `!@#$%^&*()_+-=`；数仓版文档页逐项列 `!`、`@`、`#`、`$`、`%`、`^`、`&`、`*`、`_`、`+`、`-`、`=`，未列圆括号。使用括号等归属不确定的符号前先核对目标资源 `GetResourceType`，不凭记忆扩充。
+- 特殊字符集两份文档实为同一组 `!@#$%^&*()_+-=`：湖仓版文档直接列出该串；数仓版文档页以全角括号逐项包裹，`()` 显示为 `（()）`，不要误读为未列圆括号（[数仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）。数仓版 `GetResourceType` 描述中的字符集在离线摘录中被截断，逐项确认以目标资源 `GetResourceType` 或文档页为准，不凭记忆扩充或删减。
 - 密码由调用方参数传入，不硬编码、不经输出回显，参数层写法见集群专题。
 
 ## 湖仓版专属：引擎与 RAM 绑定
@@ -55,7 +55,8 @@
 
 - 数仓版只有 `AccountPassword` 允许更新，`AccountName`、`DBClusterId`、`AccountType`、`AccountDescription` 均不允许更新（[数仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）。
 - 湖仓版 `AccountPassword`、`AccountDescription`、`RamUser` 允许更新，`AccountName`、`AccountType`、`DBClusterId`、`Engine` 不允许更新（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
-- 密码轮转可直接更新栈；改账号名、类型、引擎或所属集群不能原地更新，数仓版改描述同样如此，操作前按官方文档评估替换重建对业务连接与授权的影响。
+- 密码轮转可直接更新栈；改账号名、类型、引擎或所属集群不能原地更新，数仓版改描述同样如此。
+- 存量集群上触发替换的变更与换集群迁移涉及旧账号删除、手动授权与业务连接恢复，路径取舍、恢复清单、变更前核对项与未核实行为的查证口径见[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)。
 
 ## 账号能被引用出什么
 

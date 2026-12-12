@@ -15,7 +15,7 @@ AnalyticDB 是阿里云自研的云原生实时数据仓库：支持从 OLTP 数
 
 - 账号资源不创建集群：必填 `DBClusterId` 指向一个已存在的集群，且集群形态须与账号资源匹配。复用已有集群还是同栈创建、条件创建、引用写法与交付前核对见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
 - 账号名与密码有严格的长度、字符与保留名规则（见账号专题）；密码属敏感输入，参数须设 `NoEcho: true`，参数层写法与可选前置校验见集群专题。
-- 改账号名、账号类型、引擎或所属集群不能原地更新，会触发替换重建；密码轮转可以直接更新栈。操作前按账号专题的更新行为一节评估对业务连接与授权的影响。
+- 账号配置变更先分清可否原地更新：数仓版只有密码可原地轮转，账号名、类型、所属集群与描述变更都触发替换重建；湖仓版另允许原地更新描述与 `RamUser`，`Engine` 同样触发替换。替换涉及旧账号删除与新账号创建（账号名不变的改动同样重建，先后顺序未核实，见变更专题），数据库授权不在资源属性内、不会自动恢复。存量集群改配置或换集群迁移，按[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)在「直接替换」与「先并行新建再切换、后下线旧账号」之间选路径，并先备好授权与连接恢复清单。
 - 只补必填、条件必填与用户明确要求的属性，不主动补齐 `AccountDescription`、`RamUser` 等可选项；字段未覆盖或不确定时先查官方 schema，不臆造。
 
 ## 何时需要官方核实
@@ -26,6 +26,7 @@ AnalyticDB 是阿里云自研的云原生实时数据仓库：支持从 OLTP 数
 
 - [为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)：逐项必填、账号类型与配额、命名与密码、湖仓版引擎与 RAM 绑定、更新行为与可用输出。
 - [关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)：复用集群与同栈创建、条件创建与引用写法、参数层校验、查证顺序与临时故障重试、交付核对与易错边界。
+- [变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)：可原地更新与触发替换的划分、替换对旧账号与手动授权的影响、两条变更路径取舍、变更前核对项与未核实云端行为的查证口径。
 - [ROS 原生模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)
 - [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)
 - [产品知识导航](knowledge://clouds/aliyun/products/index.md)
