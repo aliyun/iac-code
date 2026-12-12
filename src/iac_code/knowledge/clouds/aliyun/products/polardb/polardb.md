@@ -21,6 +21,7 @@ PolarDB 是阿里云自研的云原生关系型数据库，采用计算存储分
 | `ALIYUN::POLARDB::DBClusterEndpointAddress` | 申请公网地址或变更已有私网地址；只需内网访问时不声明 | 引用集群与端点 `DBEndpointId` | [连接端点与访问地址](knowledge://clouds/aliyun/products/polardb/endpoints-and-access.md) |
 | `ALIYUN::POLARDB::DBClusterAccessWhiteList` | 独立管理白名单分组、创建后调整白名单；建集群时一次性设置可用 `DBCluster.SecurityIPList` | 依赖集群 | [集群创建与复用](knowledge://clouds/aliyun/products/polardb/cluster-create-or-reuse.md) |
 | `ALIYUN::POLARDB::AITask` | 为既有集群开通 PolarDB for AI；仅明确要求时声明，不创建集群、数据库或账号 | 依赖集群、已存在的数据库账号与 AI 节点 | [开通 AI](knowledge://clouds/aliyun/products/polardb/enable-ai-task.md) |
+| `ALIYUN::POLARDB::Extensions` | 为集群内数据库安装扩展（插件），支持单库或多库批量；仅明确要求安装时声明，账号与目标库须已就绪 | 引用集群 ID、账号名与库名列表，必填且不可更新；无返回属性 | [安装数据库扩展](knowledge://clouds/aliyun/products/polardb/install-extensions.md) |
 | `DATASOURCE::POLARDB::DBClusters` | 按筛选条件查询已有集群列表，结果供下游资源或输出引用；只读 | 前提是集群已存在；输出为列表 | [查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md) |
 
 ## 跨资源共性规则
