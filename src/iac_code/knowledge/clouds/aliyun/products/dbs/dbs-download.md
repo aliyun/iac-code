@@ -43,7 +43,7 @@ OSS 目标的最短局部片段（其余属性省略）：
 
 ## 删除行为与数据保留
 
-`DeleteBackupSetInOss`（boolean，可选）默认 `true`：删除栈时会连带删除 OSS 中的备份集。需要保留备份数据的场景显式设为 `false`，并向用户提示默认行为的风险。
+`DeleteBackupSetInOss`（boolean，可选）控制删除资源栈（含替换更新删除旧任务资源）时是否连带删除 OSS 中已转存的备份集：`true` 删除、`false` 不删除；[中文官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dbs-download)写默认 `false`（删栈不删除备份集）。它是唯一允许原地更新的属性，栈更新更换目标、格式或备份集会触发任务替换（须显式启用替换更新）。需要保留已转存数据时一律显式声明 `false`，不要省略该属性并假定默认保留——栈内可能已显式设为 `true`。默认值的中英文矛盾核实、替换后果与替换、删栈前的保护步骤见[迁移下载配置与保护已转存数据](knowledge://clouds/aliyun/products/dbs/dbs-download-migration.md)。
 
 ## 输出（Fn::GetAtt 的合法目标）
 
