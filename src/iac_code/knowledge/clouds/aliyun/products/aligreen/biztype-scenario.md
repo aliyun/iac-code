@@ -15,6 +15,8 @@
 - 导入行业模板：`CiteTemplate: true`，且必须同时提供 `IndustryInfo`（行业分类字符串），这是官方文档明确的条件必填联动；分类取值见 [CreateBizType API 文档](https://help.aliyun.com/document_detail/210982.html)。取值未确认时按[核实专题](knowledge://clouds/aliyun/products/aligreen/schema-verification.md)查询，不臆造分类。缺 `IndustryInfo` 是该模式最常见的校验失败点；`CiteTemplate: false` 时不要强行补填。
 - 沿用已有场景配置：`BizTypeImport` 填来源场景名称，创建时导入其配置，仍会新建一个场景，不是复用旧场景。来源场景在同一模板中声明时，用 `Fn::GetAtt` 引用来源资源的 `BizTypeName` 输出，借助引用建立隐式依赖、保证来源场景先创建；来源在其他栈时，传入已确认的场景名字符串（字面量或 `String` 参数），不要为它重复声明 BizType 资源。
 
+以上为创建时决策；场景创建后的名称、行业模板、行业分类或导入来源调整属变更迁移，判定与保护顺序见[变更审核业务场景与既有场景保护](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)。
+
 最短局部片段（自定义场景，显式布尔值）：
 
 ```json

@@ -10,6 +10,7 @@
 
 - 需要按业务场景区分审核策略时才创建；复用云端已有场景时直接沿用其场景名称，不在模板中重复声明本资源。
 - 想新建场景但沿用已有场景配置，用 `BizTypeImport` 导入（仍会新建场景）；想导入行业模板配置则设 `CiteTemplate: true`，并连带必填行业分类。
+- 已上线场景的变更：官方属性表仅 `Description` 允许原地更新，改场景名称、行业模板开关、行业分类或导入来源均需新建场景并迁移调用方引用，逐项判定表与旧场景保护顺序见[变更审核业务场景与既有场景保护](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)。
 - 命名规则、字段联动、输入清单与同栈导入依赖见[创建与导入审核业务场景](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)。
 
 ### ALIYUN::Aligreen::Callback：审核结果回调

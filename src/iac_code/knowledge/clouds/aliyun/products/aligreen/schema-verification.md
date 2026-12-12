@@ -4,7 +4,7 @@
 
 ## 何时需要核实
 
-先用主入口、[业务场景专题](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)、[回调专题](knowledge://clouds/aliyun/products/aligreen/callback-notification.md)和随任务提供的离线官方 schema 摘要完成选型与属性、枚举、长度、输出核对。出现以下情况再查询官方定义：
+先用主入口、[业务场景专题](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)、[回调专题](knowledge://clouds/aliyun/products/aligreen/callback-notification.md)、[变更迁移专题](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)和随任务提供的离线官方 schema 摘要完成选型与属性、枚举、长度、输出及变更路径核对。出现以下情况再查询官方定义：
 
 - 摘要中字段缺失或描述被截断（见下方“已知需查证的截断点”）。
 - 需要确认摘要未覆盖的关联字段、条件必填项或版本差异。
@@ -14,6 +14,7 @@
 
 - 属性定义：调用 `aliyun_api(product="ros", action="GetResourceType", params={"ResourceType": "<完整资源类型>"})`，如传入 `ALIYUN::Aligreen::Callback`，确认必填性、类型、`AllowedValues`、`Length` 与可用输出。
 - 语义或枚举补充：用 `aliyun_doc_search`（ROS 传 `category_id=28850`），或直接查阅官方文档：[BizType 资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-biztype)、[Callback 资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback)、[CreateBizType API（行业分类取值）](https://help.aliyun.com/document_detail/210982.html)。
+- 栈更新处置：变更已上线场景涉及不可更新属性时，ROS 栈更新的实际处置（报错拒绝、触发替换还是要求重建）离线依据未给出结论，用 `aliyun_doc_search` 检索 ROS 更新资源栈（UpdateStack）官方文档核实；允许更新判定与旧场景保护顺序见[变更迁移专题](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)，核实前不宣称云端替换或删除结果。
 - 来源 URL 仅记录出处，离线环境下不联网抓取。
 
 ## 已知需查证的截断点

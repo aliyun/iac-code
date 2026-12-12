@@ -20,7 +20,7 @@
 ## 回调地址与来源校验
 
 - `CallbackUrl`（string，必填）是接收检测结果回调的业务服务地址，须能接收内容安全发起的回调请求。模板侧只能校验取值与类型；地址可达性与回调联调属部署后验证，离线校验不能宣称已验证。
-- 可选 `CryptType`（integer）选择签名算法，用于业务服务校验回调请求确实由内容安全服务发出而非伪造；`AllowedValues` 仅 `0`、`1`，[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback)明确 `0` 使用 HMAC-SHA256、`1` 使用国密 SM3。仅在业务要求签名校验时启用，不主动补默认值。
+- 可选 `CryptType`（integer）选择签名算法，用于业务服务校验回调请求确实由内容安全服务发出而非伪造；`AllowedValues` 仅 `0`、`1`，官方对取值的说明为 `0`：SHA256、`1`：国密 SM3（[alicloud_aligreen_callback 官方文档](https://help.aliyun.com/zh/terraform/alicloud-aligreen-callback)，与 ROS 资源对应同一回调配置；ROS 侧字段定义见[官方资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback)）。仅在业务要求签名校验时启用，不主动补默认值。
 
 ## 参数承载
 
