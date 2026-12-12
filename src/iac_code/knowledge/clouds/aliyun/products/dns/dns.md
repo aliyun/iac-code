@@ -11,6 +11,7 @@
 - **新购付费解析实例**：使用 `ALIYUN::DNS::Instance`。当业务需要付费版本、DNS 防护、更多可绑定域名或公网缓存解析能力时采用；仅添加解析记录或查询存量域名不需要该资源。详见[付费解析实例选购](knowledge://clouds/aliyun/products/dns/dns-paid-instance-selection.md)。
 - **缓存权威代理域名（回源已有权威 DNS）**：使用 `ALIYUN::DNS::CacheDomain`。企业已有自建或第三方权威 DNS、希望借助云上缓存解析对外服务而不用把记录迁入托管时采用，而不是普通托管加解析记录；前提是已有可关联的解析实例（`InstanceId` 必填，复用已有或同栈新购；新购实例按缓存公网区 `CachedPublicZone` 选型）。域名与源站 `Host`/`Port` 创建后不可原地更新，输出可引用 `DomainName`。详见[缓存域名接入与回源配置](knowledge://clouds/aliyun/products/dns/dns-cache-domain.md)。
 - **只读查询存量域名**：使用 `DATASOURCE::DNS::Domains`。查询当前账号及调用凭证可见的已有托管域名，可按关键字、分组、资源组过滤；该数据源不创建、不修改域名，也不购买实例。详见[已有域名查询](knowledge://clouds/aliyun/products/dns/dns-domain-inventory-query.md)。
+- **只读查询域名分组**：使用 `DATASOURCE::DNS::DomainGroups`。模板需要按分组过滤存量域名或核对分组清单，但调用方只掌握组名关键字、不掌握 `GroupId` 时，先用可选的 `KeyWord` 查询账号内已有域名分组，核对返回的 `GroupName` 与 `GroupId` 后，把目标 `GroupId` 衔接给 `DATASOURCE::DNS::Domains` 的分组过滤条件；该数据源只读，不创建、不修改分组。详见[域名分组查询](knowledge://clouds/aliyun/products/dns/dns-domain-groups-query.md)。
 - **GTM 地址池**：使用 `ALIYUN::DNS::AddressPool`。前提是已有 GTM 实例并填写其 `InstanceId`；本资源组织一组同类型 IPv4、IPv6 或域名地址并配置负载均衡，不创建 GTM 实例。详见[全局流量管理地址池与访问策略](knowledge://clouds/aliyun/products/dns/dns-gtm-traffic-management.md)。
 - **GTM 访问策略**：使用 `ALIYUN::DNS::AccessStrategy`。前提是已有 GTM 实例和地址池；策略按地理位置或访问延时选择默认地址池，并可在默认池不可用时切换到故障转移池。详见[全局流量管理地址池与访问策略](knowledge://clouds/aliyun/products/dns/dns-gtm-traffic-management.md)。
 - **预先登记容灾预案**：使用 `ALIYUN::DNS::RecoveryPlan`。故障地址池已存在并经业务确认、需要在模板中预先新增容灾预案而非事后手工登记时采用；`FaultAddrPool` 与 `Name` 必填且允许更新，输出可引用 `RecoveryPlanId`。它是预案登记，与访问策略内的故障转移池用途不同，官方未描述执行或切流语义。详见[容灾预案预先登记](knowledge://clouds/aliyun/products/dns/dns-recovery-plan.md)。
@@ -38,6 +39,7 @@
 - [ALIYUN::DNS::DomainRecord](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-domainrecord)
 - [ALIYUN::DNS::Instance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-instance)
 - [ALIYUN::DNS::CacheDomain](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-cachedomain)
+- [DATASOURCE::DNS::DomainGroups](https://help.aliyun.com/zh/ros/developer-reference/datasource-dns-domaingroups)
 - [DATASOURCE::DNS::Domains](https://help.aliyun.com/zh/ros/developer-reference/datasource-dns-domains)
 - [ALIYUN::DNS::AddressPool](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-addresspool)
 - [ALIYUN::DNS::AccessStrategy](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dns-accessstrategy)

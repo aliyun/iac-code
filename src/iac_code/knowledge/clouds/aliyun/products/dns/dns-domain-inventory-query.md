@@ -15,6 +15,7 @@
 - `KeyWord` 是过滤关键字，默认按 `%KeyWord%` 模式模糊匹配且不区分大小写；属性名是 `KeyWord`，不要按 API 参数名写成 `DomainName`。
 - `SearchMode` 取 `LIKE` 或 `EXACT`：需要按域名精确匹配时显式选择 `EXACT`，需要模糊匹配时选择 `LIKE`，不要只靠关键字拼写猜测匹配行为。
 - `GroupId` 限定域名分组，`ResourceGroupId` 限定资源组；不写入时对应条件不参与筛选，`GroupId` 缺省时默认查询全部域名。目标域名不属于该范围时不会被查出。
+- `GroupId` 应使用已确认的分组 ID；只掌握组名关键字时，先用 `DATASOURCE::DNS::DomainGroups` 查询并核对返回的 `GroupId`，再传入本资源，决策见[域名分组查询](knowledge://clouds/aliyun/products/dns/dns-domain-groups-query.md)。
 - `Starmark` 是 Boolean，JSON 中写 `true` / `false`，不要写成字符串。
 - `RefreshOptions` 取 `Always` 或 `Never`，控制资源栈更新时是否重新查询；官方默认行为为 `Never`，需要每次更新反映最新存量时才显式选择 `Always`。
 - `Lang` 只影响返回语言类型；官方文档未列出允许值，设置前查询目标官方 schema。
