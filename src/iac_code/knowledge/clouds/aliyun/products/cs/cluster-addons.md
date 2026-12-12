@@ -7,7 +7,7 @@
 - 为目标集群声明式安装集群组件（addon，如 Flannel/Terway 网络插件、日志服务类组件）时，使用 `ALIYUN::CS::ClusterAddons`。目标集群可以是同栈新建的集群资源，也可以经 String 参数传入既有集群 ID；本类型不创建集群、不管理节点池，默认 `RolePolicy` 有授权副作用，见下文。
 - 在既有集群上保持集群与已装组件现状、以最小变更新增组件安装时，只新增本资源声明，不改动集群资源本身，也不为此重建集群。
 - 与 `ALIYUN::CS::ClusterApplication` 分工不同：后者把 Kubernetes YAML 清单部署为集群内的应用，本类型安装和管理集群组件，两者不能互相替代，见[部署容器应用](knowledge://clouds/aliyun/products/cs/cluster-application.md)；只保存编排模板资产用 `ALIYUN::ACK::Template`，见[管理 Kubernetes 编排模板](knowledge://clouds/aliyun/products/cs/kubernetes-template.md)。
-- 随集群创建一次性确定的初始组件写在托管集群自身的 `Addons` 列表，见[创建集群](knowledge://clouds/aliyun/products/cs/cluster-creation.md)；集群建成后新增组件或调整组件配置用本类型，其 `Addons` 允许更新。两处 `Addons` 属不同资源的 schema，约束分别核对，不互相套用。
+- 随集群创建一次性确定的初始组件写在托管集群自身的 `Addons` 列表，见[创建集群](knowledge://clouds/aliyun/products/cs/cluster-creation.md)（边缘托管版的初始组件决策见[创建边缘托管版集群](knowledge://clouds/aliyun/products/cs/edge-cluster-creation.md)）；集群建成后新增组件或调整组件配置用本类型，其 `Addons` 允许更新。两处 `Addons` 属不同资源的 schema，约束分别核对，不互相套用。
 - 已知集群 ID 直接经参数引用，不重复创建集群；按名称、类型等条件定位集群用列表查询，需要读取集群详情输出时用单集群详情查询，见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。
 
 ## 依赖与建栈前定案

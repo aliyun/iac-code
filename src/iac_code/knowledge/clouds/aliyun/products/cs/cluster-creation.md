@@ -7,6 +7,7 @@
 - 需要托管控制面并管理 ECS 工作节点时，优先用 `ALIYUN::CS::ManagedKubernetesCluster`；节点级规格、磁盘、数量与伸缩放在 `ALIYUN::CS::ClusterNodePool` 或托管集群内联 `NodePools`，不写回集群资源顶层。
 - 采用 Serverless 形态且不管理 ECS 工作节点时，用 `ALIYUN::CS::ASKCluster`；不添加节点池，也不使用托管集群的节点认证、Pod 交换机与内联节点池约束。
 - 只有用户明确要求通用集群类型时，才用 `ALIYUN::CS::AnyCluster`；配置集中在必填 `ClusterConfig`，内部字段按本类型官方 schema 核对。
+- 用户明确需要 Kubernetes 边缘托管形态时，改用 `ALIYUN::CS::ManagedEdgeKubernetesCluster`，其 `Name`、`Addons` 约束与初始组件决策按边缘类型自身官方文档核对，见[创建边缘托管版集群](knowledge://clouds/aliyun/products/cs/edge-cluster-creation.md)；未指明形态时仍优先本页的托管版。
 
 ## 依赖与网络规划
 
