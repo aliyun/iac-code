@@ -1,6 +1,6 @@
 # 查询全球数据库网络详情（DATASOURCE::POLARDB::GlobalDatabaseNetwork）
 
-返回 [PolarDB 主入口](knowledge://clouds/aliyun/products/polardb/polardb.md)。本页覆盖账号下已有全球数据库网络（GDN）时，按已知 ID 只读查询单个 GDN 详情；集群、可售规格与参数模板的查询见主入口对应专题。
+返回 [PolarDB 主入口](knowledge://clouds/aliyun/products/polardb/polardb.md)。本页覆盖账号下已有全球数据库网络（GDN）时，按已知 ID 只读查询单个 GDN 详情；GDN ID 未知或按集群 ID 筛选时先用[查询 GDN 列表](knowledge://clouds/aliyun/products/polardb/query-global-database-networks.md)，再转本页。集群、可售规格与参数模板的查询见主入口对应专题。
 
 ## 何时采用
 
@@ -9,7 +9,7 @@
 - **适用**：账号下已有 GDN，编排或连接规划前需要按 ID 核对数据库引擎类型与版本、成员集群列表与连接信息、描述与创建时间，再决定后续如何引用这些既有集群；复用既有集群的方式见[集群创建与复用](knowledge://clouds/aliyun/products/polardb/cluster-create-or-reuse.md)。
 - **已知单个成员集群 ID 且只需复用集群**：直接把集群 ID 作为 String 参数传入下游资源的 `DBClusterId`，无需先查 GDN；本查询不是创建集群的替代。
 - **需要按引擎、版本等条件发现账号下集群列表**：用 `DATASOURCE::POLARDB::DBClusters`，见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)。本类型只按已知 GDN ID 查单个 GDN，不是通用集群发现，也不查询可售规格或参数模板。
-- **GDN ID 未知**：本类型不做列表发现，先经控制台或[产品指南](https://help.aliyun.com/zh/polardb/)确认 ID 再传入，不要臆造 ID。
+- **GDN ID 未知或按集群 ID 筛选**：先用[查询 GDN 列表](knowledge://clouds/aliyun/products/polardb/query-global-database-networks.md)发现候选，不要臆造 ID；控制台与[产品指南](https://help.aliyun.com/zh/polardb/)仍可核对。
 - **需要创建、变更或删除 GDN**：本数据源不支持；官方摘录未核实对应 ROS 写法，查[产品指南](https://help.aliyun.com/zh/polardb/)与控制台，不要把查询资源当管理入口。
 
 ## 查询条件与刷新策略
@@ -27,7 +27,7 @@
 
 ## 输出与引用检查点
 
-`Fn::GetAtt` 只能指向已声明数据源资源的合法返回属性。官方数据源页列出的返回属性仅为：`Connections`（集群链接信息）、`DbClusters`（GDN 中包含的集群）、`DbVersion`（数据库引擎版本）、`CreateTime`（GDN 创建时间）、`GdnId`（GDN ID 回显）、`DbType`（数据库引擎类型）、`GdnDescription`（GDN 的描述信息）。官方页未列出其他返回值，不要臆造 `Status`、`DbClusterIds` 等名字；需要未覆盖字段时查官方数据源页与产品文档。
+`Fn::GetAtt` 只能指向已声明数据源资源的合法返回属性。官方数据源页列出的返回属性仅为：`Connections`（集群链接信息）、`DbClusters`（GDN 中包含的集群）、`DbVersion`（数据库引擎版本）、`CreateTime`（GDN 创建时间）、`GdnId`（GDN ID 回显）、`DbType`（数据库引擎类型）、`GdnDescription`（GDN 的描述信息）。官方页未列出其他返回值，不要臆造 `DbClusterIds` 等名字；需要 `Status` 时用列表数据源的 `GlobalDatabaseNetworks` 详情列表，见[查询 GDN 列表](knowledge://clouds/aliyun/products/polardb/query-global-database-networks.md)，其他未覆盖字段查官方数据源页与产品文档。
 
 引用前检查点（离线判断；实际连接可用性与集群状态由部署方在云端核对）：
 
