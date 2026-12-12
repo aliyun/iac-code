@@ -15,7 +15,7 @@
 - `DeletionForce`（Boolean，默认 false）：仅在指定 `VpcConfig` 时有意义，true 时删除服务不等待网络接口清理。
 - `Tags`（List，最多 20 项，每项 `Key` 必填、`Value` 可选）；`VpcBindings`（List，最多 20 项）：限定函数仅能通过指定 VPC 调用，默认未绑定时可通过公网与内网端点调用。
 
-`Fn::GetAtt` 返回值完整列表：`InternetAccess`、`LogProject`、`Logstore`、`Role`、`ServiceId`、`ServiceName`、`Tags`、`VpcId`。这些是 Service 管理资源的输入/输出，不是数据源或 FC3 资源的字段。
+`Fn::GetAtt` 返回值完整列表：`InternetAccess`、`LogProject`、`Logstore`、`Role`、`ServiceId`、`ServiceName`、`Tags`、`VpcId`。这些是 Service 管理资源的输入/输出，不是数据源或 FC3 资源的字段。只复用、不改动已有服务时，用 `DATASOURCE::FC::Services` 只读查询服务列表即可，见[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)，不要为查询声明 Service 管理资源。
 
 ## ALIYUN::FC::Function（旧版函数）
 
