@@ -6,6 +6,8 @@
 
 `DATASOURCE::SWAS::Instance` 是只读数据源，按实例 ID 读取指定地域中单台已有轻量应用服务器的详情，不创建或修改实例。资源栈需要引用已有实例的状态、IP、套餐、镜像或资源归属信息时采用；需要资源栈统一创建、变更和释放实例时选择创建类资源，数据源不能替代创建资源。
 
+只读单台确定实例时用本类型；需要按运行状态、套餐类型或资源组批量圈定多台实例并引用结果时，改用 `DATASOURCE::SWAS::Instances`，见[按条件批量查询已有实例](knowledge://clouds/aliyun/products/swas/batch-query-instances.md)。
+
 ## 查询输入与刷新
 
 - `Properties.InstanceId`：必填 `String`，传入 SWAS 实例 ID；不是 ECS 实例 ID，实例必须已在指定地域存在。可引用调用方提供的 `String` 参数，不把示例或旧教程中的实例 ID 当成当前可用值。

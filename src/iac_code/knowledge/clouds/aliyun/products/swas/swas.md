@@ -20,7 +20,11 @@
 
 ## ROS 资源：查询已有实例
 
-`DATASOURCE::SWAS::Instance` 是只读数据源，按实例 ID 读取指定地域中单台已有轻量应用服务器的详情，不创建或修改实例。资源栈需要引用已有实例的状态、IP、套餐、镜像或资源归属信息时使用。`Properties.InstanceId` 必填，传入 SWAS 实例 ID 且实例必须已在部署地域存在；`Properties.RefreshOptions` 支持 `Always` 与 `Never`，默认 `Never`。需要按环境决定是否查询时，在数据源资源和引用它的输出上设置同一个 `Condition`。输入、返回列表与条件化写法见[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)。
+`DATASOURCE::SWAS::Instance` 是只读数据源，按必填的 `Properties.InstanceId` 读取部署地域中单台已有轻量应用服务器的详情，不创建或修改实例；已确定单台实例、需要引用其状态、IP、套餐、镜像或资源归属信息时选用。输入约束、返回字段、`RefreshOptions` 刷新选择与条件化写法见[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)。
+
+## ROS 资源：批量筛选已有实例
+
+`DATASOURCE::SWAS::Instances` 同为只读数据源，按实例 ID 列表、名称、套餐类型、资源组与实例状态批量筛选部署地域中的已有实例，不创建或修改实例；需要圈定多台实例并把查询结果交给输出或下游资源引用时选用。返回 `Instances` 详情列表与 `InstanceIds` ID 列表两类输出；`Properties.RefreshOptions` 默认 `Never`（栈更新不重新查询），更新后依赖栈外最新实例信息时显式设为 `Always`。筛选合法取值、两类输出的引用示例与刷新时机判断见[按条件批量查询已有实例](knowledge://clouds/aliyun/products/swas/batch-query-instances.md)。
 
 ## 官方参考
 
@@ -29,3 +33,4 @@
 - [使用限制](https://help.aliyun.com/zh/simple-application-server/product-overview/limits)
 - [计费项](https://help.aliyun.com/zh/simple-application-server/product-overview/billable-items)
 - [DATASOURCE::SWAS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)
+- [DATASOURCE::SWAS::Instances](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)
