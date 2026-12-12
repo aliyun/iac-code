@@ -7,7 +7,7 @@
 - 两套体系不可混用：FC 3.0 用 `ALIYUN::FC3::*`，函数直接作为顶层资源；旧版 FC 2.0 用 `ALIYUN::FC::*`，`ALIYUN::FC::Function` 必须从属于 `ALIYUN::FC::Service`，共享配置在服务层。按业务明确指定的类型生成，属性结构与返回值不得跨体系套用，也不要因本页名为 FC3 而改换类型或在 FC3 模板中声明 Service。
 - 随栈新建还是复用已有：新建函数声明 `ALIYUN::FC3::Function`，其他资源用 `Fn::GetAtt` 取其 `FunctionName`；复用账号中已有函数时不声明 Function 资源，函数名由参数传入并 `Ref` 引用，只声明挂接的触发器或配置资源，不要虚构函数。旧版服务、函数与别名同理，已有对象由参数定位。
 - 三种“并发/预留”概念不同：`ConcurrencyConfig` 预留的是账号并发额度；`ProvisionConfig` 管理常驻的预留实例（消除冷启动）；函数属性 `InstanceConcurrency` 是单实例可同时处理的请求数。
-- 只读取账号现状用 `DATASOURCE::*` 数据源，不创建、修改云资源，也不要为查询顺带声明管理资源；`DATASOURCE::FC::Services`、`DATASOURCE::FC::Aliases`、`DATASOURCE::FC::Triggers` 均属旧版 `DATASOURCE::FC` 命名空间，分别按可选前缀查账号内服务列表、按服务名查单服务别名列表、按服务名加函数名查指定函数的触发器列表，FC3 函数级对象不套用这些旧版查询。
+- 只读取账号现状用 `DATASOURCE::*` 数据源，不创建、修改云资源，也不要为查询顺带声明管理资源；旧版 `DATASOURCE::FC` 命名空间的 `Services`、`Functions`、`Aliases`、`Triggers` 分别查账号内服务列表、单服务函数列表、单服务别名列表、指定函数触发器列表，FC3 函数级对象不套用旧版查询。
 - 资源是否存在、权限、配额、网络可达性与部署结果属账号侧事实，模板生成与离线校验不能证明，需由部署方在目标账号核实。
 
 ## 按要做的事选资源
@@ -31,6 +31,7 @@
 ### 版本发布与旧版只读查询
 - `ALIYUN::FC3::FunctionVersion`：为 FC3 函数发布版本，见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)；`ALIYUN::FC::Version`：为旧版服务发布版本（`ServiceName` 定位），见[旧版服务、函数与版本](knowledge://clouds/aliyun/products/fc3/legacy-fc.md)。两者是函数级与服务级两套版本类型，字段与返回值不可混用、不要互相替代。
 - `DATASOURCE::FC::Aliases`：只读查询已有旧版服务下的别名列表，服务已存在且不在本栈创建时使用。见[服务别名查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)。
+- `DATASOURCE::FC::Functions`：只读查询旧版指定服务下已有函数列表，服务与函数不在本栈创建或修改、仅需名称或详情用于输出与引用时使用；必填 `ServiceName`，可选 `Qualifier`、`Prefix` 与 `RefreshOptions` 刷新策略，FC3 无服务层级不套用。见[函数列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-functions.md)。
 - `DATASOURCE::FC::Services`：只读查询账号中已有旧版 FC 2.0 服务列表，按可选 `Prefix` 名称前缀筛选，服务不在本栈创建或修改、仅需名称列表或详情用于输出与后续引用时使用；FC3 函数级对象不套用本查询。见[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)。
 - `DATASOURCE::FC::Triggers`：只读查询旧版指定服务与函数下已有触发器列表，适用于触发器不在本栈创建或修改的场景；FC3 无服务层级，不套用。定位字段、前缀与刷新策略、输出选择见[触发器列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-triggers.md)。
 
