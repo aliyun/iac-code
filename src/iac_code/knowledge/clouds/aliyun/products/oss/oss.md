@@ -16,6 +16,7 @@
 - 同栈创建：`ALIYUN::OSS::Bucket` 管理 Bucket 本体与配置（存储类型、冗余、版本控制、加密、生命周期等）。`BucketName` 必填且在 OSS 范围内全局唯一，建议由调用方参数提供；命名规则、输出属性以及不可逆开关与删除行为见 [Bucket 创建与查询](knowledge://clouds/aliyun/products/oss/bucket-create-and-query.md)。[Bucket schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
 - 复用已有 Bucket：`DATASOURCE::OSS::Bucket` 按名称查询既有 Bucket，只读取信息、不接管已有配置，输出端点、地域、存储类型等供应用配置或跨资源连接；完整输出清单与 `RefreshOptions` 刷新策略见 [Bucket 创建与查询](knowledge://clouds/aliyun/products/oss/bucket-create-and-query.md)。[数据源 schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-oss-bucket)
 - 公共访问阻断：与 Bucket 同栈管理时，可直接使用 `ALIYUN::OSS::Bucket` 的 `BlockPublicAccess` 属性；需要把目标 Bucket 的公共 Bucket Policy 与公共 ACL 阻断作为独立资源声明或单独引用时，使用 `ALIYUN::OSS::BucketPublicAccessBlock`。必填属性、输出与阻断和公共 ACL 的关系见 [Bucket 访问控制](knowledge://clouds/aliyun/products/oss/bucket-access-control.md)。[BucketPublicAccessBlock schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketpublicaccessblock)
+- 目录预建：应用需要在指定 Bucket 内按日期、业务或环境前缀预建一级或多级目录时，使用 `ALIYUN::OSS::Directory`；`BucketName` 与 `DirectoryName` 必填且不允许更新，先判定目录名合法，再确定默认 `false` 的 `DeletionForce` 删除策略。命名、依赖与输出引用见 [OSS 目录规划与删除策略](knowledge://clouds/aliyun/products/oss/directory-planning-and-deletion.md)。[Directory schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-directory)
 
 ## 易错边界
 
