@@ -1,14 +1,14 @@
 # 函数计算 FC（FC3）ROS 参考
 
-函数计算（Function Compute，FC）是事件驱动的全托管 Serverless 计算服务：代码由 HTTP 请求、定时器、消息队列、对象存储事件等触发执行，弹性伸缩、免运维（[什么是函数计算](https://help.aliyun.com/zh/functioncompute/what-is-function-compute)）。FC 3.0 移除服务（Service）概念，函数成为一级实体，执行角色、日志、VPC 网络与公网出站直接配置在函数上；触发器与各类配置是独立生命周期的资源，通过 `FunctionName` 附着到函数，可分别声明、更新和删除（[FC 3.0 与 2.0 版本差异](https://help.aliyun.com/zh/functioncompute/feature-updates-in-function-compute-3)）。
+函数计算（Function Compute，FC）是事件驱动的全托管 Serverless 计算服务：代码由 HTTP 请求、定时器、消息队列、对象存储事件等触发执行（[什么是函数计算](https://help.aliyun.com/zh/functioncompute/what-is-function-compute)）。FC 3.0 移除服务（Service）概念，函数成为一级实体，执行角色、日志、VPC 网络与公网出站直接配置在函数上；触发器与各类配置是独立生命周期的资源，通过 `FunctionName` 附着到函数，可分别声明、更新和删除（[FC 3.0 与 2.0 版本差异](https://help.aliyun.com/zh/functioncompute/feature-updates-in-function-compute-3)）。
 
 ## 核心选型
 
 - 两套体系不可混用：FC 3.0 用 `ALIYUN::FC3::*`，函数直接作为顶层资源；旧版 FC 2.0 用 `ALIYUN::FC::*`，`ALIYUN::FC::Function` 必须从属于 `ALIYUN::FC::Service`，共享配置在服务层。按业务明确指定的类型生成，属性结构与返回值不得跨体系套用，也不要因本页名为 FC3 而改换类型或在 FC3 模板中声明 Service。
 - 随栈新建还是复用已有：新建函数声明 `ALIYUN::FC3::Function`，其他资源用 `Fn::GetAtt` 取其 `FunctionName`；复用账号中已有函数时不声明 Function 资源，函数名由参数传入并 `Ref` 引用，只声明挂接的触发器或配置资源，不要虚构函数。旧版服务、函数与别名同理，已有对象由参数定位。
 - 三种“并发/预留”概念不同：`ConcurrencyConfig` 预留的是账号并发额度；`ProvisionConfig` 管理常驻的预留实例（消除冷启动）；函数属性 `InstanceConcurrency` 是单实例可同时处理的请求数。
-- 只读取账号现状用 `DATASOURCE::*` 数据源，不创建、修改云资源，也不要为查询顺带声明管理资源；旧版 `DATASOURCE::FC` 命名空间的 `Services`、`Functions`、`Aliases`、`Triggers` 分别查账号内服务列表、单服务函数列表、单服务别名列表、指定函数触发器列表，FC3 函数级对象不套用旧版查询。
-- 资源是否存在、权限、配额、网络可达性与部署结果属账号侧事实，模板生成与离线校验不能证明，需由部署方在目标账号核实。
+- 只读取账号现状用 `DATASOURCE::*` 数据源，不创建、修改云资源，也不要为查询顺带声明管理资源；`DATASOURCE::FC` 命名空间的 `Services`、`Functions`、`Aliases`、`Triggers` 查旧版体系的服务、函数、别名或触发器列表，`CustomDomains` 查自定义域名列表；FC3 函数级对象不套用前四类。
+- 资源是否存在、权限、配额、网络可达性、代码行为与部署结果属账号侧事实，模板生成与离线校验不能证明，需由部署方在目标账号核实。
 
 ## 按要做的事选资源
 
@@ -28,9 +28,10 @@
 - `ALIYUN::FC3::ProvisionConfig`：预留实例与定时/指标追踪弹性策略，消除冷启动；按 `FunctionName` 定位，可选 `Qualifier` 指定别名。
 - `ALIYUN::FC::ProvisionConfig`：旧版预留配置，按 `ServiceName`+`FunctionName`+`Qualifier` 三元组定位已有对象。两者见[预留实例配置](knowledge://clouds/aliyun/products/fc3/provisionconfig.md)。
 
-### 版本发布与旧版只读查询
+### 版本发布与只读查询
 - `ALIYUN::FC3::FunctionVersion`：为 FC3 函数发布版本，见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)；`ALIYUN::FC::Version`：为旧版服务发布版本（`ServiceName` 定位），见[旧版服务、函数与版本](knowledge://clouds/aliyun/products/fc3/legacy-fc.md)。两者是函数级与服务级两套版本类型，字段与返回值不可混用、不要互相替代。
 - `DATASOURCE::FC::Aliases`：只读查询已有旧版服务下的别名列表，服务已存在且不在本栈创建时使用。见[服务别名查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-aliases.md)。
+- `DATASOURCE::FC::CustomDomains`：只读查询已有自定义域名列表，可选 `Prefix` 筛选；取名称用 `DomainNames`，需协议、证书、路由等详情用 `CustomDomains`，不在本栈创建或修改域名。见[自定义域名列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-customdomains.md)。
 - `DATASOURCE::FC::Functions`：只读查询旧版指定服务下已有函数列表，服务与函数不在本栈创建或修改、仅需名称或详情用于输出与引用时使用；必填 `ServiceName`，可选 `Qualifier`、`Prefix` 与 `RefreshOptions` 刷新策略，FC3 无服务层级不套用。见[函数列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-functions.md)。
 - `DATASOURCE::FC::Services`：只读查询账号中已有旧版 FC 2.0 服务列表，按可选 `Prefix` 名称前缀筛选，服务不在本栈创建或修改、仅需名称列表或详情用于输出与后续引用时使用；FC3 函数级对象不套用本查询。见[服务列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-services.md)。
 - `DATASOURCE::FC::Triggers`：只读查询旧版指定服务与函数下已有触发器列表，适用于触发器不在本栈创建或修改的场景；FC3 无服务层级，不套用。定位字段、前缀与刷新策略、输出选择见[触发器列表查询](knowledge://clouds/aliyun/products/fc3/datasource-fc-triggers.md)。
@@ -40,6 +41,6 @@
 
 ## 关键操作判断
 
-- 字段查证顺序：先读本入口与对应专题中已核对的字段，离线即可使用；未覆盖或存疑的字段查该资源官方 ROS 类型页，或用 API 元数据工具按完整类型名（含命名空间）查询。ROS 层级、必填性与返回值只以 ROS 类型页为准；类型页未展开的配置对象（如 `TriggerConfig`）查 FC API 结构文档，查询 FC 3.0 接口时显式指定 API 版本 `2023-03-30`，两类文档不可互相替代。
-- 区分错误性质：元数据 “temporarily unavailable”、域名解析失败属瞬时故障，不代表类型不存在，可稍候将同一调用原样重试一次；仍失败则如实报告临时不可用，改用本入口与专题已核对的离线知识继续，不要反复重试或据此断言类型不受支持。类型名/字段拼写错误、缺少版本或查询参数属输入问题，修正后再查。必需字段仍无法确认时如实标注未确认，不要猜测取值或层级。
-- 触发器与配置资源只声明入口或策略；资源库存、调用权限、配额、代码行为与网络可达性由部署方在目标账号验证，模板离线校验不能替代。完整类型清单见 [FC3 资源索引](https://help.aliyun.com/zh/ros/fc3-resources)与[资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)。
+- 字段查证顺序：先读本入口与专题；未覆盖或存疑的查官方 ROS 类型页，或按完整类型名（含命名空间）查 API 元数据。ROS 层级、必填性与返回值以类型页为准；未展开对象查 FC API 结构文档，FC 3.0 接口指定 API 版本 `2023-03-30`，两类文档不可替代。
+- 区分错误性质：元数据 “temporarily unavailable”、域名解析失败属瞬时故障，不代表类型不存在，稍候原样重试一次；仍失败则如实报告临时不可用并改用已核对离线知识，不要反复重试或断言类型不受支持。类型名/字段拼写、缺版本或查询参数错误先修正；必需字段无法确认时标注未确认，不猜测取值或层级。
+- 触发器与配置资源只声明入口或策略；账号侧事实与核实边界见核心选型。完整类型清单见 [FC3 资源索引](https://help.aliyun.com/zh/ros/fc3-resources)与[资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)。
