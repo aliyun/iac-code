@@ -6,6 +6,7 @@
 
 - 新建队列：`ALIYUN::MNS::Queue` 创建并管理一个队列，承载一对一消费模型（一条消息只被某一个消费者消费），支持普通队列与延迟队列（[产品概述](https://help.aliyun.com/zh/mns/product-overview/what-is-mns)）。
 - 复用已有队列：`DATASOURCE::MNS::Queue` 按名称只读查询一个已存在的队列，不创建、不修改；适合栈外已有队列，或需要读取运行态统计的场景。
+- 批量盘点账号下全部队列或复用多个栈外已有队列：改用 `DATASOURCE::MNS::Queues`（队列名仅可选过滤，输出 `QueueNames` / `Queues` 列表），见[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)。
 - 同栈“先创建、后查询输出属性”是典型组合：创建资源负责生命周期，数据源负责回读配置与统计。
 
 ## 创建队列的配置判断（ALIYUN::MNS::Queue）
@@ -43,4 +44,5 @@
 - 输出方向：运行态/统计属性（`ActiveMessages`、`DelayMessages`、`InactiveMessages`、`CreateTime`、`LastModifyTime`）与 `QueueInternalUrl` 仅数据源提供；`ARN.WithSlash` 仅创建资源提供。`Fn::GetAtt` 前确认属性属于目标资源的输出列表，不取未列出的属性（点号属性名的传法见主入口“关键判断”）。
 - 同名属性方向不同：`DelaySeconds`、`LoggingEnabled`、`MaximumMessageSize`、`MessageRetentionPeriod`、`PollingWaitSeconds`、`VisibilityTimeout` 在创建资源上是可写输入、在数据源上是只读输出，不要混用。
 - `QueueName` 含义不同：创建资源的输入是新队列名（长度 1–256）；数据源的输入是被查询的已有队列名，其输出 `QueueName` 才是查询结果。
+- 列表输出 `QueueNames` / `Queues` 属于 `DATASOURCE::MNS::Queues`，本类型不提供；其已核实的 `RefreshOptions` 默认值也不要套用到本类型，本类型默认值仍查官方 schema。
 - 未确认项（使用前查官方 schema，仍无法确认时在交付说明中如实注明，不得臆造）：`DlqPolicy` 子字段；队列 `MaximumMessageSize` 默认值；`RefreshOptions` 各取值完整语义与默认值；`DelaySeconds` 的可消费时机语义；`ALIYUN::MNS::Queue` 的 `Ref` 返回内容。
