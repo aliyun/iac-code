@@ -14,6 +14,7 @@
 | 按条件定位既有集群 | `DATASOURCE::CS::KubernetesClusters` | 只掌握名称、类型、形态或规格等筛选条件时先查询；返回 `ClusterIds` 与 `Clusters`。已知集群 ID 时直接用参数引用。见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。 |
 | 查询单个集群的节点池 | `DATASOURCE::CS::ClusterNodePools` | 必填 `ClusterId`，查询范围限单个集群；返回 `NodePoolIds` 与 `NodePools`，ASK 不适用。见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。 |
 | 获取集群访问凭证 | `DATASOURCE::CS::ClusterUserKubeconfig` | 必填 `ClusterId`；按内网/公网与有效期选择，返回的 `Config` 是敏感凭证。见[查询集群、获取凭证与授权](knowledge://clouds/aliyun/products/cs/cluster-access-and-query.md)。 |
+| 部署容器应用到集群 | `ALIYUN::CS::ClusterApplication` | 把 Kubernetes YAML 字符串部署到 `ClusterId` 指定的集群（同栈新建资源引用或参数传入既有 ID）；必填 `ClusterId` 与 `YamlContent`，`ClusterId` 与 `DefaultNamespace` 不可更新，删除边界随 `CreationMode` 变化；只保存模板资产用 `ALIYUN::ACK::Template`。见[部署容器应用](knowledge://clouds/aliyun/products/cs/cluster-application.md)。 |
 | 保存 Kubernetes 编排模板 | `ALIYUN::ACK::Template` | 管理容器服务编排模板资产；必填 `Template` 与 `TemplateName`，不是集群创建或应用部署资源。见[管理 Kubernetes 编排模板](knowledge://clouds/aliyun/products/cs/kubernetes-template.md)。 |
 
 ## 核心操作判断
@@ -35,4 +36,5 @@
 - [KubernetesClusters 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters)
 - [ClusterNodePools 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7)
 - [ClusterUserKubeconfig 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusteruserkubeconfig)
+- [ClusterApplication](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusterapplication)
 - [ACK Template 与 ROS 资源元数据](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)
