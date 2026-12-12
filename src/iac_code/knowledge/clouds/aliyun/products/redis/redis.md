@@ -1,8 +1,11 @@
 # 阿里云 Redis 选型指南
 
+云数据库 Tair（兼容 Redis）是阿里云全托管、兼容 Redis 协议的数据库服务，提供亚毫秒级稳定时延，常用于缓存与应用加速；提供 Redis 开源版与 Tair（企业版）两种内核，分别对应下文「产品系列」中的社区版与企业版。本页给出选型结论与操作导航，配置细节见各专题。[产品概述](https://help.aliyun.com/zh/redis/product-overview/what-is-apsaradb-for-redis)
+
 ## 相关知识
 
 - [可用性查询](knowledge://clouds/aliyun/products/redis/availability.md)
+- [申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)：`ALIYUN::REDIS::Connection` 为已有实例申请公网连接地址，创建实例不自带公网地址。地址前缀、关联实例与连接类型必填且创建后不允许更新，仅服务端口可原地调整；改前缀、换实例或改连接类型无法靠普通更新栈原地完成，须按专题的变更路径规划（新建地址资源或显式启用替换更新）。仅在确需公网（如外部联调、数据迁移）时申请并收紧白名单；取值约束与生效条件见专题。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-connection)
 
 ## 版本选择
 
