@@ -7,7 +7,7 @@
 - 复用栈外已有主题，需要回读配置与运行态统计——消息最长存活时间、消息体最大长度、当前消息数、日志开关、公网/内网访问地址、创建与最近修改时间——而不创建、不修改主题时，用本数据源。
 - 主题就在同栈创建、所需输出创建资源已提供（`TopicUrl`、`TopicName`、`ARN.WithSlash`）时，直接对 `ALIYUN::MNS::Topic` 的输出 `Fn::GetAtt` 取值，不为回读另加查询；创建资源不提供消息数等运行态统计与 `TopicInnerUrl`，确需这些输出才引入本数据源（创建侧约束见[主题发布订阅与消息路由](knowledge://clouds/aliyun/products/mns/topic-pubsub.md)）。
 - 需要新建主题或调整其可更新配置（如 `MaximumMessageSize`、`LoggingEnabled`）时用 `ALIYUN::MNS::Topic`；本数据源只读，不能替代创建，也不能借它修改主题。
-- 只读对象是队列或订阅时改用对应数据源：队列见[队列创建与只读查询](knowledge://clouds/aliyun/products/mns/queue-create-and-query.md)与[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)，订阅须“主题名 + 订阅名”双必填，见[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)；需要账号级主题名称/详情列表（盘点多个主题）时改用 `DATASOURCE::MNS::Topics`，见[账号级主题盘点与列表查询](knowledge://clouds/aliyun/products/mns/topics-inventory-and-refresh.md)。
+- 只读对象是队列或订阅时改用对应数据源：队列见[队列创建与只读查询](knowledge://clouds/aliyun/products/mns/queue-create-and-query.md)与[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)，单订阅详情查询须“主题名 + 订阅名”双必填，见[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)，订阅名未知、需列出主题下全部订阅时用 `DATASOURCE::MNS::Subscriptions`（主题名必填、订阅名仅可选过滤），见[主题下订阅列表查询与投递配置排查](knowledge://clouds/aliyun/products/mns/subscriptions-list-and-delivery-check.md)；需要账号级主题名称/详情列表（盘点多个主题）时改用 `DATASOURCE::MNS::Topics`，见[账号级主题盘点与列表查询](knowledge://clouds/aliyun/products/mns/topics-inventory-and-refresh.md)。
 - 结果是查询时刻的快照，不是实时监控；栈更新时是否重新查询由 `RefreshOptions` 决定（见下）。
 
 ## 输入与依赖

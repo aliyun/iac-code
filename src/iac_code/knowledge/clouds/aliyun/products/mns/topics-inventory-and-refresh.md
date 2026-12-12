@@ -9,7 +9,7 @@
 - 需要名称清单或详情列表作输出（例如把 `TopicNames` 直接交给下游）时，即使只按一个名称过滤也用本类型：`TopicName` 只是可选过滤条件，`TopicNames` / `Topics` 仍是列表，不要因过滤名唯一而改用单主题数据源或新建主题。
 - 需要创建并管理主题生命周期（含调整 `MaximumMessageSize`、`LoggingEnabled` 等可更新配置）时用 `ALIYUN::MNS::Topic`；本数据源只读，不创建、不修改主题，不能替代创建资源，创建侧约束见[主题发布订阅与消息路由](knowledge://clouds/aliyun/products/mns/topic-pubsub.md)。
 - 查询依赖目标账号下已存在的主题；结果是查询时刻的快照，不是实时监控，持续观测与报警需另选相应产品能力并核对官方资料。
-- 查询对象是队列或订阅时改用对应数据源：队列列表见[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)，订阅须“主题名 + 订阅名”双必填，见[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)。
+- 查询对象是队列或订阅时改用对应数据源：队列列表见[账号级队列盘点与列表查询](knowledge://clouds/aliyun/products/mns/queues-inventory-and-refresh.md)，单订阅详情查询须“主题名 + 订阅名”双必填，见[订阅详情只读查询](knowledge://clouds/aliyun/products/mns/subscription-detail-query.md)；订阅名未知、需一次列出主题下全部订阅时用 `DATASOURCE::MNS::Subscriptions`（主题名必填、订阅名仅可选过滤），见[主题下订阅列表查询与投递配置排查](knowledge://clouds/aliyun/products/mns/subscriptions-list-and-delivery-check.md)。
 
 ## 过滤条件与刷新策略
 

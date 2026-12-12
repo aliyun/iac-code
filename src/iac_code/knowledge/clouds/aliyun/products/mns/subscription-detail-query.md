@@ -5,6 +5,7 @@
 ## 何时采用
 
 - 复用栈外已有主题下的既有订阅，只需回读其投递配置（终端地址、重试策略、消息内容格式、过滤标签、主题所有者、创建与最近修改时间）或订阅 URL 时，用本数据源；只读查询，不创建、不修改订阅。
+- 订阅名未知、或要一次列出该主题下全部订阅来排查投递（核对各订阅终端地址、重试策略、内容格式）时，改用 `DATASOURCE::MNS::Subscriptions`（主题名必填、订阅名仅可选过滤，输出为列表），见[主题下订阅列表查询与投递配置排查](knowledge://clouds/aliyun/products/mns/subscriptions-list-and-delivery-check.md)；本页的双必填约束只适用单订阅详情查询，不要套到列表查询。
 - 需要新建订阅、调整投递可靠性或变更端点时，用 `ALIYUN::MNS::Subscription`，可更新边界与重建迁移见[订阅投递可靠性与最小变更](knowledge://clouds/aliyun/products/mns/subscription-reliability-and-update.md)；本数据源不能替代创建资源，也不能借它修改订阅配置。
 - 只读对象是队列而非订阅时，改用 `DATASOURCE::MNS::Queue`（仅需队列名）或 `DATASOURCE::MNS::Queues`（列表），见[队列创建与只读查询](knowledge://clouds/aliyun/products/mns/queue-create-and-query.md)。
 - 订阅就在同栈创建、所需输出创建资源已提供（如 `SubscriptionUrl`）时，直接对创建资源 `Fn::GetAtt` 取值即可，不必为回读再加数据源。
