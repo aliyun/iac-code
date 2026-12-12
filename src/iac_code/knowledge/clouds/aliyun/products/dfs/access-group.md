@@ -8,7 +8,7 @@
 
 - **同栈新建并授权**：声明 `AccessGroup` 与 `AccessRule`，让规则的 `AccessGroupId` 引用新建权限组的输出。专有网络环境将 `NetworkType` 设为 `VPC`，经典网络使用 `Classic`。
 - **复用已有权限组**：由调用方提供权限组资源 ID，规则的 `AccessGroupId` 通过 `Ref` 引用该字符串参数；不要为了取得 ID 再创建一个权限组。
-- **只创建权限组**：未要求访问规则或文件系统时，不添加对应资源。权限组与文件系统如何显式绑定不能从上述引用关系推断。
+- **只创建权限组**：未要求访问规则、文件系统或挂载点时，不添加对应资源。
 
 ## 创建前的网络与属性决策
 
@@ -23,7 +23,7 @@
 
 ## 同栈依赖与输出引用
 
-权限组的 `Fn::GetAtt` 返回属性为 `AccessGroupId`。同栈访问规则的必填属性 `AccessGroupId` 应直接取得该输出，局部表达式为：
+权限组的 `Fn::GetAtt` 返回属性为 `AccessGroupId`。同栈访问规则或挂载点的必填属性 `AccessGroupId` 应直接取得该输出，局部表达式为：
 
 ```json
 "AccessGroupId": {
@@ -33,7 +33,7 @@
 
 `<AccessGroupLogicalId>` 应替换为同一模板中权限组资源的实际逻辑 ID。需要把权限组 ID 作为模板输出时，`Outputs` 中对应输出的 `Value` 使用同一个 `Fn::GetAtt` 表达式；不能改用文件系统逻辑 ID 或 `FileSystemId`。复用已有权限组时则改为 `{"Ref": "<AccessGroupIdParameter>"}`，两种来源不要混用。本页只核实 `Fn::GetAtt` 返回 `AccessGroupId`，不要在未核实 `Ref` 返回值时把 `Ref` 权限组资源当作等价写法。
 
-若权限组采用条件创建，引用它的访问规则及权限组 ID 输出也应处于一致的条件控制下，避免在权限组未创建时仍解析引用。
+若权限组采用条件创建，引用它的访问规则、挂载点及权限组 ID 输出也应处于一致的条件控制下，避免在权限组未创建时仍解析引用。
 
 ## 访问规则配置
 
@@ -48,6 +48,6 @@
 ## 依赖与易错边界
 
 - 已核实的 `AccessRule` 属性通过 `AccessGroupId` 关联权限组，不包含 `FileSystemId`；不要把文件系统输出直接传给访问规则，也不要凭产品关系添加直接文件系统引用。
-- 权限组与文件系统的绑定字段**尚未核实**。任务要求显式绑定时，应查询官方 ROS 资源目录及相关资源的 `GetResourceType` schema，确认真实属性后再编写；不得臆造 `FileSystemId`、挂载点属性或资源层级。
-- `AccessGroupId`、`AccessRuleId`、`FileSystemId` 是三种不同输出。回读时应同时核对被引用资源的 `Type`、逻辑 ID 和输出属性名，不能只检查表达式使用了 `Fn::GetAtt`。
+- 文件系统与权限组的网络绑定由 `ALIYUN::DFS::MountPoint` 完成：挂载点分别通过 `FileSystemId` 与 `AccessGroupId` 引用两类资源，不得在 `AccessGroup` 或 `AccessRule` 中自行添加绑定字段。创建前的网络决策、可更新边界与输出见[为 DFS 文件系统创建挂载点](knowledge://clouds/aliyun/products/dfs/mount-point.md)。
+- `AccessGroupId`、`AccessRuleId`、`FileSystemId`、`MountPointId` 是四种不同输出。回读时应同时核对被引用资源的 `Type`、逻辑 ID 和输出属性名，不能只检查表达式使用了 `Fn::GetAtt`。
 - 文件系统自身的选型与 `FileSystemId` 输出见[规划 DFS 文件系统](knowledge://clouds/aliyun/products/dfs/file-system.md)。
