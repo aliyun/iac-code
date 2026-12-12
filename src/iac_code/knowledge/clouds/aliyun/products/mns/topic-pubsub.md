@@ -45,4 +45,4 @@
 - 属性集不同：官方资源文档为 Topic 列出的属性是 `TopicName`、`LoggingEnabled`、`MaximumMessageSize`、`Tags`，不要把队列的延迟、TTL、长轮询、可见性超时等属性套用到主题上。
 - 命名规则不得互相套用：主题名有“英文字母开头、可含字母数字短划线”的字符规则；队列的离线摘要仅给出长度 1–256，字符规则未覆盖。
 - 可更新性不同：`TopicName` 与 `Tags` 创建后不可更新；`MaximumMessageSize` 与 `LoggingEnabled` 可更新。改名或改标签不能指望栈更新生效。
-- 输出名不同：主题输出 `TopicUrl` / `TopicName` / `ARN.WithSlash`，队列输出 `QueueUrl` / `QueueName` / `ARN.WithSlash`，不跨类型混用；主题创建资源不提供消费位点、消息统计类输出，此类信息属队列侧能力（见队列专题）。
+- 输出名不同：主题输出 `TopicUrl` / `TopicName` / `ARN.WithSlash`，队列输出 `QueueUrl` / `QueueName` / `ARN.WithSlash`，不跨类型混用；主题创建资源不提供消费位点、消息统计类输出，队列侧统计见[队列创建与只读查询](knowledge://clouds/aliyun/products/mns/queue-create-and-query.md)，主题当前消息数等详情可经 `DATASOURCE::MNS::Topic` 只读查询（见[主题详情只读查询](knowledge://clouds/aliyun/products/mns/topic-detail-query.md)）。
