@@ -6,7 +6,7 @@
 
 - 已持有证书内容、私钥和纳管诉求（例如进入阿里云证书列表、供后续部署使用）时采用本资源；没有证书材料而需要 CA 签发时，不要用本资源替代订单。
 - `Name` 是自定义证书名称，同一用户（账号）下不可重复。已有纳管证书能满足下游需求时，优先复用其 `CertId`，避免重复上传同名证书；名称冲突属服务端约束，离线核对无法预先发现。
-- 需要新的证书材料随栈创建、更新或删除时，才在栈内创建本资源。
+- 需要新的证书材料随栈创建或删除时，才在栈内创建本资源；已有资源更换证书材料不能原地更新，迁移决策见下文“到期换发与更换证书材料”一节。
 
 ## 输入约束
 
@@ -48,6 +48,44 @@
 
 唯一已核实的输出属性是 `CertId`（证书 ID），用 `{"Fn::GetAtt": ["<证书逻辑ID>", "CertId"]}` 获取；其他属性名未经官方 schema 确认前不得写入 `Fn::GetAtt`。`Ref` 可引用已声明参数、资源或支持的伪参数，`Fn::GetAtt` 只能获取已声明资源的合法输出属性，两者目标集合不同，须分别核对；条件函数与开关参数写法见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
 
+## 到期换发与更换证书材料
+
+适用于证书到期续期、换发或更换证书材料（新的证书内容与私钥对）；材料不变时不需要换发。新证书材料仍由调用方提供（重新签发或外部 CA 均可），不来自 `ALIYUN::CAS::Order` 的返回值。
+
+### 全部属性不允许更新
+
+依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-certificate#concept-xsc-jmm-4fb)，属性表“允许更新”列逐项为否：
+
+- `Cert`（证书内容，必填）：否。
+- `Key`（私钥内容，必填）：否。
+- `Name`（证书名称，必填，同账号不可重复）：否。
+- `Lang`（可选，消息语言）：否。
+- `SourceIp`（可选，请求源 IP）：否。
+
+因此修改证书材料不能按原地更新处理，也不能改旧资源的 `Name` 腾出名称；即使只是把 `Cert`/`Key` 改为引用另一个参数，对已有资源仍是属性值变更。ROS 通用更新语义：
+
+- `UpdateStack` 的 `ReplacementOption` 默认 `Disabled`（不允许替换更新）；修改更新的优先级高于替换更新（[UpdateStack](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-updatestack)、[CreateChangeSet](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-createchangeset)）。
+- 更新不支持更新的资源会导致资源栈更新失败，更改集不预检这类问题；失败后 ROS 会尝试把资源回滚到原始状态，回滚只是尝试而非保证，不能把“更新失败会自动恢复”当作既有证书的保护手段（[更改集概览](https://help.aliyun.com/zh/ros/user-guide/change-set-management/)）。
+- 显式开启替换更新（API `ReplacementOption: Enabled`，或控制台更新资源栈时“启用”替换更新）后，ROS 删除旧资源再重新创建，资源物理 ID 变化（[替换更新资源](https://help.aliyun.com/zh/ros/user-guide/perform-a-replacement-update-for-a-stack-resource)）。替换会删除旧证书资源，选择该路径前先完成下方核对清单第 3 项。
+
+### 决策：复用已有证书，还是新建后退役
+
+- **证书材料未变**：继续复用已有 `CertId`，保持资源原样，不为整理模板触碰上述属性，也不重复上传。
+- **证书材料已变（推荐路径）**：在栈内以新的逻辑 ID 和同账号下不冲突的新 `Name` 新建上传资源，新旧并存，先切换下游引用再退役旧证书；不要直接修改旧资源的 `Cert`/`Key` 期待原地生效。确需一次更新完成替换时，显式开启替换更新，并接受旧资源被删除、物理 ID 变化；下游一律以新资源的 `CertId` 输出为准，栈外写死旧 `CertId` 的系统不会随栈变化，须单独切换。
+
+### 新旧并存与旧证书保护
+
+- `Name` 同账号不可重复：旧证书退役前，新资源必须用不同名称。`DeletionPolicy: Retain` 只是把旧证书移出栈管理，证书本身仍留在账号内、名称仍被占用；确需沿用旧名称，须先在证书服务中实际删除旧证书，期间会出现证书缺失窗口，默认不推荐。删除后名称能否立即复用属服务端行为，未核实前不要依赖。
+- 资源级 `DeletionPolicy`（与 `Type`、`Properties` 平级，不在 `Properties` 内，见[资源](https://help.aliyun.com/zh/ros/user-guide/resources)）：`Retain` 在从栈中移除资源或删除资源栈时保留资源本身，`Delete` 则连同删除。移除分两次更新：先把旧资源的删除策略改为 `Retain`（未设置或为 `Delete` 时必须执行），再从模板移除该资源声明及其输出引用（[从资源栈中移除资源](https://help.aliyun.com/zh/ros/user-guide/remove-a-resource-from-a-stack)）。
+- 栈级删除保护（[启用删除保护](https://help.aliyun.com/zh/ros/user-guide/enable-deletion-protection)）是资源栈级开关，与资源级 `DeletionPolicy` 是两层机制，不能替代旧证书保护核对。
+- 未核实项：`Retain` 的已核实语义只覆盖“从栈中移除资源/删除资源栈”，是否同样保护替换更新中的旧证书未核实，选择替换路径前必须先确认，不得臆造云端结果。
+
+### 换发核对清单
+
+1. **新旧名称不冲突**：新 `Name` 不同于旧证书（含经 `Retain` 保留的旧证书）及同账号其他证书；名称占用属服务端约束，离线核对无法预先发现。新 `Cert`、`Key` 为 PEM 编码且材料匹配，匹配性属服务端校验。
+2. **下游引用切换顺序**：先创建新上传资源并确认其 `CertId` 输出可用 → 把栈内引用与 Outputs、栈外写死的 `CertId` 切到新证书 → 验证新证书生效 → 再退役旧证书。执行更新前用更改集预览本次更新是否会删除或替换资源（[创建更改集](https://help.aliyun.com/zh/ros/user-guide/create-a-change-set)），更改集不预检“资源是否支持更新”，预览通过不代表更新必然成功。
+3. **旧证书保护策略核实项**：确认旧资源 `DeletionPolicy` 取值符合预期，需保留时先设 `Retain` 并更新栈、再移除声明；确认所在栈的删除保护状态；替换更新下旧资源的保留行为执行前确认，不要假设 `Retain` 在替换更新中保护旧证书。
+
 ## 使用前核对与易错边界
 
 - `Type` 为 `ALIYUN::CAS::Certificate`；`Cert`、`Key`、`Name` 必填且平级位于 `Properties` 下，`Cert`/`Key` 使用 PEM。
@@ -64,4 +102,4 @@
 3. 仍未确认的字段，用 ROS `GetResourceType` 查询目标资源 schema，例如 `product=ros`、`action=GetResourceType`、`detail=full`；或用 `aliyun_doc_search` 检索官方文档。
 4. 仍无法确认的字段保持未知，不得把猜测写入配置或说明。
 
-查询遇到“暂时不可用”、DNS 解析失败等瞬时错误时，短暂等待后对同一调用重试一次；仍失败则如实记录瞬时失败，并回退到已核实的离线官方材料与已知官方 URL。检索失败不能证明产品或 API 不支持，也不能用来补造字段。
+查询遇到“暂时不可用”、DNS 解析失败等瞬时错误时，先判断是否仍需要该次查询结果：已核实的离线官方材料已完整覆盖本次所需字段时，直接回退使用离线材料，不必为查询而重试；仅当未确认字段仍依赖该查询时，短暂等待后对同一调用重试一次，仍失败则如实记录瞬时失败，回退到已知官方 URL，仍无法确认的字段保持未知。检索失败不能证明产品或 API 不支持，也不能用来补造字段。

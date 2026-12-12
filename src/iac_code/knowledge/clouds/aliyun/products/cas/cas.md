@@ -13,6 +13,7 @@
 
 - 每个资源显式声明 `Properties`，属性为平级字段；只填写业务需要的必填或条件必填属性，可选能力不主动补齐默认值。
 - 证书内容与私钥属敏感数据：由调用方经参数注入、不在模板中硬编码，私钥参数使用 `NoEcho: true` 防回显（处理细节见上传专题）。
+- `ALIYUN::CAS::Certificate` 的 `Cert`、`Key`、`Name`、`Lang`、`SourceIp` 全部不允许更新：续期换发或更换证书材料不能按原地更新处理，复用还是新建迁移、旧证书保护见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的“到期换发与更换证书材料”一节。
 - 枚举、范围和输出属性以对应资源官方定义为准，逐字核对大小写与空格（如 `Digicert pro`）；`Order` 的输出属性名未经确认前不得写入 `Fn::GetAtt`，`Certificate` 目前仅核实 `CertId`。
 - 按环境跳过创建时，用资源级 `Condition` 控制整个资源，并让依赖该资源输出的 Outputs 使用同一条件；不能用省略必填属性表达跳过。
 - 摘要截断、未列出或版本存在差异的字段，先读对应专题，再按[官方 schema 查询与离线回退](knowledge://clouds/aliyun/products/cas/certificate-upload.md)处理；仍无法确认时保持未知，不得推断。
