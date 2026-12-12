@@ -10,6 +10,7 @@
 - `ALIYUN::NAS::AccessGroup`：创建权限规则容器，返回 `AccessGroupName`。组类型须与挂载点网络类型一致，文件系统类型须与目标文件系统一致；详见[配置 NAS 客户端访问权限](knowledge://clouds/aliyun/products/nas/nas-access-control.md)。
 - `ALIYUN::NAS::AccessRule`：在权限组内逐条控制来源网段、读写与用户映射，依赖 `Properties.AccessGroupName` 指向目标组，返回 `AccessRuleId`。规则须经挂载点绑定的权限组作用于客户端；详见[配置 NAS 客户端访问权限](knowledge://clouds/aliyun/products/nas/nas-access-control.md)。
 - `ALIYUN::NAS::Fileset`：在已有文件系统下按绝对路径创建目录级管理单元，依赖 `FileSystemId` 与 `FileSystemPath`，返回 `FsetId` 等标识。它不提供挂载域名，也不改变既有授权；详见[管理 NAS 文件集](knowledge://clouds/aliyun/products/nas/nas-fileset.md)。
+- `DATASOURCE::NAS::AccessGroup`：复用既有权限组、其生命周期不由 ROS 接管，而挂载点换绑核对、授权审计或栈输出需要类型、描述、规则数量或挂载点使用数量时，按必填且允许更新的 `AccessGroupName` 只读查询；只传名称时无需声明查询，刷新决策与五个 `Fn::GetAtt` 输出见[查询既有 NAS 权限组信息](knowledge://clouds/aliyun/products/nas/nas-accessgroup-lookup.md)。
 - `DATASOURCE::NAS::FileSystem`：按传入的 `FileSystemId`（String，必填，允许更新）查询既有文件系统的存储类型、协议、可用区、加密、容量与付费类型等属性，供复用场景的挂载规划、条件核对与栈输出；不创建资源、不接管生命周期。栈更新刷新策略默认 `Never`，需取最新值时写 `Always`；查询输入、返回属性与输出引用见[查询既有 NAS 文件系统信息](knowledge://clouds/aliyun/products/nas/nas-filesystem-lookup.md)。
 - `DATASOURCE::NAS::Zones`：创建文件系统前查询目标地域可用区，返回 `ZoneIds` 与 `Zones`；`FileSystemType` 可选且默认 `all`，完整取值以[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-zones#concept-469e4ff)为准。
 
@@ -36,5 +37,6 @@
 - [ALIYUN::NAS::AccessRule](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessrule)
 - [ALIYUN::NAS::Fileset](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-fileset)
 - [ALIYUN::NAS::ProtocolService](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-protocolservice)
+- [DATASOURCE::NAS::AccessGroup](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-accessgroup)
 - [DATASOURCE::NAS::FileSystem](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-filesystem)
 - [DATASOURCE::NAS::Zones](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-zones)

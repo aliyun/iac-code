@@ -35,6 +35,7 @@
 
 - 同栈新建权限组后，`AccessRule` 与 `MountTarget` 都可用 `Fn::GetAtt` 取该组的 `AccessGroupName`。
 - 权限组已存在时，用无默认值 String 参数传入组名；规则与挂载点直接引用该参数，不要为了添加规则而重建权限组。
+- 既有权限组除名称外还需要核对类型、规则数量或挂载点使用数量时，再声明数据源查询；输入、刷新与输出引用见[查询既有 NAS 权限组信息](knowledge://clouds/aliyun/products/nas/nas-accessgroup-lookup.md)。
 - 只新增规则且挂载点已绑定该组时，不需要触碰文件系统；若同时新建组，必须创建或更新挂载点完成绑定。
 
 ## 易错边界
