@@ -8,7 +8,7 @@ PolarDB 是阿里云自研的云原生关系型数据库，采用计算存储分
 - **复用已有集群**：不声明 `DBCluster`，已知集群 ID 经 String 参数传入各资源的 `DBClusterId`。
 - **动态发现已有集群**：`DATASOURCE::POLARDB::DBClusters` 只读查询；同栈新建时直接引用集群返回属性，无需数据源，见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)。
 - **先查可售规格再新建**：`DATASOURCE::POLARDB::DBNodeClasses` 按可用区、引擎版本与付费类型（`PayType` 必填）只读查可售规格，输出驱动 `DBNodeClass` 选择而非写死，见[查询可售卖节点规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md)。
-- **调整参数前先查参数模板**：模板 ID 未知时先用 `DATASOURCE::POLARDB::ParameterGroups` 按引擎与版本只读列出目标地域候选，选出 ID 用 `DATASOURCE::POLARDB::ParameterGroup` 查详情，核对版本匹配与重启影响；均不创建、不修改模板或集群。见[查询参数模板列表](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md)与[查询参数模板详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md)。
+- **调参前查模板**：ID 未知先 `ParameterGroups` 按引擎与版本列候选，再 `ParameterGroup` 查详情，核对版本与重启影响；均只读，见[查询参数模板列表](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md)与[查询参数模板详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md)。
 
 ## 资源导航
 
@@ -25,6 +25,7 @@ PolarDB 是阿里云自研的云原生关系型数据库，采用计算存储分
 | `ALIYUN::POLARDB::AITask` | 为既有集群开通 PolarDB for AI；仅明确要求时声明，不创建集群、数据库或账号 | 依赖集群、已存在的数据库账号与 AI 节点 | [开通 AI](knowledge://clouds/aliyun/products/polardb/enable-ai-task.md) |
 | `ALIYUN::POLARDB::Extensions` | 为集群内数据库安装扩展（插件），单库或多库批量；仅明确要求时声明，账号与目标库须已就绪 | 集群 ID、账号名与库名列表必填且不可更新；无返回属性 | [安装数据库扩展](knowledge://clouds/aliyun/products/polardb/install-extensions.md) |
 | `DATASOURCE::POLARDB::DBClusters` | 按筛选条件只读查询已有集群列表，供下游资源或输出引用 | 集群须已存在；输出为列表 | [查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md) |
+| `DATASOURCE::POLARDB::GlobalDatabaseNetwork` | 按已知 `GdnId` 只读查当前账号下单个 GDN，核对成员与连接 | GDN 须已存在；只读不改动 | [GDN 详情](knowledge://clouds/aliyun/products/polardb/query-global-database-network.md) |
 | `DATASOURCE::POLARDB::DBNodeClasses` | 新建前按条件只读查询当前可售节点规格，供规格选型；查规格不等于查集群 | `PayType` 必填；指定 `DBType` 须同时指定 `DBVersion`；输出 `DBNodeClassIds`/`DBNodeClasses` 为列表 | [查询可售卖节点规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md) |
 | `DATASOURCE::POLARDB::ParameterGroups` | 模板 ID 未知时按引擎与版本只读列出目标地域候选，选出 ID 转详情查询；不创建、不修改模板或集群 | `DbVersion`/`DbType` 筛选可选可更新（官方页描述互换，见专题）；`RefreshOptions` 默认 `Never`；输出 `ParameterGroupIds`/`ParameterGroups` 为列表 | [查询参数模板列表](knowledge://clouds/aliyun/products/polardb/query-parameter-groups.md) |
 | `DATASOURCE::POLARDB::ParameterGroup` | 按已知 ID 只读查单个模板详情，核对版本匹配与重启影响 | `ParameterGroupId` 必填；`RefreshOptions` 默认 `Never`；输出含 `Parameters`/`DbType`/`DbVersion`/`ForceRestart` 等 | [查询参数模板详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md) |
@@ -39,6 +40,6 @@ PolarDB 是阿里云自研的云原生关系型数据库，采用计算存储分
 
 ## 字段核对与失败判断
 
-- 字段核对逐级下降、命中即停：① 本页与对应专题；② 官方 ROS 资源页（各专题附链接）；③ ROS `GetResourceType` 元数据或环境 IaC 技能 schema 查询。精确枚举、必填性、默认值、可更新性或未覆盖字段至少核对到 ②；查不到或渠道不可用时如实说明缺口，不臆测取值，不凭字段名或 API/SDK 参数推断 ROS 属性。
+- 字段核对顺序：本页与专题 → 官方 ROS 资源页 → `GetResourceType` 或 schema；未核对到官方定义的枚举、必填、默认值、可更新性或未覆盖字段不臆测，不凭字段名或 API/SDK 参数推断；查不到或渠道不可用时如实说明缺口。
 - 元数据/文档工具的临时性失败（DNS 失败、超时、服务暂不可用）不代表资源或接口不存在：如实报告，降级到已验证的离线知识并标注未确认项；拼写、枚举、必填缺失等确定性错误回官方 Schema 核对后修正，不靠重试解决。
 - 引擎与版本可用性、规格售卖、可用区库存、网络连通性、账号权限生效与部署结果由部署方在云端核对，本知识库只覆盖模板写法与离线判断。
