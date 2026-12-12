@@ -9,6 +9,7 @@
 - 需要按条件动态确定可售规格：声明本类型，把输出接回集群规格输入。
 - 规格已确定：直接经参数传给 `DBCluster.DBNodeClass`，无需数据源；建集群的规格约束与静态规格表见[集群创建与复用](knowledge://clouds/aliyun/products/polardb/cluster-create-or-reuse.md)。
 - 边界：本类型查的是**规格**（当前能买什么），不是集群（账号里已有什么）。两类数据源的筛选属性与返回结构都不同，不能互相替代；按条件发现既有集群用 `DATASOURCE::POLARDB::DBClusters`，见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)。
+- 调参前核对**参数模板**：用 `DATASOURCE::POLARDB::ParameterGroup` 按模板 ID 查单个模板详情，见[查询参数模板详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md)；查规格与查模板是两件事。
 
 ## 条件必填与筛选属性
 

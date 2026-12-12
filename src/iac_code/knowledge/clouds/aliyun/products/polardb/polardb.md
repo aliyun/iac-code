@@ -8,6 +8,7 @@ PolarDB 是阿里云自研的云原生关系型数据库，采用计算存储分
 - **复用已有集群**：不声明 `DBCluster`，把已知集群 ID 作为 String 参数传给各资源的 `DBClusterId`，不要在模板中重复声明集群。
 - **动态发现已有集群**：用 `DATASOURCE::POLARDB::DBClusters` 只读查询，不创建、不修改集群；同栈新建集群时直接引用集群返回属性即可，无需数据源，见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)。
 - **先查可售规格再新建**：新建集群前用 `DATASOURCE::POLARDB::DBNodeClasses` 按可用区、引擎版本与付费类型（`PayType` 必填）只读查询当前可售卖节点规格，用输出驱动 `DBNodeClass` 选择而非写死取值，见[查询可售卖节点规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md)。
+- **调整参数前先查参数模板**：复用既有集群时，按已知模板 ID 用 `DATASOURCE::POLARDB::ParameterGroup` 只读查询单个模板详情，判断引擎版本匹配与是否需重启；不创建、不修改模板或集群，见[查询参数模板详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md)。
 
 ## 资源导航
 
@@ -25,6 +26,7 @@ PolarDB 是阿里云自研的云原生关系型数据库，采用计算存储分
 | `ALIYUN::POLARDB::Extensions` | 为集群内数据库安装扩展（插件），支持单库或多库批量；仅明确要求安装时声明，账号与目标库须已就绪 | 引用集群 ID、账号名与库名列表，必填且不可更新；无返回属性 | [安装数据库扩展](knowledge://clouds/aliyun/products/polardb/install-extensions.md) |
 | `DATASOURCE::POLARDB::DBClusters` | 按筛选条件查询已有集群列表，结果供下游资源或输出引用；只读 | 前提是集群已存在；输出为列表 | [查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md) |
 | `DATASOURCE::POLARDB::DBNodeClasses` | 新建集群前按条件查询当前可售卖节点规格，供规格选型；只读，查规格不等于查集群 | `PayType` 必填；指定 `DBType` 时须同时指定 `DBVersion`；输出 `DBNodeClassIds`/`DBNodeClasses` 为列表 | [查询可售卖节点规格](knowledge://clouds/aliyun/products/polardb/query-sellable-node-classes.md) |
+| `DATASOURCE::POLARDB::ParameterGroup` | 调整参数前按已知模板 ID 只读查询目标地域单个参数模板详情，核对引擎版本匹配与是否需重启；不创建、不修改模板或集群 | `ParameterGroupId` 必填；`RefreshOptions` 默认 `Never`（栈更新时不刷新）；输出含 `Parameters`/`DbType`/`DbVersion`/`ForceRestart` 等 | [查询参数模板详情](knowledge://clouds/aliyun/products/polardb/query-parameter-group.md) |
 
 ## 跨资源共性规则
 
