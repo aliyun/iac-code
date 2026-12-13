@@ -17,7 +17,7 @@
 - `InstanceName`：`String`，按实例名称筛选；需要可复现的固定集合时优先用 `InstanceIds` 显式列出。
 - `PlanType`：`String`，套餐类型，合法值为 `NORMAL`（通用型）、`CAPACITY`（容量型）、`PREVIOUS`（上一代）、`MULTI_IP`（多公网 IP 型）、`INTERNATIONAL`（国际型），用于只圈定某类套餐的实例；套餐规格与价格查询见[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)。
 - `ResourceGroupId`：`String`，按实例所属资源组筛选，适合按团队、业务或环境归属批量圈定实例。
-- `Status`：`String`，实例状态，合法值为 `Pending`（准备中）、`Starting`（启动中）、`Running`（运行中）、`Stopping`（停止中）、`Stopped`（停止）、`Resetting`（重置中）、`Upgrading`（升级中）、`Disabled`（不可用），取值原样填写，不改写大小写或拼写。在已圈定归属范围后再筛 `Running` 只引用可服务实例；排查被禁用实例时筛 `Disabled`，结合返回的 `DisableReason` 定位原因。
+- `Status`：`String`，实例状态，合法值为 `Pending`（准备中）、`Starting`（启动中）、`Running`（运行中）、`Stopping`（停止中）、`Stopped`（停止）、`Resetting`（重置中）、`Upgrading`（升级中）、`Disabled`（不可用），取值原样填写，不改写大小写或拼写。在已圈定归属范围后再筛 `Running` 只把范围缩小到运行中的实例，运行中不等于可服务；排查被禁用实例时筛 `Disabled`，结合返回的 `DisableReason` 定位原因。
 
 组合示例：在指定资源组内筛出运行中的通用型实例。
 
@@ -75,6 +75,7 @@ Outputs:
 - 筛选条件组合越严格，命中越少，可能没有实例匹配。按索引取 `Instances` 元素或让下游消费结果前，先确认目标地域确有匹配实例，避免引用不存在的元素。
 - `PlanType` 是套餐类型分类，不是具体套餐 ID；确定 `PlanId` 仍需按地域查询套餐列表，见[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)。
 - `Stopped` 是停止、`Disabled` 是不可用，排查时不要混用。
+- `Running` 只回答实例运行状态，不回答能否继续承载业务；把命中实例交给下游变更前，按[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)的可用性核对清单逐台确认，需要完整返回字段时用查到的 ID 另建单实例数据源读取。
 - 需要按环境决定是否查询时，在数据源资源和引用它的输出、资源上设置同一个 `Condition`，写法见[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)。
 
 完整属性、返回值与约束见[DATASOURCE::SWAS::Instances](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)。

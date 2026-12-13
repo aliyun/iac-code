@@ -22,13 +22,31 @@ Properties:
 
 ## 返回列表
 
-用 `Fn::GetAtt` 读取返回属性。资源定义给出的可用输出包括：
+用 `Fn::GetAtt` 读取返回属性；输出需要实例 ID 等返回值时，读取对应返回属性（如 `InstanceId`），不以 `Ref` 引用数据源资源自身代替返回属性。资源定义给出的可用输出包括：
 
 - 标识与生命周期：`InstanceId`、`InstanceName`、`RegionId`、`ResourceGroupId`、`Uuid`、`CreationTime`、`ExpiredTime`、`BusinessStatus`、`Status`、`ChargeType`、`DisableReason`、`DdosStatus`。
 - 配置与归属：`PlanId`、`PlanType`、`Combination`、`ResourceSpec`、`ImageId`、`Image`、`Disks`、`NetworkAttributes`、`Tags`。
 - 地址：`PublicIpAddress`、`InnerIpAddress`。
 
 其中 `InstanceId`、`PublicIpAddress`、`Status`、`PlanId`、`ImageId`、`ResourceGroupId` 常用于输出或下游资源配置；完整字段结构以[资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)为准。
+
+## 放行下游引用前的可用性核对
+
+查询成功只代表找到了目标实例；`Status` 为运行中（`Running`）只回答实例运行状态，不等于服务器能继续承载业务。[资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)把 `Status`（实例状态）、`BusinessStatus`（服务器业务状态）、`DdosStatus`（DDoS 状态）、`DisableReason`（资源被禁用的原因）、`ExpiredTime`（到期时间）列为各自独立的返回字段，任一维度正常不能推出其余维度正常。把状态、IP 等结果交给输出或下游资源引用、据此判断服务器能否继续承载业务前，按症状逐字段核对：
+
+| 症状 | 应核对的返回字段 | 判断与对是否继续引用的影响 |
+| --- | --- | --- |
+| 实例被禁用或不可用 | `Status`、`DisableReason`，对照 `BusinessStatus` | `Disabled` 表示不可用（该取值在[批量资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)中明确）；实例不可用或 `DisableReason` 非空时不按可服务放行，先按返回的禁用原因处置并重新查询确认恢复，再把状态、IP 交给下游引用。改写引用方式或反复重试不会恢复服务。 |
+| 疑似到期 | `ExpiredTime` 与当前时间比较，结合 `BusinessStatus`、`ChargeType`（计费方式） | 已到期或临近到期时先落实续费或改用其他实例并复查，再决定是否继续引用；不能只凭 `Status` 仍为运行中判断未到期。到期后的具体业务影响以官方定义为准，不据字段名推断。 |
+| 疑似攻击封禁（运行中但公网不可达） | `DdosStatus`，对照 `Status`、`BusinessStatus` | `DdosStatus` 独立反映 DDoS 状态；即使 `Status` 为运行中，DDoS 状态异常时公网访问仍可能受限，`PublicIpAddress` 可读不代表公网可访问。封禁未解除前公网入口不按可用处理，先按官方防护指引确认原因并恢复、重新查询后，再放行公网相关引用；内网引用与公网入口分开判断。 |
+
+核对要点：
+
+- 公网不可达未必是封禁：先按[防火墙与网络互通](knowledge://clouds/aliyun/products/swas/firewall-and-network.md)排除入方向未放行，再结合 `DdosStatus` 判断。
+- 各维度相互独立、可能同时异常，任一维度未排除问题时不默认放行引用；`DisableReason` 为空也不代表未到期或未被攻击封禁。各字段具体取值含义以[资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)为准，本清单不臆测取值枚举或云端处理结果；处理与恢复操作以[轻量应用服务器官方文档](https://help.aliyun.com/zh/simple-application-server/)对应指引为准。
+- 核对须基于最新结果：默认 `RefreshOptions: Never` 读到的是上次查询快照，实例可能在资源栈之外被续费、解封或禁用；需要最新状态时按上文设为 `Always` 并触发栈更新重新查询，取舍见“查询输入与刷新”。
+- 任一维度异常时，不把该实例按“可服务”交给下游；先处理原因，重新查询确认上述维度均正常后再放行引用，不要用条件跳过或反复重试绕过不可用实例。
+- 批量查询同样有不可用状态与禁用原因字段：筛 `Disabled` 圈定被禁用实例，结合结果元素中的 `DisableReason` 定位，见[按条件批量查询已有实例](knowledge://clouds/aliyun/products/swas/batch-query-instances.md)。
 
 ## 条件化查询
 
@@ -43,5 +61,11 @@ Outputs:
   InstanceStatus:
     Condition: UseExistingInstance
 ```
+
+## 常见配置故障
+
+- 查询失败或查错实例：核对 `Properties.InstanceId` 是否显式绑定提供 SWAS 实例 ID 的 `String` 参数或值；不要把环境开关、交付标志等控制类参数误绑到该属性，也不要误用其他资源的输入属性。
+- 类型或输出错误：本类型是只读查询，输入仅 `InstanceId` 与 `RefreshOptions`；`Fn::GetAtt` 只能取资源定义列出的返回属性，不套用创建类资源或其他数据源的属性名，也不把返回字段写进 `Properties` 输入。
+- 查询结果与控制台不一致：先确认 `RefreshOptions` 是否仍为默认 `Never`（见上文刷新说明），再核对实例 ID 与部署地域是否正确；仍不符时在控制台或用 `SWAS-OPEN` 查询接口核实实例实际状态，再下结论。
 
 完整属性、返回值与条件语义见[DATASOURCE::SWAS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)。

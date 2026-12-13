@@ -20,7 +20,7 @@
 
 ## ROS 资源：查询已有实例
 
-`DATASOURCE::SWAS::Instance` 是只读数据源，按必填的 `Properties.InstanceId` 读取部署地域中单台已有轻量应用服务器的详情，不创建或修改实例；已确定单台实例、需要引用其状态、IP、套餐、镜像或资源归属信息时选用。输入约束、返回字段、`RefreshOptions` 刷新选择与条件化写法见[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)。
+`DATASOURCE::SWAS::Instance` 是只读数据源，按必填的 `Properties.InstanceId` 读取部署地域中单台已有轻量应用服务器的详情，不创建或修改实例；已确定单台实例、需要引用其状态、IP、套餐、镜像或资源归属信息时选用。查询成功且实例状态为运行中不等于可服务：放行下游引用前，须分别核对服务器业务状态、DDoS 状态、禁用原因与到期时间这几个独立维度。输入约束、返回字段、按症状的可用性核对清单与常见配置故障、`RefreshOptions` 刷新选择与条件化写法见[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)。
 
 ## ROS 资源：批量筛选已有实例
 
