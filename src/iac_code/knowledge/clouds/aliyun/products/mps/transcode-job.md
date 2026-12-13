@@ -24,7 +24,7 @@
 
 ## 管道引用与结果输出
 
-- 复用已有管道时，`PipelineId` 使用调用方提供的真实管道 ID，通常经 `Ref` 引用 String 参数；同栈新建管道时使用 `{"Fn::GetAtt": ["<PipelineLogicalId>", "PipelineId"]}`，让 ROS 先创建管道再提交作业。管道状态、速度、通知与配额判断见[管道创建、复用与调度](knowledge://clouds/aliyun/products/mps/pipeline-setup.md)。
+- 复用已有管道时，`PipelineId` 使用调用方提供的真实管道 ID，通常经 `Ref` 引用 String 参数；同栈新建管道时使用 `{"Fn::GetAtt": ["<管道资源逻辑 ID>", "PipelineId"]}`，让 ROS 先创建管道再提交作业。第一个元素必须是模板中实际声明、调用方指定的管道逻辑 ID，不要默认写类型短名 `Pipeline`（[Fn::GetAtt](https://help.aliyun.com/zh/ros/user-guide/function-getatt)）。管道状态、速度、通知与配额判断见[管道创建、复用与调度](knowledge://clouds/aliyun/products/mps/pipeline-setup.md)。
 - 作业执行是异步过程：模板输出 `JobIds` 只表示可获取提交的作业 ID，不等于转码完成或输出对象已生成；需要完成状态时按官方作业查询方式跟踪或消费 MNS 通知。
 - `Properties.Outputs` 是作业输出配置列表，模板顶层 `Outputs` 是模板输出段；二者名称相同但层级与含义不同。需要暴露作业 ID 时，把 `JobIds` 写入模板输出。
 
