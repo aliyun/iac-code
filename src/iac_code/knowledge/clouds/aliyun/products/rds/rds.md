@@ -2,16 +2,20 @@
 
 RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、PostgreSQL 和 MariaDB，适合把高可用、备份恢复、监控与弹性伸缩交给云服务托管。模板既可以创建数据库账号、数据库等对象，也可以只引用既有实例。 [云数据库RDS简介](https://help.aliyun.com/zh/rds/product-overview/what-is-apsaradb-rds-what-is-apsaradb-rds)
 
-## 相关专题
+## 按场景导航
 
-- [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)
-- [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)
+| 场景 | 先读 |
+|------|------|
+| 查询既有实例并把结果用于账号、数据库、授权或连接配置 | [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md) |
+| 创建或变更实例前评估可用区、规格与存储 | [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md) |
 
-## 资源选择顺序
+## 资源选择与复核顺序
 
-1. 只引用既有 RDS 实例、不新建实例时，使用 `DATASOURCE::RDS::DBInstance`。
+1. 只读查询既有实例、不新建实例时，使用 `DATASOURCE::RDS::DBInstance`；它不接管实例生命周期。
 2. 创建账号、数据库或授权时，先确认目标实例，再按依赖顺序组合 `ALIYUN::RDS::Account`、`ALIYUN::RDS::Database` 和 `ALIYUN::RDS::AccountPrivilege`。
-3. 评估可创建规格时，先查询可用规格，再按引擎、系列、资源需求和可用区筛选。
+3. 为既有 SQL Server 实例接入 Active Directory 域时，使用 `ALIYUN::RDS::ADInfo`，先核对实例类型、VPC 与域控连通性。
+4. 评估可创建规格时，先查询可用区和规格，再按引擎、系列、资源需求与可用区筛选。
+5. 模板参数或输出引用失败时，先按 [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md) 区分固定资源属性名与调用方参数名，核对显式绑定、未显式绑定输入的默认命名、排除重复默认参数，并核对 `Fn::GetAtt` 的资源逻辑 ID 与官方返回属性；静态核对无误后再检查 `RefreshOptions` 取值或网络条件。
 
 ## 引擎选择
 
@@ -72,11 +76,11 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 引用既有 RDS 实例
 
-`DATASOURCE::RDS::DBInstance` 用于查询既有 RDS 实例，不创建或修改实例。模板不新建实例、仅把既有实例信息用于输出或后续配置时采用；目标实例应已存在且可查询。实例 ID 是否显式传入、栈更新时选择 `Never` 还是 `Always`、以及应暴露哪些返回属性，见 [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)。 [DBInstance 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-dbinstance)
+`DATASOURCE::RDS::DBInstance` 用于只读查询既有 RDS 实例，不创建、修改或释放实例；目标实例应已存在且可查询。官方输入属性为 `DBInstanceId` 与 `RefreshOptions`，均为 `String`、可选、允许更新，其中 `RefreshOptions` 仅 `Never`/`Always`。固定属性名不是模板参数名：显式绑定优先，仅未显式绑定的其余输入按「资源逻辑 ID + 属性原名」默认命名，不重复生成默认参数；输出只经 `Fn::GetAtt` 读取官方返回属性，并区分实例 ID、资源逻辑 ID 与输出名，详见 [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)。 [DBInstance 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-dbinstance)
 
 ## 数据库账号与库
 
-`ALIYUN::RDS::Account` 用于在指定实例上创建数据库账号，核心依赖是 `DBInstanceId`，账号名与密码应由调用方参数传入，不要在输出中暴露密码。`ALIYUN::RDS::Database` 用于在实例下创建数据库，依赖实例 ID，并需按目标引擎选择 `CharacterSetName`。两者可以引用既有实例或同栈创建的实例；同栈创建并授权时遵循下方 `AccountPrivilege` 的依赖顺序。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
+`ALIYUN::RDS::Account` 用于在指定实例上创建数据库账号，核心依赖是 `DBInstanceId`，账号名与密码应由调用方参数传入，不要在输出中暴露密码。`ALIYUN::RDS::Database` 用于在实例下创建数据库，依赖实例 ID，并需按目标引擎选择 `CharacterSetName`。两者可以引用既有实例或同栈创建的实例；引用既有实例时可先通过 `DATASOURCE::RDS::DBInstance` 查询，并把返回的 `DBInstanceId` 绑定到下游资源，参数绑定与输出边界见 [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)。同栈创建并授权时遵循下方 `AccountPrivilege` 的依赖顺序。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
 
 ## 既有 RDS SQL Server 实例接入 AD 域
 
@@ -93,7 +97,7 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 - 参数调优：生产环境根据业务调整 `innodb_buffer_pool_size` 等核心参数
 - 只读实例：读多写少场景添加只读实例分担压力
 
-## 库存相关属性（模板中须参数化为 Parameters）
+## 选型参数
 
 | 属性 | 说明 |
 |------|------|
