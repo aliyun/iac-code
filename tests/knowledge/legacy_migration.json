@@ -636,7 +636,72 @@
         "url": "https://github.com/sy-records/aliyun-oss-wordpress/blob/master/aliyun-oss-wordpress.php",
         "verified_at": "2026-12-03"
       }
+    ],
+    "common/applications/deepseek-harness.md": [
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh/0.2.2-rc.5",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/index.md",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/providers.md",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/public-deployments.md",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://github.com/deepseek-ai/deepseek-harness/blob/master/SAFETY.md",
+        "verified_at": "2026-12-10"
+      }
+    ],
+    "clouds/aliyun/products/vpc/vpn.md": [
+      {
+        "url": "https://help.aliyun.com/zh/vpn/product-overview/what-is-vpn-gateway",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/vpn/sub-product-ssl-vpn/getting-started/connect-a-client-to-a-vpc",
+        "verified_at": "2026-12-10"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ecs/user-guide/security-group-rules",
+        "verified_at": "2026-12-10"
+      }
     ]
+  },
+  "reorganized_topics": {
+    "ecs": {
+      "sizing.md": ["规格族选择", "实例规格", "存储配置推荐", "AutoPL"],
+      "availability.md": ["DescribeInstanceTypes", "DescribeAvailableResource"],
+      "describe-price.md": ["DescribePrice", "TradePrice"],
+      "network-security.md": ["公网带宽计费", "SourceCidrIp", "SecurityGroupEgresses", "在实例中执行命令"]
+    },
+    "rds": {
+      "create-instance.md": ["VpcId", "DBInstanceClass", "DBInstanceStorageType", "自动备份", "跨地域备份", "连接池", "慢查询日志", "只读实例"],
+      "availability.md": ["DescribeAvailableZones", "DescribeAvailableClasses", "DBInstanceStorageRange"],
+      "database-accounts.md": ["MasterUserType", "AccountPrivilege", "ReadOnly"]
+    },
+    "redis": {
+      "selection-and-architecture.md": ["复制延迟", "容量、带宽、连接数和 QPS", "TTL", "慢查询", "全量阻塞扫描"],
+      "availability.md": ["DescribeAvailableResource", "可用区"],
+      "connection-address.md": ["IP 白名单", "TLS", "代理模式", "直连模式", "同一 Slot"],
+      "persistence-and-recovery.md": ["RDB", "AOF", "恢复"]
+    },
+    "ga": {
+      "instance-routing.md": ["BandwidthBillingType", "Anycast", "智能路由", "自定义路由", "场景复核"],
+      "endpoint-operations.md": ["EndpointGroups", "AccelerateRegionId", "EndpointGroupRegion", "健康检查", "X-Forwarded-For", "ICP"],
+      "resource-schema.md": ["GetResourceType", "alicloud_ga_accelerator", "ALIYUN::GA::Accelerator"],
+      "availability.md": ["ListAvailableAccelerateAreas", "ListAvailableBusiRegions", "ListIspTypes"]
+    }
   },
   "template_documents": [
     {
