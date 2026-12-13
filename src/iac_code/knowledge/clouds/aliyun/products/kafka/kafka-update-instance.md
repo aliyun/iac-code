@@ -55,7 +55,7 @@
 - `DATASOURCE::KAFKA::Instance` 的官方输出包含 `AllConfig`、`DiskSize`、`EipMax`、`IoMax`、`IoMaxSpec`、`SpecType`、`Tags`、`TopicNumLimit` 等配置类字段；更新 `DiskSize`、`EipMax`、`IoMaxSpec`、`SpecType` 等字段后，先检查下游是否读取同名或相关输出。完整列表见[数据源官方定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)。
 - 数据源没有同名 `PartitionNum` 或 `ServerlessConfig` 输出；`TopicNumLimit` 是 Topic 数量类输出，不能当作分区数，`AllConfig` 的内容与更新后的变化须核对官方定义。
 - 实例资源输出主要是实例 ID、名称、订单和接入点类字段，不直接输出上述容量配置；配置更新后接入点是否变化，以官方输出定义与实例状态为准，不假定稳定。
-- 数据源在栈更新时是否读取新配置取决于 `RefreshOptions` 与刷新行为；摘录只给出 `Always`、`Never` 取值，完整语义与默认值依赖前查官方定义。
+- 数据源在栈更新时是否重新查询由 `RefreshOptions` 决定：未写时默认 `Never`，更新堆栈时从不刷新数据源资源；取 `Always` 时始终刷新（[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）。更新后输出仍是旧配置时，先按[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)的刷新排查顺序核对，再判断是否需要显式设为 `Always`。
 - 未请求变更时，保留数据源的 `InstanceId` 绑定、网络输出引用和接入点引用；实例与数据源的输出拼写差异见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
 
 ## 差异复核清单
@@ -66,7 +66,7 @@
 2. 未涉及的 `Resources`、`Parameters`、`Outputs`、`Conditions` 及启用条件保持原名称、原类型、原引用和原值；`Parameters` 的键名集合与每个 `Ref` 的目标字符串须逐字比较，改名后引用“内部自洽”不算无差异。
 3. 官方标记不可更新的字段没有变化；允许更新字段没有超出请求范围。
 4. 字段类型与取值形式不变（如 `DeployType` 为 integer、`DiskType` 为 string）。
-5. 模板语法与字段 schema 校验按[查询 ROS schema 与校验模板](knowledge://clouds/aliyun/products/kafka/schema-verification.md)执行；校验通过只说明模板与 schema 层面成立，不代表库存、权限、部署、运行状态或费用已确认。
+5. 字段归属、未覆盖取值与已知缺口按[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)核对；schema 核对不代表库存、权限、部署、运行状态或费用已确认。
 
 ## 规格与费用影响
 

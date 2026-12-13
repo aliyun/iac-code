@@ -20,7 +20,19 @@
   "InstanceId": {"Fn::GetAtt": ["<实例逻辑ID>", "InstanceId"]}
   ```
 
-- `RefreshOptions`：schema AllowedValues 为 `Always`、`Never`，表示栈更新时数据源的刷新策略；官方文档属性表未列出该字段，各取值完整语义与默认值未在资料中给出，依赖前经 ROS/GetResourceType 确认，不要假定默认值。
+- `RefreshOptions`（string，可选，允许更新）：栈更新时数据源资源的刷新策略，默认值 `Never`。取 `Never` 时更新堆栈从不刷新数据源资源；取 `Always` 时更新堆栈始终刷新数据源资源（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）。
+
+## 栈更新后的刷新决策与陈旧输出排查
+
+适用于同一模板在栈更新时调整 `ALIYUN::KAFKA::Instance` 配置（如 `DiskSize` 磁盘容量、`IoMaxSpec` 流量规格），而下游资源或栈输出仍经 `DATASOURCE::KAFKA::Instance` 读取实例信息。刷新策略只决定栈更新时数据源是否重新查询，不代表实例配置变更已成功，也不用于推断接入点等其他云端结果。
+
+- 决策：需要每次栈更新后读取实例最新信息时，在数据源属性中显式写 `RefreshOptions` 为 `Always`；不需要随栈更新刷新时保留默认 `Never`。官方定义仅给出这两个取值，不自行扩展。
+- 排查“输出未随实例配置变化”时按顺序核对：
+  1. 核对数据源是否显式设置 `RefreshOptions`。未写时为官方默认 `Never`，栈更新不会刷新数据源，输出停留在旧配置属于该策略下的预期现象；不要因此改 `InstanceId` 绑定，也不能把 `DiskSize`、`IoMaxSpec` 等实例配置搬进数据源 `Properties` 来“刷新”。
+  2. 确认本次栈更新确实请求了实例配置变更且更新结果正常；被读取属性也须在数据源输出列表内（例如 `DiskSize`、`IoMaxSpec`；数据源没有 `PartitionNum`、`ServerlessConfig` 输出）。
+  3. 下游确需读取新配置时，把 `RefreshOptions` 显式改为 `Always` 后再次执行栈更新并复核输出。
+  4. 显式 `Always` 后仍不一致时，不要直接推断刷新失效；逐项核对 `Fn::GetAtt` 的逻辑 ID 与属性名是否属于数据源官方输出列表、实例更新是否成功，仍不一致时按官方定义与实例实际状态继续排查。
+- 实例配置的最小变更、可更新字段与引用保护见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)；本节只处理数据源刷新决策，不替代实例变更验证。
 
 ## 输出与命名对照
 
@@ -41,7 +53,7 @@
 
 上表是字段归属边界，不是别名映射：数据源输出用于读取，不能搬进实例资源的 `Properties` 当输入；实例资源属性用于创建或更新，不能假定数据源必返回同名输出。出现绑定或输出错误时，分别核对[实例资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)与[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)。
 
-- 实例配置更新后，先按[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)核实哪些数据源输出会反映被改字段以及刷新行为，再判断既有引用是否需要调整。
+- 实例配置更新后，先按[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)核实哪些字段允许更新、哪些数据源输出会反映被改字段，再按上方刷新决策判断栈更新时是否重新查询。
 
 - `VpcId`、`VSwitchId`、`ZoneId` 仅在数据源输出中，对实例资源取这些属性无效；把实例所在网络传给其他资源时这样取值：
 
@@ -61,4 +73,5 @@
 ## 易错边界
 
 - 接入点拼写差一个大小写就会取不到属性；先确认属性属于哪类资源的输出列表。
-- 数据源输出字段须可追溯到上方官方输出列表；列表外的字段查官方文档或 ROS/GetResourceType，不凭记忆杜撰，查询与降级流程见[查询 ROS schema 与校验模板](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。
+- 栈更新改了实例配置后，不要把数据源输出停留在旧值直接当作实例未更新；默认 `RefreshOptions` 为 `Never`，先核对刷新策略再检查实例状态。
+- 数据源输出字段须可追溯到上方官方输出列表；列表外的字段查官方文档或 ROS/GetResourceType，不凭记忆杜撰，字段边界与已知缺口见[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。

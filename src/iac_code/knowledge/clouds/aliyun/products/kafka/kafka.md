@@ -26,8 +26,9 @@
 
 - 创建后立即部署：通过 `DeployOption` 表达，部署模式与交换机配置必填，引用的 VPC、交换机须先可用；实例系列差异与初始配置见[部署实例网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)。
 - 网络位置信息必须经数据源取：`VpcId`、`VSwitchId`、`ZoneId` 只在数据源输出中，实例资源没有这些输出；即使实例刚由本栈创建，把网络信息传给其他资源前也要先经数据源取值。
+- 栈更新后数据源不必然同步新配置：`RefreshOptions` 可选且允许更新，未写时默认 `Never`，更新堆栈时从不刷新数据源；下游或输出需要读取更新后的实例信息时，显式设为 `Always`。取值语义与陈旧输出排查见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)，随栈调整实例配置的最小变更规则见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)。
 - 输出拼写随资源类型不同（如接入点 `Endpoint` 与 `EndPoint`），`Fn::GetAtt` 属性名须与所属资源的输出列表逐字一致，对照表与完整输出列表见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
 
 ## 资料查询与核对
 
-先读本页与对应专题，已覆盖且无疑问的约束直接采用，避免重复查询。未覆盖或标注截断字段的 ROS/GetResourceType 查询顺序、查询工具瞬时故障的重试与降级、以及 ROS/ValidateTemplate 与本地兜底流程，见[Kafka 资源 schema 查询与校验兜底](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。ROS 属性语义与层级以官方资源文档为准，不凭字段名或 Kafka OpenAPI/SDK 参数推断。
+先读本页与对应专题，已覆盖且无疑问的约束直接采用，避免重复查询。未覆盖或标注截断字段的官方查询入口、字段归属边界与已知资料缺口，见[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。ROS 属性语义与层级以官方资源文档为准，不凭字段名或 Kafka OpenAPI/SDK 参数推断。

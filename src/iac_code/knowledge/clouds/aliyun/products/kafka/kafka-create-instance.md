@@ -38,4 +38,4 @@
 
 - 类型陷阱：`DeployType` 是 integer（4/5），`DiskType` 是 string（"0"/"1"），勿混淆类型与取值形式。
 - 不允许更新的属性（`DeployType`、`DiskType`、`PayType`、`OpenConnector`、`DeployOption`）无法原地修改，创建前规划到位；既有实例的增量变更与最小差异规则见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)。
-- 示例规格值与部分列出的枚举不能当作完整校验白名单；未覆盖的约束查官方资源文档或 ROS/GetResourceType，查询与降级流程见[查询 ROS schema 与校验模板](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。
+- 示例规格值与部分列出的枚举不能当作完整校验白名单；未覆盖的约束查官方资源文档或 ROS/GetResourceType，字段边界与已知缺口见[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。

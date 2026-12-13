@@ -36,4 +36,4 @@
 - 交换机字段随实例系列变化：V2/V3 系列漏填 `VSwitchIds` 会导致创建失败；Confluent 两者都填时以 `VSwitchIds` 为准，不要跨系列套用规则。
 - `IsEipInner` 与 `DeployType` 不一致（如 VPC 实例设 true）属于配置错误。
 - 磁盘加密开启后不可关闭；消息保留时长受磁盘水位影响，容量规划见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)。
-- 未列出的 `DeployOption` 子字段以官方属性定义为准，不凭字段名推断层级，查询与降级流程见[查询 ROS schema 与校验模板](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。
+- 未列出的 `DeployOption` 子字段以官方属性定义为准，不凭字段名推断层级，字段边界与已知缺口见[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。
