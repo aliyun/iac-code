@@ -7,8 +7,8 @@
 ## 核心选型
 
 - 新建角色：账号内没有同名角色，且希望信任策略与权限随栈生命周期统一管理时，用 `ALIYUN::RAM::Role` 创建。
-- 复用既有角色：角色由控制台、CLI 或其他系统创建且仍在被业务扮演时，优先用 `DATASOURCE::RAM::Role` 按名称只读引用；必须在模板中声明同名角色时，`IgnoreExisting: true` 只跳过创建、避免命名冲突，并不接管既有角色的信任策略与权限；非 ROS 创建的角色在更新与删除阶段同样被忽略，删栈不会删除它，也不会解绑其策略。接管还是新建、属性更新边界与删除保护见[既有角色的纳管、配置变更与删除保护](knowledge://clouds/aliyun/products/ram/role-change-and-protection.md)。
-- 变更已声明角色：先分清允许更新与不允许更新的属性（`RoleName`、`Description`、`IgnoreExisting` 不允许更新），再决定改模板还是新建迁移，判断见上述同一专题。
+- 复用既有角色：角色由控制台、CLI 或其他系统创建且仍在被业务扮演时，优先用 `DATASOURCE::RAM::Role` 按名称只读引用；必须在模板中声明同名角色时用 `IgnoreExisting: true` 避免命名冲突，但它只跳过创建、不是接管。接管还是新建、`IgnoreExisting` 完整语义、更新边界与删除保护见[既有角色的纳管、配置变更与删除保护](knowledge://clouds/aliyun/products/ram/role-change-and-protection.md)。
+- 变更或迁移角色声明：只改被明确要求的字段（属性还须官方允许更新），未请求的资源、参数、输出与角色其余配置逐项原样保留；可改范围、最小改动与保留规则、不可更新字段的处理与对引用方的影响见上述同一专题。
 - 只读查询：数据源不创建、不修改角色，目标角色必须已存在，查询不存在的角色会失败。
 
 ## ALIYUN::RAM::Role
@@ -16,8 +16,8 @@
 创建 RAM 角色，声明“谁能扮演”与“角色能做什么”。
 
 - 依赖：`RoleName` 与 `AssumeRolePolicyDocument` 必填。信任策略是 Map（JSON 对象）而非字符串，可内联或经 `Ref` 引用 `Json` 类型参数传入，参数建议 `NoEcho: true` 脱敏。
-- 影响选型的条件：`IgnoreExisting` 为 `false` 时 ROS 执行同名唯一性检查，已存在同名角色则创建报错；`DeletionForce`（删除时是否强制解除关联策略）默认 `false`。两者的完整语义、属性更新边界与删除前检查清单见[既有角色的纳管、配置变更与删除保护](knowledge://clouds/aliyun/products/ram/role-change-and-protection.md)。
-- 信任策略结构、权限写法与取值约束（命名长度与字符集、会话时长、标签数量等）见[信任策略、权限与取值约束](knowledge://clouds/aliyun/products/ram/role-trust-and-permissions.md)。
+- 影响选型的条件：同名角色已存在时能否创建由 `IgnoreExisting` 决定，删除时是否强制解除关联策略由 `DeletionForce` 决定。两者的完整语义、属性更新边界、局部变更的最小改动规则与删除前检查清单见[既有角色的纳管、配置变更与删除保护](knowledge://clouds/aliyun/products/ram/role-change-and-protection.md)。
+- 信任策略结构、权限写法、取值约束（命名长度与字符集、会话时长、标签数量等）与参数绑定见[信任策略、权限与取值约束](knowledge://clouds/aliyun/products/ram/role-trust-and-permissions.md)。
 - 输出（`Fn::GetAtt` 可取）：`Arn`、`RoleId`、`RoleName`，可供其他资源引用。
 - 官方定义：https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role
 

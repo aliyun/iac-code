@@ -32,9 +32,15 @@
 
 - `RoleName`：必填，1~64 个字符，可包含英文字母、数字、半角句号（.）与短划线（-）；另受自定义约束 `ram.role.name` 校验，具体规则以官方 schema 为准。
 - `Description`：最长 1024 个字符。
-- `MaxSessionDuration`：3600~43200 秒，默认 3600 秒；只有需要更长会话时才显式写入。
+- `MaxSessionDuration`：3600~43200 秒，默认 3600 秒。调用方明确指定会话时长时，即使等于默认值也显式写入；未被要求时不补写默认值，也不改动既有取值。
 - `Tags`：创建时最多 20 项，每项 `Key` 必填、`Value` 可选，完整路径 `Properties.Tags[].Key`、`Properties.Tags[].Value`。
 - 以上为官方摘录给出的约束；未列出的属性、嵌套键与默认值查官方资源定义，不据摘录推断完整约束。
+
+## 属性参数化与绑定
+
+- 每个外部输入用独立参数经 `Ref` 绑定到对应属性：`RoleName` 用 `String` 参数，`AssumeRolePolicyDocument` 用 `Json` 参数并开启 `NoEcho: true`。逐项核对绑定目标，不得把某个属性的输入误绑到另一属性或另一资源。
+- 调用方限定“仅使用要求的字段”新建参数时，参数定义只保留被要求的字段（如 `Type`、`NoEcho`、调用方指定的 `AllowedValues` 或元信息）；未要求的 `Description`、`Label`、长度约束等不擅自添加。这条精简规则只适用于新建参数：更新既有模板时，原参数定义连同元数据整体保留，改绑属性引用也不删除原参数，见[既有角色的纳管、配置变更与删除保护](knowledge://clouds/aliyun/products/ram/role-change-and-protection.md)的最小改动规则。
+- 输出读取资源实际返回的属性（`Fn::GetAtt`，如 `RoleId`），不用输入参数替代资源返回值。
 
 ## 引用与依赖边界
 
