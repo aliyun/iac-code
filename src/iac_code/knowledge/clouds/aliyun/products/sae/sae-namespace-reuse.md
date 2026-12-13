@@ -1,0 +1,72 @@
+# 复用与查询已有 SAE 命名空间
+
+## 何时采用
+
+- 目标命名空间已在栈外存在（含每个地域自带的默认命名空间，见[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)），模板只需读取其标识、网络或运行详情：直接声明 `DATASOURCE::SAE::Namespace`，查询条件由参数或已知值传入。
+- 同栈先用 `ALIYUN::SAE::Namespace` 创建、再读取详情：创建资源仅输出 `NamespaceId`，VPC、应用数、发布单状态等要靠数据源补齐。新建本身的约束见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
+
+数据源只查询、不创建资源，也不把已有命名空间纳入栈的生命周期；查询依赖目标命名空间已存在。
+
+## 查询定位
+
+依据 [DATASOURCE::SAE::Namespace 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)，三个属性均为可选、顶层字符串：
+
+- `NameSpaceShortId`：短版命名空间 ID，官方推荐用法。不带地域前缀，不超过 20 个字符，仅允许小写英文字母和数字。注意拼写是 `NameSpace`（S 大写）。
+- `NamespaceId`：完整命名空间 ID。与 `NameSpaceShortId` 能否同时传入及优先级，现有摘录未覆盖，需要时查官方资源定义或 `GetResourceType`，不臆造规则。`NamespaceId` 既是查询属性也是输出属性名，按上下文区分。
+- `RefreshOptions`：资源栈更新时数据源的刷新策略。资源 schema 的 `AllowedValues` 为 `Always`、`Never`：`Never` 表示更新栈时不刷新数据源，`Always` 表示重新查询。默认值在现有摘录中被截断，以官方资源定义为准；希望栈更新时拿到最新网络/发布单详情，显式设置 `Always`。
+
+## 同栈创建后查询的接线
+
+把数据源的 `Properties.NamespaceId` 设为创建资源的输出引用，既传入标识，又建立先创建后查询的隐式依赖：
+
+```json
+{
+  "Type": "DATASOURCE::SAE::Namespace",
+  "Properties": {
+    "NamespaceId": {"Fn::GetAtt": ["<创建资源逻辑ID>", "NamespaceId"]}
+  }
+}
+```
+
+- `Fn::GetAtt` 的属性名必须取自目标资源的可用输出列表；创建资源这里只能用 `NamespaceId`。
+- 资源间没有直接引用时，用 `DependsOn` 显式声明依赖，见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+- 需要暴露查询结果时，从数据源输出取值，例如 `{"Fn::GetAtt": ["<数据源逻辑ID>", "VpcId"]}`。
+
+## 可用输出属性
+
+`Fn::GetAtt` 可用输出（含义与类型以[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)为准）：
+
+- 标识与归属：`NamespaceId`、`NamespaceName`、`NameSpaceShortId`、`BelongRegion`、`TenantId`、`UserId`
+- 网络：`VpcId`、`VpcName`、`VSwitchId`、`VSwitchName`、`SecurityGroupId`
+- 应用与变更：`AppCount`、`JumpServerAppId`、`JumpServerIp`、`LastChangeOrderId`、`LastChangeOrderRunning`、`LastChangeOrderStatus`
+- 其他：`Description`、`NotificationExpired`
+
+这些详情字段仅属于数据源输出；对 `ALIYUN::SAE::Namespace` 使用它们无效。
+
+## 按环境条件化查询
+
+需要按环境控制是否执行查询时：
+
+- 声明 `String` 选择参数，用 `AllowedValues` 列出环境值，取值由调用方提供。
+- 在 `Conditions` 中为每个环境值声明一个条件：`Fn::Equals` 第一操作数为 `{"Ref": "<选择参数名>"}`，第二操作数为对应环境字面值。
+- 数据源资源与其输出通过 `"Condition": "<条件名>"` 绑定同一条件，避免条件关闭时输出引用未创建的资源。
+
+最短局部片段：
+
+```json
+"Conditions": {
+  "IsProduction": {
+    "Fn::Equals": [{"Ref": "Environment"}, "prod"]
+  }
+}
+```
+
+条件与函数的通用语义见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+
+## 易错边界
+
+- 拼写：短 ID 属性与输出都是 `NameSpaceShortId`（S 大写）；`NamespaceId`、`NamespaceName` 的 s 小写。属性名逐字匹配官方定义，不要自行“纠正”拼写。
+- 数据源查询属性全部可选，不代表可以不传任何定位条件就期望命中特定命名空间；定位单个命名空间时传入官方推荐的短 ID 或完整 ID。
+- 期望数据源“顺手创建”或纳管已有命名空间：它只读；要纳入栈管理需走创建资源，且命名空间 ID 创建后不可修改。
+- 目标命名空间不存在时查询无法命中，先确认标识与地域归属（可用输出 `BelongRegion` 核对）。
+- 栈更新后读到旧详情：检查 `RefreshOptions` 是否让数据源在更新时重新查询。
