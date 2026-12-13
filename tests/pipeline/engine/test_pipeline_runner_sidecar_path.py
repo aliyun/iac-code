@@ -1799,6 +1799,113 @@ async def test_restored_question_answer_does_not_reappend_accounted_purchase_aft
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("with_image", [False, True])
+async def test_question_answers_remain_in_transcript_across_rounds_and_restart(tmp_path, with_image):
+    from iac_code.pipeline.engine.pipeline_runner import PipelineRunner
+
+    pipeline_dir = _pipeline_dir(tmp_path)
+    storage = SessionStorage(projects_dir=tmp_path / "projects")
+
+    def build_runner(*, restore=False):
+        return PipelineRunner(
+            pipeline_dir=pipeline_dir,
+            provider_manager=MagicMock(),
+            base_tool_registry=MagicMock(),
+            session_storage=storage,
+            session_id="question-history",
+            cwd=str(tmp_path),
+            resume_from_sidecar=restore,
+        )
+
+    runner = build_runner()
+    attempt = runner._ensure_parent_attempt("s1")
+    transcript_id = attempt["transcript_id"]
+    transcript = runner._transcript_storage
+    first_question = Message(
+        role="assistant",
+        content=[
+            {
+                "type": "tool_use",
+                "id": "ask-source",
+                "name": "ask_user_question",
+                "input": {"question": "What is the access source?"},
+            }
+        ],
+    )
+    transcript.save(str(tmp_path), transcript_id, [Message(role="user", content="Prepare a template"), first_question])
+    await runner.persist_pending_ask_user_question(
+        AskUserQuestionEvent(
+            tool_use_id="ask-source",
+            question="What is the access source?",
+            options=[],
+        )
+    )
+
+    async def ask_next(step, context, session_id, **kwargs):
+        transcript.append(
+            str(tmp_path),
+            transcript_id,
+            Message(
+                role="assistant",
+                content=[
+                    {
+                        "type": "tool_use",
+                        "id": "ask-endpoint",
+                        "name": "ask_user_question",
+                        "input": {"question": "What is the internal endpoint?"},
+                    }
+                ],
+            ),
+        )
+        yield AskUserQuestionEvent(tool_use_id="ask-endpoint", question="What is the internal endpoint?", options=[])
+
+    runner._step_executor.execute = ask_next
+    supplemental = [TextBlock(text="Source network"), ImageBlock(media_type="image/png", data="aW1hZ2U=")]
+    stream = runner.resume_ask_user_question(
+        {"free_text": "192.168.40.0/24"},
+        tool_use_id="ask-source",
+        supplemental_input=supplemental if with_image else None,
+    )
+    try:
+        async for event in stream:
+            if isinstance(event, AskUserQuestionEvent):
+                await runner.persist_pending_ask_user_question(event)
+                break
+    finally:
+        await stream.aclose()
+
+    # A new runner must load both real answers from disk, not from a retained
+    # AgentLoop or a cumulative prompt supplied by the caller.
+    restored = build_runner(restore=True)
+    captured = []
+
+    async def finish(step, context, session_id, resume_messages=None, **kwargs):
+        captured.extend(resume_messages or [])
+        yield StepResult(step_id=step.step_id, status=StepStatus.COMPLETED, conclusion={"ok": True})
+
+    restored._step_executor.execute = finish
+    async for _event in restored.resume_ask_user_question(
+        {"free_text": "http://model.internal.example/v1"},
+        tool_use_id="ask-endpoint",
+    ):
+        pass
+
+    for messages in [captured, transcript.load(str(tmp_path), transcript_id)]:
+        answers = [
+            block
+            for message in messages
+            for block in (message.content if isinstance(message.content, list) else [])
+            if isinstance(block, ToolResultBlock) and block.tool_use_id in {"ask-source", "ask-endpoint"}
+        ]
+        assert len(answers) == 2
+        assert all(not answer.is_error for answer in answers)
+        assert {answer.tool_use_id: json.loads(answer.content)["free_text"] for answer in answers} == {
+            "ask-source": "192.168.40.0/24",
+            "ask-endpoint": "http://model.internal.example/v1",
+        }
+
+
+@pytest.mark.asyncio
 async def test_resume_ask_user_question_rejects_pending_input_tool_use_id_mismatch(tmp_path):
     runner = _build_runner(tmp_path)
     runner._session_storage.load.return_value = []
