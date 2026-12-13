@@ -22,6 +22,8 @@
 1. 调用方直接提供：应用的三个必填属性分别 `Ref` 已声明的 String 参数，无需引入数据源。
 2. 先查询后创建：数据源查询模板，应用通过 `Fn::GetAtt` 引用数据源输出，建立对模板标识及其 OSS 文件的依赖。
 
+调用方已显式指定某个属性的参数名时，该属性直接 `Ref` 那个已声明参数，不再为同一属性另建默认命名参数；输入绑定与输出引用的逐项核对口径见[按应用 ID 查询应用详情](knowledge://clouds/aliyun/products/cadt/query-application-details.md)。
+
 `DATASOURCE::BPStudio::Template`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-bpstudio-template)）：
 
 - 必填查询条件 `TemplateId`。输入 `Properties.TemplateId` 是查询条件，输出 `TemplateId` 是查询结果，可作应用的模板标识来源，二者同名不同义。
