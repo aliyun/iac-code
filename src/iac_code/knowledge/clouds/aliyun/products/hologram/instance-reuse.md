@@ -35,6 +35,7 @@
 - 该数据源唯一的 `Fn::GetAtt` 输出属性是 `Instance`。现有摘要只给出属性名，未给出类型与内部结构（待核实）；不得假定其为对象或凭字段名推断子字段路径，需要嵌套取值时先查官方 DATASOURCE 文档或 `GetResourceType`。
 - 不要把 `ALIYUN::Hologram::Instance` 的扁平输出属性（如 `InstanceName`、`InstanceType`）套用到该数据源的 `Fn::GetAtt`，也不得凭其他数据源类推属性名。
 - 对该数据源使用 `Ref` 的返回值语义未在离线证据中给出（待核实）。需求明确指定输出用 `{"Ref": "<数据源逻辑ID>"}` 时按需求书写，同时说明该返回值语义需查官方文档确认，不改写成另一种写法。
+- 变配前核对原规格时，若实例就在本栈创建，直接读创建资源的 `Cpu`、`StorageSize`、`ColdStorageSize` 等输出更直接；只有实例外在于本栈时才需要数据源，且其 `Instance` 内部结构待核实。变配方向与规格字段的判定见[创建与变配 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-provisioning.md)。
 - 把查询资源当成创建或修改手段是常见误用；查询依赖的实例必须已存在，或由同栈创建资源先行交付。
 - 条件查询只给资源挂 `Condition`、漏挂引用其结果的输出，会导致未启用分支校验失败。
 

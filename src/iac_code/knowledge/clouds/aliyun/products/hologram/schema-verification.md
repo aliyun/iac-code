@@ -4,11 +4,13 @@
 
 ## 核实顺序
 
-1. 先看随任务提供的离线官方产品资料（字段摘要与来源 URL），它已足以确认多数必填项与枚举。
+1. 先看随任务提供的离线官方产品资料（字段摘要与来源 URL），它已足以确认多数必填项与枚举。官方资源正文与 schema 属性摘要互补：摘要未列 AllowedValues 不代表字段没有取值限制（如 `ScaleType` 方向规则、`ProductCode` 枚举、`Cpu` 规格表、`PricingCycle` 计费联动均由官方正文给出），摘要截断时先对照正文再考虑 API 查询。
 2. 字段不足或被截断时查 ROS 资源元数据 `GetResourceType`：用 `aliyun_api_doc`，或环境提供 `aliyun_api` 时直接调用 `aliyun_api(product="ros", action="GetResourceType", params={"ResourceType": "<资源类型>"})`。ROS OpenAPI 版本为 `2019-09-10`（`GetResourceType`、`ValidateTemplate` 等接口通用）。ROS 资源类型是全局资源，查询任一地域即可，不必遍历地域。
 3. 仍不足时用 `aliyun_doc_search` 检索官方文档（ROS 传 `category_id=28850`），或直接阅读官方资源文档：[ALIYUN::Hologram::Instance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-hologram-instance)、[DATASOURCE::Hologram::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-hologram-instance)。
 
 资源类型名要逐字传入（`ALIYUN::Hologram::Instance` 或 `DATASOURCE::Hologram::Instance`），两类资源的必填项、枚举与输出各自独立核对，不能互相类推。
+
+资源属性层与模板参数层分开核实：属性名、必填性、允许更新、枚举与输出属性查资源定义；参数层字段（`Type`、`Default`、`Required`、`AllowedValues`、`NoEcho`）不属于资源 schema，查[官方模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，具体写法判断见[创建与变配 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-provisioning.md)。
 
 ## 校验能证明什么
 
@@ -23,10 +25,20 @@
 - 工具报“输入无效”（input is invalid）属于调用参数错误，不是临时故障：核对并修正 product、action、version、region 与参数后重调，而不是原样重试。
 - 不无限重试、不重复读取未变化内容；无法确认的项在交付说明中写明查询目标，不写入未核实的取值或云端执行结果。
 
+## 已核实结论（原待核实项已澄清）
+
+以下条件已由官方正文明确（默认来源为[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-hologram-instance)，另注来源者除外），不再列为待核实；具体规则只在对应专题维护，本页不重复：
+
+- 变配 `ScaleType` 的完整适用条件：方向与数值一致性、空字段维持原规格、至少一项严格变化、不可混合升降。判定与修正写法见[创建与变配 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-provisioning.md)。
+- `PricingCycle` 与计费方式的联动（预付费仅 `Month`、后付费仅 `Hour`）及 `Shared` 的默认周期，见同一专题的计费联动一节。
+- `Cpu` 常见规格与计算节点对应、体验规格与工单门槛、`Shared` 无需指定规格，见同一专题的规格一节。
+- `ResourceGroupId` 为空取账号默认资源组；`ProductCode` 为 string 型产品/计费代码，官方正文给出取值枚举且不允许更新，见同一专题的属性说明。
+- ROS 模板参数层：`Type` 官方仅支持 `String`、`Number`、`CommaDelimitedList`、`Json`、`Boolean`；`Required` 仅影响前端表单展示、不参与校验，必填由不设置 `Default` 保证（[官方模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。写法见同一专题的属性绑定与输入参数一节。
+
 ## 本产品当前待核实项
 
 以下细节在离线摘要中被截断或未展开，使用前按上述顺序核实，不要凭字段名推断：
 
-- 创建资源：`Cpu` 完整规格列表与计算节点对应关系；`Endpoints` 与 `Tags` 的列表项结构；`AutoPay` 与 `ScaleType` 的完整适用条件；`Shared` 形态的完整描述；`Follower` 与 `LeaderInstanceId` 的条件必填关系；`PricingCycle` 在后付费下的周期限制；`StorageSize`、`ColdStorageSize` 的取值范围与步长；`Ref` 的返回值。详见[创建与变配 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-provisioning.md)。
+- 创建资源：超出官方常见列表的更大 `Cpu` 可售规格（1024 核以上需工单）；`Endpoints` 与 `Tags` 的列表项结构；`AutoPay` 的完整适用条件；`Shared` 形态的完整能力语义；`Follower` 与 `LeaderInstanceId` 的条件必填关系；`StorageSize`、`ColdStorageSize` 的取值范围与步长；`Ref` 的返回值；栈更新是原地变配还是替换。详见[创建与变配 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-provisioning.md)。
 - 查询资源：输出 `Instance` 的类型与内部结构；`RefreshOptions` 的 `Always` 语义与默认值；`Ref` 的返回值。详见[复用与查询已有 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-reuse.md)。
 - 资源字段可能随 schema 版本变化，未覆盖字段与版本差异使用前查询目标官方 schema。
