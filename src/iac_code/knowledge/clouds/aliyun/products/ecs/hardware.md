@@ -10,3 +10,5 @@
 依据：[Intel 实例代际](https://help.aliyun.com/zh/ecs/intel-instance-specifications-and-operating-system-compatibility)、[r9i 规格表](https://help.aliyun.com/zh/ecs/user-guide/memory-optimized-instance-families-1)。
 
 查询 [DescribeInstanceTypes](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-describeinstancetypes) 时，用 `InstanceTypeId` 对齐记录；`CpuCoreCount` 是 vCPU 数，`MemorySize` 单位为 GiB，`PhysicalProcessorModel` 是处理器型号。型号尚未对应到官方代际时，原样引用型号，不自行补充代际。
+
+需要将多台实例纳入同一个高性能计算集群时，查阅 [HPC 集群的创建与复用](knowledge://clouds/aliyun/products/ecs/hpc-cluster.md)。
