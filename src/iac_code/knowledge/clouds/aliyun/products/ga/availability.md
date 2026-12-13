@@ -1,22 +1,26 @@
-# 运行时查询与筛选
+# 查询 GA 运行时可用性
 
-相关选型：[产品指南](knowledge://clouds/aliyun/products/ga/ga.md)。
+IaC 调用与临时故障边界见[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)。
 
-## 运行时查询与筛选
+## 查询入口
 
-GA OpenAPI 使用文档指定的控制面地域（当前为 `cn-hangzhou`，调用前以最新 API 文档为准）。
+GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDomain`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-createdomain) 的 `RegionId` 当前资料仅列 `cn-hangzhou`；调用其他接口前仍查其最新文档，不把该取值当作所有接口的统一默认值。
 
-| 用途 | API | 关键输入 |
-|------|-----|----------|
+| 用途 | API | 关键输入与判断 |
+|------|-----|----------------|
 | 标准型加速地域 | `ListAvailableAccelerateAreas` | 可选 `AcceleratorId`；查询 Anycast 时按当前 API 传 `AccessMode` |
 | 终端节点可用地域 | `ListAvailableBusiRegions` | 已有实例时传 `AcceleratorId` |
 | 公网线路类型 | `ListIspTypes` | `BusinessRegionId`、实例类型和可选实例 ID |
+| CNAME 域名现状 | 从当前 GA API 文档选择域名查询 API | 核对已有域名及其实例关联；接入判断见[域名接入专题](knowledge://clouds/aliyun/products/ga/domain-access.md) |
 | 源站验证 | ECS、VPC、SLB、OSS 等对应产品 API | 资源 ID、地域、VPC/VSwitch、地址 |
 
-筛选顺序：
+## 筛选顺序
 
-1. 用户指定的实例类型、付费模式、地域、协议、端口、IP 版本和源站类型均为硬约束。
-2. 查询所选 IaC 的当前资源 Schema，确认完整资源链、必填属性和枚举。
+1. 用户指定的实例类型、付费模式、地域、协议、端口、IP 版本、接入方式和源站类型均为硬约束。
+2. 查询所选 IaC 的当前资源 Schema，确认完整资源链、必填属性、可更新性和枚举。
 3. 查询加速地域、终端节点地域和线路的当前可用性，并验证源站资源与地域一致。
-4. 能力需要额外资格或 Schema 缺失时，报告限制并给出可选实现；不得静默换 IaC、地域、协议或产品类型。
-5. 没有满足全部硬约束的组合时，说明冲突并请用户调整约束。
+4. CNAME 接入还要查询域名现有关联；已有 GA 实例和权威 DNS 记录分别核验，不能用其中一项代替另一项。
+5. 能力需要额外资格或 Schema 缺失时，报告限制并给出可选实现；不得静默换 IaC、地域、协议或产品类型。
+6. 没有满足全部硬约束的组合时，说明冲突并请用户调整约束。
+
+查询失败与查询为空不是同一结论：临时 API 故障不能解释成地域、资源或域名不可用；按资源定位页的有限重试边界处理，仍失败则如实报告。
