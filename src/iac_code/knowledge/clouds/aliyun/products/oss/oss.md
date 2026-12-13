@@ -18,6 +18,7 @@
 - 独立日志转存：栈中已由 `ALIYUN::OSS::Bucket` 管理的业务 Bucket 需要按前缀转存访问日志，且需保持 Bucket 既有属性不变时，使用 `ALIYUN::OSS::BucketLogging`；`Bucket` 与 `TargetBucket` 必填，源 Bucket 不允许更新。迁移保护、可更新项与输出引用见 [日志转存迁移与既有 Bucket 保护](knowledge://clouds/aliyun/products/oss/bucket-logging-migration.md)。[BucketLogging schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketlogging)
 - 公共访问阻断：与 Bucket 同栈管理时，可直接使用 `ALIYUN::OSS::Bucket` 的 `BlockPublicAccess` 属性；需要把目标 Bucket 的公共 Bucket Policy 与公共 ACL 阻断作为独立资源声明或单独引用时，使用 `ALIYUN::OSS::BucketPublicAccessBlock`。必填属性、输出与阻断和公共 ACL 的关系见 [Bucket 访问控制](knowledge://clouds/aliyun/products/oss/bucket-access-control.md)。[BucketPublicAccessBlock schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketpublicaccessblock)
 - 目录预建：应用需要在指定 Bucket 内按日期、业务或环境前缀预建一级或多级目录时，使用 `ALIYUN::OSS::Directory`；`BucketName` 与 `DirectoryName` 必填且不允许更新，先判定目录名合法，再确定默认 `false` 的 `DeletionForce` 删除策略。命名、依赖与输出引用见 [OSS 目录规划与删除策略](knowledge://clouds/aliyun/products/oss/directory-planning-and-deletion.md)。[Directory schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-directory)
+- 合规保留策略：审计或合规数据需要在 Bucket 上新建 WORM 保留策略并固定对象保留天数时，使用 `ALIYUN::OSS::BucketWorm`；`Bucket` 与 `RetentionPeriodInDays` 均必填且不允许更新，天数范围 1~25567，目标桶与保留天数须创建前定妥，部署后不能原地调整。属性命名、依赖边界、待锁定与锁定后的调整、输出引用见 [Bucket 合规保留策略](knowledge://clouds/aliyun/products/oss/bucket-worm-compliance-retention.md)。[BucketWorm schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketworm)
 
 ## 易错边界
 
