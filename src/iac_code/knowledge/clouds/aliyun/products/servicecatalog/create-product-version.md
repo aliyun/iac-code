@@ -1,6 +1,6 @@
 # 创建并发布服务目录产品版本
 
-在阿里云 ROS 模板中使用 `ALIYUN::ServiceCatalog::ProductVersion`，为已存在的服务目录产品接入一版可部署模板时，采用本专题。本页覆盖该资源的模板编写与排查判断；其他部署模式的条件必选项以官方资源文档为准。
+在阿里云 ROS 模板中使用 `ALIYUN::ServiceCatalog::ProductVersion`，为已存在的服务目录产品接入一版可部署模板时，采用本专题。本页覆盖该资源的模板编写与排查判断；其他部署模式的条件必选项以官方资源文档为准。产品级选型与入口见[服务目录 ServiceCatalog 产品入口](knowledge://clouds/aliyun/products/servicecatalog/servicecatalog.md)。
 
 ## 何时采用
 
@@ -21,6 +21,7 @@
 - `Active` 可选，boolean，用于显式控制版本激活状态；没有明确业务要求时不主动补齐。
 - `Guidance` 可选，用于表达版本推荐或生命周期状态。官方 schema 摘录列出 `Default`、`Recommended`、`Latest`、`Deprecated`，其中 `Default` 表示不提供推荐信息且为默认值；其余取值语义以官方资源文档为准。
 - `Description` 可选，长度为 1–128 个字符；仅在确有运维说明价值时填写。
+- 调用方要求必填输入经无默认值的参数传入时，对 `ProductId`、`ProductVersionName`、`TemplateType`、`TemplateUrl` 对应参数不设 `Default` 即可在部署期强制传值；`Required` 等元数据仅在调用方明确要求时添加，官方示例的 `Required: true`、`Default: Null` 是示例写法，不构成 schema 要求。必填表达语义与更新保留规则见[为产品组合配置启动约束](knowledge://clouds/aliyun/products/servicecatalog/configure-launch-constraint.md)。
 - 多环境发布先判断共享方式：同一产品下多个版本便于统一模板内容与版本演进；分别创建产品便于隔离授权、组合和生命周期，但需要分别维护产品 ID。
 - 版本发布只是把模板接入产品；最终用户能否经产品组合启动，还取决于组合关联、授权与启动约束等配套条件。
 
