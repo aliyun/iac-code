@@ -8,7 +8,7 @@
 - 随栈新建还是复用已有：新建函数声明 `ALIYUN::FC3::Function`，其他资源用 `Fn::GetAtt` 取 `FunctionName`；复用已有函数时不声明 Function 资源，函数名由参数 `Ref` 传入，只声明挂接的触发器或配置资源，不要虚构函数。旧版已有对象同理，由参数定位。
 - 三种“并发/预留”概念不同：`ConcurrencyConfig` 预留的是账号并发额度；`ProvisionConfig` 管理常驻预留实例；函数属性 `InstanceConcurrency` 是单实例并发请求数。
 - 只读取账号现状用 `DATASOURCE::*` 数据源，不创建、修改云资源，不为查询声明管理资源；`DATASOURCE::FC` 命名空间的 `Services`、`Functions`、`Aliases`、`Triggers` 查旧版体系的服务、函数、别名或触发器列表，`CustomDomains` 查自定义域名列表；FC3 函数级对象不套用前四类。
-- 资源是否存在、权限、配额、网络可达性、代码行为与部署结果属账号侧事实，需部署方在目标账号核实，模板离线校验不能证明。
+- 资源存在性、权限、配额、网络、代码行为与部署结果属账号侧事实，需部署方核实；离线校验不能证明。
 
 ## 按要做的事选资源
 
@@ -22,7 +22,7 @@
 - `ALIYUN::FC3::Trigger`：定时、HTTP、OSS 等事件入口，按 `FunctionName` 附着，与函数生命周期独立。见[配置事件触发器](knowledge://clouds/aliyun/products/fc3/trigger.md)。
 - `ALIYUN::FC::Trigger`：旧版触发器，按 `ServiceName`+`FunctionName` 定位函数；`TriggerType` 取值、角色与事件源 ARN 必填条件及 `http` 并存限制随事件源而定。见[旧版事件触发器](knowledge://clouds/aliyun/products/fc3/legacy-fc-trigger.md)。
 - `ALIYUN::FC3::AsyncInvokeConfig`：异步调用行为（任务模式、事件存活时间、重试、成功/失败目标），不改动函数本体。见[异步调用配置](knowledge://clouds/aliyun/products/fc3/asyncinvokeconfig.md)。
-- `ALIYUN::FC3::FunctionInvoker`：栈创建/更新时主动调用函数（初始化类动作），不是长期事件入口。见[域名、版本发布与部署期调用](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)。
+- `ALIYUN::FC3::FunctionInvoker` / `ALIYUN::FC::FunctionInvoker`：部署期一次性主动调用，非长期事件入口；FC3 按 `FunctionName`，旧版按 `ServiceName`+`FunctionName`；入参/结果编码与异步等待见[FC3](knowledge://clouds/aliyun/products/fc3/fc3-extensions.md)与[旧版排查](knowledge://clouds/aliyun/products/fc3/legacy-fc-functioninvoker.md)。
 
 ### 并发额度与预留实例
 - `ALIYUN::FC3::ConcurrencyConfig`：为函数预留账号并发额度（不是预留实例）。见[预留并发配置](knowledge://clouds/aliyun/products/fc3/concurrencyconfig.md)。
@@ -45,6 +45,6 @@
 
 ## 关键操作判断
 
-- 字段查证顺序：先读本入口与专题；未覆盖或存疑时查官方 ROS 类型页或按完整类型名查 API 元数据。ROS 层级、必填性与返回值以类型页为准；未展开对象查 FC API 结构文档，FC 3.0 接口指定 API 版本 `2023-03-30`，两类文档不可替代。
-- 区分错误性质：元数据 “temporarily unavailable”、域名解析失败属瞬时故障，不代表类型不存在，稍候重试一次；仍失败则如实报告临时不可用并改用已核对知识，不要反复重试或断言类型不支持。类型名/字段拼写、缺版本或查询参数错误先修正；必需字段无法确认时标注未确认，不猜测取值或层级。
+- 字段查证顺序：先读本入口与专题；未覆盖或存疑时查官方 ROS 类型页或按完整类型名查 API 元数据。ROS 层级、必填性与返回值以类型页为准；未展开对象查 FC API 文档，FC3 接口版本为 `2023-03-30`，两类不可替代。
+- 区分错误性质：元数据 “temporarily unavailable”、域名解析失败属瞬时故障，不代表类型不存在；稍候重试一次，仍失败则如实报告并改用已核对知识。拼写、缺版本或查询参数错误先修正；必需字段无法确认时标注未确认，不猜测。
 - 触发器与配置资源只声明入口或策略；核实边界见核心选型。完整类型清单见 [FC3 资源索引](https://help.aliyun.com/zh/ros/fc3-resources)与[资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)。
