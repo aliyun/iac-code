@@ -138,12 +138,7 @@ def main(argv: list[str] | None = None) -> int:
             output_path=run_dir / "aliyun-contract-audit.json",
         )
         checks["Aliyun result metadata and public boundary"] = contract["passed"]
-        telemetry = audit_provider_attempts(
-            records,
-            expected_attempts=None,
-            expected_span_attributes={"iac_code.mode": "normal"},
-            output_path=run_dir / "telemetry-audit.json",
-        )
+        telemetry = _audit_canary_telemetry(records, output_path=run_dir / "telemetry-audit.json")
         checks["provider attempt telemetry"] = telemetry["passed"]
         providers, models = _provider_identities(records)
         manifest["providers"] = providers
@@ -175,6 +170,31 @@ def _run_dir(args: argparse.Namespace) -> Path:
     if args.run_dir:
         return Path(args.run_dir).expanduser().resolve()
     return (Path(args.run_root).expanduser().resolve() / f"{int(time.time())}-{os.getpid()}").resolve()
+
+
+def _audit_canary_telemetry(records: list[dict[str, Any]], *, output_path: Path) -> dict[str, Any]:
+    # Wiki preparation uses the provider outside the normal agent span. Audit
+    # every request's lifecycle/metrics, but require mode only on main requests.
+    all_requests = audit_provider_attempts(records)
+    normal_span_ids = {
+        record.get("span_id")
+        for record in records
+        if record.get("kind") == "span"
+        and str(record.get("name", "")).startswith("chat ")
+        and (record.get("attributes") or {}).get("iac_code.mode") == "normal"
+    }
+    normal_requests = audit_provider_attempts(
+        [record for record in records
+         if record.get("kind") == "metric" or record.get("span_id") in normal_span_ids],
+        expected_span_attributes={"iac_code.mode": "normal"},
+    )
+    result = {
+        "passed": all_requests["passed"] and normal_requests["passed"],
+        "all_requests": all_requests,
+        "normal_requests": normal_requests,
+    }
+    output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    return result
 
 
 def _source_config_dir(args: argparse.Namespace) -> Path:
