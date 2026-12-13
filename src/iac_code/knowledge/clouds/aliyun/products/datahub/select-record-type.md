@@ -1,10 +1,10 @@
 # 选择 DataHub Topic 记录类型与存储配置
 
-返回主入口：[阿里云流数据处理平台 DataHub](knowledge://clouds/aliyun/products/datahub/datahub.md)。Topic 的必填字段、项目归属、命名与输出引用见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/create-project-topic.md)。本页依据 [Topic 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)与 `GetResourceType` 摘要；摘要未覆盖的细节不推断。
+返回主入口：[阿里云流数据处理平台 DataHub](knowledge://clouds/aliyun/products/datahub/datahub.md)。Topic 的必填字段、项目归属、命名与输出引用见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/create-project-topic.md)。本页依据 [Topic 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)、[名词解释](https://help.aliyun.com/zh/datahub/product-overview/terms)与 `GetResourceType` 摘要；资料未覆盖的细节不推断。
 
 ## 何时采用
 
-创建 `ALIYUN::DATAHUB::Topic` 时，先根据上游数据形态选择必填的 `RecordType`；该选择决定是否提供 `RecordSchema`，并影响下游消费方式。`Lifecycle` 与 `ShardCount` 是可选容量和存储决策，仅在用户或业务明确要求时写入。
+创建 `ALIYUN::DATAHUB::Topic` 时，先根据上游数据形态选择必填的 `RecordType`；该选择决定是否提供 `RecordSchema`，并影响下游消费方式。`Lifecycle` 与 `ShardCount` 是可选容量和存储决策，仅在用户或业务明确要求时写入。本页只覆盖创建时选型；建成后修改 `RecordType`、`RecordSchema` 等属性均被官方标注不允许更新，决策路径见[DataHub 主题配置变更与扩容排查](knowledge://clouds/aliyun/products/datahub/topic-config-change.md)。
 
 ## TUPLE 还是 BLOB
 
@@ -19,9 +19,10 @@
 
 ## Lifecycle 与 ShardCount
 
-- `Lifecycle`：可选 integer，表示数据存储生命周期，最小值 1。摘要未给出单位、默认值或上限；不要自行写“天”等单位，需要精确语义时查官方定义。
-- `ShardCount`：可选 integer，初始 shard 数，最小值 1。仅在业务明确要求初始规模时写入。
+- `Lifecycle`：可选 integer，表示数据存储生命周期，最小值 1。官方[名词解释](https://help.aliyun.com/zh/datahub/product-overview/terms)将 Topic Lifecycle 描述为以天为单位、最小值 1、最大值 7（以当前页面为准）；ROS 资源定义与摘要未写明单位与上限，不要把名词解释的上限写成 ROS 校验上限。建成后服务侧修改生命周期的渠道见[DataHub 主题配置变更与扩容排查](knowledge://clouds/aliyun/products/datahub/topic-config-change.md)。
+- `ShardCount`：可选 integer，初始 shard 数，最小值 1。仅在业务明确要求初始规模时写入。计划用 kafka 方式消费或 Shard 水平扩展时注意：水平扩展模式在创建 Topic 时开启，ROS Topic 属性未提供该开关，前提与待核实项见下方链接的主题变更排查专题。
 - 两者取值必须为不小于 1 的整数；用户没有要求时不主动补默认值，也不要把它们提升为必填属性。
+- 以上仅适用于创建时选型。主题建成后再调 `Lifecycle` 或 `ShardCount` 不是原地更新（官方全部 Topic 属性均不允许更新），服务侧伸缩与模板更新的分流见[DataHub 主题配置变更与扩容排查](knowledge://clouds/aliyun/products/datahub/topic-config-change.md)。
 
 ## 易错边界
 
