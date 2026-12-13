@@ -13,8 +13,10 @@
 
 ## 关键约束与操作判断
 
-- 只写必填属性和调用方明确要求的属性，不主动补齐其他可选属性或参数 `Default`；明确指定的值即使等于服务默认值，也显式写入对应 ROS 属性。
-- 属性、必填项、枚举与输出字段以官方资源定义为准，不得凭 RAM API/SDK 字段名推断 ROS 属性层级或输出。未覆盖字段用 ROS `GetResourceType` 查询目标资源类型 schema，或查专题链接的官方定义；无法确认时标注“未核实，需查询官方 schema”。
+- 只写必填属性和调用方明确要求的属性与参数字段，不主动补齐其他可选属性或参数定义内未要求的字段（如 `Default`、`Required`、参数 `Description`、`MinValue`/`MaxValue`）；明确指定的值即使等于服务默认值，也显式写入对应 ROS 属性。参数“必填、无默认值”以不设置 `Default` 落实，`Required` 仅影响控制台前端必填展示、不参与参数校验，见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)的「依赖与配置判断」小节。
+- 已有栈上修改角色属性前先判可否原地更新：`AssumeRolePolicyDocument`、`MaxSessionDuration` 允许更新，`RoleName`、`Description` 不允许更新；不允许更新的变更须先核实处置方式并评估重建对 `Arn`、`RoleId` 下游引用的影响再动手，见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)的「栈更新时的属性变更判断」小节。
+- 调用方明确指定的逻辑 ID、参数名与输出名不可擅改；调用方点名的资源名即逻辑 ID，未单独指定的参数按该逻辑 ID 拼接属性原名命名，核对要点见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)的「调用方绑定与引用一致性」小节。
+- 属性、必填项、枚举与输出字段以官方资源定义为准，不得凭 RAM API/SDK 字段名推断 ROS 属性层级或输出。未覆盖字段先查专题链接的官方定义，或用 ROS `GetResourceType` 查询目标资源类型 schema。官方页面或 `GetResourceType` 元数据临时不可用（含网络、名称解析失败）时，稍候重试同一查询一次；仍失败则按临时失败报告，改用 `GetResourceType` 或离线官方资源定义核对，不据此认定 API 或资源类型不受支持，也不反复重试同一请求；仍无法确认的字段标注“未核实，需查询官方 schema”。
 - 条件启用的资源，引用其属性的输出须携带相同条件，避免条件不成立时引用不存在的资源。
 
 ## 通用 ROS 规范

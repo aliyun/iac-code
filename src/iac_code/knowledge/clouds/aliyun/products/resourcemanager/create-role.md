@@ -1,5 +1,7 @@
 # 创建资源管理角色
 
+产品入口与核心选型见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)。
+
 ## 何时采用
 
 栈内需要新建一个可被受信主体扮演的角色，并随栈管理其生命周期时，使用 `ALIYUN::ResourceManager::Role`。谁能扮演角色由 `AssumeRolePolicyDocument` 决定；角色名与扮演策略由调用方提供。只是引用已有角色时，由调用方传入其标识即可，无需声明本资源。
@@ -15,6 +17,10 @@
 - `Description`（string，可选）：角色描述，按需写入。
 - `MaxSessionDuration`（integer，可选）：角色最大会话时间，取值 3600–43200 秒，默认 3600。需要更长会话时显式设置并核对范围；调用方明确指定时，即使等于默认值也写入。
 
+参数字段取舍：官方取值范围（如 `MaxSessionDuration` 的 3600–43200）是资源属性约束，经参数传值时按该范围核对；参数定义内只写调用方明确要求的字段（如被要求的 `NoEcho`、`AllowedValues`、`MinValue`/`MaxValue`），不自行把范围限制或描述补进参数定义。参数约束字段的语法见官方参数文档与主入口链接的模板参数规范。
+
+必填与默认值：调用方要求外部输入引用“无默认值的必填参数”时，落实方式是对应参数不设置 `Default`——创建资源栈时未传值且模板未定义默认值，ROS 即报错。参数字段 `Required`（取值 true/false）仅影响控制台前端的必填展示，不参与参数校验；调用方未明确要求该字段时，不要因参数必填而额外补写 `Required: true`，在调用方限定只使用要求字段时更是如此。依据[ROS 模板结构（Parameters）官方文档](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
+
 敏感内容处理：扮演策略等敏感参数可按需在参数定义中设置 `NoEcho: true` 避免回显；敏感参数与策略全文不应作为栈输出。
 
 依据：[ALIYUN::ResourceManager::Role 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-role)。其他部署模式的条件必选项、完整属性集与版本差异以该定义为准。
@@ -25,9 +31,35 @@
 
 官方摘录未给出 `Ref` 对该角色的返回值；需要角色标识时优先使用上述输出，必要时查官方定义，不要假定 `Ref` 语义。
 
+## 栈更新时的属性变更判断
+
+在已部署的栈上修改角色属性前，先按[ALIYUN::ResourceManager::Role 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-role)属性表的「允许更新」列判断该变更能否原地生效：
+
+- `AssumeRolePolicyDocument`（扮演策略）：允许更新，可在栈更新中原地修改。
+- `MaxSessionDuration`（最大会话时间）：允许更新，可原地修改，新值仍须在 3600–43200 秒范围内。
+- `RoleName`（角色名）：不允许更新。
+- `Description`（描述）：不允许更新。
+
+对不允许更新的属性（`RoleName`、`Description`），不要直接改模板提交，按以下顺序决策，不臆断云端结果：
+
+1. 先经官方资源定义或 ROS `GetResourceType` 核实该属性变更的实际更新行为：是触发资源替换重建，还是更新被拒绝；官方标注与 schema 均未说明时标注“未核实，需查询官方 schema”，不先行执行更新。
+2. 若发生替换重建，角色是新建实例，`Arn`、`RoleId` 等输出会随之变化；逐项核对经 `Fn::GetAtt` 引用这些属性的 Outputs、其他资源属性、授权策略及外部系统中固化引用旧 `Arn`/`RoleId` 的位置，先安排引用迁移或同步修改。
+3. 确认处置方式与下游影响可接受后，再修改模板执行更新，并以栈事件和实际返回核对结果。
+
+只需调整谁能扮演角色或会话时长时，优先修改允许更新的 `AssumeRolePolicyDocument` 或 `MaxSessionDuration`，避免为改名或改描述触发不必要的处置。“允许更新”仅表示 ROS 层面可原地变更，云端生效情况仍以栈更新结果为准。
+
+## 调用方绑定与引用一致性
+
+- 调用方明确指定的逻辑 ID、参数名、输出名与引用表达式须原样保留，不要替换为“更语义化”的名称或 ROS 类型名。调用方以“某名称对应某产品的某类型、由栈负责新建或配置”点名资源时，该名称就是资源逻辑 ID，不是输出名；输出名由调用方另行指定，即使其中包含资源名或与之相近，也不可把两套绑定互换。类型短名（如 `Role`）只属于 `Type` 字段：`Resources` 下的资源键须逐字等于调用方点名的名称，即使该名称是与类型无关的业务词，也不得以“更贴合类型”为由把资源键改写成类型短名。
+- 未单独指定的参数按调用方约定命名，常见约定是资源逻辑 ID 拼接属性原名；参数类型遵循资源定义：整数用 `Number`（如 `MaxSessionDuration`），对象及列表用 `Json`（如 `AssumeRolePolicyDocument`），字符串用 `String`。
+- 逐项绑定调用方指定的输入参数：`RoleName`、`Description`、`MaxSessionDuration` 各接自己的输入，`AssumeRolePolicyDocument` 接调用方指定的专用策略输入；不要误用其他资源的输入（如把资源组查询的输入传给角色）。
+- 输出应读取资源实际返回的属性（角色 ID 对应 `RoleId`），经 `Fn::GetAtt` 获取，第一元素用该资源逻辑 ID，不直接引用资源自身；经调用方同意调整逻辑 ID 时，须同步核对派生命名的参数、全部 `Ref` 与 `Fn::GetAtt` 及条件关联，保持上下游一致。回读模板的顺序：先核对 `Resources` 键逐字等于调用方点名，再核对派生参数名前缀、每个 `Fn::GetAtt` 第一元素与资源/输出的条件关联都用同一个逻辑 ID；任何一处被换成类型短名或其他名称，都要连带改回，而不是只改资源键。
+
 ## 易错边界
 
 - `MaxSessionDuration` 超出 3600–43200 不符合资源定义；经参数传值时按该范围核对。
 - 不要把策略内部字段拆成 ROS 资源属性；策略结构问题查官方策略文档，不是资源 schema。
 - 输出属性以官方列表为准，不得凭 RAM API/SDK 字段名臆造未列出的属性。
 - 按条件启用角色时，引用其属性的输出须带相同条件，见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)。
+- 把 `RoleName` 或 `Description` 当作可原地更新的属性直接提交，可能触发替换重建或更新失败；先按「栈更新时的属性变更判断」小节核实处置方式。
+- 用类型短名（如 `Role`）充当资源逻辑 ID 替代调用方点名，或改动逻辑 ID 后未同步派生命名的参数与下游 `Ref`/`Fn::GetAtt`，会同时破坏调用方绑定、参数命名与下游引用；落笔与回读都按「调用方绑定与引用一致性」小节逐项核对。

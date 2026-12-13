@@ -1,5 +1,7 @@
 # 按条件启用角色与资源组查询
 
+产品入口与核心选型见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)。
+
 ## 何时采用
 
 同一模板服务多个环境，由调用方用字符串参数选择是否创建[资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)或执行[资源组查询](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)。条件不成立的资源不会被创建或执行；适用于两类资源的任意条件组合。
