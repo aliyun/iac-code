@@ -29,6 +29,7 @@
 
 以下条件已由官方正文明确（默认来源为[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-hologram-instance)，另注来源者除外），不再列为待核实；具体规则只在对应专题维护，本页不重复：
 
+- 查询资源 `DATASOURCE::Hologram::Instance`：`RefreshOptions` 默认 `Never`（更新资源栈时从不刷新数据源资源），`Always` 为每次更新资源栈都刷新；唯一 `Fn::GetAtt` 输出 `Instance` 为 `Map`，含 `PaymentType`、`Cpu`、`StorageSize`、`Status` 等实例信息字段（[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-hologram-instance)）。过期配置风险与选择规则见[复用与查询已有 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-reuse.md)。
 - 变配 `ScaleType` 的完整适用条件：方向与数值一致性、空字段维持原规格、至少一项严格变化、不可混合升降。判定与修正写法见[创建与变配 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-provisioning.md)。
 - `PricingCycle` 与计费方式的联动（预付费仅 `Month`、后付费仅 `Hour`）及 `Shared` 的默认周期，见同一专题的计费联动一节。
 - `Cpu` 常见规格与计算节点对应、体验规格与工单门槛、`Shared` 无需指定规格，见同一专题的规格一节。
@@ -40,5 +41,5 @@
 以下细节在离线摘要中被截断或未展开，使用前按上述顺序核实，不要凭字段名推断：
 
 - 创建资源：超出官方常见列表的更大 `Cpu` 可售规格（1024 核以上需工单）；`Endpoints` 与 `Tags` 的列表项结构；`AutoPay` 的完整适用条件；`Shared` 形态的完整能力语义；`Follower` 与 `LeaderInstanceId` 的条件必填关系；`StorageSize`、`ColdStorageSize` 的取值范围与步长；`Ref` 的返回值；栈更新是原地变配还是替换。详见[创建与变配 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-provisioning.md)。
-- 查询资源：输出 `Instance` 的类型与内部结构；`RefreshOptions` 的 `Always` 语义与默认值；`Ref` 的返回值。详见[复用与查询已有 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-reuse.md)。
+- 查询资源：`Instance`（`Map`）内部字段在模板中的取值写法；`Ref` 的返回值。详见[复用与查询已有 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-reuse.md)。
 - 资源字段可能随 schema 版本变化，未覆盖字段与版本差异使用前查询目标官方 schema。
