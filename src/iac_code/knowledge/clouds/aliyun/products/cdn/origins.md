@@ -1,5 +1,7 @@
 # CDN 回源与私有 OSS
 
+域名资源字段与返回值见[用 ROS 创建与查询加速域名](knowledge://clouds/aliyun/products/cdn/ros-resources.md)。
+
 ## 源站与分流
 
 - 基本源站的优先级和权重用于主备与负载分担，不表示按 URL 路径选择不同内容源。
