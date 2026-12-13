@@ -1,6 +1,6 @@
 # 视频监控空间能力与约束
 
-本专题只覆盖 `ALIYUN::VS::Group` 的空间能力和字段取舍，适用于设计或排查该 ROS 资源配置。字段名、默认值和输出名保留官方原文；完整枚举、版本差异与未覆盖语义以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)和 `ROS/GetResourceType` 为准。
+本专题只覆盖 `ALIYUN::VS::Group` 的空间能力和字段取舍，适用于设计或排查该 ROS 资源配置。产品用途与核心选型见[VS 产品入口](knowledge://clouds/aliyun/products/vs/vs.md)。字段名、默认值和输出名保留官方原文；完整枚举、版本差异与未覆盖语义以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)和 `ROS/GetResourceType` 为准。
 
 ## 何时采用
 
@@ -10,16 +10,16 @@
 
 ## 空间身份、地域与状态
 
-- `Name` 为必填，用于空间名称；`Description` 可选，仅在需要说明空间用途时写入。
+- `Name` 为必填，用于空间名称；官方约束为长度 4~64 位，可包含大写字母、小写字母、数字、短划线（-），创建和改名都要满足。`Description` 可选，仅在需要说明空间用途时写入。
 - `Region` 为必填，表示空间所属地域并作为服务中心。官方摘要未给出地域枚举；地域可用性和精确取值以官方文档与目标 schema 为准，不在模板中硬编码未核实值。
-- `Enabled` 可选，表示空间是否启用。它不决定 ROS 资源是否被创建，也不替代部署时的创建/跳过决策。
+- `Enabled` 可选，表示空间是否启用，官方默认值为 `false`：不显式写 `true` 时新建空间默认不启用，需要创建后立即使用时应显式确认该值。它不决定 ROS 资源是否被创建，也不替代部署时的创建/跳过决策。
 
 ## 接入、播放、域名与应用
 
 - 官方摘要将 `InProtocol`、`Name`、`OutProtocol`、`PlayDomain`、`PushDomain`、`Region` 列为必填。`InProtocol` 的常见示例为 `gb28181`（GB/T 28181 设备接入）与 `rtmp`（推流接入）；未在摘要中出现的值先查官方完整定义。
 - `OutProtocol` 为多值播放协议，必须写成英文逗号分隔的字符串，常见示例为 `flv,hls`；摘要列出的常见取值包括 `flv`、`hls`、`rtmp`，不能把该摘录扩大为完整校验白名单。
 - `PlayDomain` 为播流域名，`PushDomain` 为推流域名。官方摘要将 `PushDomain` 列为必填，同时说明其仅适用于 `rtmp` 接入空间；`gb28181` 场景仍需满足目标 schema 的必填要求，具体提交值由调用方按环境确认。若版本差异导致必填规则变化，以目标 schema 为准。
-- `App` 可选，官方默认值为 `live`。只有业务应用名不是默认值或调用方明确要求时才写入；不要把 `live` 当作唯一可选值。
+- `App` 可选，官方默认值为 `live`，约束支持数字、大写字母、小写字母、下划线（_）或短划线（-）。只有业务应用名不是默认值或调用方明确要求时才写入；不要把 `live` 当作唯一可选值。迁移既有空间或改配置时 `App` 的更新边界见[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)。
 - 域名申请、备案、解析、所有权验证和鉴权不在本资源属性内；模板只传递域名取值，前置准备按官方域名产品流程确认。
 
 ## 回调与按需拉流
@@ -30,7 +30,7 @@
 ## 输出属性
 
 - `Id` 是常用的空间标识，可通过 `Fn::GetAtt` 获取；需要把空间交给后续逻辑时，优先确认其用途，不要与 `Gb*` 输出混用。
-- `GbId`、`GbIp`、`GbPort` 也在官方摘要的可用输出中，但摘要未说明精确含义、返回格式和适用接入协议。依赖这些输出前必须查询官方资源定义或 `ROS/GetResourceType`，不得凭属性名推断为所有场景通用。
+- `GbId`、`GbIp`、`GbPort` 按[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)分别为空间提供的国标 ID、国标信令服务器地址和国标信令服务器端口，均仅适用于国标（`gb28181`）接入的空间；`rtmp` 接入空间不要依赖这些输出。返回格式等未覆盖细节仍以官方资源定义或 `ROS/GetResourceType` 为准，不得推断为所有场景通用。
 
 ## 易错边界
 
