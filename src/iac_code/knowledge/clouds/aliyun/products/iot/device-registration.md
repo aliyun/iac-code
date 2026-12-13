@@ -12,6 +12,7 @@
 
 - `Properties.ProductKey` 必填，指向已存在产品。可在物联网平台控制台查看，或调用[QueryProductList](https://help.aliyun.com/zh/iot/developer-reference/api-f8df77)查询当前账号下产品列表；该 API 返回的 `ProductInfo` 列表包含 `ProductKey`、`ProductName` 等标识。
 - `Properties.IotInstanceId` 在 ROS schema 中可选。公共实例不指定；使用有实例 ID 的实例（例如企业版或已购实例）时填写该 ID，并保证同栈 IoT 资源指向同一实例。完整实例条件以[官方 Device 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-iot-device#reference-2317454)为准。
+- 注册地域受支持范围限制。官方 Device 资源页列出的可注册地域包括中国（上海）、新加坡、日本（东京）、德国（法兰克福）、美国（硅谷）、美国（弗吉尼亚）；地域可用性以[官方 Device 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-iot-device)为准。
 - 产品选择会决定设备归属、Topic 与规则作用范围。跨栈传递产品时，优先把 `ProductKey` 和实例标识作为输入参数；同栈已有 Device 时才引用其输出。
 
 ## 字段边界
@@ -20,6 +21,10 @@
 - `Nickname` 可选。指定时长度为 4–64 个字符，可包含汉字、大小写英文字母、数字和下划线（`_`），一个汉字占 2 个字符；省略时系统不生成备注名称。
 - 创建 LoRaWAN 设备时，`DevEui` 与 `PinCode` 必须指定；`PinCode` 用于校验 `DevEui` 的合法性。普通设备不要为了补齐字段而写入这两个属性。
 - 未在本页列出的部署模式或字段条件，先核对官方 Device schema，不要从 API、SDK 或相似产品字段推断 ROS 层级。
+
+## 可修改范围
+
+- 官方属性表中 Device 各属性的“允许更新”均为否：没有可原地更新的属性，改动属性解析值等于重新注册设备。迁移时的保留清单与逐字段引用影响见[设备配置迁移与既有配置保护](knowledge://clouds/aliyun/products/iot/device-config-migration.md)。
 
 ## 输出与凭据处理
 

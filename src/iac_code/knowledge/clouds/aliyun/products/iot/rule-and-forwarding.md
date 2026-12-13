@@ -14,6 +14,7 @@
 - 需要拼接实际设备名时，显式引用 Device 的 `DeviceName` 输出，例如 `{"Fn::Join": ["/", [{"Fn::GetAtt": ["<设备逻辑ID>", "DeviceName"]}, "user/get"]]}`。不要硬编码运行期才生成的名称。
 - 独立 RuleAction 通过 `Properties.RuleId` 绑定规则。绑定同栈规则时用 `{"Fn::GetAtt": ["<规则逻辑ID>", "RuleId"]}`；绑定存量规则时先取得其 RuleId。`RuleId` 是 Integer，创建动作后不可更新。
 - 隐式依赖无法表达的业务顺序再用 `DependsOn`；不要仅靠资源书写顺序表达依赖。
+- 设备侧字段变更会传导到规则与动作：设备名影响 Topic 拼接、`ProductKey` 影响作用范围、实例标识影响同栈一致性。逐项影响与既有配置保留见[设备配置迁移与既有配置保护](knowledge://clouds/aliyun/products/iot/device-config-migration.md)。
 
 ## Topic 与数据格式
 
