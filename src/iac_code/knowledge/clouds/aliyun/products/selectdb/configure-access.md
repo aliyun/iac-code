@@ -1,6 +1,6 @@
 # 配置 SelectDB 访问与连接
 
-本专题适用于 `ALIYUN::SELECTDB::DBInstance` 创建时的初始访问配置，以及创建后的连接信息引用。完整约束和属性更新支持以 [ROS 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-selectdb-dbinstance)及当前 `GetResourceType` 为准。
+本专题适用于 `ALIYUN::SELECTDB::DBInstance` 创建时的初始访问配置，以及创建后的连接信息引用。完整约束和属性更新支持以 [ROS 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-selectdb-dbinstance)及当前 `GetResourceType` 为准。产品入口与选型见[云数据库 SelectDB 版](knowledge://clouds/aliyun/products/selectdb/selectdb.md)。
 
 ## 初始账号与密码
 
@@ -25,7 +25,7 @@
 - `DBInstanceId`：实例 ID，局部表达式为 `{"Fn::GetAtt": ["<实例逻辑ID>", "DBInstanceId"]}`。
 - `VpcConnectionString`：VPC 连接地址，局部表达式为 `{"Fn::GetAtt": ["<实例逻辑ID>", "VpcConnectionString"]}`。
 
-`Fn::GetAtt` 的第一个元素必须是 `Resources` 中已声明的资源逻辑 ID，不能填参数名；第二个元素必须是该资源支持的输出属性。不要把可选输入 `ConnectionString` 与输出 `VpcConnectionString` 混用。现有资料未给出对该资源直接 `Ref` 的返回值；需要实例 ID 时使用上述输出属性，不要假设 `Ref` 与其等价。
+`Fn::GetAtt` 的第一个元素必须是 `Resources` 中已声明的资源逻辑 ID（以调用方明确指定的为准，不一定等于类型短名，判定见[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)），不能填参数名；第二个元素必须是该资源支持的输出属性。不要把可选输入 `ConnectionString` 与输出 `VpcConnectionString` 混用。现有资料未给出对该资源直接 `Ref` 的返回值；需要实例 ID 时使用上述输出属性，不要假设 `Ref` 与其等价。
 
 ## 变更与排查边界
 
