@@ -1,6 +1,6 @@
 # 文件存储 NAS
 
-文件存储 NAS（File Storage NAS）是面向阿里云 ECS 实例、E-HPC、容器服务等计算节点的分布式文件系统，可共享访问、弹性扩展、高可靠、高性能，兼容 POSIX 文件接口，适合多台计算节点共同读写同一份数据。ROS 编排按序决策：文件系统形态与规格、可用区与挂载网络、CPFS 是否需经协议服务以 NFS 接入并导出目录、客户端访问权限、目录级管理与 OSS 数据导入。定位见[什么是文件存储 NAS](https://help.aliyun.com/zh/nas/product-overview/what-is-nas)与[产品文档](https://help.aliyun.com/zh/nas/)。
+文件存储 NAS（File Storage NAS）是兼容 POSIX 的共享分布式文件系统，适合 ECS、E-HPC、容器服务等多节点共同读写同一份数据。产品形态包括通用型、极速型与面向 AI Agent 的 AgenticFS；通用型无需预配容量，按实际存储用量弹性计费。ROS 编排按序决策：文件系统形态与规格、可用区与挂载网络、CPFS 协议接入与目录导出、客户端权限、目录管理、数据转储与 OSS 导入。定位见[什么是文件存储 NAS](https://help.aliyun.com/zh/nas/product-overview/what-is-nas)与[产品文档](https://help.aliyun.com/zh/nas/)。
 
 ## 核心资源与选型
 
@@ -11,6 +11,7 @@
 - `ALIYUN::NAS::AccessGroup`：创建权限规则容器，返回 `AccessGroupName`。组类型与文件系统类型须分别匹配挂载点网络与目标文件系统；详见[配置 NAS 客户端访问权限](knowledge://clouds/aliyun/products/nas/nas-access-control.md)。
 - `ALIYUN::NAS::AccessRule`：在权限组内逐条控制来源网段、读写与用户映射，依赖 `Properties.AccessGroupName`，返回 `AccessRuleId`。规则须经挂载点绑定的权限组作用于客户端；详见[配置 NAS 客户端访问权限](knowledge://clouds/aliyun/products/nas/nas-access-control.md)。
 - `ALIYUN::NAS::Fileset`：在已有文件系统下按绝对路径创建目录级管理单元，依赖 `FileSystemId` 与 `FileSystemPath`，返回 `FsetId` 等；不提供挂载域名，也不改变既有授权。详见[管理 NAS 文件集](knowledge://clouds/aliyun/products/nas/nas-fileset.md)。
+- `ALIYUN::NAS::LifecyclePolicy`：把未加密的通用型 NAS 已有目录中的冷数据按规则转储至低频或归档存储，必填 `FileSystemId`；不创建文件系统、目录或挂载入口。控制台配置迁移、目录引用、更新与删除保护见[迁移 NAS 生命周期策略并保护既有数据](knowledge://clouds/aliyun/products/nas/nas-lifecycle-policy.md)。
 - `ALIYUN::NAS::DataFlow`：把同地域既有 OSS Bucket 的数据导入既有 CPFS 文件系统的文件集，返回 `DataFlowId`；源端仅支持 OSS，带宽仅 600/1200/1500 MB/s 且须小于文件系统 IO 带宽，默认不自动导入源端更新。条件与导入策略见[从 OSS 向 CPFS 导入数据](knowledge://clouds/aliyun/products/nas/nas-dataflow.md)。
 - `DATASOURCE::NAS::AccessGroup`：按必填可更新的 `AccessGroupName` 只读查询单个既有权限组的类型、规则数量与挂载点使用数量，供换绑核对、授权审计或栈输出，不接管生命周期；只传名称给下游时无需查询。刷新决策与五个输出见[查询既有 NAS 权限组信息](knowledge://clouds/aliyun/products/nas/nas-accessgroup-lookup.md)。
 - `DATASOURCE::NAS::AccessGroups`：只读盘点或审计既有权限组，以可选可更新的 `AccessGroupName` 筛选，返回 `AccessGroupNames` 与 `AccessGroups` 双列表；需反映栈外变化时显式选 `Always`。刷新策略、双列表引用与网络类型核对见[批量盘点既有 NAS 权限组](knowledge://clouds/aliyun/products/nas/nas-accessgroups-lookup.md)。
@@ -33,16 +34,4 @@
 
 ## 官方资料
 
-- [ALIYUN::NAS::FileSystem](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-filesystem)
-- [ALIYUN::NAS::MountTarget](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-mounttarget)
-- [ALIYUN::NAS::AccessGroup](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessgroup)
-- [ALIYUN::NAS::AccessRule](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessrule)
-- [ALIYUN::NAS::Fileset](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-fileset)
-- [ALIYUN::NAS::DataFlow](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-dataflow)
-- [ALIYUN::NAS::ProtocolService](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-protocolservice)
-- [ALIYUN::NAS::ProtocolMountTarget](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-protocolmounttarget)
-- [DATASOURCE::NAS::AccessGroup](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-accessgroup)
-- [DATASOURCE::NAS::AccessGroups](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-accessgroups)
-- [DATASOURCE::NAS::FileSystem](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-filesystem)
-- [DATASOURCE::NAS::FileSystems](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-filesystems)
-- [DATASOURCE::NAS::Zones](https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-zones)
+各资源完整属性、更新类型与官方示例见上述专题内的资源定义。需查询当前类型或元数据时，先用 [ListResourceTypes](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-listresourcetypes) 定位，再用 [GetResourceType](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype) 核对；常见示例不构成完整枚举或校验白名单。
