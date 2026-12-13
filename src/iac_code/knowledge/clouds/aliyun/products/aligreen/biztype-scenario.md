@@ -17,7 +17,7 @@
 
 以上为创建时决策；场景创建后的名称、行业模板、行业分类或导入来源调整属变更迁移，判定与保护顺序见[变更审核业务场景与既有场景保护](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)。
 
-最短局部片段（自定义场景，显式布尔值）：
+最短局部片段（自定义场景，`CiteTemplate` 直接固定而非外部输入时显式写布尔值）：
 
 ```json
 "Properties": {"BizTypeName": {"Ref": "ScenarioName"}, "CiteTemplate": false}
@@ -28,6 +28,8 @@
 ## 参数承载
 
 经参数传入时参数类型必须与属性类型一致：`CiteTemplate` 用 `Boolean` 类型参数，不要用字符串 `"false"`；`BizTypeName`、`BizTypeImport`、`IndustryInfo`、`Description` 用 `String` 参数。
+
+输入取值由外部提供时，保留参数声明与资源属性中的 `Ref` 绑定；业务对取值的限制写在参数的 `AllowedValues` 上（如业务限定 `CiteTemplate` 只允许 `false`），不因取值唯一或等于服务默认值就把字面量写死进 `Properties`。修改既有模板时，把原本经参数承载的输入改写成字面量并删除对应参数，会同时丢失输入声明与既有绑定，属未请求的配置变更，须恢复原样；变更时的保留范围见[变更迁移专题](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)。
 
 ## 输出与易错边界
 

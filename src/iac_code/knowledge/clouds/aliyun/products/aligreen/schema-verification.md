@@ -37,7 +37,9 @@
 - 模板为合法 JSON，`ROSTemplateFormatVersion` 为 `2015-09-01`；资源类型使用完整名称 `ALIYUN::Aligreen::BizType`、`ALIYUN::Aligreen::Callback`，所用属性直接位于该资源 `Properties` 下。
 - 必填属性齐全且显式写入（含等于服务默认值的 `CiteTemplate: false`；`CiteTemplate: true` 时 `IndustryInfo` 已提供）；类型、枚举、列表长度与字符数上限符合官方 schema 及对应专题的规则。
 - 参数类型与属性类型匹配：boolean 属性对应 `Boolean` 参数、list 属性对应 `Json` 参数或字面量数组、string 属性对应 `String` 参数，不用 `String` 参数承载列表。
+- 必填输入靠不提供 `Default` 表达：无默认值的参数在创建资源栈时必须传入取值，否则 ROS 报错；`Required` 仅影响前端展示、不参与参数校验（[ROS Parameters 语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），用户未明确要求前端展示效果时，不要在参数定义中添加 `Required` 键。
 - `Ref` 目标为已声明资源、已声明参数或支持的 ROS 伪参数（以 ROS 官方模板语法为准）；`Fn::GetAtt` 第一个元素为已声明资源的逻辑 ID，参数或伪参数不能作为被取属性的资源，第二个元素在该资源官方输出列表内（清单见对应专题；`BizTypeImport` 只能输入，`CallbackId` 只能输出）。
+- 逐个资源核对输入绑定与下游引用：经参数承载的属性，其 `Ref` 指向为该资源该属性声明的参数，参数类型与取值约束对应本属性；同栈多个资源（含同类型多场景）时不得误用另一资源属性的输入参数，引用其他资源的下游配置逐处核对指向。输出要读取资源实际返回的属性时，用 `Fn::GetAtt` 指向该资源，不以 `Ref` 输入参数替代返回值。
 - 仅包含用户要求的资源与输出，不擅自添加可选默认值或未要求的元数据。
 
 ## 校验边界
