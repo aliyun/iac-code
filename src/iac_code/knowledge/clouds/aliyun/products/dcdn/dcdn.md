@@ -7,6 +7,7 @@
 - 何时声明：需要把加速域名的创建纳入资源栈编排时声明本资源。一个资源只添加一个加速域名，必填输入仅 `DomainName`（加速域名）与 `Sources`（回源地址列表，最多 20 项）。源站可以是已有服务，官方资源定义不强制同栈声明其他资源。接入前提、域名格式、源站类型与主备回源见[域名接入与回源配置](knowledge://clouds/aliyun/products/dcdn/domain-onboarding.md)。
 - 加速区域：`Scope` 默认 `domestic`（中国内地），另有 `overseas`、`global`；非默认区域与 `TopLevelDomain` 存在账号适用条件，启用前先确认资格。区域含义与资源组、标签等可选能力见[加速区域与可选能力](knowledge://clouds/aliyun/products/dcdn/acceleration-scope.md)。
 - 复用与环境切换：域名已在别处接入时不要重复声明；按环境条件启停创建，并让引用其属性的输出带相同条件，见[环境切换与输出引用](knowledge://clouds/aliyun/products/dcdn/conditional-deployment.md)。
+- 配置迁移与更新：把控制台或旧栈管理的域名配置纳入资源栈，或入栈后调整回源地址、加速区域等字段时，先按[配置迁移与既有资源保护](knowledge://clouds/aliyun/products/dcdn/config-migration.md)区分可栈内更新项与不可更新项，核对线上现状并核实替换风险后再变更。
 
 ## 关键约束
 
