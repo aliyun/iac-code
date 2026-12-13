@@ -1,5 +1,7 @@
 # 为 FeatureStore 实例接入数据源
 
+返回 [PAI 特征平台主入口](knowledge://clouds/aliyun/products/paifeaturestore/paifeaturestore.md)。
+
 ## 何时采用
 
 特征平台需要读写 Hologres、GraphCompute、FeatureDB 或 MaxCompute 中的数据时，用 `ALIYUN::PaiFeatureStore::Datasource` 把该引擎注册为 FeatureStore 实例的数据源。注册只建立数据源对象，不创建引擎实例、FeatureStore 实例或 PAI 工作空间；引擎本身（如 Hologres 实例、MaxCompute 项目）须先行存在并可访问。
@@ -13,6 +15,8 @@
 
 **复用已有资源（常见路径）**：两个 ID 由调用方以参数传入，属性值用 `Ref` 引用，模板内只声明数据源本身。适合上游已由控制台或其他栈管理的情况，避免重复创建与生命周期耦合。
 
+外部输入优先遵循调用方指定的参数名与绑定；其余参数的命名、逐属性 `Ref` 和下游返回值复核见[核实 Datasource 字段与校验模板](knowledge://clouds/aliyun/products/paifeaturestore/schema-verification.md)。
+
 **同栈创建**：离线材料未提供 FeatureStore 实例与 PAI 工作空间本身的 ROS 资源类型。确需在同一模板内声明时，先查 ROS 官方资源目录与 `GetResourceType` 确认资源类型与属性层级（入口见[核实 Datasource 字段与校验模板](knowledge://clouds/aliyun/products/paifeaturestore/schema-verification.md)），不得凭字段名或 API/SDK 参数推断 ROS 资源类型、属性层级或依赖关系。
 
 `Uri` 指向的引擎资源同样须已存在，且地址与 `Type` 所选引擎对应。
@@ -24,7 +28,7 @@
 - `DatasourceName`（必填，string）：以字母或数字开头，仅含字母、数字、下划线，长度不超过 63。不能以下划线开头，也不能包含连字符、点号等其他字符。
 - `Type`（必填，string）：只能取官方 `AllowedValues` 中的引擎值（清单见[主入口](knowledge://clouds/aliyun/products/paifeaturestore/paifeaturestore.md)），拼写与大小写须完全一致，不是自由字符串。资源属性的枚举是资源侧约束，不等同于必须给对应模板参数重复设置 `AllowedValues`。
 - `Uri`（必填，string）：数据源的资源地址，长度不超过 64，且须与 `Type` 所选引擎对应。各类型的具体地址格式离线材料未展开，填写前查官方资源文档，不要按其他引擎的格式类推。
-- `Config`（可选，map）：资源配置信息，官方描述其字符串形式为 JSON。内部键值随数据源类型确定，官方摘录未给出完整结构，需要时查官方定义，不推断缺失键名；仅在所选类型需要额外连接配置时提供。
+- `Config`（可选，map）：资源配置信息，官方描述其字符串形式为 JSON。官方摘录未给出内部键值的完整结构，需要时按所选引擎查官方定义，不推断缺失键名；是否提供按业务与调用方要求确定，schema 中的可选不覆盖明确要求传入的约束。
 - 凭据处理：连接配置含密钥时，常见做法是经关闭回显的参数（ROS 参数的 `NoEcho`）或相应的密钥管理机制传入，避免凭据明文出现在模板正文、参数默认值或栈输出。`Config` 同时是可用返回属性，输出它可能回显连接配置，按需选择输出字段，见[读取数据源返回值与按条件创建](knowledge://clouds/aliyun/products/paifeaturestore/datasource-outputs-and-conditions.md)。
 
 ## 容易踩的坑

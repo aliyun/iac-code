@@ -1,5 +1,7 @@
 # 读取数据源返回值与按条件创建
 
+返回 [PAI 特征平台主入口](knowledge://clouds/aliyun/products/paifeaturestore/paifeaturestore.md)。
+
 ## 何时采用
 
 需要在栈输出中暴露数据源标识、名称或连接信息，或同一模板在不同环境下选择性创建数据源时，按本页处理返回值与条件；数据源在所有环境都必建且无需输出时，只需满足[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)中的属性约束。

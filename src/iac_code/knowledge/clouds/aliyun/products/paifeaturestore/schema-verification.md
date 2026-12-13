@@ -1,12 +1,14 @@
 # 核实 Datasource 字段与校验模板
 
+返回 [PAI 特征平台主入口](knowledge://clouds/aliyun/products/paifeaturestore/paifeaturestore.md)。
+
 ## 何时采用
 
-需要确认 `ALIYUN::PaiFeatureStore::Datasource` 的必填项、枚举、长度或返回属性，或要写入离线材料未覆盖的细节（`Config` 内部键值、各类型 `Uri` 格式、上游实例与工作空间的 ROS 资源类型）时，先按本页核实再写模板。流程可复用于其他 ROS 产品，替换目标资源类型即可。
+需要确认 `ALIYUN::PaiFeatureStore::Datasource` 的必填项、枚举、长度、更新许可或返回属性，或要写入离线材料未覆盖的细节（`Config` 内部键值、各类型 `Uri` 格式、上游实例与工作空间的 ROS 资源类型）时，先按本页核实再写模板。流程可复用于其他 ROS 产品，替换目标资源类型即可。
 
 ## 查询顺序与工具区分
 
-1. 先用[主入口](knowledge://clouds/aliyun/products/paifeaturestore/paifeaturestore.md)与[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)中已核实的结论；字段定义以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)为准。
+1. 先用[主入口](knowledge://clouds/aliyun/products/paifeaturestore/paifeaturestore.md)与[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)中已核实的结论；字段定义以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)为准。变更已有资源时，另按[迁移数据源与规划配置更新](knowledge://clouds/aliyun/products/paifeaturestore/datasource-migration-and-updates.md)核对更新许可与资源归属。
 2. 权威 schema 查询：ROS `GetResourceType`，`ResourceType` 传 `ALIYUN::PaiFeatureStore::Datasource`（会话提供 `aliyun_api` 时经其调用）。ROS 的模板、资源类型、模块是全局资源，任意地域查询结果相同，查一个地域即可，不要遍历地域列表。
 3. 区分元数据工具：`aliyun_api_doc` 查 `GetResourceType` 时只返回该 API 自身的入参/响应契约，不接受 `ResourceType` 入参，不能替代上面的资源 schema 查询。
 4. 官方文档细节（如 `Config` 键值、各类型 `Uri` 格式）：用 `aliyun_doc_search`（ROS 传 `category_id=28850`），摘要不够再获取完整官方文档。
@@ -16,6 +18,15 @@
 
 - 以当前会话实际提供的工具列表为准；技能或文档提及的工具名（如 `aliyun_api`、`ros_validate_template`、`web_fetch`）不代表当前环境可用。工具未提供时不调用，改用已核实的离线知识，并在交付中说明未确认项与未执行的云端校验。
 - 工具已提供但出现临时故障（如 DNS 解析失败、元数据暂时不可用）时，不据此认定该 API 不受支持；改用离线来源并如实说明未确认项。
+
+## 输入参数与引用复核
+
+模板包含外部输入、多个同类资源或条件输出时，先记录调用方明确指定的参数名、属性绑定和返回属性，再核对其余输入，避免参数已经声明却绑定到错误对象。
+
+1. **先固定“资源标识 → ROS 类型”映射。** 调用方用某个名称指定本产品的 Datasource 时，保留该名称作为 `Resources` 中的资源逻辑 ID，将 `Type` 设为 `ALIYUN::PaiFeatureStore::Datasource`；不能用类型末段 `Datasource` 替换调用方给出的名称。调用方另行明确参数名或引用目标时逐项照用。
+2. **以实际资源键派生并绑定其余参数。** 仅对未单独指定的参数采用调用方约定的命名规则；若约定为“资源逻辑 ID + 属性原名”，就以 `Resources` 中该资源的实际键拼接 `DatasourceName`、`InstanceId`、`Type`、`Uri`、`WorkspaceId`、`Config`，不自行缩写、添加分隔符或改用类型名。为每个资源属性建立“属性 → 参数 → `Ref`”对照，再逐个核对；多个 Datasource 并存时尤其要防止混用另一资源的 `InstanceId`、`WorkspaceId`、`Type`、`Uri`、`Config`。
+3. **核对类型、默认值和元数据。** 按资源 schema 与调用方约束，字符串参数使用 `String`，整数使用 `Number`，对象及列表使用 `Json`；`Config` 是 `Map`，以独立结构化参数传入时使用 `Json`。外部必填输入不能用 `Default` 变成可选。据 [ROS `Parameters` 官方语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，创建栈时未传值且无 `Default` 会报错，`Required` 仅控制前端是否显示必填，不参与参数验证；因此“无默认值的必填参数”应省略 `Default`，不能仅凭 `Required` 判断必填，调用方未要求该前端字段时也不要额外添加。含敏感信息或调用方要求关闭回显时设置 `NoEcho`。资源属性枚举不自动成为模板参数约束，要求限制参数取值时，`AllowedValues` 应与官方枚举逐项一致。通用定义见[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
+4. **沿同一映射核对下游引用。** 输出使用本资源支持的 `Fn::GetAtt`，第一个元素为上述 `Resources` 实际键，不能另用类型名；第二个元素须在返回属性清单内，不能用输入参数或 `Ref` 资源自身代替资源返回值。交付前把资源键、参数前缀、六个属性 `Ref` 和每个输出目标放在同一对照中复核。可用属性与条件输出要求见[读取数据源返回值与按条件创建](knowledge://clouds/aliyun/products/paifeaturestore/datasource-outputs-and-conditions.md)。
 
 ## 校验层级
 
