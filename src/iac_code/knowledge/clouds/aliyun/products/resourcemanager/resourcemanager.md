@@ -18,6 +18,7 @@
 - 调用方明确指定的逻辑 ID、参数名与输出名不可擅改；调用方点名的资源名即逻辑 ID，未单独指定的参数按该逻辑 ID 拼接属性原名命名，核对要点见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)的「调用方绑定与引用一致性」小节。
 - 属性、必填项、枚举与输出字段以官方资源定义为准，不得凭 RAM API/SDK 字段名推断 ROS 属性层级或输出。未覆盖字段先查专题链接的官方定义，或用 ROS `GetResourceType` 查询目标资源类型 schema。官方页面或 `GetResourceType` 元数据临时不可用（含网络、名称解析失败）时，稍候重试同一查询一次；仍失败则按临时失败报告，改用 `GetResourceType` 或离线官方资源定义核对，不据此认定 API 或资源类型不受支持，也不反复重试同一请求；仍无法确认的字段标注“未核实，需查询官方 schema”。
 - 条件启用的资源，引用其属性的输出须携带相同条件，避免条件不成立时引用不存在的资源。
+- 已有栈上把资源组查询目标从旧组切到新组只是只读查询的原地更新（`ResourceGroupId`、`IncludeTags`、`RefreshOptions` 均允许更新），不迁移资源、不改动新旧资源组，默认 `Never` 栈更新不刷新结果、下游需新组最新元数据时显式选 `Always`；逐属性判断、输入绑定与刷新策略选择步骤见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)的「存量栈迁移」小节。
 
 ## 通用 ROS 规范
 
