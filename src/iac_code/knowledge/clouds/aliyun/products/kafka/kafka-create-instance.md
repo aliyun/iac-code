@@ -14,7 +14,7 @@
 - 磁盘：`DiskType` 为字符串枚举 `"0"`（高效云盘）、`"1"`（SSD），不是整数，且不允许更新；`DiskSize` 取值 500~96,000，单位 GB，允许更新。
 - 流量：`IoMax`（流量峰值，不推荐）与 `IoMaxSpec`（流量规格，推荐）至少指定其一，同时指定时以 `IoMaxSpec` 为准，建议只填 `IoMaxSpec`。常见示例规格值如 `alikafka.hw.2xlarge`（官方资源文档示例取值，不是完整枚举）；完整规格取值查官方资源文档及[实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
 - 分区：`PartitionNum`（推荐，允许更新）与 `TopicQuota`（不推荐，取值 50~79，允许更新）必须选填其一，建议只填分区数；两者同填时按旧 Topic 售卖模型校验是否等价，不等价则创建失败，等价则按分区数购买。
-- Serverless（V3 系列）：创建 V3 系列实例时 `ServerlessConfig` 必传，整体与成员均不允许更新；成员 `ReservedPublishCapacity`（预留发送流量规格，整数，最低 60）与 `ReservedSubscribeCapacity`（预留消费流量规格，整数，最低 20）均必填。`PayType` 取值 `Serverless` 与该条件的对应关系以官方文档为准。
+- Serverless（V3 系列）：创建 V3 系列实例时 `ServerlessConfig` 必传；官方属性表将其标记为允许更新，成员 `ReservedPublishCapacity`（预留发送流量规格，整数，最低 60）与 `ReservedSubscribeCapacity`（预留消费流量规格，整数，最低 20）均必填，成员更新语义以官方完整定义为准。`PayType` 取值 `Serverless` 与该条件的对应关系以官方文档为准。
 
 ## 规格与分区/Topic 上限的联动
 
@@ -37,5 +37,5 @@
 ## 易错边界
 
 - 类型陷阱：`DeployType` 是 integer（4/5），`DiskType` 是 string（"0"/"1"），勿混淆类型与取值形式。
-- 不允许更新的属性（`DeployType`、`DiskType`、`PayType`、`OpenConnector`、`ServerlessConfig` 及其成员、`DeployOption` 整体）无法原地修改，创建前规划到位。
+- 不允许更新的属性（`DeployType`、`DiskType`、`PayType`、`OpenConnector`、`DeployOption`）无法原地修改，创建前规划到位；既有实例的增量变更与最小差异规则见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)。
 - 示例规格值与部分列出的枚举不能当作完整校验白名单；未覆盖的约束查官方资源文档或 ROS/GetResourceType，查询与降级流程见[查询 ROS schema 与校验模板](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。

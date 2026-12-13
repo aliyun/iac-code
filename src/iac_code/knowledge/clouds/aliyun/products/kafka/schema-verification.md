@@ -6,7 +6,7 @@
 
 ## 查询顺序
 
-1. 先读[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)与对应专题（[创建与选型](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)、[部署网络](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)、[查询与接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)）；已覆盖且无疑问的约束直接采用，避免重复 API 查询。
+1. 先读[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)与对应专题（[创建与选型](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)、[部署网络](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)、[查询与接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)、[配置迁移](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)）；已覆盖且无疑问的约束直接采用，避免重复 API 查询。
 2. 未覆盖、标注截断或需要精确 schema 时，用 `aliyun_api_doc` 查询 ROS/GetResourceType，Type 分别取 `ALIYUN::KAFKA::Instance`、`DATASOURCE::KAFKA::Instance`，以返回的属性定义确认必填性、枚举、类型与嵌套层级。
 3. 概念、计费与规格上限问题再查官方帮助文档，如[实例版本说明](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
 4. ROS 属性语义与层级以 ROS 资源文档为准，不凭字段名或 Kafka OpenAPI/SDK 参数推断；schema 不可用时不得凭记忆杜撰字段语义。
@@ -27,6 +27,7 @@
   4. `Ref` 目标逐项核对：只能是已声明资源、已声明参数或支持的 ROS 伪参数；
   5. `Fn::GetAtt` 目标逐项核对：形如 `["<资源逻辑ID>", "<属性名>"]`，资源须已声明，属性须在该资源类型的输出列表内；参数与伪参数不能作为被取属性的目标。两类引用的合法目标集合不同，须分别核对；
   6. 输出属性名与所属资源输出列表逐字一致（实例与数据源的拼写差异见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)）。
+  7. 增量更新类模板另按[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)核对：对照原始模板仅请求字段变化，未请求的资源、参数、输出与官方标注不允许更新的字段原样保留。
 - 此类核对只覆盖模板与字段层面，不代表库存、权限、部署或运行时健康已验证。
 
 ## 已知资料缺口（依赖前必查）
@@ -38,7 +39,7 @@
 - `SpecType` 的 `basic` 含义、`PayType` 取值 `Serverless` 与 `ServerlessConfig` 触发条件的对应关系（见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)）。
 - `RefreshOptions` 各取值完整语义与默认值（[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）。
 - 实例资源 `Ref` 的返回值；`Arn` 仅见于 GetResourceType 摘要，官方返回值表未列出，依赖前经 ROS/GetResourceType 确认（见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)）。
-- 未列出的 `DeployOption`、`ServerlessConfig` 子字段以官方属性定义为准，不凭字段名推断层级。
+- 未列出的 `DeployOption`、`ServerlessConfig` 子字段以官方属性定义为准，不凭字段名推断层级；`ServerlessConfig` 成员在增量更新时的可更新语义同样以官方属性定义为准。
 
 ## 易错边界
 

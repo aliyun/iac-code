@@ -11,6 +11,7 @@
 - 网络形态：`DeployType` 必填且不允许更新，创建前确定。仅内网收发选 VPC 实例形态，避免公网流量成本；需要公网接入选公网和 VPC 形态，此时条件必填公网流量 `EipMax`。取值枚举与流量范围见创建专题。
 - 版本与付费：`SpecType` 区分标准版（高写）、专业版（高写/高读）；`PayType` 决定付费方式，不允许更新；V3 系列（Serverless）实例须另填预留收发流量设置 `ServerlessConfig`。
 - 容量与磁盘：优先使用推荐字段 `IoMaxSpec`（流量规格）与 `PartitionNum`（分区数），`IoMax`、`TopicQuota` 为官方不推荐的旧字段，与推荐字段的组合约束见创建专题；`DiskType` 区分高效云盘与 SSD（字符串枚举，不允许更新），容量由 `DiskSize` 设定。
+- 增量变更：以用户提供的原始模板为基线，仅按官方“允许更新”字段修改用户明确请求的配置；其余属性及未涉及的资源、参数、输出、条件与引用原样保留。不可更新字段、字段归属、引用影响与差异复核见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)。
 
 以上字段的取值、范围与条件必填规则见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)。
 
@@ -18,7 +19,7 @@
 
 | ROS 类型 | 用途 | 必填输入 | 操作专题 | 官方文档 |
 | --- | --- | --- | --- | --- |
-| `ALIYUN::KAFKA::Instance` | 创建并管理实例 | `DeployType` | [创建与选型](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)、[部署网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md) | [资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048) |
+| `ALIYUN::KAFKA::Instance` | 创建并管理实例 | `DeployType` | [创建与选型](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)、[部署网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)、[配置迁移与资源保护](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md) | [资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048) |
 | `DATASOURCE::KAFKA::Instance` | 只读查询单个已有实例 | `InstanceId` | [查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md) | [资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance) |
 
 ## 关键操作判断

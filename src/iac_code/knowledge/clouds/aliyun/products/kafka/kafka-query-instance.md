@@ -39,6 +39,10 @@
 | 付费类型 | 入参 `PayType` | 输出 `PaymentType` |
 | Topic 配额 | 入参 `TopicQuota` | 输出 `TopicNumLimit` |
 
+上表是字段归属边界，不是别名映射：数据源输出用于读取，不能搬进实例资源的 `Properties` 当输入；实例资源属性用于创建或更新，不能假定数据源必返回同名输出。出现绑定或输出错误时，分别核对[实例资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)与[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)。
+
+- 实例配置更新后，先按[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)核实哪些数据源输出会反映被改字段以及刷新行为，再判断既有引用是否需要调整。
+
 - `VpcId`、`VSwitchId`、`ZoneId` 仅在数据源输出中，对实例资源取这些属性无效；把实例所在网络传给其他资源时这样取值：
 
   ```json
