@@ -30,3 +30,5 @@
 - App 实例创建不等于客户端已经安装或连接；终端侧仍需完成客户端接入。
 - 需要硬件 CPE 或镜像 vCPE 时，不应改用 `ALIYUN::SAG::App` 承载；先确认对应产品形态和 ROS 资源，详见[SAG 产品形态与选型](knowledge://clouds/aliyun/products/sag/product-forms.md)。
 - 未覆盖字段以官方 ROS 资源 schema 为准，不按控制台或 API 字段名推断 ROS 属性层级。
+
+返回产品入口：[智能接入网关 SAG 产品入口](knowledge://clouds/aliyun/products/sag/sag.md)。

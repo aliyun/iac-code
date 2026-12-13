@@ -20,3 +20,5 @@ SAG 面向企业广域网接入与云网融合。选型先区分“固定站点�
 - 不要用 App 实例承担站点 CPE 或 vCPE 的网络出口职责；它的定位是终端接入。
 - 不要把本页的形态判断当成设备规格表。型号、带宽、客户端系统版本和平台兼容性未在本页展开，采用前查询 SAG 产品指南。
 - 站点形态与 ACL 访问控制可以同时存在，但是否绑定由官方规则或关联资源决定；不要因为业务上“配套”就臆造资源依赖，详见[配置 SAG 访问控制](knowledge://clouds/aliyun/products/sag/access-control.md)。
+
+返回产品入口：[智能接入网关 SAG 产品入口](knowledge://clouds/aliyun/products/sag/sag.md)。
