@@ -5,8 +5,9 @@
 ## 核心选型
 
 - **新建还是复用**：规则尚不存在、转发配置要随资源栈创建和更新维护时，用 `ALIYUN::PVTZ::Rule` 创建，全部必填输入、更新边界与目标 IP 限制见[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)；规则已存在、只需只读查询存量规则并把属性供输出或其他资源引用时，用 `DATASOURCE::PVTZ::Rule`，输入、输出与刷新策略见[查询与复用既有转发规则](knowledge://clouds/aliyun/products/pvtz/query-forward-rule.md)。数据源只读，不创建、不修改规则，不能补齐不存在的规则。
+- **存量规则入栈**：控制台已手工创建、正在承载解析的规则不要重复声明新建——只读复用走数据源，全生命周期管理须先核实资源导入支持并显式配置保留保护；导入核实、`DeletionPolicy` 语义与不可更新字段的迁移流程见[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)“迁移与既有资源保护”。
 - **端点复用与同栈创建**：转发规则依赖已存在的出站终端节点，优先复用既有端点；以参数传入既有端点 ID 时，其存在性由调用方保证，模板无法校验。同栈创建前置资源时，经 `Ref`/`Fn::GetAtt` 引用会由 ROS 自动推导创建顺序；无直接引用关系的先后顺序用 `DependsOn` 显式声明。
-- **条件化查询**：按环境或开关决定是否执行查询时，条件用法见[查询与复用既有转发规则](knowledge://clouds/aliyun/products/pvtz/query-forward-rule.md)。
+- **条件化创建或查询**：按环境或开关决定规则是否创建、是否查询时，资源与引用其 `Fn::GetAtt` 结果的输出使用同一条件，未命中分支不得引用未创建的资源（写法见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)）；数据源侧用法见[查询与复用既有转发规则](knowledge://clouds/aliyun/products/pvtz/query-forward-rule.md)。
 
 ## 关键约束
 

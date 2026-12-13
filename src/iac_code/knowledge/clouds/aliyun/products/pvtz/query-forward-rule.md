@@ -4,9 +4,9 @@
 
 ## 何时采用
 
-转发规则已存在（栈外、其他栈创建，或本栈先行创建），模板只需读取其属性——典型如取 `EndpointId` 供输出或其他资源引用。数据源只读，不创建、不修改规则；规则尚不存在时查询会失败，不能靠它补齐规则，创建改用[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)。
+转发规则已存在（栈外、其他栈创建，或本栈先行创建），模板只需读取其属性——典型如取 `EndpointId` 供输出或其他资源引用。数据源只读，不创建、不修改规则；规则尚不存在时查询会失败，不能靠它补齐规则，创建改用[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)。需要把栈外既有规则纳入栈全生命周期管理（而非只读）时，导入支持核实与保留保护见[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)“迁移与既有资源保护”。
 
-按环境或开关决定是否执行查询时，用 ROS `Conditions` 控制：数据源资源与引用其结果的输出使用同一条件，避免未命中分支引用未创建的资源。条件的通用写法见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+按环境或开关决定是否执行查询时，用 ROS `Conditions` 控制，数据源与引用其结果的输出使用同一条件（通用规则见主入口“核心选型”，写法见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)）。
 
 ## 依赖与输入
 
