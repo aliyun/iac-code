@@ -11,7 +11,7 @@
 - **已知 `GdnId` 但需要列表或状态**：可用本类型按 `GdnId` 筛选；单 GDN 详情数据源当前核实到的返回属性未包含 `Status`。
 - **只知成员集群 ID 且只需复用该集群**：把集群 ID 作为 String 参数传入下游资源的 `DBClusterId`；本查询用于确认 GDN 归属与成员，不是必需前置。
 - **要发现集群列表而不是 GDN**：用 `DATASOURCE::POLARDB::DBClusters`，见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)；对象不同，不能互相替代。
-- **需要创建、变更或删除 GDN**：本数据源不支持；对应 ROS 写法未在现有依据中核实，查[产品指南](https://help.aliyun.com/zh/polardb/)与控制台，不要把查询资源当管理入口。
+- **需要新建 GDN**：本数据源不支持；确认无合适存量后，用 `ALIYUN::POLARDB::GlobalDatabaseNetwork` 以主集群为锚点创建，见[新建与复用 GDN](knowledge://clouds/aliyun/products/polardb/create-global-database-network.md)。其他管理操作查[产品指南](https://help.aliyun.com/zh/polardb/)，不要把查询资源当管理入口。
 
 ## 筛选与刷新策略
 
@@ -72,4 +72,4 @@
 - **栈更新后列表没变化**：默认 `RefreshOptions: Never` 指**栈更新时**不刷新；需要每次栈更新取最新列表时显式写 `Always`。官方定义未覆盖其他生命周期时点，不扩大结论。
 - **空结果不是重试理由**：筛选不命中、账号不对或权限不足都可能返回空列表；先核对条件与云端状态，不要据此断言资源类型不存在。
 - **状态不是管理许可**：`active` 仅表示运行中；`locked` 明确禁止对 GDN 下任一集群执行操作。其他状态的等待或重试节奏未核实，不写固定步骤。
-- **未知细节不臆造**：`DbClusters` 内部结构、跨账号可见性、GDN 管理写法未在现有依据中展开；需要精确字段或管理操作时查官方资源页与产品文档。
+- **未知细节不臆造**：`DbClusters` 内部结构与跨账号可见性未在现有依据中展开；新建 GDN 见[新建与复用 GDN](knowledge://clouds/aliyun/products/polardb/create-global-database-network.md)，其他精确字段或管理操作查官方资源页与产品文档。

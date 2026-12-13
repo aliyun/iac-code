@@ -10,7 +10,7 @@
 - **已知单个成员集群 ID 且只需复用集群**：直接把集群 ID 作为 String 参数传入下游资源的 `DBClusterId`，无需先查 GDN；本查询不是创建集群的替代。
 - **需要按引擎、版本等条件发现账号下集群列表**：用 `DATASOURCE::POLARDB::DBClusters`，见[查询已有集群](knowledge://clouds/aliyun/products/polardb/query-existing-clusters.md)。本类型只按已知 GDN ID 查单个 GDN，不是通用集群发现，也不查询可售规格或参数模板。
 - **GDN ID 未知或按集群 ID 筛选**：先用[查询 GDN 列表](knowledge://clouds/aliyun/products/polardb/query-global-database-networks.md)发现候选，不要臆造 ID；控制台与[产品指南](https://help.aliyun.com/zh/polardb/)仍可核对。
-- **需要创建、变更或删除 GDN**：本数据源不支持；官方摘录未核实对应 ROS 写法，查[产品指南](https://help.aliyun.com/zh/polardb/)与控制台，不要把查询资源当管理入口。
+- **需要新建 GDN**：本数据源不支持；确认无合适存量后，用 `ALIYUN::POLARDB::GlobalDatabaseNetwork` 以主集群为锚点创建，见[新建与复用 GDN](knowledge://clouds/aliyun/products/polardb/create-global-database-network.md)。其他管理操作查[产品指南](https://help.aliyun.com/zh/polardb/)，不要把查询资源当管理入口。
 
 ## 查询条件与刷新策略
 
@@ -50,7 +50,7 @@
 
 ## 易错边界
 
-- 查询不是管理：声明本类型不会创建或修改 GDN、成员集群、连接地址；新建 GDN、把集群加入 GDN 等写法未核实，本页不覆盖，需要时查官方产品文档与控制台（[产品指南](https://help.aliyun.com/zh/polardb/)）。
+- 查询不是管理：声明本类型不会创建或修改 GDN、成员集群、连接地址；新建 GDN 见[新建与复用 GDN](knowledge://clouds/aliyun/products/polardb/create-global-database-network.md)，其他管理写法本页不覆盖，需要时查[产品指南](https://help.aliyun.com/zh/polardb/)。
 - 栈更新后详情没变化：默认 `RefreshOptions: Never` 仅指**栈更新时**不刷新；需要每次栈更新取最新详情时显式改为 `Always`。官方定义未覆盖其他生命周期时点，不要把该默认值扩大成其他结论。
 - 输入 `GdnId` 是查询条件，同名返回属性 `GdnId` 是回显，不要当作创建 GDN 的入口。拼写：本数据源属性与输出写作 `GdnId`、`DbType`、`DbVersion`（`Db` 的 b 小写），与 `ALIYUN::POLARDB::DBCluster` 等资源的 `DBType`/`DBVersion`（`DB` 全大写）不同；ROS 属性名区分大小写，混用属于“属性不存在”类确定性错误，应修正字段名而不是原样重试。
 - `RefreshOptions` 只有两个已核实取值 `Never`、`Always`；不要写入其他值或把它当筛选条件。成员集群与连接信息的内部字段未在官方摘录中展开，需要精确字段时查官方数据源页，不把常见示例当完整枚举。
