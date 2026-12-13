@@ -4,16 +4,16 @@
 
 ## 核心选型
 
-- **创建还是复用**：需要新的环境入口、独立规格或独立计费单元时，用 `ALIYUN::ApiGateway::Instance` 创建专享实例；只读取已有实例的配置、ACL、计费或网络归属时，用 `DATASOURCE::ApiGateway::Instance`，其必填 `InstanceId` 必须指向已存在实例，数据源不创建或修改资源。创建决策、必填字段、计费与生命周期见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)；实例 ID 来源、刷新策略与输出归属见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
+- **创建还是复用**：需要新的环境入口、独立规格或独立计费单元时，用 `ALIYUN::ApiGateway::Instance` 创建专享实例；只读取已有实例的配置、ACL、计费或网络归属时，用 `DATASOURCE::ApiGateway::Instance`，其必填 `InstanceId` 必须指向已存在实例，数据源不创建或修改资源。创建决策、必填字段、计费与生命周期见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)；迁移复用已有实例且下游依赖出口地址、ACL 等输出时，先确定是否需要跟踪栈外配置变更，刷新默认值与 `Always` 决策见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
 - **计费方式**：默认按量付费 `PostPaid`；选择包年包月 `PrePaid` 时 `PricingCycle` 条件必填，`Duration` 随计费周期联动。周期分支取值、历史别名与命名/标签约束见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)。
-- **输出归属**：同类资源的合法输出集不同。`Arn` 仅实例资源返回；`AclId`、`InstanceName`、`HttpsPolicy`、`ZoneId`、`PaymentType` 等仅数据源返回；`InstanceId`、`InstanceType` 与出口地址类字段两者共有。`Fn::GetAtt` 取错资源类型会失败，对照见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
+- **输出归属**：同类资源的合法输出集不同。`Arn` 仅实例资源返回；`AclId`、`InstanceName`、`HttpsPolicy`、`ZoneId`、`PaymentType` 等仅数据源返回；`InstanceId`、`InstanceType`、`InternetEgressAddress`、`VpcEgressAddress` 等两者共有，`ClassicEgressAddress` 仅数据源返回。`Fn::GetAtt` 取错资源类型会失败，对照见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
 - **可用区与规格是动态数据**：`ZoneId` 必须来自官方支持的可用区，创建前经 `DescribeZones` 查询；`api.s1.small` 与 `cn-beijing-MAZ2(f,g)` 只是官方示例，不是完整枚举。规格与可用区决策见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)。
-- **模板字段核验**：先读本入口确定资源选型，再按需读取对应专题；字段未覆盖、被截断或版本冲突时，按官方 schema 查询与失败处置流程处理，见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)。
+- **模板字段核验**：先读本入口确定资源选型，再按需读取对应专题；生成或修改模板时按[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)核对字段最小化（含参数说明类字段）、输出归属与失败处置；字段未覆盖、被截断或版本冲突时再查官方 schema。
 
 ## 关键约束
 
 - `ALIYUN::ApiGateway::Instance` 的 `HttpsPolicy`、`InstanceName`、`InstanceSpec`、`ZoneId` 均为必填（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)）；安全策略枚举、命名长度与字符、包周期时长联动、标签键值约束以及到期续费与强制删除开关见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)。
-- `DATASOURCE::ApiGateway::Instance` 只按 `InstanceId` 查询，查询不改变实例（[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-apigateway-instance)）；实例 ID 来源、刷新策略与输出分组见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
+- `DATASOURCE::ApiGateway::Instance` 只按 `InstanceId` 查询，查询不改变实例（[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-apigateway-instance)）；实例 ID 来源、刷新决策与输出分组见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
 - 本入口与专题是已核实字段摘要，不是完整 schema；未列出的字段不代表不存在。追加属性前先查官方资源 schema，不得凭记忆或 API/SDK 参数推断 ROS 属性层级。
 - 本页约束仅适用于上述两类 API 网关资源，不据此删改模板中其他既有资源。模板整体结构、条件部署与常用函数见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)；参数与控制台元数据规范见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
 
