@@ -10,7 +10,7 @@
 
 - **判断优惠券能否抵扣目标费用、估算需补现金**：[优惠券查询与预算判断](knowledge://clouds/aliyun/products/bss/coupons.md)。能抵什么按券的实际返回字段判断，不按券名或面值推断；查询优惠券不会领取、使用或验证实际结算抵扣。
 - **复用已有资源包还是同栈订购**：资源包是“先买额度、后抵用量”的预付费商品，适合用量可预估的按量付费产品。先在费用中心确认账号是否已有目标产品的可用资源包；确需新购、且商品组合已核实真实在售时，才在栈中使用 `ALIYUN::BSS::ResourcePackage`。选购、商品组合核对与续费配置见[资源包选购与 ROS 订购](knowledge://clouds/aliyun/products/bss/resource-packages.md)；适用场景、有效期与退订规则见[资源包介绍与选购](https://help.aliyun.com/zh/user-center/resource-package-instance-management)。
-- **让栈等待既有订单支付、资源生产完成**：订单已在控制台或其他渠道创建，或栈内后续步骤依赖支付到账时，用 `ALIYUN::BSS::WaitOrder`。它依赖真实订单 ID 列表，可承接资源包输出的 `OrderId`；删栈时是否取消未支付订单由 `CancelOnDelete` 决定（默认 `true`，已支付订单被忽略）。删除语义与生产支持范围见[订单支付等待与删除联动](knowledge://clouds/aliyun/products/bss/wait-order.md)。
+- **让栈等待既有订单支付、资源生产完成**：订单已在控制台或其他渠道创建，或栈内后续步骤依赖支付到账时，用 `ALIYUN::BSS::WaitOrder`。它依赖真实订单 ID 列表，可承接资源包输出的 `OrderId`；删栈时是否取消未支付订单由 `CancelOnDelete` 决定（默认 `true`，已支付订单被忽略）。`OrderIds`、`CancelOnDelete`、`WaitForOrderProduced` 均不允许更新：迁移既有等待编排或更换订单列表、删除联动开关不能按原地更新处理，移除旧等待配置前先评估并保护既有未支付订单。删除语义、迁移处置与生产支持范围见[订单支付等待与删除联动](knowledge://clouds/aliyun/products/bss/wait-order.md)。
 
 ## 查询依据与重试
 
