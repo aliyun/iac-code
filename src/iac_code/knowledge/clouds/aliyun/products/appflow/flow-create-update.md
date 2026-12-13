@@ -27,6 +27,7 @@
 - 允许更新：`FlowStatus`、`Parameters`、`TemplateId`。
 - 不允许更新：`FlowName`、`FlowId`、`FlowDesc`、`LaunchFlow`、`Template`。
 - 修改标记为不允许更新的属性前，按官方文档确认更新语义，不要假设可以原地更新；需要改名或更换模板内容时先评估对既有栈的影响。
+- 栈更新后「未按预期启用/停用、参数未生效、改了不允许更新项」的症状驱动排查决策，见[排查栈更新后连接流未生效与启停问题](knowledge://clouds/aliyun/products/appflow/flow-update-troubleshoot.md)。
 
 ## 输出与最短片段
 
@@ -40,6 +41,8 @@
 ```
 
 更新或发新版本时在 `Properties` 中追加目标 `FlowId`；输出引用形如 `{"Fn::GetAtt": ["<FlowLogicalId>", "FlowId"]}`，目标必须是已声明资源。
+
+**输出条目的键集合以显式交付约束为准。** `Label`、`Description` 是 ROS `Outputs` 的合法可选字段，[ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md) 的「所有输出变量必须定义 Label」属通用展示惯例。当交付要求明确「仅使用要求的字段、不另加元数据」时，这是字段白名单而非黑名单：`Outputs` 条目只保留要求的键（通常为 `Value` 引用表达式），不附加 `Label`、`Description` 等要求之外的键，也不要把「不另加元数据」解读成未点名的额外键可以添加；通用惯例与显式约束冲突时先满足后者。交付前逐项回读 `Outputs`：`Value` 的函数、目标逻辑 ID 与属性名须引用本资源实际返回的属性（Flow 为 `FlowId` / `WebhookAddress`），且键集合不含要求之外的字段，不因知识库惯例额外补键。
 
 ## 依赖与易错边界
 
