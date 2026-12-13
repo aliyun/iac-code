@@ -1,6 +1,6 @@
 # 创建即部署与部署角色选择
 
-仅创建项目、不做自动部署的基础配置见[创建项目与命名规划](knowledge://clouds/aliyun/products/serverlessdev/create-project.md)。
+[返回 Serverless 开发平台入口](knowledge://clouds/aliyun/products/serverlessdev/serverlessdev.md)。仅创建项目、不做自动部署的基础配置见[创建项目与命名规划](knowledge://clouds/aliyun/products/serverlessdev/create-project.md)。
 
 ## 何时采用
 
@@ -12,6 +12,7 @@
 
 - 希望项目创建后立即拥有默认环境并完成一次部署：提供非空 `Spec.TemplateConfig`。官方定义明确：非空时会自动创建默认环境，并完成自动部署。把它当作会触发实际部署动作的配置，而不是静态描述；不希望在创建阶段发生部署时不要写入该字段。
 - 仅创建项目、部署另行安排：省略 `TemplateConfig`（连同不需要的 `Spec`），不会触发自动部署，项目本体不含环境。
+- 资源 `Condition` 不能替代上述部署配置判断。同一模板按环境复用、需要混合只建项目与创建即部署时，见[按条件创建时的自动部署排查](knowledge://clouds/aliyun/products/serverlessdev/conditional-create-auto-deploy.md)。
 
 ## TemplateConfig 的条件必填与依赖
 

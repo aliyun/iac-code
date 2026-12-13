@@ -1,5 +1,7 @@
 # 输出项目信息与按条件创建
 
+[返回 Serverless 开发平台入口](knowledge://clouds/aliyun/products/serverlessdev/serverlessdev.md)。
+
 ## 可用的输出写法
 
 - 官方返回值仅列出 `Fn::GetAtt` 的 `Name`（项目名称），写法：`{"Fn::GetAtt": ["<项目资源逻辑ID>", "Name"]}`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-serverlessdev-project)）。第一个元素必须是同一模板 `Resources` 中已声明的该资源逻辑 ID，不能指向参数或伪参数；其他 GetAtt 属性名未经官方列出，需要时先查 ROS `GetResourceType`，不要臆造。
@@ -28,6 +30,8 @@
 ```
 
 - 需要区分多个环境时，为每个环境值分别定义条件项，再按设计挂到对应资源与输出。
+
+资源条件只决定项目是否创建，不是自动部署开关：条件成立且非空 `Spec.TemplateConfig` 存在时，仍会创建默认环境并自动部署。混合两种模式的拆分方法与意外部署排查见[按条件创建时的自动部署排查](knowledge://clouds/aliyun/products/serverlessdev/conditional-create-auto-deploy.md)，部署配置本身见[创建即部署与部署角色选择](knowledge://clouds/aliyun/products/serverlessdev/auto-deploy.md)。
 
 ## 易错边界
 

@@ -1,6 +1,6 @@
 # 创建项目与命名规划
 
-创建即部署的配置见[创建即部署与部署角色选择](knowledge://clouds/aliyun/products/serverlessdev/auto-deploy.md)。
+[返回 Serverless 开发平台入口](knowledge://clouds/aliyun/products/serverlessdev/serverlessdev.md)。创建即部署的配置见[创建即部署与部署角色选择](knowledge://clouds/aliyun/products/serverlessdev/auto-deploy.md)。
 
 ## 何时采用
 
@@ -20,7 +20,7 @@
 - 即总长 2–64 个字符：首字符必须是英文字母，末字符是英文字母或数字，中间允许字母、数字、连字符 `-`、下划线 `_`。
 - 由此排除的常见写法：单字符名称、数字开头、以 `-` 或 `_` 结尾、包含中文、点号、空格等其他字符。
 
-## 最小声明与参数侧提前校验
+## 最小声明与参数绑定
 
 `Name` 可用满足上述正则的字符串字面量，或引用调用方提供的 String 参数（局部片段，占位符仅示意结构）：
 
@@ -31,16 +31,7 @@
 }
 ```
 
-用参数承载名称时，把 `MinLength: 2`、`MaxLength: 64` 与同一 `AllowedPattern` 同步到参数定义上，让格式问题在创建前暴露；取字面量时按上述边界自查：
-
-```json
-"ProjectName": {
-  "Type": "String",
-  "MinLength": 2,
-  "MaxLength": 64,
-  "AllowedPattern": "^[a-zA-Z][-a-zA-Z0-9_]{0,62}[a-zA-Z0-9]$"
-}
-```
+上述 `AllowedPattern` 是资源 `Name` 的取值约束，不表示输入参数必须附加 `MinLength`、`MaxLength` 或 `AllowedPattern`。参数名称、类型和校验元数据按调用方的明确约定声明；需要参数侧提前校验时可以选择与资源约束保持一致，但不要把资源 schema 自动展开成额外参数字段。无论采用字面量还是参数，都要把它显式绑定到本项目的 `Properties.Name`，不要误用其他资源的输入；服务端仍会按资源定义校验名称。
 
 ## 复用已有项目还是同栈新建
 

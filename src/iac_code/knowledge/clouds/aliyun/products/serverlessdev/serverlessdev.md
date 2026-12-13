@@ -8,6 +8,7 @@ Serverless 开发平台以「项目」为单位组织 Serverless 应用的开发
 - **创建即部署**：非空 `Spec.TemplateConfig` 会自动创建默认环境并完成自动部署，它是触发实际部署动作的开关，不是静态备注；其中 `TemplateName` 必填。取舍与填写细节见[创建即部署与部署角色选择](knowledge://clouds/aliyun/products/serverlessdev/auto-deploy.md)。
 - **部署角色用默认还是自定义**：省略 `Spec.RoleArn` 时平台扮演主账号下的默认角色 `aliyundevsdefaultrole`；需要收敛部署权限时指定自定义的最小权限 RAM 角色。角色选择与权限边界见[创建即部署与部署角色选择](knowledge://clouds/aliyun/products/serverlessdev/auto-deploy.md)。
 - **按环境决定是否创建**：用 `Conditions` 配合 `Fn::Equals` 控制资源创建，引用该资源的输出必须挂同一条件。写法见[输出项目信息与按条件创建](knowledge://clouds/aliyun/products/serverlessdev/outputs-and-conditions.md)。
+- **按条件创建叠加创建即部署**：`Condition` 只决定项目是否创建，不是部署开关；条件成立且 `Spec.TemplateConfig` 非空时，仍会创建默认环境并自动部署。多环境拆分设计与故障定位见[按条件创建时的自动部署排查](knowledge://clouds/aliyun/products/serverlessdev/conditional-create-auto-deploy.md)。
 
 ## 关键约束
 
