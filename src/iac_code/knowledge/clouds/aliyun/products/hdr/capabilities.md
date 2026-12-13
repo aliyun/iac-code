@@ -1,5 +1,7 @@
 # HDR 能力与容灾技术选型
 
+返回 [混合云容灾 HDR 产品入口](knowledge://clouds/aliyun/products/hdr/hdr.md)。
+
 ## 何时采用
 
 - 本地数据中心故障、长时间维护或重大灾害时，需要在阿里云上恢复业务并缩短停机时间。
