@@ -18,6 +18,11 @@
 - 资料接口（如 `ROS/GetResourceType`）或官方文档页抓取出现临时不可用、名称解析失败等网络错误时，先短暂等待后原样重试同一查询或 URL 一次；仍失败再改用另一官方入口或本知识库已核对的离线结论继续，并如实报告临时失败，不据此判定接口不受支持或文档、资源、字段不存在，也不反复重试同一失败请求。确定性字段错误应先修正查询对象本身，而不是反复重试。
 - 字段核对通过只证明静态结构与引用关系符合资料，不代表云端资源已创建、权限已生效、库存可用或应用已部署。
 
+## 参数必填性与字段取舍
+
+- 参数的必填由不设置 `Default` 表达：无默认值的参数在创建资源栈时必须提供取值。官方 `Parameters` 语法中的 `Required` 字段仅影响控制台前端展示，不参与校验；调用方未明确要求时不要把 `Required` 写入参数定义，也不要把写了 `Required: true` 当作参数必填的必要条件。见[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
+- 参数定义只保留调用方明确要求的字段（类型、取值约束、遮蔽与元数据等），不追加未要求的展示类字段。出现输入参数问题时，先逐个资源核对属性的实际绑定、参数类型与下游引用，确认没有误用另一资源的输入，再检查是否多写了未要求的字段；确定性字段错误修正模板本身，不反复重试。
+
 ## 资料入口
 
 - [ROS GetResourceType](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)
@@ -33,5 +38,7 @@
 - [ClusterNodePools](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusternodepools#concept-c5298c7)
 - [ClusterApplicationResources](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-clusterapplicationresources)
 - [ClusterApplication](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusterapplication)
+- [ApplicationDeployment](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-applicationdeployment)
+- [ClusterHelmApplication](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusterhelmapplication)
 - [ClusterAddons](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusteraddons)
 - [AssociationProperty 取值表](https://help.aliyun.com/zh/ros/cs-resources)
