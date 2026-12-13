@@ -1,0 +1,36 @@
+# WAF 3.0 防护模块与容量扩展
+
+本页适用于为 `ALIYUN::WAF3::Instance` 选择防护模块、容量扩展与日志配置。以下均为可选属性，仅在业务明确要求或条件必填时写入，不要因属性存在而默认开启。属性依据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)。计费与版本选择见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)。
+
+## 防护模块（boolean）与依赖关系
+
+- `BotWebProtection`：Web 应用防护的 Bot 管理模块；`BotAppProtection`：App 防护的 Bot 管理模块。按被防护业务形态（网页业务或 App）选择。
+- `FraudDetection`：风险识别（欺诈检测），**仅在启用 Bot 管理模块后才可开启**，单独打开是无效组合。官方描述：登录/注册场景使用异常手机号时匹配异常标签，对异常手机号请求拦截或要求验证码验证，按标签命中次数计费。
+- `ApiSecurity`：API 安全，检测具有指定特征的响应以判断是否发生数据泄露；有 API 资产或数据泄露顾虑时启用。开启即授权 WAF 对请求响应内容进行相关分析；`Region` 为中国内地时，服务部署与数据处理均在中国内地（官方描述）。
+- `IntelligentLoadBalancing`：WAF 实例智能负载均衡。
+- 实例属性只负责开通模块；防护对象接入与规则/模板在 WAF 侧配置，不在本资源属性内。
+
+## 容量扩展（integer）
+
+取值范围来自官方 schema：
+
+| 属性 | 范围 | 何时需要 |
+| --- | --- | --- |
+| `QpsExtension` | 0–30000 | 业务 QPS 超出版本内含规格时扩展；包年包月超出已购规格（版本内 QPS 与扩展 QPS 之和）的用量产生弹性后付费账单，见购买专题的计费调整说明 |
+| `ElasticQps` | 0–60000 | 弹性 QPS（按量付费）能力，适合短期或突发流量场景（如活动峰值）；计费语义以官方文档与计费调整公告为准 |
+| `AdditionalProtectionNodes` | 0–500 | 多云/混合云防护扩展节点，适用于多云、本地 IDC、内网等业务无法 CNAME 接入公共云 WAF、需要本地防护的场景。反向代理模式单节点最大防护 HTTP 5,000 QPS 或 HTTPS 3,000 QPS；SDK 服务化模式单节点最大 HTTP/HTTPS 15,000 QPS，可叠加节点扩容 |
+| `DomainsExtension` | 0–5000 | 实际接入域名数超出版本内含免费域名额度时扩展；域名计数不区分类型，主域名、子域名、泛域名各计作一个域名 |
+| `ExclusiveIPAddress` | 0–100 | 需要独享 IP 隔离防护时按数量扩展 |
+
+## 日志配置
+
+- `LogService`（boolean）：是否启用 WAF 实例日志服务。
+- `LogStorage`（integer）：日志存储容量，范围 3–150，单位 TB（官方资源文档）。与布尔开关 `LogService` 是两个不同属性；旧版 `ALIYUN::WAF::Instance` 的同名 `LogStorage` 是必填 string，含义与取值体系不同，不得跨版本套用，见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)。
+
+## 易错边界
+
+- 未启用 Bot 管理就开启 `FraudDetection`，不满足官方依赖条件；离线校验时应检查该组合。
+- 布尔模块开关与数值容量是不同属性：不能用容量数值代替开关，也不能只开开关就假定容量已扩展。
+- 把 schema 的取值范围当作免费额度：范围外的取值会被校验拒绝，范围内的用量按计费规则结算；版本内含额度先查[版本功能对比](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/editions)。
+- 把 `LogService` 与 `LogStorage` 混为一谈，或把旧版 string 型 `LogStorage` 的取值写进 WAF3。
+- 各属性的更新行为见购买专题（官方属性表标注全部属性不允许更新）；其余未覆盖的默认值与完整语义用 ROS `GetResourceType`（`ResourceType` 传 `ALIYUN::WAF3::Instance`）或官方资源文档核对，不据摘录推断缺失细节。
