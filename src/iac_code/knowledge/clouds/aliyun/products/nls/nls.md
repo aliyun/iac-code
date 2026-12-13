@@ -1,172 +1,46 @@
-# 智能语音交互 NLS：ROS 资源参考
+# 智能语音交互 NLS
 
-本页地址：`knowledge://clouds/aliyun/products/nls/nls.md`。适用于编写或修改涉及阿里云智能语音交互（NLS）的 ROS 原生模板，当前覆盖资源类型 `ALIYUN::NLS::Project`。字段约束依据官方 GetResourceType 属性摘要（离线提供）整理；本页仅支撑模板生成与离线 JSON 校验，不宣称库存、权限、部署或运行时健康已验证。
+## 产品用途
 
-## 导航
+阿里云智能语音交互（NLS/ISI）提供语音识别、语音合成、语音分析和设备端离线语音合成能力，适用于语音搜索、控制口令、实时转写、录音或视频转写、短文本播报、文章朗读、声音事件检测、说话人特征与语种分析等场景。选型时应先确认音频输入形态、时长、结果时效和是否需要离线能力，再规划项目；能力对比见[智能语音交互功能特性](https://help.aliyun.com/zh/isi/getting-started/features/)。
 
-- [查询顺序与离线环境指引](#查询顺序与离线环境指引)
-- [资源关系与覆盖范围](#资源关系与覆盖范围)
-- [输入约束](#输入约束)
-- [可引用输出](#可引用输出)
-- [最小使用场景](#最小使用场景)
-- [条件化创建通用模式](#条件化创建通用模式)
-- [引用与命名通用规则](#引用与命名通用规则)
-- [易错差异与必要校验](#易错差异与必要校验)
-- [官方来源](#官方来源)
+在 ROS 中，`ALIYUN::NLS::Project` 用于创建智能语音交互项目。项目通过 `AppKey` 标识并承载服务配置与模型绑定，`ProjectId` 是项目 ID。本页覆盖产品选型、ROS 模板设计与配置判断，不覆盖账号权限、部署执行、库存、配额或运行时健康。
 
-相关通用规范页：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)、[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)（AssociationProperty、Label、参数分组）。
+按需读取专题：
 
-## 查询顺序与离线环境指引
+- [规划语音能力与 NLS 项目](knowledge://clouds/aliyun/products/nls/plan-speech-capabilities-and-projects.md)
+- [选择 NLS 项目类型与 SDK 类型](knowledge://clouds/aliyun/products/nls/select-project-type-and-sdk.md)
+- [创建 NLS 项目并引用项目标识](knowledge://clouds/aliyun/products/nls/create-and-reference-project.md)
+- [按环境条件化创建 NLS 项目](knowledge://clouds/aliyun/products/nls/conditional-deployment.md)
+- [调用 NLS 服务与管理访问令牌](knowledge://clouds/aliyun/products/nls/call-nls-and-manage-token.md)
 
-1. 先查本页的字段约束、输出属性与引用规则。
-2. 涉及本页未覆盖的字段、版本差异或联动约束（如 `Name`/`Description` 的长度与字符限制、`ProjectType` 与 `SdkType` 的条件必填关系、`Ref` 返回值、其他 NLS 资源类型）时，查询目标官方 schema（ROS `GetResourceType`、官方资源目录或官方文档页）；不得凭字段名、API/SDK 参数或类比推断 ROS 层级与约束。
-3. 无法确认的必需字段，在交付说明中明确标注未确认，不得猜测填写。
-4. `GetResourceType` 元数据临时不可用时：短暂等待后重试同一调用一次；仍失败则如实报告临时故障，改用本页与离线官方资料，不得据此判定该 API 或资源类型不受支持或不存在。
-5. 文档搜索或网页抓取出现 DNS 解析失败（如 `Temporary failure in name resolution`）等网络错误时：属离线环境限制，不要反复重试网络请求，改用本页与离线官方知识继续工作；来源仍记录官方 URL，未确认项明确标注。
+## 核心选型
 
-## 资源关系与覆盖范围
+- 语音识别要区分实时音频流、录音或视频文件转写；语音合成要区分短文本、长文本、流式文本和设备端离线方案；语音分析关注声音事件、说话人特征或语种。先确定能力组合，再决定项目数量与模型绑定，详见[规划语音能力与 NLS 项目](knowledge://clouds/aliyun/products/nls/plan-speech-capabilities-and-projects.md)。
+- 项目生命周期需要由 ROS 栈管理，或下游资源与 Outputs 需要引用本项目标识时，声明 `ALIYUN::NLS::Project`。应用仅复用栈外已有项目时，不要重复创建项目，改由调用方传入既有标识，详见[创建 NLS 项目并引用项目标识](knowledge://clouds/aliyun/products/nls/create-and-reference-project.md)。
+- `ProjectType` 是项目能力入口的配置项，`SdkType` 只用于设备端或离线 SDK 场景；两者不是同一组取值，详见[选择 NLS 项目类型与 SDK 类型](knowledge://clouds/aliyun/products/nls/select-project-type-and-sdk.md)。
+- 同一套模板只在部分环境创建项目时，资源与引用其输出的 Outputs 必须使用相同 `Condition`，详见[按环境条件化创建 NLS 项目](knowledge://clouds/aliyun/products/nls/conditional-deployment.md)。
+- 应用调用前需另行准备服务开通、AccessKey 权限和访问令牌；`AppKey` 不是令牌，凭据不写入模板，详见[调用 NLS 服务与管理访问令牌](knowledge://clouds/aliyun/products/nls/call-nls-and-manage-token.md)。
 
-- `ALIYUN::NLS::Project` 表示一个智能语音交互项目，可独立声明：官方类型摘要中没有必填的前置资源或配套资源，也无嵌套配置对象或列表项；不要虚构依赖或配套资源。
-- 官方摘要未列出其他 NLS 资源类型；任务涉及其他类型时，先查询官方资源目录或 `GetResourceType`，不要凭类比推断字段。
-- `Name` 为必填字符串，可用字面量或通过 `Ref` 引用已声明的字符串参数；项目创建后可通过 `Fn::GetAtt` 获取 `AppKey`、`ProjectId`，供模板内其他已声明资源或 Outputs 引用。
-- 本页覆盖范围为上述资源的 4 个输入属性与 2 个输出属性；其他字段、嵌套结构或版本差异未在本页确认。
+## 关键约束
 
-## 输入约束
+- 当前[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nls-project)要求 `Name` 与 `ProjectType`，`Description` 与 `SdkType` 可选；四个属性均标为不允许更新。属性都是 `Properties` 下的一级字符串，不要照搬 API/SDK 参数层级或虚构嵌套对象。
+- `ProjectType` 与 `SdkType` 的取值必须逐字、区分大小写地匹配官方定义，两组取值不能混用；业务明确指定的类型或 SDK 要显式写入，未要求的可选属性不要主动补齐。
+- 官方确认的 `Fn::GetAtt` 输出只有 `AppKey` 与 `ProjectId`。资源 `Ref` 的返回语义未在当前资源定义中列出，需要时先查官方定义，不要猜测。
+- 官方定义未列出必填前置资源或配套资源；不要为项目附加网络、计算等依赖。其他 NLS 资源类型、字段长度、字符限制或联动条件未确认时，查询 ROS 资源目录或 `GetResourceType`，不要推断。
+- ROS 模板只创建项目并输出必要标识。AccessKey、AccessKey Secret、访问令牌和模型配置由应用侧或密钥管理体系管理，不写入模板、参数默认值或 Outputs。
 
-以下属性均直接位于 `ALIYUN::NLS::Project` 的 `Properties` 下，为一级扁平字符串字段，不是 Parameters 字段，也不属于嵌套配置对象或列表项：
+## 操作判断
 
-| 属性路径 | 类型 | 必填 | 约束 |
-| --- | --- | --- | --- |
-| `Properties.Name` | string | 必填 | 项目名称；摘要未给出长度与字符约束 |
-| `Properties.Description` | string | 可选 | 项目描述 |
-| `Properties.ProjectType` | string | 可选 | 项目类型，AllowedValues：`SpeechRecognitionAndSynthesisAndAnalysis`、`SpeechRecognitionOnly`、`SpeechSynthesisOnly`、`DeviceSDKSolution` |
-| `Properties.SdkType` | string | 可选 | SDK 类型，AllowedValues：`DeviceSideSolutionSDK`、`StandardTTSOfflineSDK`、`ProTTSOfflineSDK` |
+- 字段约束、枚举、输出属性和版本差异以当前 ROS 资源定义或 `GetResourceType` 为准；服务开通、鉴权和运行时排障以智能语音交互产品文档为准。API/SDK 文档不能反推 ROS 属性层级或校验规则。
+- 查询入口之间标注冲突时，先核对当前官方资源定义；仍无法确认的关键字段保留未知，不用默认值、类比或其他产品规则填充。
+- 通用 ROS 模板写法见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)与[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
 
-- 枚举取值必须逐字匹配对应 AllowedValues，区分大小写，不得翻译、改写或自造变体；不得混淆 `ProjectType` 与 `SdkType` 两组枚举值。
-- 用户明确指定的类型、版本或规格要落实到对应 ROS 属性，即使等于服务默认值也须显式写入。
-- 摘要未给出 `ProjectType` 与 `SdkType` 的联动或条件必填关系，也未给出 `Name`、`Description` 的长度与字符限制；不得据此推断条件必填，需要确认时查询目标官方 schema，无法确认则在交付说明中注明。
+## 官方资料
 
-## 可引用输出
-
-`ALIYUN::NLS::Project` 经 `Fn::GetAtt` 可获取的输出属性：
-
-| 属性 | 说明 |
-| --- | --- |
-| `AppKey` | 项目标识。语音服务鉴权使用单独的访问令牌，示例仅输出 `ProjectId`。 |
-| `ProjectId` | 项目 ID |
-
-- 局部示例：`{"Fn::GetAtt": ["<项目资源逻辑ID>", "ProjectId"]}`。属性名必须逐字使用上表标识，不在表内的属性名不得臆造；其他属性未在离线定义中列出，使用前应查询官方 schema。
-- `Ref` 对该资源的返回值未在摘要中给出；任务依赖时查询官方文档确认，不得猜测。
-
-## 最小使用场景
-
-创建 NLS 项目并输出 `ProjectId`。调用方提供项目名称。
-
-```json
-{
-  "ROSTemplateFormatVersion": "2015-09-01",
-  "Parameters": {
-    "ProjectName": {
-      "Type": "String",
-      "Label": {
-        "en": "Project",
-        "zh-cn": "项目"
-      }
-    }
-  },
-  "Resources": {
-    "SpeechProject": {
-      "Type": "ALIYUN::NLS::Project",
-      "Properties": {
-        "Name": {
-          "Ref": "ProjectName"
-        }
-      }
-    }
-  },
-  "Outputs": {
-    "ProjectId": {
-      "Label": {
-        "en": "Project ID",
-        "zh-cn": "项目 ID"
-      },
-      "Value": {
-        "Fn::GetAtt": [
-          "SpeechProject",
-          "ProjectId"
-        ]
-      }
-    }
-  }
-}
-```
-
-仅写入必填的 `Name`；`Description`、`ProjectType`、`SdkType` 等可选属性只在用户明确要求或满足启用条件时按上表约束写入。
-
-`Label` 按共享规范执行：所有输出必须定义 `Label`（见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)）；每个参数添加中英文显示名 `Label`（`en`/`zh-cn`，见 [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)）。`Label` 是控制台显示元数据，不属于“不主动补齐可选默认值”所指的业务可选属性；`AssociationProperty`、`AssociationPropertyMetadata` 仍仅在用户明确指定时填写。
-
-## 条件化创建通用模式
-
-按环境或开关选择性创建资源是通用 ROS 机制，不是 NLS 产品的全局限制。通用做法：
-
-1. 声明 String 参数，用 `AllowedValues` 依序列出全部合法取值。
-2. 为每个取值声明一个条件，使用 `Fn::Equals`：第一个操作数 `Ref` 该参数，第二个操作数为对应取值。
-3. 在资源与相关输出上通过 `Condition` 挂接对应条件；引用条件化资源的输出应挂接相同条件，避免引用未创建的资源。
-
-```json
-{
-  "Conditions": {
-    "IsProduction": {
-      "Fn::Equals": [
-        {
-          "Ref": "Environment"
-        },
-        "prod"
-      ]
-    }
-  }
-}
-```
-
-声明 `Environment` 为 String 参数，再在受该条件控制的资源及其输出上设置 `"Condition": "IsProduction"`。参数名、条件名与取值均由用户指定，逐字保留。条件只控制是否创建，不改变属性约束。
-
-## 引用与命名通用规则
-
-- 用户明确指定的资源逻辑 ID 必须逐字保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。用户指定的参数名、条件名、输出名同样逐字保留。
-- `Ref` 的合法目标：已声明的资源、已声明的参数、支持的 ROS 伪参数（具体集合以官方文档为准）。
-- `Fn::GetAtt` 的合法目标：仅限已声明资源的合法输出属性；不能把参数或伪参数作为被取属性的资源。
-- 两个运算符的合法目标集合不同，复核时须分别逐项核对，不得合并为同一组合法目标。
-- 生成或修改业务模板时，仅补充用户要求、必填或条件必填的属性，不主动补齐可选默认值（包括参数 `Default`）；可选能力可以介绍并说明启用条件，但只在用户要求或场景明确需要时按约束启用。
-- 用户未授权改动的既有内容必须保留；资源类型约束仅适用于本次涉及的目标资源，不得据此删除或改写既有非目标资源。
-- 参数元数据 `AssociationProperty`、`AssociationPropertyMetadata` 位于 `Parameters` 下对应参数的定义内，仅按用户明确指定的字段和值填写，不主动添加未指定的元数据。
-- 任务必需但本页未确认的字段，应查询目标官方 schema；无法确认时明确说明，不得臆造。
-
-## 易错差异与必要校验
-
-易错点：
-
-- 把参数或伪参数作为 `Fn::GetAtt` 的目标，或把 `Ref` 与 `Fn::GetAtt` 的合法目标混为一组。
-- 混淆 `ProjectType` 与 `SdkType` 两组枚举值，或改写枚举原文。
-- 主动补齐用户未要求的可选属性或参数 `Default`。
-- 输出遗漏 `Label`，或参数缺少中英文 `Label`（共享规范要求，见最小使用场景）。
-- 引用条件化资源的输出未挂接相同条件。
-- 在线元数据临时不可用即断言 API 或资源类型不受支持（见查询指引）。
-
-必要校验（离线）：
-
-1. 模板可解析为合法 JSON，`ROSTemplateFormatVersion` 为 `2015-09-01`。
-2. `Type` 拼写为 `ALIYUN::NLS::Project`；每个资源显式给出 `Properties`；必填 `Properties.Name` 已提供，且为字符串或合法引用表达式。
-3. `ProjectType`、`SdkType` 如出现，取值在对应 AllowedValues 内；属性名与输出属性名逐字匹配官方定义。
-4. `Ref` 目标为已声明资源、参数或支持的伪参数；`Fn::GetAtt` 目标为已声明资源，属性属于 `AppKey`、`ProjectId`；两类目标分别核对。
-5. 按用户指定的引用写法逐项核对表达式；即使知识库示例使用另一种有效写法，也按当前用户约束输出；用户指定的 ID 与命名未被改动。
-6. 使用条件时：条件已挂接在对应资源与输出上，且条件化资源与其输出的条件一致。
-7. 写入后回读，确认用户指定的资源、参数、输出与元数据无遗漏、无改名。
-8. 共享规范：所有输出已定义 `Label`；每个参数含中英文 `Label`（`en`/`zh-cn`）。
-
-本页知识仅覆盖模板生成与离线校验，不宣称库存、权限、部署或运行时健康已验证。
-
-## 官方来源
-
-- [ALIYUN::NLS::Project](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nls-project)
-- [智能语音交互接入与鉴权](https://help.aliyun.com/zh/isi/getting-started/start-here/)
-- 未覆盖字段与版本差异以 ROS `GetResourceType` 返回的官方 schema 为准。
+- [ALIYUN::NLS::Project 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nls-project)
+- [智能语音交互功能特性](https://help.aliyun.com/zh/isi/getting-started/features/)
+- [创建和管理智能语音交互项目](https://help.aliyun.com/zh/isi/user-guide/manage-projects/)
+- [智能语音交互产品常见问题](https://help.aliyun.com/zh/isi/support/common-faq-about-services/)
+- [获取访问令牌](https://help.aliyun.com/zh/isi/user-guide/obtain-an-access-token-1/)
+- [智能语音交互快速入门](https://help.aliyun.com/zh/isi/getting-started/start-here/)
