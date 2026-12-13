@@ -1,6 +1,6 @@
 # 查询可售资源与变配目标
 
-新建实例的整体依赖见[新建实例与同栈依赖](knowledge://clouds/aliyun/products/rds/create-instance.md)。
+返回：[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。新建实例使用 `ALIYUN::RDS::DBInstance`，用途与依赖见其「新建实例」一节。
 
 ## 新建前查询可售组合
 
@@ -16,11 +16,22 @@
 
 返回的 `DBInstanceClasses` 包含 `DBInstanceClass` 和 `DBInstanceStorageRange`；存储范围可包含 `MinValue`、`MaxValue`、`Step`。目标规格须出现在本次结果中，目标存储须处于返回范围并符合步长，同时仍要核对实例的其他变配限制和业务影响。
 
+## 规格与存储估算
+
+确定可售组合后按业务量级估算规格与容量。下表为常见示例，不是可售白名单；实际规格、存储上下限与步长以本次查询结果和购买页为准。
+
+| 场景 | 常见规格示例 | 存储 |
+|------|----------|------|
+| 开发/测试 | rds.mysql.s1.small (1c2g) | 20 GB |
+| 小型应用 | mysql.n2.medium.1 (2c4g) | 100 GB |
+| 中型应用 | mysql.n4.large.1 (4c8g) | 200 GB |
+| 高并发/大数据 | mysql.n8.xlarge.1 (8c32g) | 500+ GB |
+
 ## 查询顺序与易错边界
 
 1. 固定应用兼容的引擎与版本、合规地域、容灾目标和网络边界，不为获得非空结果而放弃不可妥协的条件。
-2. 新建查 `DescribeAvailableZones`，既有实例变配查 `DescribeAvailableClasses`；需要当前实例属性时，先走[既有实例查询](knowledge://clouds/aliyun/products/rds/existing-instance.md)或对应实例详情 API。
-3. 确认候选组合后再映射到 `ZoneId`、`DBInstanceClass`、`DBInstanceStorageType` 等部署值，并核对创建或变更资源的当前 schema。
+2. 新建查 `DescribeAvailableZones`，既有实例变配查 `DescribeAvailableClasses`；需要当前实例属性时，先走[引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)或对应实例详情 API。
+3. 确认候选组合后再映射到部署值：`ZoneId`（可用区）、`DBInstanceClass`（实例规格）、`DBInstanceStorageType`（存储类型），并核对创建或变更资源的当前 schema。
 4. 空结果不等于参数非法或全网无库存。先检查地域和筛选条件是否过窄，再仅调整业务上可变更的条件；一次查询结果不能外推到其他地域、可用区或实例。
 5. 若已经发起规格变更，后续查询失败不能证明变更未执行，应先读取实例和任务状态，避免重复操作。
 
