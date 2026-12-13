@@ -1,157 +1,31 @@
 # 智能媒体服务（ICE）ROS 资源参考
 
-本页地址：`knowledge://clouds/aliyun/products/ice/ice.md`。适用于编写与离线校验涉及智能媒体服务（ICE）资源的阿里云 ROS 原生模板，当前覆盖 `ALIYUN::ICE::Category`（媒资分类）与 `ALIYUN::ICE::MediaInfo`（媒资注册）的用途、必填与可选属性、资源依赖及返回输出。本页约束仅适用于这两个资源类型，模板中其他产品资源不受影响，不得据本页删除既有非目标资源；ICE 其他资源类型使用前应查询官方 ROS 资源目录。字段、枚举、长度约束与返回属性依据官方 ROS 资源文档的离线摘要核实，来源 URL 仅记录出处，无需联网抓取。本页未覆盖的字段、版本差异或摘要描述截断处，应查询目标官方 schema（官方资源文档或 ROS `GetResourceType` 元数据）确认，无法确认时在交付中明确说明，不得写入未经证实的取值。本页结论仅支撑模板生成与离线校验，不代表已验证云端执行、权限、库存或部署结果。
+阿里云智能媒体服务 IMS（Intelligent Media Services，ROS 资源类型前缀 `ALIYUN::ICE::`）是围绕直播和点播场景，提供媒体采集、媒资管理、内容生产、制作与分发能力的一站式服务（[产品概述](https://help.aliyun.com/zh/ims/what-is-smart-media-services)）。本页是 ICE 的 ROS 资源入口，给出 `ALIYUN::ICE::Category`（媒资分类）与 `ALIYUN::ICE::MediaInfo`（媒资注册）的选型结论、依赖与引用边界；配置细节与迁移决策在同目录专题按需读取。结论依据官方文档，仅支撑模板生成与离线校验，不代表已验证云端执行、权限或部署结果。本页只约束这两个类型：不得据本页删改模板中其他产品的既有资源；ICE 其他资源类型使用前查询官方 ROS 资源目录。
 
-## 导航
+## 核心选型
 
-- ROS 模板通用写法（条件部署、资源引用、Outputs 约定、常用函数）：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)
-- 本页顺序：资源导航 → 资源关系与依赖 → 分类资源说明 → 媒资资源说明 → 通用引用与命名规则 → 典型场景 → 离线校验清单 → 查询顺序与重试 → 官方来源
+- 在栈内新建或配置媒资分类（含层级分类）：用 `ALIYUN::ICE::Category`。它是创建型资源，由栈负责新建与配置，不是只读查询；唯一必填属性是 `CateName`（string，分类名称），可选 `ParentId`（integer，父分类 ID，组织父子层级）与 `Type`（string，`default` 为音视频/图片分类且是默认值，`material` 为短视频素材分类），建栈时按要挂接的媒资形态定型。更新边界：`CateName` 允许原地更新；`ParentId`、`Type` 不允许更新。只新建分类、按调用方要求写属性并取分类输出时本页已足够；只有既有分类纳管、改名、改挂父分类、切换类型，或要评估替换风险与旧分类保护时，才读[媒资分类的配置迁移与既有分类保护](knowledge://clouds/aliyun/products/ice/category-migration.md)。（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ice-category)）
+- 把其他服务中已有的媒资文件注册进 IMS：用 `ALIYUN::ICE::MediaInfo`。必填 `InputURL`（一经注册不可更改）；可选 `CateId`（integer）挂接分类，该属性允许更新。它只注册 URL 与 IMS 媒资 ID 的关联，不创建、不搬运媒资文件本体，源文件须先存在。涉及媒资注册、注册期定型属性或改媒资挂接时读[媒资注册与分类挂接](knowledge://clouds/aliyun/products/ice/mediainfo-register.md)，只做分类时不必读取。（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ice-mediainfo)）
+- 复用已有分类与栈内新建：只需把媒资挂到既有分类时，直接引用既有 `CateId`（参数或已知值），不必声明 Category 资源；需要栈管理分类生命周期时才声明 `ALIYUN::ICE::Category`。既有分类纳管前先读迁移专题，评估导入与保留路径，避免重复创建或误删既有分类。
+- 两类资源都不是只读查询。读取既有分类或媒资信息用 IMS 查询接口（如 GetCategories、GetMediaInfo），其返回字段集合与创建型资源的 GetAtt 输出不同，不得混用。
 
-## 资源导航
+## 资源依赖与引用要点
 
-| 资源类型 | 用途 | 必填属性 | 可用输出属性（Fn::GetAtt） |
-| --- | --- | --- | --- |
-| `ALIYUN::ICE::Category` | 创建媒资分类，支持通过 ParentId 组织层级分类 | `CateName` | `CateId`、`Level`、`ParentId` |
-| `ALIYUN::ICE::MediaInfo` | 以其他服务中媒资文件的 URL 注册媒资，URL 与 IMS 中的媒资 ID 关联 | `InputURL` | `MediaId` |
+- 依赖链：父分类 `CateId` → 子分类 `ParentId`；分类 `CateId` → `MediaInfo.CateId`。同栈引用写 `{"Fn::GetAtt": ["<逻辑ID>", "CateId"]}`，同时建立隐式创建顺序（先分类、后媒资），通常无需再写 `DependsOn`；仅当隐式引用无法表达顺序时才显式声明。复用既有分类时直接填其 `CateId` 数值。
+- `Fn::GetAtt` 只能取同一模板已声明资源官方文档所列返回属性：`ALIYUN::ICE::Category` 为 `CateId`、`Level`、`ParentId`；`ALIYUN::ICE::MediaInfo` 为 `MediaId`。`CateName`、`Type`、`InputURL` 等输入属性不可作为 GetAtt 目标；参数与伪参数不能作为被取属性的资源。两个资源的输入与输出集合不同，不得误用另一资源的输入或输出。
+- `Ref` 指向已声明资源、已声明参数或 ROS 伪参数，与 `Fn::GetAtt` 的合法目标集合不同。Outputs 读取资源实际返回属性时用 `Fn::GetAtt`，不得用 `Ref` 指向资源自身或输入参数替代返回值；输出字段按调用方要求填写，不追加未要求的字段。
+- Outputs 的通用语法（`Value` 必需，`Label`、`Description`、`Condition` 可选）与 Resources 的生命周期属性（含 `DeletionPolicy`）见官方 [Outputs 文档](https://help.aliyun.com/zh/ros/user-guide/outputs)与 [Resources 文档](https://help.aliyun.com/zh/ros/user-guide/resources)。
 
-## 资源关系与依赖
+## 核实入口与读取顺序
 
-- 分类层级：`ALIYUN::ICE::Category` 的 `Properties.ParentId`（integer，可选）填写父分类 ID，父分类必须已存在；可引用同模板中另一个已声明分类资源的 `CateId` 输出，如 `{"Fn::GetAtt": ["<父分类逻辑ID>", "CateId"]}`，也可引用已有分类 ID。
-- 媒资挂分类：`ALIYUN::ICE::MediaInfo` 的 `Properties.CateId`（integer，可选）引用分类资源的 `CateId` 输出，如 `{"Fn::GetAtt": ["<分类逻辑ID>", "CateId"]}`；该引用同时建立隐式创建顺序依赖（先创建分类、再注册媒资），通常无需再写 `DependsOn`。
-- 仅当隐式引用无法表达顺序关系时才显式声明 `DependsOn`（与 ROS 模板最佳实践页一致）。
-- 媒资本体存放在其他服务中，`ALIYUN::ICE::MediaInfo` 只负责注册，不创建媒资文件本身；`Properties.InputURL` 通常由参数或上游资源输出传入。源媒资的存在性与 URL 可达性不属于 ROS 模板离线校验范围。
-- 跨资源引用返回属性时，目标资源必须已在同一模板中声明，且所取属性必须位于该资源的官方返回属性列表内。
-
-## ALIYUN::ICE::Category（媒资分类）资源说明
-
-用途：创建媒资分类。以下属性均位于资源的 `Properties` 内；返回属性通过 `Fn::GetAtt` 获取，不是 `Properties` 字段。
-
-| 属性 | 类型 | 必填 | 约束与说明 |
-| --- | --- | --- | --- |
-| `CateName` | string | 是 | 分类名称；最长 64 字节，必须使用 UTF-8 编码（字节数不等于字符数） |
-| `ParentId` | integer | 否 | 父分类 ID，须指向已存在的分类，用于构建层级分类 |
-| `Type` | string | 否 | 分类类型；AllowedValues：`default`、`material`；`default`（默认值）对应音频、视频与图片文件，`material` 对应短视频素材 |
-
-返回属性（可用于 `Fn::GetAtt`）：仅 `CateId`、`Level`、`ParentId`；`CateName`、`Type` 等输入属性不可作为 GetAtt 目标。`Level` 等输出的取值细节离线摘要未展开，使用前核对官方文档。
-
-来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-ice-category
-
-## ALIYUN::ICE::MediaInfo（媒资注册）资源说明
-
-用途：将其他服务中的媒资注册到智能媒体服务（IMS）。以下属性均位于资源的 `Properties` 内；返回属性通过 `Fn::GetAtt` 获取，不是 `Properties` 字段。
-
-| 属性 | 类型 | 必填 | 约束与说明 |
-| --- | --- | --- | --- |
-| `InputURL` | string | 是 | 其他服务中媒资的 URL，注册后与 IMS 媒资 ID 关联；官方说明该 URL 不可修改（完整条件原文在摘要中截断，以官方文档为准） |
-| `BusinessType` | string | 否 | 业务类型；AllowedValues：`subtitles`、`watermark`、`opening`、`ending`、`general`；摘要未标注默认值，勿自行假定 |
-| `CateId` | integer | 否 | 所属分类 ID；可引用 `ALIYUN::ICE::Category` 的 `CateId` 输出 |
-| `CoverURL` | string | 否 | 缩略图 URL；最长 128 字节（Length Max 128），UTF-8 编码 |
-| `Description` | string | 否 | 媒资描述；最长 1024 字节（Length Max 1024），UTF-8 编码 |
-| `MediaTags` | list | 否 | 标签列表；最多 16 项（Length Max 16），单个标签最长 32 字节；官方描述中「多个标签以逗号（,）分隔」的字样属 API 层表述，不构成把该属性写成单个字符串的依据，ROS 中按 list 填写 |
-| `MediaType` | string | 否 | 媒资类型；AllowedValues：`image`、`video`、`audio`、`text`；官方建议按业务需要指定 |
-| `Overwrite` | boolean | 否 | 是否覆盖已用相同 URL 注册的媒资；默认值 `false`；`true` 分支的完整语义在摘要中截断，启用前核对官方文档 |
-| `ReferenceId` | string | 否 | 自定义 ID；6–64 个字符（Length Min 6、Max 64，按字符计）；仅限字母、数字、连字符（-）与下划线（_）；附加要求原文截断，以官方文档为准 |
-| `RegisterConfig` | string | 否 | 注册配置（string 类型，不是嵌套对象）；默认为媒资生成雪碧图（sprite），将内部配置键 `NeedSprite` 设为 `false` 可关闭自动生成；`NeedSprite` 是 `Properties.RegisterConfig` 内容里的键，不是独立顶层 ROS 属性；完整内部结构在摘要中截断，以官方文档为准 |
-| `SmartTagTemplateId` | string | 否 | 智能标签模板 ID；AllowedValues：`S00000101-300080`（支持自然语言处理 NLP 的系统模板）、`S00000103-000001`、`S00000103-000002`；各模板能力描述在摘要中截断，选择前核对官方文档 |
-| `Title` | string | 否 | 标题；最长 128 字节（Length Max 128）；不指定时按日期自动生成默认标题 |
-| `UserData` | map | 否 | 用户数据，可指定自定义回调 URL；最长 1024 字节，UTF-8 编码；具体键名以官方文档为准 |
-| `WorkflowId` | string | 否 | 工作流 ID |
-
-返回属性（可用于 `Fn::GetAtt`）：仅 `MediaId`；`InputURL`、`Title` 等输入属性不可作为 GetAtt 目标，不要引用官方文档未列出的输出属性。
-
-层级与易错差异：
-
-- `Properties.MediaTags` 是列表（列表项为标签字符串），`Properties.UserData` 是 map，`Properties.RegisterConfig` 是 string；不得因配置项名称或 API/SDK 参数形态，把 ROS 属性层级推断为嵌套对象或逗号分隔字符串。
-- ICE 底层注册 API/SDK 的入参集合与 ROS 资源属性集合不一致，不得凭 API 参数名推断 ROS `Properties` 或输出属性。本文未列出或摘要截断的字段，先查询 ROS `GetResourceType` 元数据或官方资源文档；仍无法确认则在交付说明中注明，不写入未经证实的取值。
-
-来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-ice-mediainfo
-
-## 通用引用与命名规则
-
-- 逻辑 ID 保留：用户明确指定的资源逻辑 ID 必须逐字保留，`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用示例名称替代。本页示例一律使用占位符，实际编写时以用户指定或任务要求的 ID 为准。
-- `Ref` 的合法目标：模板中已声明的资源、已声明的参数，或 ROS 支持的伪参数。
-- `Fn::GetAtt` 的合法目标：仅限已声明资源的文档所列返回属性；参数和伪参数不能作为被取属性的资源。两个运算符的合法目标集合不同，分别适用，不得合并为同一组规则。
-- `Fn::GetAtt` 的属性名必须在该资源官方返回属性范围内：`ALIYUN::ICE::Category` 为 `CateId`、`Level`、`ParentId`；`ALIYUN::ICE::MediaInfo` 为 `MediaId`。
-- 生成或修改业务模板时，仅补充用户要求、必填或条件必填的属性，不主动补齐可选默认值（如 `Type=default`、`Overwrite=false` 无需显式写入，除非用户明确要求）；本页介绍的可选能力仅在用户需要时启用（如 `Type: material` 仅在需要短视频素材分类时启用），启用前满足其约束并核对截断说明。
-- 用户以文字明确指定的引用表达式、资源模式、版本、规格或属性值，逐项落实到对应 ROS 属性；即使指定值等于服务默认值也显式写入，不得用本页示例的另一种有效写法替代用户约束。
-- 参数的 `AssociationProperty` 与 `AssociationPropertyMetadata` 位于 `Parameters` 下对应参数的定义内，仅按用户指定的字段和值填写。
-- 条件部署：在 `Conditions` 中用 `Fn::Equals` 等函数比较参数值与目标值；资源和输出通过 `Condition` 字段关联条件名，写法见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
-- Outputs 遵循 ROS 模板最佳实践页约定：每个输出定义 `Label`。
-
-## 典型场景：创建媒资分类并通过 Outputs 引用返回属性
-
-场景：在 ROS 模板中创建一个媒资分类，并在 `Outputs` 中引用该资源文档所列的返回属性 `CateId`。可验证约束：模板通过 ROS 模板校验（必填属性齐全、引用与依赖写法符合文档）。
-
-最短示例（尖括号为占位符，须替换为调用方指定的实际名称；`CateName` 也可直接填字符串）：
-
-```json
-{
-  "ROSTemplateFormatVersion": "2015-09-01",
-  "Parameters": {
-    "<CateNameParam>": { "Type": "String" }
-  },
-  "Resources": {
-    "<CategoryLogicalId>": {
-      "Type": "ALIYUN::ICE::Category",
-      "Properties": {
-        "CateName": { "Ref": "<CateNameParam>" }
-      }
-    }
-  },
-  "Outputs": {
-    "<OutputName>": {
-      "Label": "<输出标签>",
-      "Value": { "Fn::GetAtt": ["<CategoryLogicalId>", "CateId"] }
-    }
-  }
-}
-```
-
-注册媒资并挂到该分类时，媒资资源的局部片段（置于 `Resources` 下）：
-
-```json
-{
-  "<MediaInfoLogicalId>": {
-    "Type": "ALIYUN::ICE::MediaInfo",
-    "Properties": {
-      "InputURL": { "Ref": "<InputURLParam>" },
-      "CateId": { "Fn::GetAtt": ["<CategoryLogicalId>", "CateId"] }
-    }
-  }
-}
-```
-
-对应媒资 ID 的输出值为 `{"Fn::GetAtt": ["<MediaInfoLogicalId>", "MediaId"]}`；分类与媒资的创建顺序由上述引用隐式表达。
-
-要点：
-
-- `<CateNameParam>`、`<InputURLParam>` 须在模板 `Parameters` 中声明为 String 参数，取值由调用方提供。
-- 示例只写必填属性 `CateName`、`InputURL`；可选属性仅在用户要求或条件必填时补充。
-- 分类输出只能取 `CateId`、`Level`、`ParentId`，媒资输出只能取 `MediaId`；取 `CateName` 等输入属性不合法。
-- 示例仅证明结构与离线校验（合法 JSON、`Ref` 指向已声明参数、`Fn::GetAtt` 指向已声明资源且属性在官方输出列表内），不代表云端部署或执行结果。
-
-## 离线校验清单
-
-- 模板为合法 JSON，含 `ROSTemplateFormatVersion`（如 `"2015-09-01"`）等必要结构。
-- 必填属性齐全：`ALIYUN::ICE::Category` 的 `CateName`、`ALIYUN::ICE::MediaInfo` 的 `InputURL`。
-- 逐项核对枚举值（AllowedValues）、长度上限与字符集约束：除 `ReferenceId` 按字符计外，其余长度约束按 UTF-8 字节计；`MediaTags` 另核对列表项数上限。
-- 引用目标分别核对：`Ref` 指向已声明资源、已声明参数或支持的 ROS 伪参数；`Fn::GetAtt` 指向已声明资源，且属性在该资源官方输出列表内，不得以参数或伪参数作为被取属性的资源。
-- 用户指定的命名（逻辑 ID、参数名、输出名）及未授权改动的部分逐字保留。
-- 条件与输出写法符合 ROS 模板最佳实践页约定（输出定义 `Label`）。
-- 离线校验通过不等于云端创建已执行或成功；不得把未经证实的参数值、产品范围、部署能力或云端执行结果写入结论。
-
-## 查询顺序与瞬时失败重试
-
-1. 字段与约束优先以本页及随任务提供的离线官方知识为准。
-2. 本页未覆盖、存在版本差异或描述截断时，再查询官方 ROS 资源文档或资源元数据（如 ROS `GetResourceType`）。
-3. 元数据接口返回「临时不可用」类错误时，短暂等待后对同一调用重试一次；仍失败则按临时故障如实报告，不得据此判定资源类型或 API 不受支持，也不得据此跳过未确认字段的核实。
-4. 在线检索因网络/DNS 解析失败时，回退到离线知识完成模板与离线校验，将未确认字段标注为待官方 schema 核实，并注明未完成在线核对，不得虚构未证实字段。
+- 读取顺序：先用本页定类型、必填属性与可用输出，命中上面的专题触发条件才打开对应专题，不要默认通读全部专题。本页与专题中已依据官方文档核实的字段事实（必填性、取值、允许更新边界、返回属性）可直接采用，不必为再次确认这些结论重复调用元数据接口；仅对未覆盖、存在版本差异或摘录截断的字段、枚举、必填性与替换行为，查官方资源文档或 ROS [GetResourceType](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype) 元数据。不据摘录推断完整枚举、默认值或替换行为，仍无法确认时如实标注待核实。
+- 离线校验环境可能无法访问外网：外部抓取失败不阻塞模板生成，也不据抓取失败推断约束；官方链接保留为有网环境的核实入口。元数据接口返回「临时不可用」属暂时性故障，不是接口不受支持或字段不可核实，可改用对应资源的官方文档页核对同一字段，不因此改判资源能力。
+- 涉及不允许更新属性的栈更新，先用更改集预览影响（[使用更改集更新资源栈](https://help.aliyun.com/zh/ros/user-guide/create-a-change-set)）；资源导入的标识符键名用 GetTemplateSummary 核对。决策细节见迁移专题。
+- 出现输入或输出引用错误时，逐资源核对调用方的明确绑定、必填输入、引用目标与各自的返回属性列表，检查是否误用另一资源的输入或输出；分类与媒资各自的易错边界见对应专题。
 
 ## 官方来源
 
-属性与约束依据下列官方 ROS 资源文档的离线摘要整理（URL 仅记录出处，截断处已在正文标注）：
-
+- 产品概述：https://help.aliyun.com/zh/ims/what-is-smart-media-services
 - `ALIYUN::ICE::Category`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-ice-category
 - `ALIYUN::ICE::MediaInfo`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-ice-mediainfo
-
-通用模板写法（条件部署、DependsOn、Outputs Label）依据知识树既有页面：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+- ROS 通用机制（Outputs、Resources、更改集、替换更新、资源导入）在正文与专题中就地引用官方文档。
