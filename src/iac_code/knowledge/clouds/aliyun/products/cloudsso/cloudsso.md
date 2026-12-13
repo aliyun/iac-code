@@ -1,116 +1,37 @@
-# 云SSO（CloudSSO）ROS 资源参考
+# 云SSO（CloudSSO）
 
-本页地址：`knowledge://clouds/aliyun/products/cloudsso/cloudsso.md`。适用于阿里云 ROS 原生 JSON 模板（`ROSTemplateFormatVersion: 2015-09-01`）中云SSO用户组与用户的管理场景，覆盖已核实的资源类型 `ALIYUN::CloudSSO::Group` 与 `ALIYUN::CloudSSO::User` 的资源依赖、属性、必填项、取值约束、输出与引用规则。字段依据官方 ROS 资源文档的离线核实摘要整理（见文末来源）；本页仅支撑模板生成与离线校验，不宣称目录库存、账号权限、部署或运行时健康已验证。
+云SSO基于阿里云资源目录RD（Resource Directory）提供多账号统一身份管理与访问控制：统一管理企业中使用阿里云的用户，一次性配置企业身份管理系统与阿里云的SAML单点登录，并统一配置所有用户对RD账号的访问权限（[什么是云SSO](https://help.aliyun.com/zh/cloudsso/product-overview/what-is-cloudsso)、[云SSO文档](https://help.aliyun.com/zh/cloudsso/)）。
 
-## 导航
+用ROS管理云SSO时，先分清本次要改变的是身份组织（目录、用户、用户组、成员关系）还是账号访问（访问授权、RAM用户同步）：前者决定「谁属于哪个用户组」，后者决定「哪个主体能访问哪个RD账号」。把用户加入用户组本身不授予任何账号访问权限。以下指引面向ROS原生模板（`ROSTemplateFormatVersion: 2015-09-01`）中的云SSO资源。
 
-- 共享 Wiki：[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)（条件部署、常用函数、嵌套栈）、[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)（`AssociationProperty`、`Label`、参数分组）、[产品导航](knowledge://clouds/aliyun/products/index.md)。
-- 本页章节：资源关系与依赖 → Group 属性 → User 属性 → 常用约束与易错点 → 模板生成规则 → Ref、Fn::GetAtt 与逻辑 ID 规则 → 典型场景示例 → 校验与重试 → 官方来源。
+## 资源选型与专题
+
+- 创建目录、用户组、用户（`ALIYUN::CloudSSO::Directory`、`ALIYUN::CloudSSO::Group`、`ALIYUN::CloudSSO::User`）：命名与唯一性约束、复用既有身份与同栈创建、条件创建 → [目录、用户与用户组管理](knowledge://clouds/aliyun/products/cloudsso/directory-user-group.md)。
+- 把已有用户加入已有用户组（`ALIYUN::CloudSSO::UserToGroupAddition`）：成员关系的依赖、最小变更接线、条件分支 → [把用户加入用户组](knowledge://clouds/aliyun/products/cloudsso/user-group-membership.md)。
+- 为用户/用户组授予RD账号访问权限（`ALIYUN::CloudSSO::AccessAssignment`）→ [配置跨账号访问授权](knowledge://clouds/aliyun/products/cloudsso/accessassignment.md)。
+- 把用户/用户组同步（预置）为RD账号中的RAM用户（`ALIYUN::CloudSSO::UserProvision`）→ [把身份同步为RAM用户](knowledge://clouds/aliyun/products/cloudsso/userprovision.md)。
+- 仅处理现有目录中的单项操作时，见[创建和复用用户组](knowledge://clouds/aliyun/products/cloudsso/group-management.md)、[开通与维护用户](knowledge://clouds/aliyun/products/cloudsso/user-management.md)和[规划目录、身份来源与条件部署](knowledge://clouds/aliyun/products/cloudsso/plan-directory-and-conditional-deployment.md)。
+- 通用ROS规则（条件部署、内置函数、参数元数据）：共享Wiki [ROS模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)、[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)、[产品导航](knowledge://clouds/aliyun/products/index.md)。
 
 ## 资源关系与依赖
 
-- 两类资源均必填 `Properties.DirectoryId`（string），指向一个已存在的云SSO目录；目录不由这两类资源创建，`DirectoryId` 由调用方提供（通常经 String 参数用 `Ref` 传入）。要在同一目录内管理用户组与用户，两者的 `DirectoryId` 必须一致（通常 `Ref` 同一个参数）。
-- `Group` 与 `User` 的 Properties 互不引用，无属性级依赖，可在同一模板中并列声明；经文档核实可验证的依赖是二者共同依赖同一目录 ID。仅声明这两个资源不会建立「用户属于组」的成员关系。
-- 目录创建资源、用户组成员绑定资源不在已核实材料覆盖范围内；不得凭字段名或 API/SDK 参数推断其资源类型或 ROS 层级，需要时查询官方 schema（见「校验与重试」）。
-- 经文档核实的输出属性：`Group` → `GroupId`；`User` → `UserId`，均通过对已声明资源的 `Fn::GetAtt` 获取，可在 Outputs 中暴露为资源标识。
+- 目录是身份容器：`Directory` 创建目录，其余资源都不创建目录，`DirectoryId` 必填且指向已存在的云SSO目录；同一目录内管理时，各资源的 `DirectoryId` 必须一致。
+- 身份与关系分离：`Group` 与 `User` 只创建身份，两者都没有成员属性；「用户属于组」必须由 `UserToGroupAddition` 显式声明，它只引用目录、用户组、用户三个既有标识，不创建任何身份。
+- 三类「关系」操作互不替代：`UserToGroupAddition` 管目录内成员关系；`AccessAssignment` 管到目标账号的访问授权，须引用一个访问配置；`UserProvision` 管RAM用户同步，须指定删除与同名冲突处理策略。字段约束各自独立，不得互相套用，也不要把某一场景的选择推广为产品全局限制；三者都不创建目录、身份、访问配置或目标账号。
+- 标识来源两种：对象已存在时由调用方经String参数用 `Ref` 提供ID；随模板创建时用 `Fn::GetAtt` 引用已声明资源的输出，ROS据属性引用自动建立创建顺序依赖。各资源已核实的输出属性与未核实项见对应专题，不要凭字段名或API/SDK参数推断ROS层级。
 
-## ALIYUN::CloudSSO::Group 属性
+## 关键操作决策
 
-以下均为资源 `Properties` 顶层属性，平铺字段，无嵌套配置对象或列表项。
+- 复用还是同栈创建：身份已预先创建或由其他栈管理时传入既有ID，不要为了接线引用而重复创建已有身份；需要随模板一起创建身份时才同栈声明 Directory/Group/User。
+- 按组治理还是按用户治理：以用户组为主体做访问授权或用户预置时，成员构成由 `UserToGroupAddition` 维护，增减成员通过新增/删除成员关系资源表达（其三个ID属性不允许更新），不必改动授权或预置配置。
+- 最小变更补成员关系：在已定义目录、用户与用户组的既有模板上只新增一条 `UserToGroupAddition`，三个属性复用与既有定义一致的标识来源（同一参数 `Ref` 或同一 `Fn::GetAtt` 目标）；既有资源、参数、条件与输出保持原值，详见[把用户加入用户组](knowledge://clouds/aliyun/products/cloudsso/user-group-membership.md)。
+- 条件部署依赖链：被引用的 Directory/Group/User 挂 `Condition` 时，引用其属性的下游资源与输出必须挂同一（或等价成立）条件；条件不成立的分支只能改用既有ID参数。条件只决定是否创建，不放宽必填与取值约束。
+- 命名约束互不相同：`DirectoryName` 全局唯一，`UserName` 目录内唯一且创建后不可改，`GroupName` 与 `UserName` 的字符集和长度上限不同，正则不得混用，详见[目录、用户与用户组管理](knowledge://clouds/aliyun/products/cloudsso/directory-user-group.md)。
+- 配置显式性：只写必填、条件必填与用户要求的属性，不主动补齐可选默认值；用户明确指定的取值即使等于服务默认值也显式写入。
+- 参数元数据 `AssociationProperty`/`AssociationPropertyMetadata` 位于 `Parameters` 下对应参数定义内，不属于资源 `Properties`，用法见[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
+- 声明资源仅表示创建配置，不代表云端成员关系、同步、授权或登录已生效；云端执行结果不能从模板推断。
 
-| 属性 | 类型 | 必填 | 约束 |
-| --- | --- | --- | --- |
-| `DirectoryId` | string | 是 | 已存在的云SSO目录 ID |
-| `GroupName` | string | 是 | 用户组名称；`AllowedPattern: ^[a-zA-Z0-9._-]{1,128}$`；可含字母、数字、下划线（_）、连字符（-）、句点（.），最长 128 字符 |
-| `Description` | string | 否 | 描述信息；最长 1024 字符（`Length.Max: 1024`） |
+## 字段与约束的查询入口
 
-输出属性：`GroupId`（经 `Fn::GetAtt` 获取）。
-
-来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudsso-group
-
-## ALIYUN::CloudSSO::User 属性
-
-以下均为资源 `Properties` 顶层属性，平铺字段，无嵌套配置对象或列表项。
-
-| 属性 | 类型 | 必填 | 约束 |
-| --- | --- | --- | --- |
-| `DirectoryId` | string | 是 | 已存在的云SSO目录 ID |
-| `UserName` | string | 是 | 用户名称；目录内唯一；创建后不可更改；`AllowedPattern: ^[a-zA-Z0-9@._-]{1,64}$`（字母、数字及 `@` `.` `_` `-`，1–64 字符） |
-| `Description` | string | 否 | 描述信息；最长 1024 字符（`Length.Max: 1024`） |
-| `DisplayName` | string | 否 | 显示名称；最长 256 字符（`Length.Max: 256`） |
-| `Email` | string | 否 | 邮箱地址；目录内唯一；最长 128 字符（`Length.Max: 128`） |
-| `FirstName` | string | 否 | 名；最长 64 字符（`Length.Max: 64`） |
-| `LastName` | string | 否 | 姓；最长 64 字符（`Length.Max: 64`） |
-| `Status` | string | 否 | 用户状态；`AllowedValues: Enabled, Disabled`；`Enabled`（启用用户登录）为服务默认值，`Disabled` 禁用登录 |
-
-输出属性：`UserId`（经 `Fn::GetAtt` 获取）。
-
-来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudsso-user
-
-## 常用约束与易错点
-
-- `UserName` 与 `Email` 在同一目录内必须唯一；`UserName` 创建后不可更改，不要计划通过更新模板修改该属性来改名。
-- `GroupName` 与 `UserName` 的字符集与长度上限不同：`GroupName` 允许 `.` `_` `-`、不允许 `@`，最长 128 字符；`UserName` 额外允许 `@`，最长 64 字符。两者正则不得混用。
-- 目录必须已存在：两类资源仅引用 `DirectoryId`，不创建目录，不得假设模板可凭空创建目录。
-
-## 模板生成规则
-
-- 生成或修改业务模板时，仅补充用户要求、必填或条件必填的属性，不主动补齐可选属性及其默认值（如 `Status` 默认 `Enabled`，未被要求时不必显式写入；参数未被要求默认值时不主动添加 `Default`）。用户明确指定的取值即使等于服务默认值，也应显式写入对应 ROS 属性。
-- 可选能力（`Description`、`DisplayName`、`Email`、`FirstName`、`LastName`、`Status`）仅在用户要求或场景需要时启用，并满足上表约束；`Status` 仅在用户明确要求启用或禁用登录时写入。
-- 条件部署（需要按开关条件创建或跳过资源时）：在 `Conditions` 中定义条件（如用 `Fn::Equals` 比较参数取值），资源挂 `Condition`；依赖该资源的输出应挂相同 `Condition`，避免条件不成立时输出引用未创建的资源。参见 [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md) 的条件部署章节。
-- 本页资源类型与字段约束仅适用于 `ALIYUN::CloudSSO::Group` / `ALIYUN::CloudSSO::User`；不得据此删除或改写模板中既有的其他非目标资源。用户指定的命名及未授权改动的部分必须原样保留。
-- 任务必需但未确认的字段，应查询目标官方 schema（ROS `GetResourceType` 元数据或官方资源文档）；仍无法确认时在交付中明确说明，不得凭记忆写入或臆造字段、取值与层级。
-
-## Ref、Fn::GetAtt 与逻辑 ID 规则
-
-- 用户明确指定的资源逻辑 ID 必须逐字保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用本页示例名称替代。本页示例中的名称仅为占位符。
-- `Ref` 可以引用：模板中已声明的资源、已声明的参数、支持的 ROS 伪参数（如 `ALIYUN::StackId`）。
-- `Fn::GetAtt` 只能获取已声明资源的合法属性（本页已核实：`Group` 的 `GroupId`、`User` 的 `UserId`）；不能把参数或伪参数作为被取属性的资源；属性名必须来自官方 schema，不得臆造。
-- 两个运算符的合法目标集合不同，必须分别核对，不得合并为同一组规则。离线摘要未覆盖这两类资源 `Ref` 的返回值，输出资源标识时优先使用文档明确的 `Fn::GetAtt` 属性。
-
-## 典型场景示例（占位符）
-
-在同一模板中声明用户组与用户：以下仅为 `Resources` 与 `Outputs` 的最短局部片段，非完整模板答案。`<...>` 为占位符，生成时须逐字替换为用户指定的逻辑 ID 与参数名；示例仅写必填属性，取值须满足上文约束。本例仅说明离线模板结构，不预设部署能力或云端执行结果。
-
-```json
-{
-  "Resources": {
-    "<GroupLogicalId>": {
-      "Type": "ALIYUN::CloudSSO::Group",
-      "Properties": {
-        "DirectoryId": {"Ref": "<DirectoryIdParameter>"},
-        "GroupName": {"Ref": "<GroupNameParameter>"}
-      }
-    },
-    "<UserLogicalId>": {
-      "Type": "ALIYUN::CloudSSO::User",
-      "Properties": {
-        "DirectoryId": {"Ref": "<DirectoryIdParameter>"},
-        "UserName": {"Ref": "<UserNameParameter>"}
-      }
-    }
-  },
-  "Outputs": {
-    "<GroupOutput>": {"Value": {"Fn::GetAtt": ["<GroupLogicalId>", "GroupId"]}},
-    "<UserOutput>": {"Value": {"Fn::GetAtt": ["<UserLogicalId>", "UserId"]}}
-  }
-}
-```
-
-两个资源共用同一 `DirectoryId` 来源；`GroupName`、`UserName` 须分别满足各自的 `AllowedPattern` 与唯一性要求。
-
-## 校验与重试
-
-- 查询顺序：优先使用本页已核实的字段与约束；未覆盖字段（含目录创建、用户组成员绑定、其他属性）与版本差异，使用前查询目标官方 schema（ROS `GetResourceType` 元数据或官方帮助文档页）；无法确认时在交付说明中写明。
-- 瞬时故障：schema/文档查询返回「temporarily unavailable」等瞬时错误，或出现域名解析失败等瞬时故障时，短暂等待后对同一调用原样重试一次；仍失败则如实报告瞬时故障，改用本页已核实字段并注明未确认部分。不得据此判定 API 或资源类型不受支持，也不得改用猜测值。
-- 交付前离线校验：模板可解析为 JSON 且 `ROSTemplateFormatVersion` 为 `2015-09-01`；必填属性 `DirectoryId`、`GroupName` / `UserName` 齐全；取值满足对应 `AllowedPattern`、`AllowedValues` 与长度上限；逐项核对 `Ref` 目标为已声明资源、已声明参数或支持的伪参数，`Fn::GetAtt` 目标为已声明资源及其合法输出属性；`Condition` 名与 `Conditions` 定义一致；用户指定的逻辑 ID、参数名与引用表达式逐字保留。
-- 以上均为离线校验项；云端执行结果不在本页验证范围内。
-
-## 官方来源
-
-- 官方 ROS 资源文档（离线核实摘要，URL 记录出处）：
-  - ALIYUN::CloudSSO::Group：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudsso-group
-  - ALIYUN::CloudSSO::User：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cloudsso-user
-- 通用 ROS 规则：共享 Wiki [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)、[template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
-
-类型、必填项、取值约束与输出属性以上述官方 ROS 资源文档为准；未覆盖字段与版本差异以官方线上 schema 为查询目标。
+- 本目录各页只保留会改变设计、配置或排查结论的字段与条件；完整属性、输出与其他部署模式的条件必选项以各专题给出的官方资源定义页为准，也可用ROS `GetResourceType` 读取线上资源schema。
+- 文档中被截断或未列出的细节（命名规则的其余禁止项、各类ID格式、策略取值语义、未列出的属性与输出）先核对线上schema再使用，不要凭记忆补写，也不要把摘录中的部分取值当作完整枚举。
