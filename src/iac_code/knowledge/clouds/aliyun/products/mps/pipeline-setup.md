@@ -6,7 +6,7 @@
 
 - 复用已有管道：管道已由外部系统维护，模板只需要提交 `ALIYUN::MPS::TranscodeJob`。此时不声明管道资源，`PipelineId` 由调用方提供真实 ID，通常经 `Ref` 引用 String 参数；复用减少重复资源与创建顺序依赖。模板更新不维护该管道的名称、状态、通知或配额，变更前与所有方确认调度策略，避免多个模板同时修改同一管道。
 - 同栈新建管道：管道生命周期、名称、状态、MNS 通知或 RAM 角色需要随 ROS 模板统一管理，且作业必须依赖本栈管道。先声明 `ALIYUN::MPS::Pipeline`（逻辑 ID 用调用方给出的名称），再让 TranscodeJob 的 `PipelineId` 使用 `{"Fn::GetAtt": ["<管道资源逻辑 ID>", "PipelineId"]}`；该引用表达先建管道、后提交作业的依赖。
-- 仅为补齐输入输出或转码模板配置时不要新建占位管道；这属于作业配置，先按[转码作业提交与排查](knowledge://clouds/aliyun/products/mps/transcode-job.md)核对 `Input`、`Outputs` 或模板选择。
+- 仅为补齐输入输出或转码模板配置时不要新建占位管道；这属于作业配置，先按[转码作业提交、配置迁移与排查](knowledge://clouds/aliyun/products/mps/transcode-job.md)核对 `Input`、`Outputs` 或模板选择。
 
 ## 创建与配置决策
 
@@ -22,7 +22,7 @@
 ## 管道标识与引用一致性
 
 - 三个标识不可互换：`Resources` 下的资源逻辑 ID 由模板按调用方命名、在模板内唯一；`Name` 是管道名称属性，创建必填，外部输入经 String 参数承载；`PipelineId` 是 `Fn::GetAtt` 返回值，才是作业与外部系统使用的管道 ID。资源类型 `ALIYUN::MPS::Pipeline` 与产品名都不是逻辑 ID（[Resources 语法](https://help.aliyun.com/zh/ros/user-guide/resources)、[Pipeline schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-mps-pipeline#concept-1f67278)）。
-- 调用方用业务名指代某条管道（例如把某条接入通道命名为 `IngestChannel`）时，该业务名就是这条管道资源的逻辑 ID，`Type` 仍写 `ALIYUN::MPS::Pipeline`；不要退化成用类型短名 `Pipeline` 当逻辑 ID。模板输出与 `ALIYUN::MPS::TranscodeJob` 的 `PipelineId` 必须引用同一个逻辑 ID：`Fn::GetAtt` 的第一个元素是资源逻辑名称，写错就指向不存在或另一条管道（[Fn::GetAtt](https://help.aliyun.com/zh/ros/user-guide/function-getatt)）。
+- 调用方用业务名指代某条管道（例如以接入通道的业务名命名）时，该业务名就是这条管道资源的逻辑 ID，`Type` 仍写 `ALIYUN::MPS::Pipeline`；不要退化成用类型短名 `Pipeline` 当逻辑 ID。模板输出与 `ALIYUN::MPS::TranscodeJob` 的 `PipelineId` 必须引用同一个逻辑 ID：`Fn::GetAtt` 的第一个元素是资源逻辑名称，写错就指向不存在或另一条管道（[Fn::GetAtt](https://help.aliyun.com/zh/ros/user-guide/function-getatt)）。
 - 逐资源核对绑定：承载 `Name` 的参数是管道名称输入，不是管道 ID，也不能挪用作 `ALIYUN::MPS::TranscodeJob` 的输入；参数名以调用方明确给出的为准，未指定的沿用模板既有命名。暴露管道 ID 的输出用 `Fn::GetAtt` 读 `PipelineId`，不要用该参数或 `Ref` 资源自身替代。
 
 ## 容量、通知与配额

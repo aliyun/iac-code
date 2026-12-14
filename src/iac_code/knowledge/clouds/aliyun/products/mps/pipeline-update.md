@@ -13,11 +13,12 @@
 - 最小差异更新：以现有模板为基线，先读原模板、定位明确请求的字段，只改这些字段。同一管道资源的其他属性及其 `Ref`/`Fn::GetAtt` 表达式、参数绑定保持原样；未请求的其他资源、参数（名称、类型、默认值、AllowedValues、NoEcho 等）、输出以及条件、依赖、元数据一律不改、不删、不重排。不要把更新执行成“重新生成一份最小模板”，那会丢掉既有通知、授权和调度配置。
 - 改绑输入只改引用表达式：把属性改绑到另一输入时只改该属性的引用表达式；原有参数声明即使不再被引用也保留，除非明确要求删除。逐资源核对显式绑定、其余参数与下游引用，不要把另一资源或参数的输入误接到本资源。
 - 启用条件按请求改绑，优先复用既有条件：要求管道仅在已有判断成立时创建时，把资源 `Condition` 指向模板中语义匹配的既有条件名，不为同一判断新增重复条件或改动其他条件定义；暴露该管道 ID 的输出必须与资源同条件，否则条件不成立时输出引用未创建的资源。未请求的条件、参数和其他输出保持原样；条件语义按 ROS 模板语法 `Conditions`/`Condition` 定义核对。
-- 不要擅自重命名既有资源逻辑 ID、参数名或输出名：管道逻辑 ID 改名等于移除旧声明并新增资源，旧管道被释放、新管道获得新 `PipelineId`；参数或输出改名会破坏调用方显式绑定与下游 `Ref`/`Fn::GetAtt` 引用。更新前用更改集预览：目标管道应 `Action=Modify` 且 `Replacement=False`（原地更新、物理 ID 不变），无意外 `Add`/`Remove`；`Replacement=True` 表示删除后重建、物理 ID 变化（[更改集数据结构](https://help.aliyun.com/zh/ros/user-guide/data-structures)、[UpdateStack API](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-updatestack)）。
+- 不要擅自重命名既有资源逻辑 ID、参数名或输出名：管道逻辑 ID 改名等于移除旧声明并新增资源，旧管道被释放、新管道获得新 `PipelineId`；参数或输出改名会破坏调用方显式绑定与下游 `Ref`/`Fn::GetAtt` 引用。
+- 更新前用更改集预览（`CreateChangeSet` 的 `ChangeSetType=UPDATE` 生成预览，`GetChangeSet` 读取 `Changes`，确认后 `ExecuteChangeSet` 才生效）：目标管道应 `Action=Modify` 且 `Replacement=False`（原地更新、物理 ID 不变），无意外 `Add`/`Remove`；`Replacement=True` 表示创建新资源并删除旧资源、物理 ID 变化，`Conditional` 表示可能替换（目标值来自 `Ref`/`Fn::GetAtt` 时 `Evaluation=Dynamic`），不能当作“不会替换”。更改集只列资源变更，参数、输出、条件的增删改须另按原模板逐项核对，字段解读与核对步骤见[转码作业提交、配置迁移与排查](knowledge://clouds/aliyun/products/mps/transcode-job.md)（[使用更改集更新资源栈](https://help.aliyun.com/zh/ros/user-guide/create-a-change-set)、[更改集数据结构](https://help.aliyun.com/zh/ros/user-guide/data-structures)）。
 
 ## 替换影响与引用迁移
 
-- 替换的影响要在改动前说明：改 `Speed`/`SpeedLevel` 触发资源替换，新管道获得新的 `PipelineId`，旧 ID 不能假设继续有效。受影响方：同栈 `ALIYUN::MPS::TranscodeJob` 对 `PipelineId` 的 `Fn::GetAtt` 引用（作业属性不可原地更新，迁移引用通常意味着新建作业并在新管道重新排队，需评估重复转码成本与输出覆盖）、模板输出中暴露的管道 ID、经 String 参数或外部系统持有的旧管道 ID（需同步更新，否则引用悬空）、旧管道上已入队或暂停中的作业；旧管道上的 MNS 通知绑定与 RAM 角色关联不会自动迁移。动手前列出这些引用和迁移步骤，确认可迁移、成本可接受后再执行，不要为了改状态或通知触发替换（[Pipeline schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-mps-pipeline#concept-1f67278)、[TranscodeJob schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-mps-transcodejob)）。
+- 替换的影响要在改动前说明：改 `Speed`/`SpeedLevel` 触发资源替换，新管道获得新的 `PipelineId`，旧 ID 不能假设继续有效。受影响方：同栈 `ALIYUN::MPS::TranscodeJob` 对 `PipelineId` 的 `Fn::GetAtt` 引用（作业属性不可原地更新，迁移引用通常意味着新建作业并在新管道重新排队，需评估重复转码成本与输出覆盖，作业侧的可改范围、保留规则与更改集核对见[转码作业提交、配置迁移与排查](knowledge://clouds/aliyun/products/mps/transcode-job.md)）、模板输出中暴露的管道 ID、经 String 参数或外部系统持有的旧管道 ID（需同步更新，否则引用悬空）、旧管道上已入队或暂停中的作业；旧管道上的 MNS 通知绑定与 RAM 角色关联不会自动迁移。动手前列出这些引用和迁移步骤，确认可迁移、成本可接受后再执行，不要为了改状态或通知触发替换（[Pipeline schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-mps-pipeline#concept-1f67278)、[TranscodeJob schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-mps-transcodejob)）。
 
 ## 交付前逐项核对
 
@@ -28,4 +29,4 @@
 - [`ALIYUN::MPS::Pipeline` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-mps-pipeline#concept-1f67278)
 - [`ALIYUN::MPS::TranscodeJob` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-mps-transcodejob)
 - [ROS 更改集数据结构](https://help.aliyun.com/zh/ros/user-guide/data-structures)
-- [UpdateStack API](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-updatestack)
+- [使用更改集更新资源栈](https://help.aliyun.com/zh/ros/user-guide/create-a-change-set)
