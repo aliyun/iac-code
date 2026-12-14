@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-决定项目创建后是否立即自动部署、是否使用自定义部署角色，或排查「为什么创建项目就触发了部署」时阅读本页。适用于 `ALIYUN::ServerlessDev::Project` 的 `Spec`（map，可选）配置。
+决定项目创建后是否立即自动部署、是否使用自定义部署角色，或排查「为什么创建项目就触发了部署」时阅读本页。适用于 `ALIYUN::ServerlessDev::Project` 的 `Spec`（map，可选）配置。只建项目、不涉及模板配置与部署角色时不必读本页，直接用[创建项目与命名规划](knowledge://clouds/aliyun/products/serverlessdev/create-project.md)。
 
 ## 只建项目还是创建即部署
 

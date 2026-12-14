@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-只需要项目本身、部署留待后续安排，或规划新项目的名称、描述、标签时阅读本页。单独声明 `ALIYUN::ServerlessDev::Project` 并省略 `Spec.TemplateConfig` 即可只创建项目；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-serverlessdev-project)未要求该资源依赖其他资源类型。
+只需要项目本身、部署留待后续安排，或规划新项目的名称、描述、标签时阅读本页。只建项目且不带条件时，本页即完整查阅路径：「命名约束」→「最小声明与参数绑定」，输出取该资源 `Fn::GetAtt` 的 `Name`（见[入口「关键约束」](knowledge://clouds/aliyun/products/serverlessdev/serverlessdev.md)），不必再读部署或输出专题；涉及条件或多环境输出时才读[输出项目信息与按条件创建](knowledge://clouds/aliyun/products/serverlessdev/outputs-and-conditions.md)。单独声明 `ALIYUN::ServerlessDev::Project` 并省略 `Spec.TemplateConfig` 即可只创建项目；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-serverlessdev-project)未要求该资源依赖其他资源类型。
 
 ## 命名约束（设计前定稿）
 
@@ -31,7 +31,10 @@
 }
 ```
 
-上述 `AllowedPattern` 是资源 `Name` 的取值约束，不表示输入参数必须附加 `MinLength`、`MaxLength` 或 `AllowedPattern`。参数名称、类型和校验元数据按调用方的明确约定声明；需要参数侧提前校验时可以选择与资源约束保持一致，但不要把资源 schema 自动展开成额外参数字段。无论采用字面量还是参数，都要把它显式绑定到本项目的 `Properties.Name`，不要误用其他资源的输入；服务端仍会按资源定义校验名称。
+- **参数字段按调用方约定，最小化。** 只保留 `Type` 与调用方点名的字段（如 `NoEcho`、`AllowedValues`、`AssociationProperty`）；`Description`、`Label`、长度或正则校验等未点名内容一律不自行补写，是否保留某字段以调用方约定为准，不凭模板惯例添加。资源 `Name` 的 `AllowedPattern` 是资源取值约束，不表示参数必须附加 `MinLength`、`MaxLength` 或 `AllowedPattern`；需要参数侧提前校验时可以选择与资源约束保持一致，但不要把资源 schema 自动展开成额外参数字段。
+- **「必填、无默认值」由不写 `Default` 表达。** [官方 Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)明确，创建资源栈时未传入且无 `Default` 的参数会直接报错，必填性由引擎保证。`Required` 是另一个可选属性，官方标注「仅在前端体现效果，并不影响参数的验证」；调用方要求「必填、无默认值」不等于点名 `Required`，此时参数只写 `Type`（及点名字段）并省略 `Default`，仅当调用方点名 `Required` 时才写它。
+- **显式绑定到本项目。** 无论字面量还是参数，都要绑定到本资源的 `Properties.Name`，不要误用其他资源的输入；服务端仍按资源定义校验名称。
+- **逻辑 ID 三处一致。** 调用方点名资源或组件名时，`Resources` 的键按其原文确定，不要用资源类型短名替换；参数命名规则中的「逻辑 ID」与输出 `Fn::GetAtt` 的第一个元素都指同一个键，且必须是本模板已声明的资源逻辑 ID。回读时把「资源键 → 由它派生的参数名 → `Fn::GetAtt` 目标」一并核对，避免逻辑 ID 换成类型短名后参数名与输出引用同时偏离调用方约定。
 
 ## 复用已有项目还是同栈新建
 
@@ -49,3 +52,4 @@
 - 把 `Name` 当作可更新字段设计：命名返工只能新建项目；想靠栈更新补改 `Description`、`Labels` 同样行不通。
 - 名称踩正则边界：单字符、数字开头、`-`/`_` 结尾、非 ASCII 字符都不匹配。
 - 把 `Labels` 写成列表项，或在未核对官方定义前给它假定键值规则。
+- 用 `Required: true` 表达「必填参数」：必填由不写 `Default` 表达，`Required` 仅影响前端展示、不影响校验，见「最小声明与参数绑定」。

@@ -1,10 +1,12 @@
 # 输出项目信息与按条件创建
 
-[返回 Serverless 开发平台入口](knowledge://clouds/aliyun/products/serverlessdev/serverlessdev.md)。
+[返回 Serverless 开发平台入口](knowledge://clouds/aliyun/products/serverlessdev/serverlessdev.md)。需要输出写法细节、按条件创建或多环境条件时读本页；只建项目、输出不带条件的最小模板按[创建项目与命名规划](knowledge://clouds/aliyun/products/serverlessdev/create-project.md)单页定稿即可。
+
+修复草稿或核对条件化输出时，按 ①资源与输出使用同一条件名 → ②`Fn::GetAtt` 的目标是同模板已声明的该项目逻辑 ID、属性名取官方已列出的 `Name` → ③输出挂该资源的同一 `Condition` 的顺序核对下方两节，本页一次读完即可。业务属性与调用方参数的绑定规则见[创建项目与命名规划](knowledge://clouds/aliyun/products/serverlessdev/create-project.md)的「最小声明与参数绑定」，本页不重复。
 
 ## 可用的输出写法
 
-- 官方返回值仅列出 `Fn::GetAtt` 的 `Name`（项目名称），写法：`{"Fn::GetAtt": ["<项目资源逻辑ID>", "Name"]}`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-serverlessdev-project)）。第一个元素必须是同一模板 `Resources` 中已声明的该资源逻辑 ID，不能指向参数或伪参数；其他 GetAtt 属性名未经官方列出，需要时先查 ROS `GetResourceType`，不要臆造。
+- 官方返回值仅列出 `Fn::GetAtt` 的 `Name`（项目名称），写法：`{"Fn::GetAtt": ["<项目资源逻辑ID>", "Name"]}`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-serverlessdev-project)）。第一个元素必须是同一模板 `Resources` 中已声明的该资源逻辑 ID（与参数命名所依据的逻辑 ID 保持一致），不能指向参数或伪参数；其他 GetAtt 属性名未经官方列出，需要时先查 ROS `GetResourceType`，不要臆造。
 - `Ref` 对该资源的返回值未在官方页说明；需要 `Ref` 语义时经 ROS `GetResourceType`（`ResourceType=ALIYUN::ServerlessDev::Project`）或官方页核对后再使用，不要假定它返回项目名。
 
 ## 按条件创建项目
