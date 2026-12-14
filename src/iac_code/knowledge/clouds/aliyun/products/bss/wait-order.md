@@ -15,7 +15,7 @@
 
 `OrderIds`（List，必填）：待等待的订单 ID 列表，schema 约束 `Length.Min: 1`，空列表不满足。必须使用真实订单 ID，来源为同栈订单类资源的输出（如 `ALIYUN::BSS::ResourcePackage` 的 `OrderId`）、下单接口返回或控制台订单列表，不能猜测或复用示例值。
 
-模板参数承接：`OrderIds` 为 List，用 `Json` 类型参数承接，订单信息需脱敏时开启 `NoEcho`；`CancelOnDelete`、`WaitForOrderProduced` 为 Boolean，用 `Boolean` 类型参数承接，不要用 String 参数替代。Boolean 参数的 `AllowedValues`、`Default` 写布尔字面量 `true`/`false`，不要写成字符串 `"true"`/`"false"`（[官方模板示例](https://help.aliyun.com/zh/oos/use-cases/perform-default-patch-baseline-with-ros)中 `CancelOnDelete` 等 Boolean 参数即如此；完整参数定义见[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。业务上收紧取值用参数 `AllowedValues` 表达：`CancelOnDelete` 的产品取值是布尔 `true`/`false`（默认 `true`），把取值收窄为子集属于调用方的业务约束，不是产品枚举，不要写进参数描述文本冒充产品行为。调用方明确限定所用字段时，参数定义只保留其要求的承接字段（如 `Type`、`NoEcho`、`AllowedValues`），不追加未被要求的 `Description` 或校验字段。写入后离线核对取值约束与参数类型一致。
+模板参数承接：`OrderIds` 为 List，用 `Json` 类型参数承接，订单信息需脱敏时开启 `NoEcho`；`CancelOnDelete`、`WaitForOrderProduced` 为 Boolean，用 `Boolean` 类型参数承接，不要用 String 参数替代。Boolean 参数的 `AllowedValues`、`Default` 写布尔字面量 `true`/`false`，不要写成字符串 `"true"`/`"false"`（[官方模板示例](https://help.aliyun.com/zh/oos/use-cases/perform-default-patch-baseline-with-ros)中 `CancelOnDelete` 等 Boolean 参数即如此；完整参数定义见[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 
 ## 删除行为决策（CancelOnDelete）
 
@@ -44,7 +44,7 @@
 
 ## 输出与引用边界
 
-栈输出可以用 `Ref` 引用该资源；官方资源目录未为该类型列出 `Fn::GetAtt` 输出属性，需要输出或引用时先查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-bss-waitorder#concept-187876)，不要臆造属性名。调用方限定输出项字段时，只保留其要求的引用表达式，不追加未被要求的 `Description` 等字段；描述文本不改变引用结果，也不能借输出描述断言其携带订单数据。
+栈输出可以用 `Ref` 引用该资源；官方资源目录未为该类型列出 `Fn::GetAtt` 输出属性，需要输出或引用时先查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-bss-waitorder#concept-187876)，不要臆造属性名。
 
 ## 易错边界
 
