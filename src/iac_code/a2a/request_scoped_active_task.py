@@ -19,11 +19,12 @@ from a2a.server.agent_execution.active_task import (
     _RequestStarted,
 )
 from a2a.server.agent_execution.active_task_registry import ActiveTaskRegistry
+from a2a.server.cluster.task_store import LegacyTaskStoreAdapter, StoredTask
 from a2a.server.events.event_queue_v2 import QueueShutDown
 from a2a.server.tasks.task_manager import TaskManager
 from a2a.server.tasks.task_store import TaskStore
-from a2a.types import Message, Task, TaskState, TaskStatusUpdateEvent
-from a2a.utils.errors import InvalidParamsError
+from a2a.types import Message, Task, TaskArtifactUpdateEvent, TaskState, TaskStatusUpdateEvent
+from a2a.utils.errors import InvalidParamsError, TaskNotFoundError, UnsupportedOperationError
 
 from iac_code.a2a.backup import await_fenced
 from iac_code.a2a.execution_control import RecoverableInputAdmissionCarrier
@@ -63,6 +64,29 @@ class _AcceptedRequestEventConsumer(EventConsumer):
             raise
         if isinstance(event, _RequestCompleted):
             self._scoped._pending_accepted_requests.discard(event.request_id)
+
+    async def _process_event_inner(self, event: Event) -> None:
+        from iac_code.a2a.task_store import A2ATaskStore
+
+        manager = self.active_task._task_manager
+        store = manager._versioned_store
+        if (
+            isinstance(event, (TaskStatusUpdateEvent, TaskArtifactUpdateEvent))
+            and isinstance(store, LegacyTaskStoreAdapter)
+            and isinstance(store.store, A2ATaskStore)
+        ):
+            task = await manager.get_task()
+            if task is not None and task.status.state in TERMINAL_TASK_STATES:
+                # The executor persists its result before queued events reach
+                # this consumer. SDK 1.4 would drop those events merely because
+                # that durable result is terminal. Our store validates delayed
+                # projections against the canonical turn and timestamp instead.
+                updated_task = await self._handle_task_event(event)
+                await self._update_task_state(updated_task, event)
+                self.active_task._task_created.set()
+                await self._enqueue_to_subscribers(event, updated_task)
+                return
+        await super()._process_event_inner(event)
 
     async def _enqueue_to_subscribers(self, event: Event, updated_task: Task | None) -> None:
         # SDK run() catches failures (including dequeue errors) and fans out the
@@ -681,20 +705,39 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
                 raise InvalidParamsError(f"Task {task_id} recovery replacement is pending.")
             existing = self._active_tasks.get(task_id)
             if existing is not None and not existing._is_finished.is_set():
-                return cast("RequestScopedActiveTask", existing)
-            if existing is not None:
-                scoped = cast("RequestScopedActiveTask", existing)
-                if scoped.has_unsettled_requests():
-                    raise scoped._accepted_lifecycle_error()
-                self._active_tasks.pop(task_id, None)
+                existing.cancel_idle_release()
+            else:
+                if existing is not None:
+                    scoped = cast("RequestScopedActiveTask", existing)
+                    if scoped.has_unsettled_requests():
+                        raise scoped._accepted_lifecycle_error()
+                    self._active_tasks.pop(task_id, None)
+                existing = None
+                active_task = self._create_active_task(
+                    task_id=task_id,
+                    call_context=call_context,
+                    context_id=context_id,
+                    initial_message=initial_message,
+                )
+                self._active_tasks[task_id] = active_task
 
-            active_task = self._create_active_task(
-                task_id=task_id,
-                call_context=call_context,
-                context_id=context_id,
-                initial_message=initial_message,
-            )
-            self._active_tasks[task_id] = active_task
+        if existing is not None:
+            # Finalization may reach the durable store before the cached SDK
+            # lifecycle retires. SDK 1.4 drops events for terminal tasks, so
+            # accepting a new turn here would execute it without a response.
+            # Read with the caller's owner context, as on the SDK cache-hit path.
+            task = await self._task_store.get(task_id, call_context)
+            if isinstance(task, StoredTask):
+                task = task.task
+            if task is None and not create_task_if_missing:
+                existing.schedule_idle_release()
+                raise TaskNotFoundError
+            if task is not None and task.status.state in TERMINAL_TASK_STATES:
+                existing.schedule_idle_release()
+                raise UnsupportedOperationError(
+                    message=f"Task {task.id} is in terminal state: {TaskState.Name(task.status.state)}"
+                )
+            return cast("RequestScopedActiveTask", existing)
 
         await active_task.start(
             call_context=call_context,
