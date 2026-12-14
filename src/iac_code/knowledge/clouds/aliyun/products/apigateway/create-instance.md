@@ -2,7 +2,7 @@
 
 返回[API 网关产品入口](knowledge://clouds/aliyun/products/apigateway/apigateway.md)。
 
-`ALIYUN::ApiGateway::Instance` 用于创建专享实例（官方定义），在 ROS 栈中创建并管理专享网关实例：需要新的环境入口、独立规格或计费单元时创建；只是读取已有实例信息时不要创建资源，改用 `DATASOURCE::ApiGateway::Instance`（见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)）。本页按创建实例的决策顺序组织：先定安全策略、规格与可用区，再定计费与生命周期，最后核对返回值边界。属性完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)。
+`ALIYUN::ApiGateway::Instance` 在 ROS 栈中创建并管理专享网关实例（官方定义）；只是读取已有实例信息时不要创建资源，改用 `DATASOURCE::ApiGateway::Instance`（见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)）。本页按创建实例的决策顺序组织：先定安全策略、规格与可用区，再定计费与生命周期，最后核对返回值边界。属性完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)。
 
 ## 创建前必须确定的四件事
 
@@ -44,17 +44,11 @@
 
 实例资源可输出：`Arn`、`EgressIpv6Enable`、`InstanceId`、`InstanceType`、`InternetEgressAddress`、`SupportIpv6`、`VpcEgressAddress`、`VpcIntranetEnable`、`VpcSlbIntranetEnable`。
 
-- `InstanceId` 最常用，最短写法为 `{"Fn::GetAtt": ["<实例逻辑ID>", "InstanceId"]}`，可用于栈输出或作为数据源查询条件；同栈创建后读取实例配置时，把数据源 `InstanceId` 指向该返回值，形成先创建后查询的隐式依赖（见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)）。
-- `Arn` 只有实例资源返回，数据源没有。
-- 实例资源不返回 `InstanceName`、`HttpsPolicy`、`ZoneId`、`InstanceSpec`、`AclId` 等；这些要么是写入的输入属性，要么经数据源读取。`InstanceType` 是只读输出属性，不能当输入写入。
+- `InstanceId` 最常用，最短写法为 `{"Fn::GetAtt": ["<实例逻辑ID>", "InstanceId"]}`，可用于栈输出或作为数据源查询条件；同栈创建后经数据源读取配置的依赖结构见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
+- `InstanceName`、`HttpsPolicy`、`ZoneId`、`InstanceSpec` 是写入的输入属性，实例资源不把它们作为返回值；`AclId` 等配置详情经数据源读取，`Arn` 仅实例资源返回，两类型输出归属对比见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。`InstanceType` 是只读输出属性，不能当输入写入。
 
 ## 核对与易错边界
 
-- 四项必填属性齐全；`HttpsPolicy`、`ChargeType`、`PricingCycle` 取值在官方枚举或 `AllowedValues` 内；`PrePaid` 已配置 `PricingCycle`；`InstanceName` 的长度与字符、`Duration` 与计费周期的匹配、`Tags` 的数量与键值约束按上文逐项核对。
-- `Fn::GetAtt` 的第二元素必须属于实例资源返回值列表；取 `AclId` 等数据源独有字段会失败，归属对比见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
-- 命名约束、`Duration` 两个周期分支、`Tags` 子字段、`AutoPay` 与 `DeletionForce` 的含义和默认值已按官方资源正文核实；仍被截断的英文 schema 描述（如 `AutoPay` 的账户前提）使用前查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)或 `GetResourceType`，不得虚构取值。
-- 本页是已核实摘要，不是完整 schema；未列出的字段不代表不存在，追加属性前先查官方 schema。
-
-## 官方来源
-
-- `ALIYUN::ApiGateway::Instance`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991
+- 交付前按上文各节逐项核对必填、枚举、条件必填、周期分支、命名与标签约束；上文命名约束、`Duration` 两个周期分支、`Tags` 子字段、`AutoPay` 与 `DeletionForce` 的含义和默认值已按官方资源正文核实，可直接采用。
+- `Fn::GetAtt` 的第二元素必须属于上文实例资源返回值列表；取 `AclId` 等数据源独有字段会失败，归属对比见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
+- 仍被截断的英文 schema 描述（如 `AutoPay` 的账户前提）使用前查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)或 `GetResourceType`，不得虚构取值。本页是已核实摘要，不是完整 schema；未列出的字段不代表不存在，追加属性前先查官方 schema。
