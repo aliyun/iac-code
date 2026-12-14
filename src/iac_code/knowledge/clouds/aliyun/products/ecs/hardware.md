@@ -1,5 +1,7 @@
 # ECS CPU 与实例规格
 
+相关选型：[ECS 产品指南](knowledge://clouds/aliyun/products/ecs/ecs.md)。
+
 | 对象 | 已核实事实 |
 |------|------------|
 | `g8i/c8i/r8i` | 第四代或第五代 Intel Xeon 可扩展处理器（Sapphire Rapids / Emerald Rapids），具体型号按 API 核实 |

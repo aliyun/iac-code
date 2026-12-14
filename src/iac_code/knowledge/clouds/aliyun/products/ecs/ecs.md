@@ -1,8 +1,6 @@
-# 阿里云 ECS 选型指南
+# 阿里云 ECS 产品指南
 
-## 计费方式
-
-新建 ECS 默认使用按量付费（`InstanceChargeType: PostPaid`），只有用户明确要求包年包月时才使用 `PrePaid`；按月预算或月度费用展示不代表预付费。
+云服务器 ECS（Elastic Compute Service）是阿里云提供的 IaaS 级云计算服务，用于承载操作系统、应用进程、块存储与网络访问。选型时先确定实例形态、镜像、磁盘、网络与安全边界，再核对地域可用性和费用；产品能力参见[什么是云服务器ECS](https://help.aliyun.com/zh/ecs/user-guide/what-is-ecs)。
 
 ## 相关知识
 
@@ -13,8 +11,22 @@
 - [CPU 与实例规格事实](knowledge://clouds/aliyun/products/ecs/hardware.md)
 - [SGX/TDX 阿里云支持范围](knowledge://clouds/aliyun/products/ecs/confidential-computing.md)
 - [GPU 识别与可售范围](knowledge://clouds/aliyun/products/ecs/gpu-availability.md)
+- [弹性网卡授权迁移](knowledge://clouds/aliyun/products/ecs/network-interface-permission-migration.md)
 - [SGX/TDX 通用原理](knowledge://common/hardware/confidential-computing.md)
 - [Intel Arc Pro B70](knowledge://common/hardware/intel-arc-pro-b70.md)
+
+## 实例与实例组
+
+- `ALIYUN::ECS::Instance`：创建单台 ECS 实例，适合单机部署或需要逐台差异化配置的场景；`InstanceType` 为必填属性。官方资源文档已标注该类型停止迭代更新，新模板优先评估 `ALIYUN::ECS::InstanceGroup`，保留旧类型时变更前须对照当前[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-instance)。
+- `ALIYUN::ECS::InstanceGroup`：创建一组相同配置的 ECS 实例，适合同质节点批量部署、多实例高可用与后续按数量扩缩。`InstanceType` 与 `MaxAmount` 必填，`MaxAmount` 取值 1～1000，更新时数量增减会相应新增或删除实例，存量实例是否参与配置更新还受 `UpdatePolicy` 影响；`Fn::GetAtt` 可返回 `InstanceIds`，完整约束见[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-instancegroup)。
+- `ALIYUN::ECS::NetworkInterfacePermission`：把既有弹性网卡授权给目标账号，用于跨账号共享网卡；三项必填属性均不允许更新，迁移前先核对存量授权、避免对同一网卡重复授权，授权结果可输出授权 ID。声明方式、变更路径与受保护边界见[弹性网卡授权迁移](knowledge://clouds/aliyun/products/ecs/network-interface-permission-migration.md)。
+- `ALIYUN::ECS::SecurityGroupEgresses`：为目标安全组批量声明出方向规则，依赖 `SecurityGroupId` 与规则列表；详细约束见下文“批量配置安全组出方向规则”。
+
+`ALIYUN::ECS::Instance` 和 `ALIYUN::ECS::InstanceGroup` 必须在 `Properties` 中显式设置 `VSwitchId`（引用新建或已有交换机），不得省略后回退到经典网络，此约束由模板校验硬门禁强制执行。
+
+## 计费方式
+
+新建 ECS 默认使用按量付费（`InstanceChargeType: PostPaid`），只有用户明确要求包年包月时才使用 `PrePaid`；按月预算或月度费用展示不代表预付费。
 
 ## 镜像选择
 
@@ -33,7 +45,6 @@
 - 按带宽计费：适合流量持续稳定、高带宽场景
 - 公网 IP 可选按量购买 EIP，支持弹性绑定/解绑
 - ECS 公网能力按场景最小化：普通 ECS 无明确公网需求时不创建 EIP，并显式设置 `AllocatePublicIP: false`；网站、公开 API 等场景配置一种必要的公网入口；通过 EIP 或公网负载均衡提供入口时，后端 ECS 同样设置 `AllocatePublicIP: false`，避免重复公网入口。EIP 绑定约束由模板校验硬门禁强制执行。
-- `ALIYUN::ECS::Instance` 和 `ALIYUN::ECS::InstanceGroup` 必须在 `Properties` 中显式设置 `VSwitchId`（引用新建或已有交换机），不得省略后回退到经典网络，此约束由模板校验硬门禁强制执行。
 
 ## 安全组最佳实践
 

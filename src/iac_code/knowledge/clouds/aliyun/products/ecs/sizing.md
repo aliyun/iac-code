@@ -1,5 +1,7 @@
 # 实例规格推荐策略
 
+相关选型：[ECS 产品指南](knowledge://clouds/aliyun/products/ecs/ecs.md)。
+
 ### 规格族选择
 
 个人场景：

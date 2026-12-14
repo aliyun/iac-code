@@ -1,5 +1,7 @@
 # 阿里云 SGX/TDX 支持范围
 
+相关选型：[ECS 产品指南](knowledge://clouds/aliyun/products/ecs/ecs.md)。
+
 [通用原理](knowledge://common/hardware/confidential-computing.md)
 
 
