@@ -17,7 +17,7 @@
 - 官方摘要未声明该资源对其他 ROS 资源的强制创建依赖。同栈确需多个空间时，每个 `ALIYUN::VS::Group` 独立满足必填约束；协议、域名和地域取值不自动共享。
 - `Enabled` 只表示空间是否启用；需要按环境选择“创建/跳过资源”时，应使用模板层条件机制，而不是把 `Enabled` 当作资源创建开关。
 - 外部输入与资源返回值分开：参数层“必填且无默认值”靠不写 `Default` 实现，`Required` 仅在前端体现效果、不参与参数校验；逐项绑定、类型映射与输出取值见[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)。
-- 迁移既有空间配置或修改栈内空间属性前先核对更新边界：官方属性表标注 `App` 不允许更新，其余属性允许更新；应用名与既有空间不一致时不得按原地更新处理。逐项更新决策与待核实事项见[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)。
+- 迁移既有空间或修改栈内空间属性时，按[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)中“配置迁移与既有空间的更新边界”一节的按序查阅路径执行，步骤与待核实项以该节为唯一出处。
 
 ## 专题
 
@@ -27,4 +27,4 @@
 ## 核对入口
 
 - [`ALIYUN::VS::Group` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)：核对字段必填性、类型、完整取值和输出语义。
-- 未覆盖字段、版本差异或语义不明确时，使用 `ROS/GetResourceType` 查询目标资源 schema；证据不全时保留未知，不推断缺失约束，核对顺序见[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)。
+- 本库已附官方来源的结论（含字段名与输出名的原文拼写）直接采用，不重复联网核对；仅未覆盖、冲突或需完整枚举时查官方资源定义或 `ROS/GetResourceType`，同一来源一次不可达即停止、不重试；未确认项保持未知，不推断缺失约束。查证细则见[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)的“资料核对边界”。
