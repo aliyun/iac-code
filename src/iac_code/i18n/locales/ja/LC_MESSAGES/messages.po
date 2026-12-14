@@ -14043,3 +14043,8 @@ msgstr "書き込み中にファイルまたはそのディレクトリが変更
 #: src/iac_code/tools/safe_file_io.py
 msgid "Safe file writes are not supported on this platform."
 msgstr "このプラットフォームでは安全なファイル書き込みを利用できません。"
+
+#: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
+#, python-brace-format
+msgid "ROS stack {stack_id} has no current CREATE_FAILED result in this deployment step. Use ros_deploy wait to verify its status before deleting it."
+msgstr "このデプロイステップには、ROS スタック {stack_id} の現在の状態が CREATE_FAILED であることを示す結果がありません。削除前に ros_deploy wait で状態を確認してください。"
