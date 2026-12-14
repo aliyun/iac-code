@@ -1,6 +1,6 @@
 # SelectDB 实例常见故障与配置排查
 
-本专题适用于 `ALIYUN::SELECTDB::DBInstance` 的创建报错、配置绑定错误和创建后连接失败排查。字段枚举、计费合法组合、网络准备和规格约束见[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)；密码、白名单、连接输入与输出属性见[配置 SelectDB 访问与连接](knowledge://clouds/aliyun/products/selectdb/configure-access.md)。产品入口与首查项见[云数据库 SelectDB 版](knowledge://clouds/aliyun/products/selectdb/selectdb.md)。
+本专题适用于 `ALIYUN::SELECTDB::DBInstance` 的创建报错、配置绑定错误、栈更新失败和创建后连接失败排查。字段枚举、计费合法组合、网络准备和规格约束见[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)；密码、白名单、连接输入与输出属性见[配置 SelectDB 访问与连接](knowledge://clouds/aliyun/products/selectdb/configure-access.md)。产品入口与首查项见[云数据库 SelectDB 版](knowledge://clouds/aliyun/products/selectdb/selectdb.md)。
 
 ## 创建报错分诊
 
@@ -29,6 +29,10 @@
 - 先核对调用方指代该实例的业务对象名是否已作为资源逻辑 ID 落在 `Resources` 中；参数命名、属性参数引用与 `Fn::GetAtt` 第一元素的绑定规则见[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)。
 - 逐项确认该实例必填属性绑定的是调用方为这个 SelectDB 实例提供的输入，参数与输出引用没有混入另一资源；不要把另一资源、另一模板或流程控制参数误当作本资源属性，被绑定参数的类型按[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)的字段类型核对。
 - 类型或输出错误时，分别核对创建资源 `Fn::GetAtt` 支持的输出属性与只读查询接口返回字段；输出清单、输入连接地址与输出的辨析见[配置 SelectDB 访问与连接](knowledge://clouds/aliyun/products/selectdb/configure-access.md)。
+
+## 栈更新失败分诊
+
+修改既有实例的规格、缓存、密码、白名单等属性后发起栈更新失败，或被提示属性不支持更新时，这不是靠重试、补参数或改引用能修复的创建类错误：先对照官方资源定义逐属性核对“允许更新”列，再按[迁移 SelectDB 实例配置并保护既有实例](knowledge://clouds/aliyun/products/selectdb/migrate-configuration.md)确认失败后的实例状态核对、产品侧变更途径与更换实例的迁移顺序；不要为让更新通过而开启替换更新或移除既有保护，也不要对在用实例反复重试更新。
 
 ## 查证顺序与复核边界
 

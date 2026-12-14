@@ -6,6 +6,7 @@
 
 - [规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)：必填属性、资源逻辑 ID 与绑定、网络依赖、计费条件、规格与版本选择。
 - [配置 SelectDB 访问与连接](knowledge://clouds/aliyun/products/selectdb/configure-access.md)：初始密码、IP 白名单、连接地址输入与 `DBInstanceId`、`VpcConnectionString` 输出。
+- [迁移 SelectDB 实例配置并保护既有实例](knowledge://clouds/aliyun/products/selectdb/migrate-configuration.md)：既有实例的更新支持判定、替换更新风险、数据与连接迁移及删除保护。
 - [SelectDB 实例常见故障与配置排查](knowledge://clouds/aliyun/products/selectdb/troubleshooting.md)：创建、连接或引用报错的展开排查与查证边界。
 
 通用模板与参数规范仅在需要对应通用写法时读取。
@@ -17,6 +18,7 @@
 - **计费**：按业务选择按量付费或包年包月；`ChargeType` 与 `Period`、`UsedTime` 的条件关系见创建专题。
 - **规格与版本**：查询最新实例规格，并确认目标地域、可用区与引擎版本可售；缓存范围和版本来源差异见创建专题。
 - **访问与输出**：按需配置密码、白名单和连接地址；实例 ID 与 VPC 连接地址的读取方式见访问专题。
+- **配置迁移**：想通过改模板变更既有实例的规格、缓存、密码或白名单，或栈更新因属性不支持更新而失败时，已核实属性的“允许更新”列均为否，不能按原地栈更新处理，判定、失败处置与替代路径见[配置迁移专题](knowledge://clouds/aliyun/products/selectdb/migrate-configuration.md)。
 
 ## 常见故障分诊
 

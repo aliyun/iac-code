@@ -29,4 +29,4 @@
 
 ## 输入、输出与查询边界
 
-创建资源输出属性与只读查询接口返回字段分别核对；不能把 `Fn::GetAtt` 属性当作查询字段，也不能把查询字段填入 `Fn::GetAtt`。创建时支持密码、白名单或连接属性，不等于这些属性都支持通过 ROS 原地更新；修改既有实例前先核对更新支持和产品操作文档。连接失败与本地校验边界见[SelectDB 实例常见故障与配置排查](knowledge://clouds/aliyun/products/selectdb/troubleshooting.md)。
+创建资源输出属性与只读查询接口返回字段分别核对；不能把 `Fn::GetAtt` 属性当作查询字段，也不能把查询字段填入 `Fn::GetAtt`。创建时支持密码、白名单或连接属性，不等于这些属性都支持通过 ROS 原地更新；官方资源定义中 `AccountPassword`、`SecurityIPList`、`ConnectionString` 等已展示属性的允许更新列均为否，核对步骤、产品侧途径与更换实例迁移决策见[迁移 SelectDB 实例配置并保护既有实例](knowledge://clouds/aliyun/products/selectdb/migrate-configuration.md)。连接失败与本地校验边界见[SelectDB 实例常见故障与配置排查](knowledge://clouds/aliyun/products/selectdb/troubleshooting.md)。
