@@ -15,7 +15,7 @@
 
 - 目标服务已发布，使用方账号已被加入服务白名单，且连接已被提供方接受；模板无法替代这两项前提。
 - 使用方 VPC、交换机、安全组已存在，ID 用参数传入；本资源不创建这些网络对象。
-- 同地域接入时，发往终端节点 ENI 的流量会转发到提供方相同可用区的服务资源。所选 `ZoneId` 应与服务后端可用区有交集，`VSwitchId` 必须属于该可用区且位于 `VpcId` 所指 VPC。
+- 同地域接入时，发往终端节点 ENI 的流量会转发到提供方相同可用区的服务资源。所选 `ZoneId` 应与服务后端可用区有交集，`VSwitchId` 必须属于该可用区且位于 `VpcId` 所指 VPC。同可用区就近解析另由服务侧 `ZoneAffinityEnabled` 控制（默认 `false`，可原地更新），与交集是独立条件；多可用区解析不符预期时按[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)的就近解析排查顺序处理。
 - 服务关联目标二选一：同栈创建时用 `Fn::GetAtt` 引用终端节点服务的 `ServiceId` 或 `ServiceName`；跨栈或跨账号时用参数传入并引用，不要在创建前臆造取值。
 
 ## 会改变配置结论的属性
