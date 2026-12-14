@@ -5,9 +5,9 @@ AppFlow 是计算巢平台上的应用集成与自动化工具：连接器（Con
 ## 核心选型
 
 - 新建流程、更新已有流程或创建新流程版本：用写入型资源 `ALIYUN::AppFlow::Flow`。必填 `FlowName`；更新或创建新版本时必须另给 `FlowId` 指定目标流程。场景与属性取舍见[创建与更新 AppFlow 流程](knowledge://clouds/aliyun/products/appflow/flow-lifecycle.md)；官方定义：[ALIYUN::AppFlow::Flow](https://help.aliyun.com/zh/ros/developer-reference/aliyun-appflow-flow)。
-- 在已有连接器下新建用户授权配置：用写入型资源 `ALIYUN::AppFlow::UserAuthConfig`。`AuthConfig`、`AuthConfigName`、`ConnectorId` 三项全部必填，配置创建在调用方指定的已存在连接器之下；敏感鉴权内容应经 `NoEcho: true` 的 `Json` 参数传入。
-- 复用连接器下已有的用户授权配置：用只读数据源 `DATASOURCE::AppFlow::UserAuthConfigs`。必填 `ConnectorId`，只读取、不创建不修改；查询有结果的前提是该连接器下已存在授权配置。
-- 授权配置的新建与复用不可互替：数据源不能创建配置，写入资源也不返回已有配置列表；创建 Flow 也不会自动产生授权配置。两类操作的依赖与易错点见[新建与复用用户授权配置](knowledge://clouds/aliyun/products/appflow/user-auth-config.md)；官方定义：[ALIYUN::AppFlow::UserAuthConfig](https://help.aliyun.com/zh/ros/developer-reference/aliyun-appflow-userauthconfig)、[DATASOURCE::AppFlow::UserAuthConfigs](https://help.aliyun.com/zh/ros/developer-reference/datasource-appflow-userauthconfigs)。
+- 在已有连接器下新建用户授权配置：用写入型资源 `ALIYUN::AppFlow::UserAuthConfig`。`AuthConfig`、`AuthConfigName`、`ConnectorId` 三项全部必填，配置创建在调用方指定的已存在连接器之下；敏感鉴权内容用 `Json` 参数承载，并按调用方要求设置 `NoEcho: true` 避免回显。必填项、可更新字段与易错边界见[新建与复用用户授权配置](knowledge://clouds/aliyun/products/appflow/user-auth-config.md)。
+- 复用连接器下已有的用户授权配置：用只读数据源 `DATASOURCE::AppFlow::UserAuthConfigs`。必填 `ConnectorId`，只读取、不创建不修改；查询有结果的前提是该连接器下已存在授权配置。栈更新时查询条件 `ConnectorId` / `AuthConfigNames` 不允许原地修改，仅刷新策略 `RefreshOptions` 可调整，且默认 `Never` 不刷新会沿用旧查询结果；「改查询条件」与「刷新查询结果」两类诉求的分岔处理见[新建与复用用户授权配置](knowledge://clouds/aliyun/products/appflow/user-auth-config.md)。
+- 授权配置的新建与复用不可互替：数据源不能创建配置，写入资源也不返回已有配置列表；创建 Flow 也不会自动产生授权配置。两类操作的依赖与易错点见上述专题；官方定义：[ALIYUN::AppFlow::UserAuthConfig](https://help.aliyun.com/zh/ros/developer-reference/aliyun-appflow-userauthconfig)、[DATASOURCE::AppFlow::UserAuthConfigs](https://help.aliyun.com/zh/ros/developer-reference/datasource-appflow-userauthconfigs)。
 
 ## 影响设计的关键约束
 
