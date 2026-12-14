@@ -4,7 +4,7 @@
 
 ## 核心选型
 
-- **模板随栈生命周期管理**（随栈创建、更新、删除，正文由调用方提供）：用 `ALIYUN::OOS::Template`，正文写入 `Properties.Content`。命名规则、同名冲突与更新行为见[在 ROS 栈中创建 OOS 运维模板](knowledge://clouds/aliyun/products/oos/create-template.md)。
+- **模板随栈生命周期管理**（随栈创建、更新、删除，正文由调用方提供）：用 `ALIYUN::OOS::Template`，正文写入 `Properties.Content`。命名规则、同名冲突、更新行为及创建失败排查见[在 ROS 栈中创建 OOS 运维模板](knowledge://clouds/aliyun/products/oos/create-template.md)。
 - **复用云端已有模板**（控制台、其他栈或调用方已创建，只需读取正文与元数据）：用只读数据源 `DATASOURCE::OOS::Template`，按名称查询，不创建、不修改模板。版本固定、刷新策略与返回值见[查询并复用已有 OOS 模板](knowledge://clouds/aliyun/products/oos/query-template.md)。
 - **同栈先创建再查询引用**：两类资源组合（也可各自独立使用），必须保证创建完成后再查询——数据源的 `TemplateName` 经 `Fn::GetAtt` 引用创建资源返回值形成隐式依赖，或显式 `DependsOn`。依赖写法与创建后一致性核对见[查询专题的「同栈先创建后查询」](knowledge://clouds/aliyun/products/oos/query-template.md)。
 
@@ -13,7 +13,7 @@
 ## 关键约束速览
 
 - 必填输入：创建资源的 `Content`（JSON/YAML 文本，最大 64 KB）与 `TemplateName`（最多 200 字符，有字符集与保留前缀限制）；数据源的 `TemplateName`，且查询目标必须已存在于云端。
-- `IgnoreExisting` 为 `False` 时执行唯一性检查，同名模板已存在会报错；`True` 的跳过行为、默认值确认方式与更新限制见创建专题。
+- `IgnoreExisting` 为 `False` 时执行唯一性检查，同名模板已存在会报错；`True` 遇到同名模板会跳过创建，栈成功不等于本栈新建。创建失败须先定位名称、正文或引用问题，再按资源状态与属性可更新性选择继续创建、原地修复或替换；决策与云端核验见[创建专题的「创建失败排查与修复」](knowledge://clouds/aliyun/products/oos/create-template.md#创建失败排查与修复)。
 - 两类资源合法的 `Fn::GetAtt` 属性集不同：`TemplateName` 仅在创建资源返回值中，`Content` 仅在数据源返回值中，`TemplateId` 两者均有；完整清单与易错点见两个专题。
 - 可选属性（`IgnoreExisting`、`ResourceGroupId`、`Tags`、`RefreshOptions`、`TemplateVersion`）仅在有明确需要时写入，不主动补齐可选默认值。
 - 仅在特定环境创建或查询时，模板资源、数据源与相关 `Outputs` 使用一致的 `Condition`；条件为假时资源不创建、输出不产生（[ROS Conditions 官方文档](https://help.aliyun.com/zh/ros/user-guide/conditions)）。
