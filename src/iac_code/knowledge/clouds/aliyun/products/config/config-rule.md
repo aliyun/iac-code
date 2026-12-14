@@ -19,8 +19,24 @@
 ## 评估范围与风险等级
 
 - `ResourceTypesScope`（list，必填）：被评估的资源类型，列表项为资源类型标识（如 `ACS::ECS::Instance`）。托管规则与自定义规则都必须给出，它不是托管规则专用的过滤字段。
-- 仅托管规则可用的监控范围过滤（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-config-rule#concept-5b574c6)对这几项均标注仅适用于基于托管规则创建的规则）：`ExcludeResourceIdsScope`（排除的资源 ID）、`RegionIdsScope`（地域）、`ResourceGroupIdsScope`（资源组）均为英文逗号分隔的 string；`TagKeyScope`/`TagValueScope` 按标签键/值过滤。`TagKeyLogicScope` 为标签键逻辑类型，官方未给出取值约束，使用前查 schema；该属性不允许更新。
+- 仅托管规则可用的监控范围过滤（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-config-rule#concept-5b574c6)对这几项均标注仅适用于基于托管规则创建的规则）：`ExcludeResourceIdsScope`（排除的资源 ID）、`RegionIdsScope`（地域）、`ResourceGroupIdsScope`（资源组）均为半角逗号（,）分隔的 string；`TagKeyScope`/`TagValueScope` 按标签键/值过滤。`TagKeyLogicScope` 为标签键逻辑类型，官方未给出取值约束，使用前查 schema；该属性不允许更新。
 - `RiskLevel`（integer）：不合规资源的风险等级，`1`=高危（critical）、`2`=警告（warning）、`3`=提示（info）。
+
+## 扩大审计范围时保护既有资源
+
+场景：把存量资源纳入合规评估，或扩展 `ResourceTypesScope` 的被评估资源类型，同时需要部分既有资源（如处于整改窗口）暂不被判不合规。此时先区分圈定粒度，再按规则来源选择缩小机制，而不是动规则本身（字段语义见上文「评估范围与风险等级」，[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-config-rule#concept-5b574c6)）：
+
+- 圈定粒度从粗到细：资源类型（`ResourceTypesScope`，必填，托管与自定义规则都适用）→ 标签（`TagKeyScope`/`TagValueScope`，仅托管规则，按标签键/值过滤）→ 单个资源 ID（`ExcludeResourceIdsScope`，仅托管规则）。只豁免具体资源时选最细的 ID 级，不上移到类型级。
+- 托管规则（`SourceOwner: ALIYUN`）用 `ExcludeResourceIdsScope` 按资源 ID 精确排除：多个资源 ID 用半角逗号（,）分隔在一个 string 中；该属性官方标注允许更新，调整排除名单走普通栈更新即可原地生效，无需重建或改名规则。
+- 不得为豁免个别资源而从 `ResourceTypesScope` 删除整个资源类型：类型级圈定一删，该类型全部资源都会脱离审计，影响面远超要豁免的目标资源；只有整类资源都不再需要评估时才收窄类型列表，扩大范围应新增类型。
+- 自定义函数规则（`SourceOwner: CUSTOM_FC`）不支持 `ExcludeResourceIdsScope` 等托管规则专用过滤字段，豁免只能由用户函数逻辑实现，不能用规则属性表达。
+- `RuleName`、`SourceOwner`、`SourceIdentifier` 不允许更新；豁免个别资源不是重建理由，不应借重建或改名解决豁免问题。确需切换规则来源时才另行评估重建。
+
+## 模板参数化边界
+
+- schema 的“可选”只描述资源属性本身：若交付明确要求传入该属性（如 `Description`），它就是该次交付的必填输入，应建无默认参数并经 `Ref` 引用；只有需求明确给定固定文案时才写字面量。
+- 枚举与 `AllowedValues` 是两层约束：`ConfigRuleTriggerTypes`、`RiskLevel`、`SourceOwner` 的官方取值是服务端语义范围；`AllowedValues` 是模板对用户输入的新增限制。官方 schema 标注枚举只说明服务端接受范围，不等于交付已指定取值限制；需求要求类型遵循资源定义时，也只决定参数 `Type`，不连带生成 `AllowedValues`。未明确要求取值限制时不要自动复制 schema 枚举，schema 未标注取值集合的属性更不要凭字段语义或常见取值编造。若需求明确要求按官方 schema 约束参数，则完整同步对应官方取值，例如 `SourceOwner` 为 `ALIYUN`/`CUSTOM_FC`，不要因只讨论托管规则而漏掉 `CUSTOM_FC`；需求另行指定更窄集合时按需求执行。完整枚举见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-config-rule#concept-5b574c6)。
+- 交付限定只用明确要求的字段、不另加元数据时，参数定义同样保持最小面：除 `Type` 与交付点名的约束或元数据（如 `AllowedValues`、`NoEcho`）外，不要自行补参数 `Description`、`Label`、`AssociationProperty` 等看似无害的说明或控制台体验字段；[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)的控制台体验类默认让位于交付的显式字段限制。
 
 ## 资源依赖
 
