@@ -63,6 +63,8 @@ async def test_inline_keywords_and_empty_completion_skip_model(tmp_path, monkeyp
         await work.task
     assert len(persisted) == 1
     assert work.snapshot["keyword_source"] == "upstream_inline"
+    assert work.model_request_skipped and work.model_request_task is None
+    assert work.model_request_adapter is None
     assert work.snapshot["status"] == ("ready" if terms else "skipped")
 
 

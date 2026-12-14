@@ -350,6 +350,7 @@ class WikiWork:
     model_request_adapter: str | None = None
     model_request_task: asyncio.Task[Any] | None = None
     model_request_source: WikiWork | None = None
+    model_request_skipped: bool = False
 
     def emit(self, phase: str) -> None:
         self.events.put_nowait(
@@ -365,6 +366,7 @@ class WikiWork:
         if self.model_request_source is not None:
             await self.model_request_source.drain_model_request()
             self.model_request_adapter = self.model_request_source.model_request_adapter
+            self.model_request_skipped = self.model_request_source.model_request_skipped
         task = self.model_request_task
         if task is None:
             return
@@ -455,6 +457,7 @@ async def _prepare_keywords(manager, query, recent, work, record_usage):
         result = handoff.result.result()
         if isinstance(result, HandedKeywords):
             handoff.used = True
+            work.model_request_skipped = True
             bind_timing(wiki_keyword_source=result.source)
             return result
     local = asyncio.create_task(_extract_keywords(manager, query, recent, work))
@@ -726,6 +729,7 @@ class WikiAutoSearch:
                         finally:
                             work.model_request_source = prefetch.work
                             work.model_request_adapter = prefetch.work.model_request_adapter
+                            work.model_request_skipped = prefetch.work.model_request_skipped
                     else:
                         extracted = await _prepare_keywords(self.manager, query, recent, work, record_usage)
                     from iac_code.services.wiki_keyword_handoff import HandedKeywords

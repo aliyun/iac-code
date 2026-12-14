@@ -437,6 +437,7 @@ class AgentLoop:
             and builtin_prompt_time
         )
         self.canceled_first_model_request: str | None = None
+        self.canceled_pre_model_preparation = False
         self._pending_provider_context_sync = False
 
         model_name = ""
@@ -1098,6 +1099,7 @@ class AgentLoop:
         )
 
     async def _prepare_wiki(self):
+        self.canceled_pre_model_preparation = False
         work = self._wiki_work
         if work is None:
             return
@@ -1112,6 +1114,8 @@ class AgentLoop:
                     else:
                         pending_event.cancel()
                 await work.task
+                while not work.events.empty():
+                    yield work.events.get_nowait()
             except (asyncio.CancelledError, GeneratorExit):
                 # A2A may stop while publishing our last yielded event. In
                 # that case aclose(), rather than cancellation inside anext(),
@@ -1122,6 +1126,7 @@ class AgentLoop:
                 # same exact adapter/lease proof as the first answer request.
                 with suppress(asyncio.CancelledError):
                     await work.task
+                from iac_code.providers.manager import ProviderManager
                 from iac_code.services.wiki_auto_search import WikiWork
 
                 if type(work) is WikiWork:
@@ -1133,16 +1138,26 @@ class AgentLoop:
                     self._model_only_preflight
                     and self._model_request_count == 0
                     and type(work) is WikiWork
-                    and work.model_request_adapter
                     and self._wiki_preparation_is_idle()
                 ):
-                    self.canceled_first_model_request = work.model_request_adapter
+                    if work.model_request_adapter:
+                        self.canceled_first_model_request = work.model_request_adapter
+                    elif (
+                        work.model_request_skipped
+                        and work.model_request_task is None
+                        and type(self._provider_manager) is ProviderManager
+                    ):
+                        # A trusted keyword result can bypass inference entirely.
+                        # Keep that zero-request boundary distinct from a released
+                        # provider lease; both require the Wiki writer to be gone.
+                        self.canceled_pre_model_preparation = True
                 raise
             finally:
                 if pending_event is not None and not pending_event.done():
                     pending_event.cancel()
                 if not work.task.done():
                     work.cancel()
+            return
         while not work.events.empty():
             yield work.events.get_nowait()
 
@@ -2218,6 +2233,7 @@ class AgentLoop:
         self._provider_requests_in_flight += 1
         self._model_request_count += 1
         self.canceled_first_model_request = None
+        self.canceled_pre_model_preparation = False
         from iac_code.providers.manager import ProviderManager
 
         adapter = (

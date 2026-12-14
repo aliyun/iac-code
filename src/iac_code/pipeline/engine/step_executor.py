@@ -562,8 +562,9 @@ class StepExecutor:
             # Nested generators have finished their owned cleanup before this
             # handler, including when the A2A driver closes between events.
             adapter = agent_loop.canceled_first_model_request if type(agent_loop) is AgentLoop else None
+            preparation = type(agent_loop) is AgentLoop and agent_loop.canceled_pre_model_preparation
             if (
-                isinstance(adapter, str)
+                (isinstance(adapter, str) or preparation)
                 and step.step_type == "normal"
                 and step.on_enter is None
                 and step.on_exit is None
@@ -574,7 +575,11 @@ class StepExecutor:
                 and not mcp_prompt_started
             ):
                 self.canceled_first_model_request = {
-                    "adapter": adapter,
+                    **(
+                        {"adapter": adapter, "kind": "first_model_request"}
+                        if isinstance(adapter, str)
+                        else {"kind": "pre_model_preparation", "preparation": "upstream_keywords"}
+                    ),
                     "attemptId": attempt_id,
                     "transcriptId": transcript_id,
                     "stepId": step.step_id,

@@ -1173,6 +1173,12 @@ class _ActiveModelStopCase:
                 aclosing(self.runner.run(_MODEL_INITIAL_REQUEST)) as events,
             ):
                 async for _event in events:
+                    if (
+                        self.model.fault == "wiki-publish-upstream-inline-completed"
+                        and isinstance(_event, WikiSearchEvent)
+                        and _event.phase == "extracting"
+                    ):
+                        await self.runner._step_executor.current_agent_loop._wiki_work.task
                     if isinstance(_event, ToolUseStartEvent) and self.model.fault in (
                         "partial-tool",
                         "partial-tool-publish-interrupted",
@@ -1188,7 +1194,11 @@ class _ActiveModelStopCase:
                                 "wiki-publish-upstream-prefetch",
                                 "wiki-publish-upstream-retry",
                             )
-                            and _event.snapshot.get("keyword_source") == "upstream_push"
+                            or str(self.model.fault).startswith("wiki-publish-upstream-inline")
+                        )
+                        and (
+                            self.model.fault == "wiki-publish-interrupted"
+                            or _event.snapshot.get("keyword_source") in ("upstream_push", "upstream_inline")
                         )
                         or isinstance(_event, TextDeltaEvent)
                         and self.model.fault == "model-publish-interrupted"
@@ -1198,6 +1208,8 @@ class _ActiveModelStopCase:
                     if publication_interrupted:
                         # The A2A driver can be canceled while publishing an
                         # event, with the owned generator parked at its yield.
+                        if str(self.model.fault).startswith("wiki-publish-upstream-inline"):
+                            self.model.entered.set()
                         await self.model.entered.wait()
                         self.model.publication_entered.set()
                         await asyncio.Event().wait()
@@ -1256,7 +1268,12 @@ class _ActiveModelStopCase:
         receiver.start()
         receiver.join(10)
         assert receiver.exitcode == 0
-        assert queue.get(timeout=2) == (True, "released_first_model_request")
+        assert queue.get(timeout=2) == (
+            True,
+            "released_pre_model_preparation"
+            if str(self.model.fault).startswith("wiki-publish-upstream-inline")
+            else "released_first_model_request",
+        )
         queue.close()
         queue.join_thread()
         provider = ProviderManager(
@@ -1382,6 +1399,22 @@ class _ActiveModelStopCase:
         (True, "wiki-publish-interrupted"),
         (True, "wiki-publish-upstream"),
         (True, "wiki-publish-upstream-prefetch"),
+        (True, "wiki-publish-upstream-inline"),
+        (True, "wiki-publish-upstream-inline-prefetch"),
+        (True, "wiki-publish-upstream-inline-completed"),
+        (False, "wiki-publish-upstream-inline"),
+        *[
+            (True, "wiki-publish-upstream-inline-" + damage)
+            for damage in (
+                "external-operation",
+                "tool-transcript",
+                "partial-transcript",
+                "release-not-ready",
+                "commit-changed",
+                "unknown-preparation",
+                "preparation-adapter",
+            )
+        ],
         (True, "model-publish-interrupted"),
         (True, "web-wiki"),
         (True, "web-wiki-interrupted"),
@@ -1438,7 +1471,13 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
     from iac_code.services.wiki_auto_search import local_ui_auto_search
 
     local_ui_wiki = fault is not None and fault.startswith("web-wiki")
-    upstream_wiki = fault in ("wiki-publish-upstream", "wiki-publish-upstream-prefetch", "wiki-publish-upstream-retry")
+    inline_wiki = str(fault).startswith("wiki-publish-upstream-inline")
+    damage = fault.removeprefix("wiki-publish-upstream-inline-") if inline_wiki else fault
+    upstream_wiki = inline_wiki or fault in (
+        "wiki-publish-upstream",
+        "wiki-publish-upstream-prefetch",
+        "wiki-publish-upstream-retry",
+    )
     wiki_fault = fault.removeprefix("web-") if fault else ""
     wiki_enabled = wiki_fault.startswith("wiki")
     if local_ui_wiki:
@@ -1564,7 +1603,9 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
         "inputFingerprint": input_fingerprint(_MODEL_INITIAL_REQUEST, []),
         "extractorVersion": EXTRACTOR_VERSION,
     }
-    if fault == "wiki-publish-upstream-prefetch":
+    if inline_wiki:
+        keyword_identity["keywords"] = [{"text": "Offline", "relevance": 1.0}]
+    if fault in ("wiki-publish-upstream-prefetch", "wiki-publish-upstream-inline-prefetch"):
         case.prefetch_context = prefetch_wiki_keywords(provider, _MODEL_INITIAL_REQUEST, lambda *_args: None)
 
     async def consume_with_keywords():
@@ -1579,7 +1620,7 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
     control_service = None
     try:
         await asyncio.wait_for(model.entered.wait(), timeout=3)
-        if upstream_wiki:
+        if upstream_wiki and not inline_wiki:
             assert offer_keywords(
                 {**keyword_identity, "contextId": "ctx-1", "keywords": [{"text": "Offline", "relevance": 1.0}]}
             )
@@ -1595,7 +1636,8 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
             assert work.snapshot["status"] == "no_matches" and work.task.done()
         elif wiki_enabled:
             assert (
-                len(model.wiki_requests) == (2 if fault in ("wiki-retry", "wiki-publish-upstream-retry") else 1)
+                len(model.wiki_requests)
+                == (0 if inline_wiki else 2 if fault in ("wiki-retry", "wiki-publish-upstream-retry") else 1)
                 and model.calls == 0
             )
         old_attempt_id = "att_0002" if fault == "hard-interrupt-earlier" else "att_0001"
@@ -1611,13 +1653,13 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
         if fault == "hard-interrupt-earlier":
             assert runner._attempts["items"]["att_0001"]["status"] == "completed"
             assert runner.state_machine.current_step.step_id == "solution_planning_and_selection"
-        if fault == "missing-transcript":
+        if damage == "missing-transcript":
             transcript.unlink()
-        elif fault == "corrupt-transcript":
+        elif damage == "corrupt-transcript":
             transcript.write_text("{bad}\n", encoding="utf-8")
-        elif fault == "partial-transcript":
+        elif damage == "partial-transcript" and not inline_wiki:
             transcript.write_text(transcript.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
-        elif fault == "tool-transcript":
+        elif damage == "tool-transcript":
             with transcript.open("a") as stream:
                 stream.write(
                     json.dumps(
@@ -1628,16 +1670,34 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
                     )
                     + "\n"
                 )
-        elif fault == "wrong-transcript-id":
+        elif damage == "wrong-transcript-id":
             row = json.loads(transcript.read_text(encoding="utf-8"))
             row["session_id"] = "other-transcript"
             transcript.write_text(json.dumps(row) + "\n", encoding="utf-8")
-        elif fault == "child-attempt":
+        elif damage == "child-attempt":
             runner._attempts["items"]["att_0002"] = {"attempt_id": "att_0002", "scope": "sub_step", "status": "failed"}
-        elif fault == "parallel-execution":
+        elif damage == "parallel-execution":
             runner._execution["kind"] = "parallel_sub_pipeline"
-        elif fault == "external-operation":
+        elif damage == "external-operation":
             await control.record_external_operation(product="ros", action="CreateStack", outcome="unknown")
+        if damage in ("unknown-preparation", "preparation-adapter") or (inline_wiki and damage == "partial-transcript"):
+            record_interruption = runner._record_canceled_model_interruption
+
+            def record_invalid_preparation(reason):
+                if damage == "partial-transcript":
+                    # Wiki's owned metadata writer must finish before corrupting
+                    # the checkpoint; otherwise its valid rewrite repairs it.
+                    transcript.write_text(transcript.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
+                record_interruption(reason)
+                if damage == "partial-transcript":
+                    return
+                evidence = runner._attempts["items"][old_attempt_id]["model_only_interruption"]
+                if damage == "unknown-preparation":
+                    evidence["preparation"] = "unknown"
+                else:
+                    evidence["adapter"] = "iac_code.providers.openai_provider.OpenAIProvider"
+
+            monkeypatch.setattr(runner, "_record_canceled_model_interruption", record_invalid_preparation)
         await control.terminate(
             execution_id="exec-old", request_id="stop-1", connection_epoch=1, reason="stream_terminal_cleanup"
         )
@@ -1649,7 +1709,7 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
         proof = await store.canceled_task_release_proof(context_id="ctx-1", task_id="task-old")
         assert proof is not None and control.backup["status"] == "staged_committed"
         assert proof["backupCommitId"] == control.backup["commitId"]
-        assert bool(control.snapshot()["externalOperations"]) == (fault == "external-operation")
+        assert bool(control.snapshot()["externalOperations"]) == (damage == "external-operation")
         restored = runner.restore_canceled_checkpoint_sync()
         assert restored.ok and restored.status == "canceled"
         assert restored.execution["active_attempt_id"] == old_attempt_id
@@ -1683,6 +1743,9 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
             "wiki-publish-interrupted",
             "wiki-publish-upstream",
             "wiki-publish-upstream-prefetch",
+            "wiki-publish-upstream-inline",
+            "wiki-publish-upstream-inline-prefetch",
+            "wiki-publish-upstream-inline-completed",
             "model-publish-interrupted",
             "web-wiki",
             "web-wiki-interrupted",
@@ -1808,7 +1871,7 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
             checkpoint=intent.checkpoint,
             expected_fence=intent.fence,
         )
-        if fault in (
+        if damage in (
             "release-not-ready",
             "commit-error",
             "revision-changed",
@@ -1819,15 +1882,15 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
             path = pipeline_dir / "continuation-intent.json"
             saved = json.loads(path.read_text(encoding="utf-8"))
             boundary = saved["modelReleaseProof"]["modelBoundary"]
-            if fault == "release-not-ready":
+            if damage == "release-not-ready":
                 boundary["releaseReady"] = False
-            elif fault == "commit-error":
+            elif damage == "commit-error":
                 boundary["commitError"] = "unproved checkpoint"
-            elif fault == "revision-changed":
+            elif damage == "revision-changed":
                 saved["cancellationRevision"] += 1
-            elif fault == "generation-boolean":
+            elif damage == "generation-boolean":
                 saved["modelReleaseProof"]["backupGeneration"] = True
-            elif fault == "commit-changed":
+            elif damage == "commit-changed":
                 saved["modelReleaseProof"]["backupCommitId"] = "different-commit"
             else:
                 boundary["backupStatus"] = "shared_committed"
