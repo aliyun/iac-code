@@ -10,7 +10,7 @@
 
 - `EcsSpec`：必填字符串，表示 DSW 实例使用的 ECS 规格。可用规格受账号、地域和工作空间等运行时条件影响；取值由调用方提供，或按官方资源页给出的 `ListEcsSpecs` 查询入口与[PAI 官方文档](https://help.aliyun.com/zh/pai/)确认，不要凭常见规格推断白名单。
 - `ImageUrl`：必填字符串，表示镜像地址。取值由调用方提供，或按官方资源页给出的 `ListImages` 查询入口与官方镜像说明确认；不要把任意镜像 URL 当作可用镜像。
-- `InstanceName`：必填字符串，仅允许字母、数字和下划线，长度 1–27，官方 `AllowedPattern` 为 `^[_a-zA-Z0-9]{1,27}$`。经参数传入时，调用方取值仍须满足该约束。
+- `InstanceName`：必填字符串，仅允许字母、数字和下划线，长度 1–27，官方 `AllowedPattern` 为 `^[_a-zA-Z0-9]{1,27}$`。经参数传入时，调用方取值仍须满足该约束；这是资源取值核对条件，不要求默认复制成参数级 `AllowedPattern`，是否声明参数校验由模板调用方要求决定。
 
 ## 复用已有资源还是同栈创建
 
@@ -36,7 +36,7 @@
 ## 运行环境、协作与保存行为
 
 - `EnvironmentVariables`：环境变量键值对。只放非敏感配置；密钥、令牌等凭据应由应用的密钥管理方案提供，不在模板正文或栈输出中暴露。
-- `Labels`：用户自定义标签，列表项字段为 `Properties.Labels[*].Key` 与 `Properties.Labels[*].Value`；未核实的键值约束以官方资源页为准。
+- `Labels`：用户自定义标签，列表项字段为 `Properties.Labels[*].Key` 与 `Properties.Labels[*].Value`；键值长度、受限前缀与 URL 内容条件的创建前核对、常见违规写法和失败定位见[配置与排查 PAI-DSW 实例标签](knowledge://clouds/aliyun/products/pai/troubleshoot-dsw-instance-labels.md)。
 - `Accessibility`：工作空间内可见性，已核实取值为 `PUBLIC`（对工作空间内所有用户可见）与 `PRIVATE`（仅本人及工作空间管理员可见）。完整语义与版本差异以官方资源页为准；业务未明确要求共享或私有可见性时不主动添加。
 - `SaveImage`：布尔值，表示保存环境后是否关闭实例。仅在明确要求该运维语义时配置。
 
@@ -50,5 +50,6 @@
 
 - 缺少 `EcsSpec`、`ImageUrl` 或 `InstanceName` 会不满足资源定义；中文、短横线等常见资源命名习惯不能迁移到 `InstanceName`。
 - 不要把 API 或 SDK 参数名直接推断为 ROS 层级；嵌套路径应按官方 schema 写全。
+- 参数绑定要逐项对应：`EcsSpec`、`ImageUrl`、`InstanceName` 分别读取承载规格、镜像和名称的来源；不要把业务开关、实例名或其他字段误绑到 `EcsSpec`。字段类型与含义以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)为准。
 - 官方摘要未列出的 `UserVpc` 子字段、规格或镜像取值，先查[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)，无法确认时保持未知。
 - 数据源的输出集合与创建资源不同；访问地址等不能从数据源获取，详见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。

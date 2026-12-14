@@ -7,10 +7,11 @@
 | 业务目标 | 采用 | 判断要点 |
 | --- | --- | --- |
 | 需要新的交互式建模环境，并由资源栈管理实例生命周期 | `ALIYUN::PaiDswApi::Instance` | 创建前确定规格、镜像与实例名，再按业务决定工作空间、网络、数据集等配置，见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。 |
+| 需要按企业统一规范为 DSW 实例设置 `Labels`，或引入标签后模板校验、创建失败 | 先做标签键值排查 | `Labels` 不是任意键值文本；这些条件适用于该创建资源的 `Properties.Labels` 输入，会直接影响模板校验或创建结果。创建前核对清单、常见违规写法与失败定位见[配置与排查 PAI-DSW 实例标签](knowledge://clouds/aliyun/products/pai/troubleshoot-dsw-instance-labels.md)（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）。 |
 | 已持有实例 ID，只需把只读信息引入当前栈 | `DATASOURCE::PaiDswApi::Instance` | 只读查询，不创建或修改实例；必填输入是 `InstanceId`，见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。 |
 | 需要实例归属的 PAI 工作空间 | `ALIYUN::PAI::Workspace` 或复用已有工作空间 | 实例经 `WorkspaceId` 归属工作空间；同栈创建还是传入已有 ID 的判断与工作空间必填字段见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。 |
 | 在 DSW、Designer、DLC、EAS 之间选择业务入口 | 先做产品能力选型 | DSW 实例不能替代可视化建模、分布式训练或在线部署，见[选择 PAI 建模与部署能力](knowledge://clouds/aliyun/products/pai/pai-capabilities.md)。 |
-| 字段结构、输出或运行时取值不确定 | 分清资料类型 | ROS schema 回答怎么写，产品文档回答该不该用，运行时查询回答当前账号有哪些可用值，见[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)。 |
+| 字段结构、输出或运行时取值不确定 | 分清资料类型并按已定生命周期选专题 | 已确定创建或只读查询时先读对应专题；仅需要比较输出边界、资源语义或资料冲突时再读另一专题。ROS schema 回答怎么写，产品文档回答该不该用，运行时查询回答当前账号有哪些可用值，见[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)。 |
 
 ## 关键约束
 

@@ -10,7 +10,7 @@
 
 ## 资料分工与查询顺序
 
-1. 先读本产品入口和对应专题，确认已有结论的适用范围；已有结论没有覆盖时再向外查询。
+1. 先读产品入口；入口已判定创建或只读查询后，直接读对应资源专题并确认已有结论的适用范围。不要为确认同一个字段同时展开创建与查询专题，除非要比较输出边界、资源语义或资料冲突。已有结论没有覆盖时再向外查询。
 2. ROS 字段必填性、嵌套路径、`AllowedValues`、`AllowedPattern` 和输出属性，以目标资源官方页或 `ROS/GetResourceType` 元数据为准：[ALIYUN::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)、[DATASOURCE::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)、[ALIYUN::PAI::Workspace](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-workspace)。
 3. 产品模块选择和工作流语义，查[什么是人工智能平台 PAI](https://help.aliyun.com/zh/pai/product-overview/what-is-machine-learning-platform-for-ai)或[PAI 官方文档](https://help.aliyun.com/zh/pai/)中的对应操作文档。
 4. `EcsSpec`、`ImageUrl`、`WorkspaceId`、`DatasetId` 这类运行时取值，先由调用方提供；未提供时在官方资料中查询入口，并按实际账号、地域和工作空间确认。本组页面不把这些取值扩展成枚举或校验白名单。
@@ -21,8 +21,8 @@
 
 - 摘录、旧稿或候选模板只给出部分取值时，只能按常见示例处理，并链接完整官方定义；不要把示例扩展成完整枚举、校验白名单或默认行为。
 - 资料冲突时，ROS 字段结构以官方资源 schema 为准，产品能力以产品文档为准，运行时可用性以对应查询为准；仍无法判断时保留未知。
-- 来源暂不可用或证据不全时，记录可核实的查询入口并保留未知，不要推断资源、字段或 API 不受支持。
-- 来源临时故障时，不要在多个来源间反复切换以掩盖证据缺失；来源恢复前保留待确认项。
+- `ROS/GetResourceType` 等官方元数据临时不可用时，短暂等待后原样重试一次；仍失败时报告该查询临时失败，不推断资源、字段或 API 不受支持。已核实结论可继续用于当前字段，未核实项保留待确认。
+- 证据不全时，记录可核实的查询入口并保留未知；不要在多个来源间反复切换以掩盖证据缺失。
 - 文档检索遇到网络故障（如 DNS 解析失败）时，回退到离线资料继续核对，不因此阻塞结论，也不凭空补写字段。
 - 规格库存、权限、配额、部署结果和运行时健康不在离线资料覆盖范围内；不要用 schema 核对或文档检索结论冒充运行时验收。
 
