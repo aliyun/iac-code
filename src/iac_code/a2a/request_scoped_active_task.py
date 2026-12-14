@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 import re
 import uuid
@@ -20,7 +21,8 @@ from a2a.server.agent_execution.active_task import (
 from a2a.server.agent_execution.active_task_registry import ActiveTaskRegistry
 from a2a.server.events.event_queue_v2 import QueueShutDown
 from a2a.server.tasks.task_manager import TaskManager
-from a2a.types import Task, TaskState, TaskStatusUpdateEvent
+from a2a.server.tasks.task_store import TaskStore
+from a2a.types import Message, Task, TaskState, TaskStatusUpdateEvent
 from a2a.utils.errors import InvalidParamsError
 
 from iac_code.a2a.backup import await_fenced
@@ -140,7 +142,7 @@ class RequestScopedActiveTask(ActiveTask):
             request_id = uuid.uuid4()
             self._pending_accepted_requests.add(request_id)
             try:
-                await self._request_queue.put((request_context, request_id))
+                await self._request_queue.put((request_context, request_id, contextvars.copy_context()))
             except BaseException:
                 self._pending_accepted_requests.discard(request_id)
                 raise
@@ -476,6 +478,8 @@ class DirectPipelineRecoveryRequiredError(RuntimeError):
 class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
     """Create request-scoped ActiveTask instances while retaining SDK lifecycle rules."""
 
+    _task_store: TaskStore
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._recoveries_in_progress: set[str] = set()
@@ -537,7 +541,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
 
     @timed_phase("recovery_local_reservation")
     async def _reserve_recovery_replacement(self, task_id: str) -> RequestScopedActiveTask | None:
-        async with self._lock:
+        with self._lock:
             if task_id in self._recoveries_in_progress:
                 raise InvalidParamsError(f"Task {task_id} recovery replacement is pending.")
             self._recoveries_in_progress.add(task_id)
@@ -566,7 +570,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
         task_id: str,
         scoped: RequestScopedActiveTask | None,
     ) -> tuple[asyncio.Task[Any], ...]:
-        async with self._lock:
+        with self._lock:
             if self._active_tasks.get(task_id) is not scoped:
                 raise InvalidParamsError(f"Task {task_id} lifecycle changed during recovery.")
             if scoped is None:
@@ -581,7 +585,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
         scoped: RequestScopedActiveTask | None,
         replacement: RequestScopedActiveTask,
     ) -> None:
-        async with self._lock:
+        with self._lock:
             if self._active_tasks.get(task_id) is not scoped:
                 raise InvalidParamsError(f"Task {task_id} lifecycle changed during recovery.")
             self._active_tasks[task_id] = replacement
@@ -605,7 +609,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
         *,
         remove_finished: bool,
     ) -> None:
-        async with self._lock:
+        with self._lock:
             if scoped is not None:
                 scoped._recovery_replacement_pending = False
                 if self._active_tasks.get(task_id) is scoped and (
@@ -647,7 +651,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
         """Remove an unconsumed reservation and its unpublished replacement lifecycle."""
 
         active_task = None
-        async with self._lock:
+        with self._lock:
             candidate = self._active_tasks.get(task_id)
             if isinstance(candidate, RequestScopedActiveTask) and candidate._recovery_admission == admission:
                 active_task = self._active_tasks.pop(task_id)
@@ -657,7 +661,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
     async def retire_for_recovery(self, task_id: str) -> None:
         """Remove and stop a lifecycle during tests or shutdown."""
 
-        async with self._lock:
+        with self._lock:
             active_task = self._active_tasks.pop(task_id, None)
         if active_task is not None:
             await cast("RequestScopedActiveTask", active_task).retire_for_recovery()
@@ -668,8 +672,11 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
         call_context: ServerCallContext,
         context_id: str | None = None,
         create_task_if_missing: bool = False,
+        initial_message: Message | None = None,
     ) -> RequestScopedActiveTask:
-        async with self._lock:
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("ActiveTaskRegistry is closed")
             if task_id in self._recoveries_in_progress:
                 raise InvalidParamsError(f"Task {task_id} recovery replacement is pending.")
             existing = self._active_tasks.get(task_id)
@@ -685,6 +692,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
                 task_id=task_id,
                 call_context=call_context,
                 context_id=context_id,
+                initial_message=initial_message,
             )
             self._active_tasks[task_id] = active_task
 
@@ -701,13 +709,15 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
         call_context: ServerCallContext,
         context_id: str | None,
         recovery_admission: str | None = None,
+        initial_message: Message | None = None,
     ) -> RequestScopedActiveTask:
         task_manager = TaskManager(
             task_id=task_id,
             context_id=context_id,
             task_store=self._task_store,
-            initial_message=None,
+            initial_message=initial_message,
             context=call_context,
+            plugins=self._plugins,
         )
         return RequestScopedActiveTask(
             agent_executor=self._agent_executor,
@@ -716,6 +726,8 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
             push_sender=self._push_sender,
             on_cleanup=self._on_active_task_cleanup,
             recovery_admission=recovery_admission,
+            event_stream=self._event_stream,
+            interrupted_task_timeout=self._interrupted_task_timeout,
         )
 
     def _on_active_task_cleanup(self, active_task: ActiveTask) -> None:
@@ -727,7 +739,7 @@ class RequestScopedActiveTaskRegistry(ActiveTaskRegistry):
         cleanup.add_done_callback(self._cleanup_tasks.discard)
 
     async def _remove_task_if_same(self, active_task: ActiveTask) -> None:
-        async with self._lock:
+        with self._lock:
             if active_task.task_id in self._recoveries_in_progress:
                 return
             if self._active_tasks.get(active_task.task_id) is active_task:
