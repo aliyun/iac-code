@@ -1124,6 +1124,11 @@ class AgentLoop:
                     await work.task
                 from iac_code.services.wiki_auto_search import WikiWork
 
+                if type(work) is WikiWork:
+                    # An upstream keyword winner can leave its local inference
+                    # running for usage accounting. It is still owned by this
+                    # request and must exit before we capture its release proof.
+                    await work.drain_model_request()
                 if (
                     self._model_only_preflight
                     and self._model_request_count == 0
@@ -2260,6 +2265,10 @@ class AgentLoop:
         except (asyncio.CancelledError, GeneratorExit):
             # Closing a stream parked at a text delta has the same proof
             # requirements as cancellation while waiting for its next delta.
+            from iac_code.services.wiki_auto_search import WikiWork
+
+            if type(self._wiki_work) is WikiWork:
+                await self._wiki_work.drain_model_request()
             if (
                 adapter
                 and self._wiki_preparation_is_idle()
