@@ -740,6 +740,7 @@ function createModelPanel(api, context) {
     modelItems(providerByKey(selectedKey)).find((item) => item.id === modelChoice.value) || null;
 
   const fillEfforts = (activeEffort = "") => {
+    activeEffort = selectedModelItem()?.effortAliases?.[activeEffort] || activeEffort;
     // 有已知推理强度规格→下拉全量;无规格(手动模型/兼容模式)→退回自由输入组合框。
     effortChoice.setOptions(
       effortItems(selectedModelItem()).map((effort) => ({ value: effort })),

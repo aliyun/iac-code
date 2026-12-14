@@ -1027,6 +1027,12 @@ def _model_payload(provider_key: str, model, provider_config: dict[str, Any] | N
     models_cfg = cfg.get("models")
     model_cfg = models_cfg.get(model.id) if isinstance(models_cfg, dict) else None
     model_cfg = model_cfg if isinstance(model_cfg, dict) else {}
+    api_mode = model_cfg.get("apiMode", model.api_mode)
+    aliases = thinking.effort_aliases
+    if api_mode == "responses" and thinking.responses_effort_aliases is not None:
+        aliases = thinking.responses_effort_aliases
+    # Responses adapters use reasoning.effort, not an independent token budget.
+    supports_budget = thinking.supports_thinking_budget and api_mode != "responses"
 
     def _saved(key: str) -> int | None:
         # 预填按模型级优先、回落 provider 顶层(与 manager 读路径一致),使 UI 显示 == 实际生效值。
@@ -1038,12 +1044,13 @@ def _model_payload(provider_key: str, model, provider_config: dict[str, Any] | N
         "default": model.is_default,
         "supportsMultimodal": model.support_multimodal,
         "efforts": list(thinking.effort_values),
+        "effortAliases": dict(aliases),
         "defaultEffort": thinking.default_effort_value,
         # 无会话级覆盖时该模型是否默认思考(家族相关):新会话草稿据此点亮「思考」按钮。
         "thinkingDefault": resolve_thinking_active(provider_key, model.id, None),
         # 「思考预算」字段仅对支持独立预算的模型可见(能力门控);其余家族走 effort 推导。
-        "supportsThinkingBudget": thinking.supports_thinking_budget,
-        "defaultThinkingBudget": thinking.default_thinking_budget,
+        "supportsThinkingBudget": supports_budget,
+        "defaultThinkingBudget": thinking.default_thinking_budget if supports_budget else None,
         # 已保存的思考预算按模型回填,回落 provider 顶层。
         "savedThinkingBudget": _saved("thinkingBudget"),
     }

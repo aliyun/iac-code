@@ -1958,7 +1958,7 @@ def test_static_asset_versions_reload_rename_api_changes() -> None:
     workspace_source = _source(WORKSPACE_JS)
 
     assert "/static/styles.css?v=web-repl-ui-333" in html
-    assert "/static/js/app.js?v=web-repl-ui-402" in html
+    assert "/static/js/app.js?v=web-repl-ui-403" in html
     # api.js 导出 WEB_EVENT_TYPES(EventSource 订阅白名单)与 openEventStream;新增
     # pipeline.step.marker 订阅后必须 bump 其 import 版本位,否则回访浏览器加载「新
     # app.js + 旧缓存 api.js」,EventSource 仍不监听该事件名,实时流水线主区照样空白。
@@ -1966,7 +1966,7 @@ def test_static_asset_versions_reload_rename_api_changes() -> None:
     # 同样需 bump api.js 版本位,否则回访浏览器拿不到新导出。
     assert "./api.js?v=web-repl-ui-319" in app_source
     assert "api.createResourceConsoleSignin(resourceIndex.sessionId, payload)" in app_source
-    assert "./components/composer.js?v=session-model-v24" in app_source
+    assert "./components/composer.js?v=session-model-v25" in app_source
     # 图片灯箱模块(composer 缩略图 + 消息内图片共用),改动需 bump 其 import 版本位。
     assert "./components/image_lightbox.js?v=image-lightbox-v1" in app_source
     assert "./components/tool_cards.js?v=resource-links-v112" in app_source
@@ -1994,11 +1994,11 @@ def test_static_asset_versions_reload_rename_api_changes() -> None:
 
     # cloud-creds 面板(Task 5/6)重写后须 bump 全局版本位并给 workspace.js 加 per-file
     # 版本位,否则回访浏览器加载旧缓存 workspace.js,拿不到新的云凭证面板结构。
-    assert "web-repl-ui-402" in index_html
+    assert "web-repl-ui-403" in index_html
     assert "/static/js/app.js?v=web-repl-ui-333" not in index_html
     # events.js 新增实时 MCP/工具进度归并，必须 bump 版本避免旧 reducer 丢事件。
     assert "./events.js?v=web-repl-ui-328" in app_source
-    assert "./components/workspace.js?v=cloud-creds-v76" in app_source
+    assert "./components/workspace.js?v=cloud-creds-v77" in app_source
     # ECS RAM Role 面板改动后旧 token 不得残留,否则回访浏览器仍加载旧缓存 workspace.js。
     assert "./components/workspace.js?v=cloud-creds-v57" not in app_source
     assert "workspace-cloud-vendors" in workspace_source
@@ -6622,6 +6622,13 @@ def test_composer_model_provider_effort_menu_saves_active_provider(tmp_path) -> 
                           name: "DeepSeek V4.1 Flash",
                           efforts: ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"],
                         },
+                        {
+                          id: "qwen3.8-max",
+                          name: "Qwen3.8 Max",
+                          efforts: ["low", "medium", "xhigh"],
+                          defaultEffort: "xhigh",
+                          effortAliases: { minimal: "low", high: "xhigh", max: "xhigh" },
+                        },
                       ],
                     },
                     {
@@ -6699,6 +6706,9 @@ def test_composer_model_provider_effort_menu_saves_active_provider(tmp_path) -> 
               handler({ type: "click", target: new Element("main") });
             }
             const closedAfterOutsideClick = modelMenu.hidden;
+            const finalControl = textOf(modelControl);
+            controller.setActiveProvider({ provider: "openai", model: "qwen3.8-max", effort: "minimal" });
+            const aliasedControl = textOf(modelControl);
 
             console.log(JSON.stringify({
               initialControl,
@@ -6713,7 +6723,8 @@ def test_composer_model_provider_effort_menu_saves_active_provider(tmp_path) -> 
               stillOpenBeforeOutsideClick,
               closedAfterOutsideClick,
               saves,
-              finalControl: textOf(modelControl),
+              finalControl,
+              aliasedControl,
             }));
             """
         ),
@@ -6745,6 +6756,7 @@ def test_composer_model_provider_effort_menu_saves_active_provider(tmp_path) -> 
         {"provider": "anthropic", "model": "claude-sonnet-4", "effort": "medium"},
     ]
     assert output["finalControl"] == "Claude Sonnet 4 Medium"
+    assert output["aliasedControl"] == "Qwen3.8 Max Low"
 
 
 def test_composer_permission_mode_menu_saves_session_mode(tmp_path) -> None:
@@ -9460,7 +9472,7 @@ def test_workspace_cloud_panel_prefills_secrets_and_resets_on_mode_switch() -> N
 def test_app_wires_workspace_controls_to_current_session() -> None:
     source = _source(APP_JS)
 
-    workspace_import = 'import { createWorkspaceController } from "./components/workspace.js?v=cloud-creds-v76";'
+    workspace_import = 'import { createWorkspaceController } from "./components/workspace.js?v=cloud-creds-v77";'
     assert workspace_import in source
     assert "workspace = createWorkspaceController" in source
     assert 'tabs: byShell("workspace-tabs")' in source
@@ -12017,7 +12029,7 @@ def test_session_updated_folds_current_session_into_sidebar_arrays() -> None:
 
 def test_index_html_cache_version_bumped() -> None:
     html = _source(INDEX_HTML)
-    assert "web-repl-ui-402" in html
+    assert "web-repl-ui-403" in html
     assert "web-repl-ui-343" not in html
 
 
