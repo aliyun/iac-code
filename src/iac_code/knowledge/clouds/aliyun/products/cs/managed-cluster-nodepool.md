@@ -23,6 +23,7 @@
   - `Addons` 是组件对象列表，列表项含 `Name`（组件名，String）与 `Config`（组件配置，String）。`Config` 为字符串，显式空配置写 `""`，不是空对象 `{}`，也不得省略。最短局部片段：`{"Name": "flannel", "Config": ""}`。
   - 选 Flannel：`ContainerCidr` 指定 Pod 网段、`ServiceCidr` 指定 Service 网段；部署前核实两者与既有 VPC 及规划网段无冲突。
   - 选 Terway：`PodVswitchIds` 须为每个节点交换机所在可用区至少提供一个独立 Pod 交换机；Pod 交换机与节点交换机不能相同；部署前核对官方规定的 Pod 交换机 CIDR 前缀长度。
+- 集群建成后再安装或更新组件用 `ALIYUN::CS::ClusterAddons`，见[为既有集群安装与更新组件](knowledge://clouds/aliyun/products/cs/cluster-addons.md)；建集群时的 `Addons` 与建成后的组件治理不互相替代。
 - 节点登录：`KeyPair`（既有 SSH 密钥对名称，按名称引用）与 `LoginPassword`（节点登录密码）二选一，使用密钥对时不再设置密码；不硬编码凭据。
 - `EndpointPublicAccess`（API Server 公网端点）与 `SnatEntry`（自动 SNAT 出站）分别判断，语义见[创建 ASK Serverless 集群](knowledge://clouds/aliyun/products/cs/ask-cluster.md)「公网访问与出站能力」；不启用自动 SNAT 时，确认既有网络已提供所需公网出站能力。
 - 可选能力按需启用，不主动补默认值：`DeletionProtection`（删除保护）、`RrsaConfig.Enabled`（嵌套对象开关，开启服务账号 RAM 角色 RRSA）、`SecurityGroupId`（绑定既有安全组）、控制面日志 `ControlPlaneLogProject`（既有 SLS Project）、`ControlPlaneLogComponents`（采集组件列表）、`ControlPlaneLogTtl`（保留时长，单位天，类型以官方 schema 为准）；日志启用与保留受服务支持及授权约束。
