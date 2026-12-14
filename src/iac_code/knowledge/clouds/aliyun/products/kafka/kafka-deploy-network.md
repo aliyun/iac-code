@@ -7,9 +7,9 @@
 ## 部署模式与网络依赖
 
 - `DeployModule`（`DeployOption` 内必填）：`vpc`=VPC 实例的部署模式，`eip`=公网和 VPC 实例的部署模式，须与实例的 `DeployType` 形态对应。
-- 交换机：官方属性表将 `VSwitchId` 标为必填；V2、V3 系列实例须填 `VSwitchIds`（列表）；Confluent 实例支持 `VSwitchIds`，且与 `VSwitchId` 至少填一项，两者都填时优先使用 `VSwitchIds`。
+- 交换机：官方 `DeployOption` 子属性表将 `VSwitchId` 标为必填（仅在启用 `DeployOption` 时，不是实例资源顶层必填属性）；V2、V3 系列实例须填 `VSwitchIds`（列表）；Confluent 实例支持 `VSwitchIds`，且与 `VSwitchId` 至少填一项，两者都填时优先使用 `VSwitchIds`。
 - 依赖顺序：引用的交换机、VPC 须已存在，或在同一模板中声明并先于实例可用；通过 `Ref`/`Fn::GetAtt` 引用同栈网络资源即可建立依赖。
-- `VpcId`、`ZoneId` 可选；`SecurityGroup` 不指定时由消息队列Kafka版自动配置安全组。
+- `VpcId`、`ZoneId`（`DeployOption` 子字段）可选；`SecurityGroup` 不指定时由消息队列Kafka版自动配置安全组。
 - `IsEipInner`：是否支持 EIP，默认 false，取值必须与实例类型一致——公网和 VPC 实例为 true，VPC 实例为 false。
 
 ## 跨可用区部署与磁盘加密
@@ -33,6 +33,7 @@
 
 ## 易错边界
 
+- 网络位置字段层级：`VSwitchId`、`VSwitchIds`、`VpcId`、`ZoneId` 只能写在 `DeployOption` 内，把它们当实例顶层属性传入属于无效属性（误用子对象输入作为资源输入）；资源顶层必填属性仅 `DeployType`。
 - 交换机字段随实例系列变化：V2/V3 系列漏填 `VSwitchIds` 会导致创建失败；Confluent 两者都填时以 `VSwitchIds` 为准，不要跨系列套用规则。
 - `IsEipInner` 与 `DeployType` 不一致（如 VPC 实例设 true）属于配置错误。
 - 磁盘加密开启后不可关闭；消息保留时长受磁盘水位影响，容量规划见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)。

@@ -39,7 +39,7 @@
 | 付费类型 | 入参 `PayType` | 输出 `PaymentType` |
 | Topic 配额 | 入参 `TopicQuota` | 输出 `TopicNumLimit` |
 
-- `VpcId`、`VSwitchId`、`ZoneId` 仅在数据源输出中，对实例资源取这些属性无效；把实例所在网络传给其他资源时这样取值：
+- `VpcId`、`VSwitchId`、`ZoneId` 仅在数据源输出中，对实例资源取这些属性无效；它们也不是实例资源的顶层创建输入（网络配置输入在 `DeployOption` 子对象内，见[部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)）。把实例所在网络传给其他资源时这样取值：
 
   ```json
   {"Fn::GetAtt": ["<数据源逻辑ID>", "VpcId"]}
@@ -52,7 +52,7 @@
 - 默认接入点：域名 `DomainEndpoint`，IP `Endpoint`/`EndPoint`。
 - SASL 接入点：域名 `SaslDomainEndpoint`。
 - SSL 接入点：域名 `SslDomainEndpoint`，IP `SslEndpoint`/`SslEndPoint`。
-- 数据源输出 `ServiceVersion` 为已部署 Kafka 版本（文档列出 `0.10.2`、`2.2.0`）；`AllConfig` 为当前实例配置，`MsgRetain` 为消息保留时长，可用于核对[部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)中的初始配置是否生效。
+- 数据源输出 `ServiceVersion` 为已部署 Kafka 版本（文档列出 `0.10.2`、`2.2.0`）；`AllConfig` 为当前实例配置，`MsgRetain` 为消息保留时长，可用于核对[部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)中的初始配置是否生效；控制台升降配或定时弹性调整预留容量后，也用 `AllConfig` 核对实际值，见[调整 Serverless 实例预留容量](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)。
 
 ## 易错边界
 
