@@ -63,16 +63,11 @@
 2. **所有规格字段留空或全部等于原值**：不满足，没有一项严格变化，两个方向都不成立。修正：在所声明方向上至少把一个规格字段写成严格变大/变小的目标值，其余留空维持原值；本就不需要变配时不要声明 `ScaleType`。
 3. **同一次变配混合调大与调小不同项**（如 `Cpu` 调大同时 `StorageSize` 调小）：不满足，两个方向无法同时成立。修正：拆成两次栈更新，每次只含同方向变化；或本次只保留同方向变化项，其余留空维持原值。
 
-排查顺序：先取原规格（本栈创建的实例直接读创建资源的 `Cpu`、`StorageSize`、`ColdStorageSize` 等输出；外部实例经[复用与查询已有 Hologres 实例](knowledge://clouds/aliyun/products/hologram/instance-reuse.md)读取）→ 定方向 → 逐字段核对方向与“至少一项严格变化”，空字段按维持原值理解。“与原规格比较”依赖实例当前状态，不在模板离线校验范围内；原地变配还是替换待核实，以官方定义与云端执行为准。
+排查顺序：先取原规格（本栈创建的实例直接读创建资源的 `Cpu`、`StorageSize`、`ColdStorageSize` 等输出；外部实例按[复用专题的迁移前核对顺序](knowledge://clouds/aliyun/products/hologram/instance-reuse.md)读取）→ 定方向 → 逐字段核对方向与“至少一项严格变化”，空字段按维持原值理解。“与原规格比较”依赖实例当前状态，不在模板离线校验范围内；原地变配还是替换待核实，以官方定义与云端执行为准。
 
 ## 属性绑定与输入参数
 
-- 参数 `Type` 按属性类型映射，官方只支持 `String`、`Number`、`CommaDelimitedList`、`Json`、`Boolean`（[官方模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）：文本用 `String`，整数（`Cpu`、`StorageSize`、`ColdStorageSize`、`Duration`、`GatewayCount`）用 `Number`，布尔（`AutoPay`）用 `Boolean`，列表（`Endpoints`、`Tags`）用 `Json`。不要自造类型名、把列表塞进字符串或把整数写成文本。
-- “无默认值的必填参数”只由不写 `Default` 表达，与 `Required` 无关：官方称 `Required` 只影响控制台前端展示、不影响校验，未传值且无默认值时 ROS 始终按必填处理；保留 `Default` 再写 `Required: true` 不构成必填。需求未逐项指定参数元数据时，不给任何参数（含必填参数）写 `Required`；称参数“必填”不是补写 `Required: true` 的依据。
-- 绑定按语义一一对应：每个属性引用承载其取值的参数，不要把启停等控制开关误绑为业务属性值（如 `ProductCode`，见上）。
-- `AllowedValues` 只承载需求逐项明确列出的取值集合；泛称“按指定取值限制用 AllowedValues”而未列出具体值，不构成此要求。schema 自带封闭枚举（见上文）由 ROS 在资源属性层校验，需求未要求时不复制成参数白名单，也不追加其他元数据；本页枚举仅供选值核对。`ProductCode` 取值可能新增（见上）；`Cpu` 常见档位是开放示例（1024 核以上可经工单开通），写成封闭白名单会收窄可接受取值。
-- 命名规则覆盖所有未显式给出参数名的参数：调用方按属性名列出要传递的属性（含可选属性）是在指定属性而非参数名，对应参数同样按统一命名规则命名；仅显式写出的参数名例外，可选属性不得退回裸属性名。
-- 复核顺序：先核对调用方明确指定的绑定与引用目标；再按命名规则逐个核对全部参数名、各属性 `Ref` 目标与参数类型；最后核对下游引用（返回属性用 `Fn::GetAtt`，不用输入参数替代）与是否误用另一资源的输入（`InstanceId`、`RefreshOptions` 只属于查询资源）。
+参数 `Type` 映射、必填由不写 `Default` 表达（`Required` 不参与校验）、`AllowedValues` 只承载需求明确列出的取值、命名规则覆盖范围与复核顺序，两类资源通用，统一见[模板参数绑定与命名](knowledge://clouds/aliyun/products/hologram/template-parameters.md)，此处不重复。创建资源注意：`Cpu` 常见档位与 `ProductCode` 取值都是开放集合（见上），不要复制成参数层封闭白名单；`ProductCode` 须绑定承载其取值的字符串参数，不要误绑控制开关。
 
 ## 输出与下游引用
 
