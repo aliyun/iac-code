@@ -8,7 +8,7 @@
 
 - **`ALIYUN::APIG::Gateway`：创建并管理网关实例。** 需要由当前栈管理网关生命周期时采用；新建前必须确定 `PaymentType`、`Spec` 和 `ZoneConfig`。只为已有网关添加服务或插件时，直接复用其 ID。计费、可用区、网络及日志决策见[创建与连接网关实例](knowledge://clouds/aliyun/products/apig/gateway-instance.md)和[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apig-gateway)。
 - **`ALIYUN::APIG::Service`：在指定网关下创建后端服务。** `Properties.GatewayId` 必填；`Properties.SourceType` 决定服务来源，并影响 `ServiceName`、`GroupName`、`Namespace` 等字段是否必须填写。不能只按属性表中的“可选”标记省略来源触发的条件。接入与输出边界见[接入与查询后端服务](knowledge://clouds/aliyun/products/apig/service-management.md)和[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apig-service)。
-- **`DATASOURCE::APIG::Service`：按 `Properties.ServiceId` 只读查询一个已有服务。** 它可独立查询栈外服务，也可查询同栈新建服务，返回 `GatewayId` 等详情并公布 `SourceType` 输出；不要为了查询额外声明创建型服务。刷新策略和依赖选择见[接入与查询后端服务](knowledge://clouds/aliyun/products/apig/service-management.md)和[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-apig-service)。
+- **`DATASOURCE::APIG::Service`：按 `Properties.ServiceId` 只读查询一个已有服务。** 它可独立查询栈外服务，也可查询同栈新建服务，返回 `GatewayId` 等详情并公布 `SourceType` 输出；不要为了查询额外声明创建型服务。`RefreshOptions` 默认 `Never`，栈更新不刷新查询结果，路由或切换决策依赖最新地址等详情时显式设 `Always`；刷新时机、输出滞后与绑定引用排查见[接入与查询后端服务](knowledge://clouds/aliyun/products/apig/service-management.md)和[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-apig-service)。
 
 ### 插件类与插件
 
