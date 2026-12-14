@@ -4,7 +4,7 @@
 
 ## 核心选型
 
-- 需要独立规格、容量、网络绑定或实例级访问控制时，创建 `ALIYUN::KMS::Instance`；已有实例只作作用域时直接引用实例 ID，还需要实例元数据时用 `DATASOURCE::KMS::Instance` 查询。见 [KMS 实例创建、复用与查询](knowledge://clouds/aliyun/products/kms/instance-selection.md)。
+- 需要独立规格、容量、网络绑定或实例级访问控制时，创建 `ALIYUN::KMS::Instance`；已有实例只作作用域时直接引用实例 ID，还需要实例元数据时用 `DATASOURCE::KMS::Instance` 查询。查询返回的 `KeyNum`、`SecretNum`、`VpcNum` 是规格容量上限，不是已用量或剩余量；复用实例继续创建密钥/凭据、决定扩容或新购前须另行核对实际占用，判断规则见 [KMS 实例创建、复用与查询](knowledge://clouds/aliyun/products/kms/instance-selection.md)。
 - 创建并管理 CMK 用 `ALIYUN::KMS::Key`；为已有或同栈 CMK 绑定可读调用入口用 `ALIYUN::KMS::Alias`，模板内依赖仍以 `KeyId` 为准。见 [KMS 密钥创建与别名绑定](knowledge://clouds/aliyun/products/kms/key-and-alias.md)。
 - 托管数据库口令、账号凭据等敏感值用 `ALIYUN::KMS::Secret`；只读查询凭据元数据用 `DATASOURCE::KMS::Secret`，两者都不返回凭据值。见 [KMS 凭据托管与查询](knowledge://clouds/aliyun/products/kms/secret-management.md)。
 - 为专属 KMS 实例限制私网访问来源，先建 `ALIYUN::KMS::NetworkRule`，再用 `ALIYUN::KMS::Policy` 按密钥、凭据授权应用访问。见 [KMS 实例级网络与应用授权](knowledge://clouds/aliyun/products/kms/network-access-policy.md)。
