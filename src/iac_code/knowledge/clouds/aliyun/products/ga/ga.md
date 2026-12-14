@@ -1,64 +1,40 @@
 # 阿里云全球加速 GA 选型指南
 
+全球加速 GA 依托阿里云 BGP 带宽和全球传输网络，让用户就近接入并跨地域访问后端服务，用于降低时延、抖动和丢包。标准型支持 EIP、Anycast EIP、CNAME 接入及 TCP、UDP、HTTP、HTTPS；基础型用于三层点到点加速。详见[什么是全球加速](https://help.aliyun.com/zh/ga/product-overview/what-is-global-accelerator)。
+
 ## 相关知识
 
-- [IaC 资源定位](knowledge://clouds/aliyun/products/ga/resource-schema.md)
-- [运行时查询与筛选](knowledge://clouds/aliyun/products/ga/availability.md)
+- [IaC 资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)
+- [运行时地域、线路与资源查询](knowledge://clouds/aliyun/products/ga/availability.md)
+- [加速地域配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)
 
-## 全局规则
+## 核心选型与边界
 
-- 本文只固化产品选型和安全边界。资源属性、枚举、支持的终端节点类型、地域覆盖和账号资格可能变化，**每次生成前必须查询当前 Schema 和可用性 API**。
-- ROS Schema：`aliyun_api(product="ros", action="GetResourceType", params={"ResourceType": "<类型>"})`。
-- Terraform Schema：`aliyun_api(product="IaCService", version="2021-08-06", action="GetResourceType", params={"resourceType": "<类型>"})`。
-  `<类型>` 使用 Terraform 资源类型名；路径参数通过 `params.resourceType` 传入，由 API 元数据决定请求方式并编码路径，不显式设置 `style`、`method` 或 `pathname`。
-- 下文资源名是查询 Schema 的定位锚点，不代表当前版本一定支持全部能力。只有 Schema 返回完整资源链和准确属性后才能生成；缺失时说明限制并询问是否切换 IaC 实现，不得编造属性或用其他资源冒充。
-- Anycast、自定义路由、WAF、跨境线路、高防、大规格和特定 ISP 等受限能力，生成前确认当前地域、账号资格与产品约束；未确认不得默认启用。
-- 证书、已有资源 ID、外部源站 IP/域名均由用户提供或从真实 API 结果中选择，禁止编造。
+- 每次生成前查询所选 IaC 的当前 Schema，核对完整资源链、必填属性、嵌套类型、可更新性和输出；再查地域、线路、账号资格与已有资源。具体查询方式见资源定位专题，不能用另一 IaC 的字段补全缺失项。
+- Anycast、自定义路由、WAF、跨境线路、高防、大规格和特定 ISP 等受限能力，先确认当前地域、账号资格和产品约束，不得默认启用。证书、已有资源 ID、源站地址均须由用户提供或从真实 API 结果选择。
+- Schema 缺失或查询暂时失败时如实报告，不编造属性、不用其他资源冒充，也不把临时故障解释为资源不受支持。
 
-## 默认选型顺序
+### 实例与付费模式
 
-用户未指定时，按以下顺序推荐：
+| 需求 | 选择与依赖 |
+|------|------------|
+| 通用 TCP/UDP/HTTP/HTTPS，默认 | 标准型按量付费 + 智能路由；ROS `InstanceChargeType: POSTPAY`、`BandwidthBillingType: CDT`，Terraform `payment_type = "PayAsYouGo"`、`bandwidth_billing_type = "CDT"`，无需基础带宽包 |
+| 流量长期稳定、按固定带宽付费 | 标准型包年包月；ROS 用 `PREPAY`、`BandwidthPackage`，Terraform 用 `Subscription`、`BandwidthPackage`，并创建、绑定基础带宽包 |
+| 三层点到点、自定义协议、源站主动访问公网，且一个加速区域对应一个终端节点组 | 基础型；ROS 使用 `ChargeType`，Terraform 使用 `payment_type`，不得生成 Terraform `charge_type` |
 
-1. **标准型按量付费**：默认选择，适合大多数 TCP、UDP、HTTP、HTTPS 跨地域加速场景。
-2. **标准型包年包月**：仅在流量长期稳定、希望按固定带宽付费时选择。
-3. **基础型**：仅在明确需要三层点到点加速、自定义协议或源站主动访问公网，且一个加速区域对应一个终端节点组时选择。
+不得仅因成本把标准型静默降级为基础型。按监听端口确定性映射到指定后端时选标准型自定义路由；海外多地域统一入口 IP 可考虑标准型 Anycast，但须先确认覆盖、资格和 Schema。付费模式创建后不得静默切换；`Spec`、价格和可售带宽以当前 Schema 与售卖能力为准。
 
-不得仅因成本原因把标准型静默降级为基础型；二者的协议层级、拓扑和能力不同。
-
-| 需求 | 推荐形态 |
-|------|----------|
-| 网站、API、企业应用、AI 服务、通用 TCP/UDP | 标准型 + 智能路由 |
-| 按监听端口确定性映射到指定后端 IP/端口 | 标准型 + 自定义路由 |
-| 三层点到点、私有协议、源站主动访问公网 | 基础型 |
-| 海外用户分散且需要统一入口 IP | 标准型 + Anycast；先确认当前覆盖和资格 |
-
-## 付费模式映射
-
-ROS 与 Terraform 的字段名和枚举不同，不能通过大小写或 snake_case 机械转换：
-
-| 形态 | ROS | Terraform | 说明 |
-|------|-----|-----------|------|
-| 标准型按量付费（默认） | `InstanceChargeType: POSTPAY`、`BandwidthBillingType: CDT` | `payment_type = "PayAsYouGo"`、`bandwidth_billing_type = "CDT"` | 无需基础带宽包 |
-| 标准型包年包月 | `InstanceChargeType: PREPAY`、`BandwidthBillingType: BandwidthPackage` | `payment_type = "Subscription"`、`bandwidth_billing_type = "BandwidthPackage"` | 创建并绑定基础带宽包 |
-| 基础型 | ROS 使用 `ChargeType`；Terraform 使用 `payment_type` | 取值按上述按量/包年包月映射 | 不得生成 Terraform `charge_type` |
-
-付费模式创建后不得在模板更新中静默切换。`Spec`、价格、可售带宽类型和账期约束不在本文固化，以当前 Schema、询价和售卖能力为准。
-
-## 接入与路由决策
+## 接入、路由与资源关系
 
 ### EIP 与 Anycast
 
-| 接入方式 | 稳定选型规则 |
-|----------|--------------|
-| EIP 自定义就近接入 | 需要指定加速地域、按地域控制入口或分配带宽时使用；标准型地域位于 `IpSets.AccelerateRegion` 列表内 |
-| Anycast 自动就近接入 | 需要海外多地域统一入口 IP 时考虑；不配置独立加速地域，生成前查询当前 IaC Schema、覆盖和资格 |
+- `ALIYUN::GA::IpSets` 为已有标准型 GA 实例创建 EIP 加速地域，适合按客户端地域选择入口并分配带宽；依赖 `AcceleratorId` 指向的目标实例。数量、带宽、线路资格和不可更新字段见[加速地域配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)，属性与示例见 [ROS `IpSets` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-ipsets)。
+- Anycast 自动就近接入适合海外多地域统一入口 IP，不配置独立加速地域。若所选 Schema 未返回 Anycast 属性，说明限制并改用当前支持的方案，不得编造 `ip_set_config`、`access_mode` 等字段。
+- 基础型加速地域从 `BasicIpSet` 当前 Schema 查询 `AccelerateRegionId`，不能套用标准型 `IpSets` 的资源关系。
 
-若所选 IaC Schema 未返回 Anycast 接入属性，说明限制并改用当前支持的 ROS、Terraform 或 OpenAPI 方案；不得凭经验编造 `ip_set_config`、`access_mode` 等字段。
+### 智能路由与 `ALIYUN::GA::Listener`
 
-### 智能路由（默认）
-
-- 根据时延、健康状态和权重转发，适用于绝大多数标准协议场景。
-- ROS 从 `ALIYUN::GA::Listener` 查询当前监听属性；Terraform 从 `alicloud_ga_listener` 查询。不得根据经验猜测 `Type`、`ListenerType` 或 `listener_type`。
+- `ALIYUN::GA::Listener` 为 GA 实例配置监听协议、端口和路由方式，终端节点组依赖其监听。智能路由根据时延、健康状态和权重转发，适用于绝大多数标准协议场景。Terraform 从 `alicloud_ga_listener` 查询，不猜测 `Type`、`ListenerType` 或 `listener_type`。
 - 监听协议必须匹配业务；HTTPS 引用真实证书并选择当前 Schema 支持的 TLS 策略。
 - ROS 智能路由终端节点组以 `ALIYUN::GA::EndpointGroup` / `EndpointGroups` 为查询锚点；Terraform 以 `alicloud_ga_endpoint_group` 为查询锚点。根据 Schema 返回的终端节点类型和必填字段选择资源，不固化当前类型清单。
 
@@ -69,42 +45,20 @@ ROS 与 Terraform 的字段名和枚举不同，不能通过大小写或 snake_c
 - 终端节点使用 VSwitch ID（`vsw-...`）；后端 IP、协议、端口和放行策略由 Schema 中的目的端口与流量策略资源表达，不能把 CIDR 填入 VSwitch ID 属性。
 - 自定义路由不使用智能路由的健康检查。生成前分别查询监听、终端节点组、终端节点、目的端口和流量策略的完整资源链；链路不完整时报告限制，不能用普通智能路由终端节点组代替。
 
-## 高频场景
+### `ALIYUN::GA::EndpointGroup` 与 `ALIYUN::GA::EndpointGroups`
 
-| 场景 | 选型要点 |
-|------|----------|
-| 加速指定 IP、域名、网站或 API | 标准型按量付费 + 智能路由；加速地域靠近客户端，终端节点组地域与源站一致 |
-| DSW、模型或镜像下载、Model Studio API | 标准型智能路由；使用真实公网域名，固定调用方时仅放行其 NAT/出口 IP |
-| Web 业务接入 WAF | 标准型 HTTP/HTTPS；先确认当前支持地域、付费模式和账号资格 |
-| 海外多地域统一 IP | 标准型 + Anycast；先查询当前覆盖与 IaC Schema |
-| SSL-VPN | 监听协议和端口与 VPN 一致；GA 只加速传输，不替代 VPN 加密 |
-| 分房游戏、确定性端口映射 | 标准型自定义路由；仅在所选 IaC Schema 返回完整资源链时生成 |
+二者配置智能路由终端节点组，依赖 GA 实例和监听，终端节点组地域应与源站实际地域一致。同一监听需要多个终端节点组时可用 `ALIYUN::GA::EndpointGroups`；单组查询 `ALIYUN::GA::EndpointGroup`，基本型和自定义路由按各自资源链选型。
 
-## EndpointGroups 批量终端节点组
+- `EndpointGroups` 的 `Properties.AcceleratorId` 和 `Properties.ListenerId` 均为必填字符串；`EndpointGroupConfigurations` 为必填列表，支持 1–10 项，每项必填 `EndpointGroupRegion`。
+- 使用 `EndpointGroupConfigurations[].EndpointConfigurations` 时，列表项填写 `Type`、`Endpoint` 与整数 `Weight`（0–255），端点类型及值以当前 ROS Schema 和可用性查询为准。用 `Fn::GetAtt` 取 `EndpointGroupIds`。详见 [ROS `EndpointGroups`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)。
 
-同一 GA 监听需要配置多个终端节点组时，可以使用 `ALIYUN::GA::EndpointGroups`。单组继续查询 `ALIYUN::GA::EndpointGroup`；基本型和自定义路由按各自的资源链和当前可用性选型。
+### `ALIYUN::GA::Domain` 与 CNAME 接入
 
-- `Properties.AcceleratorId` 和 `Properties.ListenerId` 均为必填字符串，分别填目标实例 ID 和所属监听 ID。终端节点组的地域写在各配置项的 `EndpointGroupRegion`。
-- `Properties.EndpointGroupConfigurations` 为必填列表，支持 1–10 项，可整体引用 `Json` 参数。每项必填 `EndpointGroupRegion`。使用 `EndpointGroupConfigurations[].EndpointConfigurations` 配置终端节点时，列表项填写 `Type`、`Endpoint` 与整数 `Weight`（0–255），端点类型及值以目标环境的 ROS schema 和可用性查询为准。
-- 用 `Fn::GetAtt` 取 `EndpointGroupIds`，得到该批次创建的终端节点组 ID。 [EndpointGroups](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)
+`ALIYUN::GA::Domain` 用于配置加速域名与 GA 实例的关联，`Domain` 和 `AcceleratorIds` 必填，后者为 1–50 个实例 ID。已有域名先查询现有关联，再分别核验 GA 配置和权威 DNS 记录；DNS 解析指向 CNAME 不等于实例关联已正确。字段与返回以 [ROS `Domain` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-domain)为准，现有关联查询见[运行时可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
 
-## 客户端源 IP、安全与高可用
+## 场景、安全与高可用
 
-- HTTP/HTTPS 通过 `X-Forwarded-For` 获取真实客户端 IP，后端正确解析代理链。
-- TCP 仅在后端支持时启用 Proxy Protocol 或 Schema 返回的源 IP 保留能力，否则会导致协议解析失败。IPv6 客户端访问 IPv4 源站时，UDP 不保证保留 IPv6 源 IP。
-- 监听只开放业务所需端口；固定客户端使用 ACL 白名单；HTTPS 证书作为外部输入。
-- 涉及中国内地 Web 服务时检查 ICP 备案；涉及跨境网络时依据用户资质和当前可用线路生成，不猜测资质。
-- 健康检查、终端节点权重和终端节点组流量比例仅用于**标准型智能路由**。生产环境默认开启健康检查；HTTP(S) 使用专用健康路径，TCP 使用 TCP 探测，具体参数以源站约束和当前 Schema 为准。
-- 基础型和自定义路由不套用上述健康检查或权重属性，使用业务探测或独立监控设计容灾。
-
-## 模板参数
-
-| 参数 | 规则 |
-|------|------|
-| 标准型 EIP 加速地域 | ROS 位于 `IpSets.AccelerateRegion[].AccelerateRegionId`，不是 `IpSets.Properties` 顶层属性 |
-| 基础型加速地域 | 从 `BasicIpSet` 当前 Schema 查询 `AccelerateRegionId` |
-| `EndpointGroupRegion` | 与源站实际地域一致 |
-| 源站 ID / IP / 域名 | 使用已有资源或外部输入，禁止编造 |
-| HTTPS 证书 ID | 由用户提供或选择已有证书 |
-
-监听协议、端口、IP 版本和带宽建议参数化；业务已明确时可设置有依据的默认值和 `AllowedValues`。
+- DSW、模型或镜像下载、Model Studio API 等使用真实公网域名，固定调用方仅放行其 NAT/出口 IP；Web 接入 WAF 前确认地域、付费模式和资格。SSL-VPN 的监听协议、端口须与 VPN 一致，GA 不替代 VPN 加密。
+- HTTP/HTTPS 通过 `X-Forwarded-For` 获取真实客户端 IP，后端正确解析代理链。TCP 仅在后端支持时启用 Proxy Protocol 或 Schema 返回的源 IP 保留能力；IPv6 客户端访问 IPv4 源站时，UDP 不保证保留 IPv6 源 IP。
+- 监听只开放业务端口，固定客户端使用 ACL 白名单，HTTPS 证书作为外部输入。涉及中国内地 Web 服务时检查 ICP 备案，跨境线路按用户资质和当前可用性选择。
+- 健康检查、终端节点权重和流量比例仅用于标准型智能路由。生产环境默认开启健康检查，HTTP(S) 用专用健康路径，TCP 用 TCP 探测；基础型和自定义路由不套用这些属性，应独立设计业务探测与容灾。
