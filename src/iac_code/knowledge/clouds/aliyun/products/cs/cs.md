@@ -15,6 +15,7 @@
 | 查询单个集群的节点池列表 | `DATASOURCE::CS::ClusterNodePools` | 必须先取得 `ClusterId`；只读查询，不创建或修改节点池，也不是 ASK 的节点信息来源。详见[查询既有集群与节点池](knowledge://clouds/aliyun/products/cs/existing-cluster-queries.md)。 |
 | 获取集群 kubeconfig | `DATASOURCE::CS::ClusterUserKubeconfig` | 按集群 ID 查询访问凭证；先确认公网/内网访问路径，凭证敏感，仅在用户明确要求时输出。详见[授权与获取集群访问凭证](knowledge://clouds/aliyun/products/cs/cluster-access-and-authorization.md)。 |
 | 保存 Kubernetes 应用编排模板 | `ALIYUN::ACK::Template` | 管理 Kubernetes YAML 编排模板对象，不是创建集群或节点池。详见[管理 ACK 应用编排模板](knowledge://clouds/aliyun/products/cs/ack-orchestration-template.md)。 |
+| 向集群部署 Helm 应用 | `ALIYUN::CS::ApplicationDeployment` | 按 Chart 地址向目标集群部署应用；`Type` 仅支持 `helm`，不是 YAML 部署入口；六个属性官方均标注不允许更新，改 Chart 或自定义值不能按原地更新设计；仅经 `Fn::GetAtt` 返回 `TaskId`（部署任务标识，不代表部署成功，不能用 `Ref` 资源自身替代）。详见[部署 Helm 应用与排查配置变更](knowledge://clouds/aliyun/products/cs/application-deployment.md)。 |
 | 在 ROS 控制台表单选择既有资源 | 参数级 `AssociationProperty` / `AssociationPropertyMetadata` | 用于选择既有集群、节点池、Kubernetes 版本、实例规格、镜像、密钥对、VPC 与交换机，并支持按参数联动过滤。详见[在控制台选择集群与配套资源](knowledge://clouds/aliyun/products/cs/console-resource-selectors.md)。 |
 
 ## 复用、新建与依赖
@@ -29,6 +30,7 @@
 
 - 各资源类型与数据源的 schema 独立，属性集与返回属性不能跨类型套用；`Fn::GetAtt` 的属性名大小写敏感，资源返回的单数属性（如 `NodePoolId`）与数据源返回的复数属性（如 `NodePoolIds`）不要混用。
 - kubeconfig 等凭证类返回值会暴露集群访问能力，只在明确需要时写入输出并控制共享范围。
+- 调用方明确给出的资源逻辑 ID、参数名与引用表达式是明确绑定，优先于本库示例写法；不要按资源类型名擅自改名，确需改名时逐项同步核对参数绑定与全部下游 `Ref`/`Fn::GetAtt` 目标，避免输出仍指向旧声明。
 - 字段名、嵌套层级、枚举与范围以目标官方 schema 为准；产品文档摘录只给出部分取值时按“常见示例”理解并回查官方完整定义，不得推断为完整枚举或校验白名单。用户指定的取值与官方标注冲突时保留原值并说明差异，是否被云端接受需部署时验证。
 
 ## 官方来源
