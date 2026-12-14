@@ -18,8 +18,8 @@
 `ALIYUN::Aligreen::Callback` 配置审核结果的消息通知，把机器审核或自助审核的结论推送到业务服务 URL（[官方资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback)）。
 
 - 需要把审核结果主动推送给业务系统处置时才创建；业务侧只同步调用审核接口取结果的，无需回调资源。
-- 结果通知的主要前提：按实际接入的审核方式与处置流程选定通知类型和审核结论两组列表（均为必填、非空的枚举字符串数组），并提供能接收内容安全回调请求的业务 URL；地址可达性与回调联调属部署后验证。
-- 名称规则、通知类型与建议值、数组长度、签名校验与输入输出差别见[配置审核结果回调](knowledge://clouds/aliyun/products/aligreen/callback-notification.md)。
+- 结果通知的主要前提：按实际接入的审核方式与处置流程选定通知类型和审核结论两组列表（均为必填、非空的枚举字符串数组），并提供能接收内容安全回调请求的业务 URL；地址可达性与回调联调属部署后验证。可选签名算法 `CryptType` 仅在任务明确要求时写入，未要求时不添加该属性及其输入参数。
+- 调整已上线回调的常用判断：地址、名称、通知类型与结论列表均可原地更新，仅签名算法 `CryptType` 不允许更新，切换算法按新建回调并切换接收方处理。命名规则、枚举与长度、验签算法口径、逐项变更判定与验签失败排查见[配置审核结果回调](knowledge://clouds/aliyun/products/aligreen/callback-notification.md)。
 
 ## 资源依赖与通用能力
 
