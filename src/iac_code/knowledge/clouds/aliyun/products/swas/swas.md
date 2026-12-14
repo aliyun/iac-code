@@ -49,13 +49,14 @@
 
 完整属性、返回值与条件语义见[DATASOURCE::SWAS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)。
 
-## 官方参考
+## ROS 数据源批量查询实例
 
-- [产品概述](https://help.aliyun.com/zh/simple-application-server/product-overview/what-is-simple-application-server)
-- [与 ECS 对比](https://help.aliyun.com/zh/simple-application-server/product-overview/comparison-between-simple-application-server-and-ecs)
-- [使用限制](https://help.aliyun.com/zh/simple-application-server/product-overview/limits)
-- [计费项](https://help.aliyun.com/zh/simple-application-server/product-overview/billable-items)
-- [挂载数据盘](https://help.aliyun.com/zh/simple-application-server/user-guide/attach-a-data-disk)
-- [管理防火墙](https://help.aliyun.com/zh/simple-application-server/user-guide/manage-the-firewall-of-a-server)
-- [升级套餐配置](https://help.aliyun.com/zh/simple-application-server/user-guide/upgrade-a-simple-application-server)
-- [DATASOURCE::SWAS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)
+`DATASOURCE::SWAS::Instances` 查询指定地域内一台或多台已有实例的详情，是只读数据源，不创建、修改或接管实例。
+
+- 筛选属性均可选、可组合：`InstanceIds`（`List`，1–100 个实例 ID）、`InstanceName`、`ResourceGroupId`、`PlanType`（常见取值如 `NORMAL`、`CAPACITY`）、`Status`，完整取值见资源定义；查询范围限目标地域已有的 SWAS 实例。
+- `RefreshOptions` 默认 `Never`，栈更新时不刷新查询结果；刷新与 `Condition` 用法同单实例数据源。
+- 返回 `InstanceIds` 与 `Instances` 详情列表，单机字段在列表元素内；参数命名、输入绑定与输出取值差异见迁移专题。
+
+存量实例迁移选型：只读引用不改变旧实例的归属、生命周期与计费，需栈内统一管理时按查询基线新建实例并自行规划数据与流量切换，见[存量实例迁移决策](knowledge://clouds/aliyun/products/swas/migration.md)。
+
+完整属性与返回值见[DATASOURCE::SWAS::Instances](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)。
