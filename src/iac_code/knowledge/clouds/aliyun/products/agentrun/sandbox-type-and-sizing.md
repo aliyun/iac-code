@@ -6,6 +6,8 @@
 
 - `TemplateType` 按智能体需要的沙箱能力选择，官方可选值为 `CodeInterpreter`、`AllInOne`、`CustomImage`、`ComputerUse`、`Browser`；各类型的能力说明见[产品指南](https://help.aliyun.com/zh/agentrun/)。
 - `TemplateConfiguration`（map）是灵活对象结构，内部字段随 `TemplateType` 变化：先确定类型，再按入口页的查阅顺序核对对应官方 schema 或 `GetResourceType`，不能跨类型套用固定字段。
+- `TemplateType` 的官方枚举是资源属性约束；把 `TemplateType` 暴露为 ROS 参数时，不要仅因资源 schema 有 `AllowedValues` 就自动补参数侧 `AllowedValues`，仅在用户明确要求限制该参数取值时写入。资源枚举用于核对取值，参数元数据仍按用户要求填写。
+- 同一资源栈要服务多种不同沙箱能力时，按场景拆分多个不同类型的模板并分别条件创建，见[多场景沙箱选型与条件创建](knowledge://clouds/aliyun/products/agentrun/multi-scenario-sandbox-selection-and-conditional-creation.md)。
 - 自定义镜像路径受 `ContainerConfiguration` 约束：仅允许基于 Browser/Code Interpreter 基础镜像的镜像，不能使用任意镜像。启用时 `ImageRegistryType` 必填，按镜像实际来源在 `ACR`、`ACREE`、`CUSTOM` 中选择；可选 `AcrInstanceId`、`Image`（字符串）、`Command`（字符串列表）、`Port`（整数，1–65535）。
 
 ## 规格：下限、单位与默认值
