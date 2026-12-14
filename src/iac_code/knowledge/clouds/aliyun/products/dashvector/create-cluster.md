@@ -7,7 +7,7 @@
 - `ClusterName` 必填 string，官方 `AllowedPattern` 为 `^[-a-zA-Z0-9_]{3,32}$`：3–32 位，仅限英文字母、数字、下划线 `_` 与中划线 `-`；中文或其他符号非法。
 - 同一账户中不允许两个同名 Cluster 同时存在；同名已有集群会触发唯一性检查报错（与 `IgnoreExisting` 的关系见复用专题）。
 - 不要把 `ClusterName` 与运行时 Collection 名称混淆。
-- 参数化时名称参数可设置与资源约束一致的 `AllowedPattern`/`MinLength`/`MaxLength` 做前置校验，不替代资源属性约束。
+- 名称参数的 `AllowedPattern`/`MinLength`/`MaxLength` 前置校验与 `Description` 等描述字段仅在请求明确要求时添加；schema 的 `AllowedPattern` 是属性取值约束，不构成把正则抄进参数的要求，是否添加只看请求是否为该参数明确列出限制（判断标准见[集群选型与规格](knowledge://clouds/aliyun/products/dashvector/cluster-sizing.md)）。参数侧前置校验不替代资源属性约束。
 
 来源：[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)。
 
@@ -29,6 +29,12 @@
 }
 ```
 
+## 逻辑 ID 与参数命名的绑定
+
+- 资源逻辑 ID 以部署需求/调用方明确绑定的业务对象名称为准，不是默认取 ROS 类型短名 `Cluster`；需求以「〈业务名〉对应 DashVector 的 Cluster」形式给出绑定时，逻辑 ID 用该业务名，输出/结果名称中的业务前缀可作为核对绑定的线索。
+- 本资源属性名本身以 `Cluster` 开头（`ClusterName`、`ClusterType`）。按「逻辑 ID+属性原名」拼接参数名时，`Cluster` 前缀属于属性原名，不属于逻辑 ID；把类型短名误当逻辑 ID，会同时错位参数名、`Properties` 中的 `Ref` 绑定与输出中 `Fn::GetAtt` 的目标，三者须逐项核对同一逻辑 ID。
+- 修改既有模板时沿用原模板已声明的逻辑 ID 与参数名，不另起一套命名；最小改动与保留规则见[迁移改模板的最小改动与保留规则](knowledge://clouds/aliyun/products/dashvector/migration-template-changes.md)。
+
 ## 资源依赖与部署结构
 
 - 官方 schema 未声明本资源必须依赖其他 ROS 资源，可独立声明；典型模板中的依赖只是 `Properties` 对已声明参数的 `Ref` 引用。
@@ -43,6 +49,8 @@
 - `ClusterName` 含中文或非法符号、长度越界，或与同账户已有集群重名。
 - 遗漏必填属性，或凭 SDK 字段名臆造嵌套结构、网络与计费属性。
 - 假设规格、副本数可以随栈原地更新。
+- 把 ROS 类型短名当作调用方绑定的逻辑 ID，导致参数名、`Ref` 绑定与 `Fn::GetAtt` 目标整体错位。
+- 给未请求的参数或输出自行添加 `Description`、长度/范围约束，或把 schema 的枚举/正则抄成参数 `AllowedValues`/`AllowedPattern`，扩大变更面。
 
 ## 官方来源
 
