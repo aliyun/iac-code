@@ -6,7 +6,7 @@
 
 - 采用便捷账号：没有企业 AD/SSO 集成诉求，账号体系简单，目标是模板化创建终端用户并后续分配云电脑。
 - 不采用便捷账号：需要企业 AD/SSO、既有身份源或复杂身份治理时，先核对无影终端用户账号体系方案，不要把本资源当作 AD 替代。
-- 新建终端用户：声明 `ALIYUN::EdsUser::User`。`EndUserId` 为单独必填属性，联系方式还需满足 `Email` / `Phone` 至少一个；官方摘要未给出对其他 ROS 资源的强制依赖；最小声明、输出引用与条件创建见 [`ALIYUN::EdsUser::User` 模板编写与校验](knowledge://clouds/aliyun/products/edsuser/ros-user-authoring.md)。
+- 新建终端用户：声明 `ALIYUN::EdsUser::User`。`EndUserId` 为单独必填属性，联系方式还需满足 `Email` / `Phone` 至少一个；官方摘要未给出对其他 ROS 资源的强制依赖。参数化创建时显式绑定优先：调用方显式绑定的输入直接引用其指定参数，仅其余未绑定输入按默认命名补参，不重复声明同义参数；输出仅 `EndUserId`，引用指向已声明的用户资源。最小声明、参数绑定取舍、输出引用与条件创建见 [`ALIYUN::EdsUser::User` 模板编写与校验](knowledge://clouds/aliyun/products/edsuser/ros-user-authoring.md)。
 - 账号开通、激活方式、初始密码、组织归属与管理权限：见[便捷账号开通与账号策略](knowledge://clouds/aliyun/products/edsuser/user-account-operations.md)。
 
 ## 关键约束
@@ -20,6 +20,8 @@
 - 官方确认的可引用输出只有 `EndUserId`，不要把 `Email`、`OrgId` 等输入属性推断为输出属性。
 
 ## 官方资料
+
+入口与专题中的约束已对照下列官方资料核对，编写模板时可直接采用；链接用于溯源与延伸阅读，无需先联网抓取，网络受限时不要反复重试（查找顺序与未覆盖字段的查询入口见模板编写专题）。
 
 - 产品介绍：https://help.aliyun.com/zh/wuying-workspace/
 - 便捷账号创建与激活流程：https://help.aliyun.com/zh/wuying-workspace/user-guide/create-a-convenience-user
