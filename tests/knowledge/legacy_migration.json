@@ -286,7 +286,7 @@
     {
       "product": "vpc",
       "heading": "VSwitch 规划",
-      "sha256": "47eb8131e357add59149eb0305c68bb89f5687277745c703f721ed0f213fc4e3",
+      "sha256": "4eadc47354433613826dff8b25c8b416e027714a50d34fbd401ae4b1c3856c75",
       "target": "clouds/aliyun/products/vpc/vpc.md"
     },
     {
@@ -675,6 +675,16 @@
       {
         "url": "https://help.aliyun.com/zh/ecs/user-guide/security-group-rules",
         "verified_at": "2026-12-10"
+      }
+    ],
+    "clouds/aliyun/products/vpc/vpc.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-vswitch",
+        "verified_at": "2026-12-14"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/vpc/frequently-asked-questions",
+        "verified_at": "2026-12-14"
       }
     ]
   },
