@@ -1,6 +1,6 @@
 # 文件存储 NAS
 
-阿里云文件存储 NAS 是面向 ECS、E-HPC、容器服务等计算节点的共享分布式文件系统，兼容 POSIX 文件接口；ROS 编排使用 `ALIYUN::NAS::*` 与 `DATASOURCE::NAS::*` 类型。本页覆盖文件系统、挂载点、权限组、权限规则、文件集、协议服务与导出目录、可用区查询与既有文件系统配置核实。
+阿里云文件存储 NAS 是面向 ECS、E-HPC、容器服务等计算节点的共享分布式文件系统，兼容 POSIX 文件接口；ROS 编排使用 `ALIYUN::NAS::*` 与 `DATASOURCE::NAS::*` 类型。
 
 ## 选型与依赖
 
@@ -21,23 +21,20 @@
 - `ALIYUN::NAS::ProtocolService`：为 CPFS 文件系统创建协议服务，让 VPC 内客户端经 NFS 共享访问；协议类型仅 `NFS`、规格仅 `General`，`VpcId` 须与文件系统 VPC 一致。必填绑定、标识辨析、单值协议/规格的参数化、不可更新项的变更决策与输出读取见[CPFS 协议服务的 NFS 共享访问](knowledge://clouds/aliyun/products/nas/protocol-service-nfs-access.md)。
 - `ALIYUN::NAS::ProtocolMountTarget`：在既有协议服务下创建导出目录，把一个既有文件集或 CPFS 既有目录导出供 VPC 内 NFS 客户端访问；只建协议服务不建导出目录，客户端仍无可挂载对象。必填 `FileSystemId`、`ProtocolServiceId`、`VpcId`、`VSwitchId` 且均不可更新，仅 `Description` 可更新；`FsetId` 与 `Path` 必须二选一，一个文件集或同一目录仅允许一个导出。对象选择、唯一性核实、命名引用与替换决策见[CPFS 协议服务导出目录的对象选择与变更](knowledge://clouds/aliyun/products/nas/protocol-export-directory.md)。
 - `DATASOURCE::NAS::FileSystem`：按 ID 只读查询单个既有文件系统的当前配置（协议、存储、加密、付费与到期等），不接管其生命周期。`FileSystemId` 必填且可更新；`RefreshOptions` 默认 `Never`，栈更新时不重新读取，排查依赖最新配置时显式设 `Always`。核实用法与刷新决策见[既有文件系统的配置核实与刷新策略](knowledge://clouds/aliyun/products/nas/filesystem-config-check.md)。
+- `DATASOURCE::NAS::AccessGroups`：只读盘点既有权限组，返回 `AccessGroupNames` 名称列表与 `AccessGroups` 详情列表，不创建、不修改、不接管生命周期。仅 `AccessGroupName` 与 `RefreshOptions` 两个可选输入且均允许更新；改查询名即更换查询对象，默认 `Never` 栈更新不刷新、需最新结果显式 `Always`。接入既有模板的最小改动与配置保留规则见[权限组列表查询接入与配置保留](knowledge://clouds/aliyun/products/nas/accessgroups-query-preservation.md)。
 - `DATASOURCE::NAS::Zones`：只读查询可用区，返回 `ZoneIds` 与 `Zones`。`FileSystemType` 可选取 `standard`、`extreme` 或 `cpfs`，默认 `all`；`RefreshOptions` 取 `Always` 或 `Never`。
 
 ## 操作决策
 
-- 同栈创建时，挂载点用 `Fn::GetAtt` 引用 `FileSystem` 的 `FileSystemId`，规则用 `Fn::GetAtt` 引用 `AccessGroup` 的 `AccessGroupName`；既有资源用无默认值参数并以 `Ref` 绑定。
+- 同栈创建时，挂载点用 `Fn::GetAtt` 引用 `FileSystem` 的 `FileSystemId`，规则用 `Fn::GetAtt` 引用 `AccessGroup` 的 `AccessGroupName`。
 - 权限组及其规则可独立创建交付；只调整授权时不必重建文件系统或挂载点。
 - 只需选择可用区时优先用 `DATASOURCE::NAS::Zones`，不要为查询而创建文件系统或挂载点。
-- 排查既有文件系统的挂载协议不符、加密疑问或需核对付费与到期信息时，先用 `DATASOURCE::NAS::FileSystem` 读取当前配置再下结论，不要依据旧缓存值判断；绑定与核对清单见[既有文件系统的配置核实与刷新策略](knowledge://clouds/aliyun/products/nas/filesystem-config-check.md)。
-- 跨类型不要沿用同一组字段；`extreme` 与 `cpfs` 的条件必填与枚举须逐项核对官方定义。
+- 排查既有文件系统的协议、加密或付费到期问题时，先用 `DATASOURCE::NAS::FileSystem` 读取当前配置再下结论，不要依据旧缓存值判断；核对清单见[既有文件系统的配置核实与刷新策略](knowledge://clouds/aliyun/products/nas/filesystem-config-check.md)。
 
 ## 易错边界
 
 - `AccessGroupType` 与 `NetworkType` 都可取 `Vpc`，但分属不同资源，不能混用或互相替代。
-- 通用型、极速型与 CPFS 的必填字段和枚举不同，不要互相套用。
-- 协议、存储规格、容量与带宽的支持随地域和可用区变化，创建前先查询目标地域。
-- 取得 `MountTargetDomain` 不等于客户端可挂载；还需网络可达、协议客户端与权限规则配合。
-- 摘录或样例只列出部分取值时按常见示例处理，完整枚举与校验规则以官方定义为准，不据此推断缺失约束。
+- 摘录只列部分取值时按常见示例处理，完整枚举与校验以官方定义为准，不推断缺失约束。
 
 ## 官方资料
 
@@ -50,4 +47,5 @@
 - `ALIYUN::NAS::ProtocolService`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-protocolservice
 - `ALIYUN::NAS::ProtocolMountTarget`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-protocolmounttarget
 - `DATASOURCE::NAS::FileSystem`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-filesystem
+- `DATASOURCE::NAS::AccessGroups`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-accessgroups
 - `DATASOURCE::NAS::Zones`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-zones
