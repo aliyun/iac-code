@@ -1112,7 +1112,10 @@ class AgentLoop:
                     else:
                         pending_event.cancel()
                 await work.task
-            except asyncio.CancelledError:
+            except (asyncio.CancelledError, GeneratorExit):
+                # A2A may stop while publishing our last yielded event. In
+                # that case aclose(), rather than cancellation inside anext(),
+                # must still drain the owned Wiki writer before proving release.
                 work.cancel()
                 # Do not publish a released checkpoint while Wiki can still
                 # write its final metadata. Its tool-free inference uses the
@@ -1284,8 +1287,9 @@ class AgentLoop:
                         git_branch=self._current_git_branch,
                     )
                 memory_prefetch = self._start_memory_prefetch_for_turn(user_input)
-                async for wiki_event in self._prepare_wiki():
-                    yield wiki_event
+                async with aclosing(self._prepare_wiki()) as wiki_events:
+                    async for wiki_event in wiki_events:
+                        yield wiki_event
                 try:
                     async with aclosing(
                         self._run_streaming_inner(
@@ -2253,7 +2257,9 @@ class AgentLoop:
                         once=True,
                     )
                 yield event
-        except asyncio.CancelledError:
+        except (asyncio.CancelledError, GeneratorExit):
+            # Closing a stream parked at a text delta has the same proof
+            # requirements as cancellation while waiting for its next delta.
             if (
                 adapter
                 and self._wiki_preparation_is_idle()
@@ -2420,8 +2426,9 @@ class AgentLoop:
                     ):
                         self._start_wiki_work(original, restoring=True)
                         break
-            async for wiki_event in self._prepare_wiki():
-                yield wiki_event
+            async with aclosing(self._prepare_wiki()) as wiki_events:
+                async for wiki_event in wiki_events:
+                    yield wiki_event
             self._current_turn_text = ""
 
             request_manager = self._provider_manager
