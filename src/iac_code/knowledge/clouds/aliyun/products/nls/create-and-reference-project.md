@@ -14,7 +14,7 @@
 - 当前[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nls-project)未列出必填前置资源或配套资源，项目可作为栈内独立资源声明；不要附加网络、计算或其他依赖。
 - 必填输入为 `Name` 与 `ProjectType`；字段取值与不可更新边界见[选择 NLS 项目类型与 SDK 类型](knowledge://clouds/aliyun/products/nls/select-project-type-and-sdk.md)。
 - 调用方显式指定的参数绑定优先，仅对未指定输入按约定命名生成参数；输出仅用官方确认的 `AppKey` 与 `ProjectId`。绑定条件、`Fn::GetAtt` 写法、`Ref` 边界与逐项复核见[项目输入条件与输出引用](knowledge://clouds/aliyun/products/nls/project-inputs-and-output-references.md)。
-- 项目的四个输入属性均不允许更新。需要变更项目类型、SDK、名称或描述时，先核对替换行为、下游引用和调用方影响，不要假定原地修改生效；迁移顺序与既有项目保护见[项目配置迁移与既有项目保护](knowledge://clouds/aliyun/products/nls/migrate-project-configuration.md)。
+- 变更既有项目配置或改由新模板、新栈交付属于迁移，顺序与既有项目保护见[项目配置迁移与既有项目保护](knowledge://clouds/aliyun/products/nls/migrate-project-configuration.md)。
 
 ## 容易踩的坑
 

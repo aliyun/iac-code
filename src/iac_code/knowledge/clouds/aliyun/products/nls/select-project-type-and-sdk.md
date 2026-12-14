@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-- 创建 `ALIYUN::NLS::Project` 时，当前[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nls-project)要求 `Name` 与 `ProjectType`；`Description` 与 `SdkType` 可选。四个属性均标为“允许更新：否”，变更类型或 SDK 不应依赖栈内属性原地更新。
+- 创建 `ALIYUN::NLS::Project` 时，当前[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nls-project)要求 `Name` 与 `ProjectType`；`Description` 与 `SdkType` 可选。
 - `ProjectType` 决定控制台展示的功能配置入口，不限制 API 调用能力。选择时应优先反映控制台需要管理的配置，而不是把它当作服务权限。
 - `SdkType` 只在设备端解决方案或离线语音合成 SDK 场景核对；普通识别、普通合成或分析项目不要主动补齐。
 
@@ -28,7 +28,7 @@
 
 - 取值逐字匹配、区分大小写；不要翻译、改写或自造变体，也不要把 `ProjectType` 与 `SdkType` 两组取值混用。
 - 把 `SdkType` 当成项目类型，或给非设备场景主动添加 SDK 类型。
-- 期望修改 `ProjectType`、`SdkType`、`Name` 或 `Description` 原地生效；官方资源定义标为不允许更新，确需变更时先核对替换行为和下游引用，迁移顺序与旧项目保护见[项目配置迁移与既有项目保护](knowledge://clouds/aliyun/products/nls/migrate-project-configuration.md)。
+- 期望修改 `Name`、`ProjectType`、`SdkType`、`Description` 原地生效：四个属性均不允许更新，变更取值按[项目配置迁移与既有项目保护](knowledge://clouds/aliyun/products/nls/migrate-project-configuration.md)处理。
 - 因 `GetResourceType` 属性摘要、离线资料或截断摘录把 `ProjectType` 标为可选而省略该属性。官方资源定义页属性表将 `Name` 与 `ProjectType` 均标为必填（已对照定义页原文核实）；表格转写或截断摘录可能错位“必须”列，标注冲突时以定义页原文为准，不据摘要或摘录省略必填属性。
 - 对未给出的长度、字符、联动条件自行推断并写成校验规则。
 
