@@ -1,6 +1,6 @@
 # 文件存储 NAS
 
-阿里云文件存储 NAS 是面向 ECS、E-HPC、容器服务等计算节点的共享分布式文件系统，兼容 POSIX 文件接口；ROS 编排使用 `ALIYUN::NAS::*` 与 `DATASOURCE::NAS::*` 类型。本页覆盖文件系统、挂载点、权限组、权限规则、文件集与可用区查询。
+阿里云文件存储 NAS 是面向 ECS、E-HPC、容器服务等计算节点的共享分布式文件系统，兼容 POSIX 文件接口；ROS 编排使用 `ALIYUN::NAS::*` 与 `DATASOURCE::NAS::*` 类型。本页覆盖文件系统、挂载点、权限组、权限规则、文件集、可用区查询与既有文件系统配置核实。
 
 ## 选型与依赖
 
@@ -17,6 +17,7 @@
 - `ALIYUN::NAS::AccessGroup`：创建权限组容器，返回 `AccessGroupName`。必填 `AccessGroupType` 与 `AccessGroupName`；类型取 `Vpc` 或 `Classic`，名称长度 3–64 个字符，以英文字母（大小写）、数字或中横线开头。`FileSystemType` 可选，取 `standard`（默认）、`extreme` 或 `cpfs`，且不可更新。权限组可独立交付，实际与文件系统的关联由挂载点完成。
 - `ALIYUN::NAS::AccessRule`：在权限组下声明单条授权，返回 `AccessRuleId`。必填 `AccessGroupName`，该属性不可更新。`RWAccessType` 取 `RDWR`（默认）或 `RDONLY`；`UserAccessType` 取 `no_squash`（默认）、`root_squash` 或 `all_squash`；`Priority` 为 1–100 的整数，默认 1。`SourceCidrIp` 用于 IPv4 地址或网段；`Ipv6SourceCidrIp` 用于 IPv6 CIDR，仅极速型 NAS 中国内地各地域且文件系统已开启 IPv6 时支持，并只支持 VPC 网络；IPv4 与 IPv6 互斥。应把来源网段收窄到实际客户端网段。
 - `ALIYUN::NAS::Fileset`：在既有 CPFS 文件系统内按绝对路径创建文件集，返回 `FsetId`、`FileSystemId` 与 `FileSystemPath`。必填 `FileSystemId` 与 `FileSystemPath`；CPFS 文件系统 ID 以 `cpfs-` 开头；路径父目录必须已存在。
+- `DATASOURCE::NAS::FileSystem`：按 ID 只读查询单个既有文件系统的当前配置（协议、存储、加密、付费与到期等），不接管其生命周期。`FileSystemId` 必填且可更新；`RefreshOptions` 默认 `Never`，栈更新时不重新读取，排查依赖最新配置时显式设 `Always`。核实用法与刷新决策见[既有文件系统的配置核实与刷新策略](knowledge://clouds/aliyun/products/nas/filesystem-config-check.md)。
 - `DATASOURCE::NAS::Zones`：只读查询可用区，返回 `ZoneIds` 与 `Zones`。`FileSystemType` 可选取 `standard`、`extreme` 或 `cpfs`，默认 `all`；`RefreshOptions` 取 `Always` 或 `Never`。
 
 ## 操作决策
@@ -24,6 +25,7 @@
 - 同栈创建时，挂载点用 `Fn::GetAtt` 引用 `FileSystem` 的 `FileSystemId`，规则用 `Fn::GetAtt` 引用 `AccessGroup` 的 `AccessGroupName`；既有资源用无默认值参数并以 `Ref` 绑定。
 - 权限组及其规则可独立创建交付；只调整授权时不必重建文件系统或挂载点。
 - 只需选择可用区时优先用 `DATASOURCE::NAS::Zones`，不要为查询而创建文件系统或挂载点。
+- 排查既有文件系统的挂载协议不符、加密疑问或需核对付费与到期信息时，先用 `DATASOURCE::NAS::FileSystem` 读取当前配置再下结论，不要依据旧缓存值判断；绑定与核对清单见[既有文件系统的配置核实与刷新策略](knowledge://clouds/aliyun/products/nas/filesystem-config-check.md)。
 - 跨类型不要沿用同一组字段；`extreme` 与 `cpfs` 的条件必填与枚举须逐项核对官方定义。
 
 ## 易错边界
@@ -42,4 +44,5 @@
 - `ALIYUN::NAS::AccessGroup`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessgroup
 - `ALIYUN::NAS::AccessRule`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-accessrule
 - `ALIYUN::NAS::Fileset`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-fileset
+- `DATASOURCE::NAS::FileSystem`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-filesystem
 - `DATASOURCE::NAS::Zones`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-zones
