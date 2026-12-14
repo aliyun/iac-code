@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-需要防止误删误覆盖、满足加密或容灾要求，或希望自动转储冷数据、清理过期对象与历史版本时使用本专题。存储类型选型见主入口。
+需要防止误删误覆盖、满足加密或容灾要求，希望自动转储冷数据、清理过期对象与历史版本，或要为 Bucket 开启访问日志转存时使用本专题。存储类型选型见主入口。
 
 ## 版本控制
 
@@ -37,9 +37,23 @@
 
 [生命周期概述](https://help.aliyun.com/zh/oss/user-guide/overview-54/) · [存储类型介绍](https://help.aliyun.com/zh/oss/user-guide/overview-53/)
 
+## 访问日志转存
+
+- 业务 Bucket 已上线且模板按名称引用、只需补开访问日志时，选用独立资源 `ALIYUN::OSS::BucketLogging`：`Bucket` 填源 Bucket 名称，`TargetBucket` 指向独立日志桶集中存放访问日志；不接管 Bucket 本体与创建配置，也不需要重建业务桶。目标日志桶既可按名称复用既有桶，也可由同栈 `ALIYUN::OSS::Bucket` 创建并用 `Fn::GetAtt` 取 `Name` 绑定。
+- 若 Bucket 本体由同栈 `ALIYUN::OSS::Bucket` 创建并统一托管，可继续使用其 `LoggingConfiguration`（见下文“日志与资源管理”）；选择依据是是否接管 Bucket 本体，以及是否需要独立管理日志转存字段。
+- 源桶边界：`Bucket` 必填且不允许更新。资源创建后不能通过修改该属性把日志配置改挂到另一个源桶；要为另一个源桶开启日志，应为该桶单独创建 `ALIYUN::OSS::BucketLogging`。
+- 可原地调整的字段：`TargetBucket` 必填且允许更新；`LoggingRole` 与 `TargetPrefix` 可选且允许更新，`TargetPrefix` 可为空。调整日志接收桶、前缀或授权角色不需要重建源桶，也不要因这些调整误触发资源替换。
+- 目标桶前提：`TargetBucket` 应为具备日志写入授权的存储桶。模板只绑定目标桶名称，不表示账号侧授权已就绪；部署前按官方资源文档与账号配置核对。[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketlogging)
+- 输出用法：`Fn::GetAtt` 可返回 `TargetBucket`（存储访问日志的桶）、`TargetPrefix`（保存日志对象的前缀，可为空）与 `LoggingRole`（用于存储桶日志记录的授权角色）。需要把这些结果暴露给栈输出或下游引用时，读取对应返回属性。
+- 常见误判：把源 `Bucket` 不可更新误解为必须重建业务桶才能补开日志；或反过来以为更换源桶可以原地更新，而调整 `TargetBucket`、`TargetPrefix`、`LoggingRole` 反而需要重建。
+- 其他部署前提与云端生效结果不在本页依据中给出；需要核实时以资源 schema 和账号侧配置为准。
+
+[ALIYUN::OSS::BucketLogging schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketlogging)
+
 ## 日志与资源管理
 
 - `LoggingConfiguration` 将访问日志转存到指定日志 Bucket；日志 Bucket 与业务 Bucket 分离，避免权限混用和误删。
+- 按名称复用的已上线 Bucket 补开日志，或需要独立调整转存字段时，使用独立资源 `ALIYUN::OSS::BucketLogging`，选型、更新边界与输出用法见上节“访问日志转存”。
 - `ResourceGroupId` 与 `Tags` 用于接入既有的资源组与标签体系，值与账号现有管理维度对齐。
 
 [资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
