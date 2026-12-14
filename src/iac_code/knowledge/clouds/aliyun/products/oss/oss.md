@@ -32,6 +32,7 @@
 
 - 同栈创建：使用 `ALIYUN::OSS::Bucket` 管理 Bucket 本体与配置。`BucketName` 必填且在 OSS 范围内全局唯一，建议由调用方参数提供；输出 `Name`、`DomainName`、`InternalDomainName`、`Arn` 供同栈资源引用。[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
 - 复用已有 Bucket：使用 `DATASOURCE::OSS::Bucket` 按名称查询既有 Bucket，输出 `Name`、`ExtranetEndpoint`、`IntranetEndpoint`、`Location`、`StorageClass`、`Owner`、`CreateTime`，用于应用配置或跨资源连接；`RefreshOptions` 取值 Always / Never，控制栈更新时是否刷新查询结果。数据源只读取信息，不接管已有配置。[数据源 schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-oss-bucket)
+- 栈内预建上传路径时，先确定目标 Bucket（同栈 `ALIYUN::OSS::Bucket` 或已核实的既有桶），再使用 `ALIYUN::OSS::Directory` 新建目录。`BucketName` 与 `DirectoryName` 必填且不允许更新，`DeletionForce` 默认 false 且允许更新。命名自查、输入绑定与删栈前对象处置见 [目录常见故障与配置排查](knowledge://clouds/aliyun/products/oss/directory-troubleshooting.md)。[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-directory)
 - 为已上线、按名称引用的 Bucket 补开访问日志：无需重建业务桶或接管 Bucket 配置，使用独立资源 `ALIYUN::OSS::BucketLogging` 把访问日志集中存入独立日志桶；源 `Bucket` 必填且不允许原地更新，目标桶、日志前缀与授权角色的更新边界见 [数据保护与生命周期](knowledge://clouds/aliyun/products/oss/data-protection-lifecycle.md)。[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketlogging)
 - 公共访问阻断可作为独立资源 `ALIYUN::OSS::BucketPublicAccessBlock` 管理；与 Bucket 同栈管理时，也可直接使用 `ALIYUN::OSS::Bucket` 的 `BlockPublicAccess` 属性。[BucketPublicAccessBlock](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucketpublicaccessblock) · [Bucket](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket)
 
@@ -47,5 +48,6 @@
 - [应用接入 OSS](knowledge://clouds/aliyun/products/oss/application-integration.md)：应用读写身份、Endpoint 与对象路径映射、直传与挂载初始化。
 - [Bucket 访问控制](knowledge://clouds/aliyun/products/oss/bucket-access-control.md)：ACL 分级、阻止公共访问、RAM 授权与防盗链。
 - [数据保护与生命周期](knowledge://clouds/aliyun/products/oss/data-protection-lifecycle.md)：版本控制、服务端加密、跨区域复制、生命周期，以及独立 `ALIYUN::OSS::BucketLogging` 的访问日志转存选型、更新边界与输出引用。
+- [目录常见故障与配置排查](knowledge://clouds/aliyun/products/oss/directory-troubleshooting.md)：目录命名自查、Bucket 与目录绑定、输出引用和强制删除决策。
 - [静态网站托管与内容分发](knowledge://clouds/aliyun/products/oss/static-website-cdn.md)：默认首页与 404、自定义域名、CDN 组合。
 - [CDN 多源站、条件回源与私有 OSS 鉴权](knowledge://clouds/aliyun/products/cdn/origins.md)：源站分流、回源鉴权与访问鉴权组合。
