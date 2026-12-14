@@ -214,6 +214,9 @@ def _key(credential: AliyunCredential) -> tuple[str, str]:
 
 def retain_external_cache(credential: AliyunCredential) -> None:
     """Discard old configurations while preserving an explicitly validated saved command."""
+    if credential.mode == "ChainableRamRoleArn" and credential.source is not None:
+        credential.source.credential_source_path = credential.credential_source_path
+        credential = credential.source
     keep = _key(credential) if credential.mode == "External" else None
     with _cache_lock:
         for key in list(_cache):
@@ -290,14 +293,14 @@ def external_cache_summary(credential: AliyunCredential) -> dict[str, Any]:
     cached = snapshot is not None and _usable(snapshot, credential.external_cache_ttl)
     return {
         "cached": cached,
-        "credentialMode": snapshot.mode if cached and snapshot is not None else None,
-        "credentialExpiration": snapshot.expiration if cached and snapshot is not None else None,
-        "suggestedTtl": snapshot.suggested_ttl if cached and snapshot is not None else DEFAULT_CACHE_TTL,
+        "credentialMode": snapshot.mode if snapshot is not None else None,
+        "credentialExpiration": snapshot.expiration if snapshot is not None else None,
+        "suggestedTtl": snapshot.suggested_ttl if snapshot is not None else DEFAULT_CACHE_TTL,
         "effectiveTtl": snapshot.ttl(credential.external_cache_ttl)
-        if cached and snapshot is not None
+        if snapshot is not None
         else (credential.external_cache_ttl or DEFAULT_CACHE_TTL),
         "cachedUntil": (
-            int(snapshot.fetched_at + snapshot.ttl(credential.external_cache_ttl)) if cached and snapshot else None
+            int(snapshot.fetched_at + snapshot.ttl(credential.external_cache_ttl)) if snapshot is not None else None
         ),
     }
 

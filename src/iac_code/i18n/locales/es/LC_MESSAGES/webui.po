@@ -4762,3 +4762,31 @@ msgstr "Calculado a partir de la caducidad de las credenciales, con un margen de
 #: src/iac_code/web/static/js/components/workspace.js
 msgid "No expiry provided; defaults to 3600 seconds."
 msgstr "Sin fecha de caducidad; la caché dura 3600 segundos de forma predeterminada."
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Chained RAM role"
+msgstr "Rol RAM encadenado"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validate credential chain"
+msgstr "Validar cadena de credenciales"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Source credentials"
+msgstr "Credenciales de origen"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential type"
+msgstr "Tipo de credenciales"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Target role"
+msgstr "Rol de destino"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validating credential chain…"
+msgstr "Validando cadena de credenciales…"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential chain validated."
+msgstr "Cadena de credenciales validada."

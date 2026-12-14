@@ -15291,3 +15291,12 @@ msgstr "Cache-TTL (Sekunden)"
 #, python-brace-format
 msgid "External credential validation failed: {code}."
 msgstr "Prüfung der externen Zugangsdaten fehlgeschlagen: {code}."
+
+#: src/iac_code/commands/auth.py
+msgid "Chained RAM role"
+msgstr "Verkettete RAM-Rolle"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "Credential chain validation failed: {code}."
+msgstr "Prüfung der Zugangsdatenkette fehlgeschlagen: {code}."

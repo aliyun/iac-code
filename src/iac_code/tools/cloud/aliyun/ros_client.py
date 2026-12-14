@@ -58,7 +58,7 @@ class RosClientFactory:
                 user_agent=user_agent,
             )
 
-        if mode in {"RamRoleArn", "EcsRamRole", "External"}:
+        if mode in {"RamRoleArn", "EcsRamRole", "External", "ChainableRamRoleArn"}:
             from iac_code.services.providers.aliyun_credentials_runtime import aliyun_credential_runtime
 
             # The runtime always returns a client for these dynamic modes; the SDK

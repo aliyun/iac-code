@@ -1209,6 +1209,8 @@ def _aliyun_credential_mode_label(mode: str) -> str:
         return _("OAuth Login (Browser)")
     if mode == "External":
         return _("External command")
+    if mode == "ChainableRamRoleArn":
+        return _("Chained RAM role")
     return mode
 
 
@@ -1439,7 +1441,7 @@ def _aliyun_credential_flow() -> str | None | _BackSentinel:
     )
 
     title = _("Configure Alibaba Cloud credentials")
-    credential_modes = [mode for mode in CREDENTIAL_MODES if mode != "External"]
+    credential_modes = [mode for mode in CREDENTIAL_MODES if mode not in {"External", "ChainableRamRoleArn"}]
 
     # Load existing credentials from both sources
     iac_code_cred = AliyunCredentials._load_from_iac_code_config()

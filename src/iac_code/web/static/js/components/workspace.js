@@ -1,4 +1,5 @@
 import { t, currentLang } from "../i18n.js?v=web-repl-ui-277";
+import { createRoleChainEditor } from "./role-chain.js?v=role-chain-v4";
 
 // 设置导航精简:状态/流水线/搜索不再作为导航项(状态经 render/showResult、流水线经
 // 流水线工作区、搜索经侧栏按钮等编程式入口打开),其面板仍在 buildPanels 里注册。
@@ -23,9 +24,10 @@ const NAV_GROUPS = [
 
 const CLOUD_VENDORS = [{ id: "aliyun", label: t("Alibaba Cloud") }];
 
-const CREDENTIAL_MODE_ORDER = ["AK", "StsToken", "RamRoleArn", "EcsRamRole", "OAuth", "External"];
+const CREDENTIAL_MODE_ORDER = ["AK", "StsToken", "RamRoleArn", "EcsRamRole", "OAuth", "External", "ChainableRamRoleArn"];
 
 const CLOUD_MODE_LABELS = {
+  ChainableRamRoleArn: t("Chained RAM role"),
   AK: t("AccessKey"),
   StsToken: t("STS Token"),
   RamRoleArn: t("RAM role"),
@@ -1143,6 +1145,18 @@ function createCloudPanel(api, context) {
   const saveCloudButton = makeButton(t("Save cloud credentials"), "workspace-cloud-save", "workspace-action workspace-action-primary");
   const actions = makeElement("div", { className: "workspace-provider-form-footer" });
   actions.append(saveCloudButton);
+  let roleChainEditor = null;
+  const updateChainSave = () => {
+    if (selectedValue(cloudModeSelect) === "ChainableRamRoleArn") saveCloudButton.disabled = !roleChainEditor?.isValidated();
+  };
+  const chainEditor = () => {
+    if (!roleChainEditor) roleChainEditor = createRoleChainEditor(api, {
+      makeElement, makeField, makeTextInput, makePasswordInput, withPasswordToggle, makeNumberInput,
+      makeSelect, appendOption, makeButton, formatLocalEpoch,
+    }, { confirmSecretReveal: context.confirmSecretReveal, getRegion: () => regionChoice.value.trim(), onStateChange: updateChainSave });
+    return roleChainEditor;
+  };
+  regionChoice.wrap.addEventListener("input", () => roleChainEditor?.invalidate());
 
   // result 仅承载加载/保存/出错的状态提示,成功后隐藏——不再往这里堆一坨凭证摘要 JSON。
   const result = makeElement("pre", { className: "workspace-result" });
@@ -1196,7 +1210,12 @@ function createCloudPanel(api, context) {
 
   const renderModeFields = () => {
     const mode = selectedValue(cloudModeSelect) || "AK";
+    const isRoleChain = mode === "ChainableRamRoleArn";
+    credCard.classList.toggle("is-role-chain", isRoleChain);
+    actions.classList.toggle("has-role-chain-actions", isRoleChain);
+    actions.replaceChildren(...(isRoleChain ? [chainEditor().validationElement, saveCloudButton] : [saveCloudButton]));
     const rows = [];
+    if (mode === "ChainableRamRoleArn") rows.push(chainEditor().element);
     if (mode === "AK" || mode === "StsToken" || mode === "RamRoleArn") {
       rows.push(makeField(t("AccessKeyId"), cloudAccessKeyIdInput, t("Alibaba Cloud access key ID"), hintFor("accessKeyId")));
       rows.push(makeField(t("AccessKeySecret"), cloudAccessKeySecretField.wrap, t("Access key secret; stored locally only"), hintFor("hasAccessKeySecret", { secret: true })));
@@ -1267,6 +1286,7 @@ function createCloudPanel(api, context) {
     // OAuth 登录成功即自动持久化,无需「加载/保存」——隐藏底部按钮避免误解。
     actions.hidden = mode === "OAuth";
     saveCloudButton.disabled = mode === "External" && !externalValidated;
+    updateChainSave();
     modeFields.replaceChildren(...rows);
   };
 
@@ -1298,6 +1318,7 @@ function createCloudPanel(api, context) {
   // 密钥输入回填后始终先隐藏,避免明文默认可见。
   const applyCloudInputs = (mode) => {
     const match = Boolean(savedCloud && savedCloud.mode && savedCloud.mode === mode);
+    if (mode === "ChainableRamRoleArn") chainEditor().load(match ? savedCloud : null, !match ? savedCloud : null);
     cloudAccessKeyIdInput.value = match ? savedCloud.accessKeyId || "" : "";
     cloudAccessKeySecretInput.value = match ? savedCloud.accessKeySecret || "" : "";
     cloudStsTokenInput.value = match ? savedCloud.stsToken || "" : "";
@@ -1325,6 +1346,7 @@ function createCloudPanel(api, context) {
 
   const cloudPayloadFromForm = () => {
     const mode = selectedValue(cloudModeSelect);
+    if (mode === "ChainableRamRoleArn") return chainEditor().payload(regionChoice.value.trim());
     if (mode === "External" && externalTtlManual &&
         (!externalTtlInput.value.trim() || !Number.isInteger(Number(externalTtlInput.value)) || Number(externalTtlInput.value) < 1)) {
       throw new Error(t("Cache TTL must be a positive number of seconds."));
@@ -1365,6 +1387,13 @@ function createCloudPanel(api, context) {
     // 后端回传的已保存原始凭证值(仅来自本地 .cloud-credentials.yml,Web 仅监听 127.0.0.1),
     // 存快照供输入框预填与切换认证方式时重置/回填——注意不写入下方 result 摘要,避免明文外泄。
     savedCloud = {
+      source: payload?.source || null,
+      roleChain: payload?.roleChain || null,
+      expiredSeconds: payload?.expiredSeconds ?? 3600,
+      stsRegion: payload?.stsRegion || "",
+      region: summaryPayload.region || "",
+      configured: Boolean(summaryPayload.configured),
+      oauthSiteType: summaryPayload.oauthSiteType || "CN",
       mode: summaryPayload.mode || "",
       accessKeyId: (payload && payload.accessKeyId) || "",
       accessKeySecret: (payload && payload.accessKeySecret) || "",
@@ -1415,6 +1444,7 @@ function createCloudPanel(api, context) {
 
   cloudModeSelect.addEventListener("change", () => {
     requestToken++;
+    roleChainEditor?.cancel();
     // 若正在等待 OAuth(取消按钮可见),切换认证方式即视为放弃本次登录。
     if (!oauthCancelButton.hidden) {
       oauthAbortController?.abort();

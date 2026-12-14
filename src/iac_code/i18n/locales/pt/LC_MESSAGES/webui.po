@@ -4745,3 +4745,31 @@ msgstr "Calculado a partir da validade das credenciais, com margem de 60 segundo
 #: src/iac_code/web/static/js/components/workspace.js
 msgid "No expiry provided; defaults to 3600 seconds."
 msgstr "Sem data de expiração; o cache usa 3600 segundos por padrão."
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Chained RAM role"
+msgstr "Função RAM em cadeia"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validate credential chain"
+msgstr "Validar cadeia de credenciais"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Source credentials"
+msgstr "Credenciais de origem"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential type"
+msgstr "Tipo de credencial"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Target role"
+msgstr "Função de destino"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validating credential chain…"
+msgstr "Validando cadeia de credenciais…"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential chain validated."
+msgstr "Cadeia de credenciais validada."

@@ -352,6 +352,10 @@ class AliyunCredentialRuntime:
         from alibabacloud_credentials.client import Client as CredentialClient
 
         mode = getattr(credential, "mode", "AK")
+        if mode == "ChainableRamRoleArn":
+            from iac_code.services.providers.aliyun_role_chain import RoleChainCredentialsProvider
+
+            return CredentialClient(provider=RoleChainCredentialsProvider(credential))
         if mode == "EcsRamRole":
             return CredentialClient(provider=self.ecs_adapter(credential))
         if mode == "External":
@@ -369,10 +373,16 @@ class AliyunCredentialRuntime:
         client_factory: Callable[[Any], Any] | None = None,
     ) -> AliyunCredential:
         """Return a credential that static AK/STS transports can sign with."""
-        if credential.mode == "External":
+        if credential.mode in {"External", "ChainableRamRoleArn"}:
             from iac_code.services.providers.aliyun_external import ExternalCredentialsProvider
+            from iac_code.services.providers.aliyun_role_chain import RoleChainCredentialsProvider
 
-            credentials = await ExternalCredentialsProvider(credential).get_credentials_async()
+            provider = (
+                RoleChainCredentialsProvider(credential)
+                if credential.mode == "ChainableRamRoleArn"
+                else ExternalCredentialsProvider(credential)
+            )
+            credentials = await provider.get_credentials_async()
             token = credentials.get_security_token() or ""
             return AliyunCredential(
                 mode="StsToken" if token else "AK",

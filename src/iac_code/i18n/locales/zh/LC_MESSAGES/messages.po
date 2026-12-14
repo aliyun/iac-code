@@ -13804,3 +13804,12 @@ msgstr "缓存 TTL（秒）"
 #, python-brace-format
 msgid "External credential validation failed: {code}."
 msgstr "外部凭证校验失败：{code}。"
+
+#: src/iac_code/commands/auth.py
+msgid "Chained RAM role"
+msgstr "链式 RAM 角色"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "Credential chain validation failed: {code}."
+msgstr "凭证链校验失败：{code}。"

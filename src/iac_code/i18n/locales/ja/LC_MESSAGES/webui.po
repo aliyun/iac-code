@@ -4566,3 +4566,31 @@ msgstr "認証情報の有効期限から自動設定されます（60 秒の余
 #: src/iac_code/web/static/js/components/workspace.js
 msgid "No expiry provided; defaults to 3600 seconds."
 msgstr "有効期限が指定されていないため、既定値の 3600 秒を使用します。"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Chained RAM role"
+msgstr "RAM ロールチェーン"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validate credential chain"
+msgstr "認証情報チェーンを検証"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Source credentials"
+msgstr "ソース認証情報"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential type"
+msgstr "認証情報の種類"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Target role"
+msgstr "対象ロール"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validating credential chain…"
+msgstr "認証情報チェーンを検証中…"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential chain validated."
+msgstr "認証情報チェーンの検証に成功しました。"

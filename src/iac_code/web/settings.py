@@ -699,6 +699,11 @@ def save_aliyun_cloud(data: dict[str, Any]) -> dict[str, Any]:
         AliyunCredentials.save(credential)
         return _aliyun_summary(credential)
 
+    if mode == "ChainableRamRoleArn":
+        credential = _role_chain_from_form(data)
+        AliyunCredentials.save(credential)
+        return _aliyun_summary(credential)
+
     existing = AliyunCredentials.load()
     credential = AliyunCredential(
         mode=mode,
@@ -776,7 +781,68 @@ def validate_aliyun_external(data: dict[str, Any]) -> dict[str, Any]:
     return _aliyun_summary(credential)
 
 
-def _save_aliyun_oauth_token(site: str, region: str, token: Any) -> dict[str, Any]:
+def _role_chain_from_form(data: dict[str, Any]) -> AliyunCredential:
+    from iac_code.services.providers.aliyun_role_chain import credential_data, credential_from_data, oauth_source
+
+    source = data.get("source")
+    saved_owner = None
+    if isinstance(source, dict) and source.get("mode") == "OAuth":
+        session_id = _optional_string(source, "oauthSessionId", "oauth_session_id") or ""
+        stored = AliyunCredentials.load_from_iac_code_config()
+        if (
+            stored is not None
+            and stored.mode == "ChainableRamRoleArn"
+            and stored.source is not None
+            and session_id
+            and stored.source.oauth_session_id == session_id
+        ):
+            saved_owner = stored
+            available = stored.source
+        elif (
+            stored is not None
+            and stored.mode == "OAuth"
+            and source.get("useSavedOAuth") is True
+            and source.get("oauthSiteType") == stored.oauth_site_type
+        ):
+            saved_owner = stored
+            available = stored
+        else:
+            available = oauth_source(session_id)
+        if available is not None:
+            data = {**data, "source": credential_data(available)}
+    credential = credential_from_data({**data, "mode": "ChainableRamRoleArn"})
+    if saved_owner is not None and credential.source is not None:
+        # Only a server-loaded login may update its own rotated tokens during validation.
+        credential.credential_source_path = saved_owner.credential_source_path
+        credential.source.credential_source = "iac_code"
+        if not credential.source.oauth_session_id:
+            credential.source.oauth_session_id = secrets.token_hex(16)
+    return credential
+
+
+def validate_aliyun_role_chain(data: dict[str, Any]) -> dict[str, Any]:
+    from iac_code.services.providers.aliyun_role_chain import validate_role_chain
+
+    try:
+        credential = _role_chain_from_form(data)
+        validate_role_chain(credential)
+    except ValueError as error:
+        raise ValueError(_("Credential chain validation failed: {code}.").format(code=str(error))) from None
+    return _aliyun_summary(credential)
+
+
+def _oauth_source_summary(credential: AliyunCredential) -> dict[str, Any]:
+    return {
+        "mode": "OAuth",
+        "configured": bool(credential.oauth_refresh_token),
+        "oauthSiteType": credential.oauth_site_type,
+        "oauthSessionId": credential.oauth_session_id,
+        "oauthAccessTokenExpire": credential.oauth_access_token_expire or None,
+        "oauthRefreshTokenExpire": credential.oauth_refresh_token_expire or None,
+    }
+
+
+def _save_aliyun_oauth_token(site: str, region: str, token: Any, *, source_only: bool = False) -> dict[str, Any]:
     existing = AliyunCredentials.load()
     existing_region = existing.region_id if existing is not None else ""
     credential = AliyunCredential(
@@ -788,6 +854,14 @@ def _save_aliyun_oauth_token(site: str, region: str, token: Any) -> dict[str, An
         oauth_refresh_token_expire=token.refresh_token_expire,
         region_id=region or existing_region or DEFAULT_REGION,
     )
+    if source_only:
+        import uuid
+
+        from iac_code.services.providers.aliyun_role_chain import remember_oauth_source
+
+        credential.oauth_session_id = uuid.uuid4().hex
+        remember_oauth_source(credential)
+        return _oauth_source_summary(credential)
     try:
         credential = AliyunCredentials.refresh_oauth_if_needed(credential)
     except AliyunOAuthError:
@@ -812,6 +886,8 @@ def login_aliyun_oauth(
         )
     except AliyunOAuthError as exc:
         raise ValueError(str(exc)) from exc
+    if data.get("sourceOnly") is True:
+        return _save_aliyun_oauth_token(site, region, token, source_only=True)
     return _save_aliyun_oauth_token(site, region, token)
 
 
@@ -820,6 +896,7 @@ class _ManualAliyunOAuthFlow:
     authorization: OAuthAuthorization
     region: str
     expires_at: float
+    source_only: bool = False
 
 
 class AliyunOAuthManualFlowStore:
@@ -839,7 +916,9 @@ class AliyunOAuthManualFlowStore:
         expires_at = float(self._clock()) + self._ttl_seconds
         with self._lock:
             self._remove_expired(float(self._clock()))
-            self._flows[flow_id] = _ManualAliyunOAuthFlow(authorization, region, expires_at)
+            self._flows[flow_id] = _ManualAliyunOAuthFlow(
+                authorization, region, expires_at, data.get("sourceOnly") is True
+            )
         return {
             "flowId": flow_id,
             "authorizationUrl": authorization.authorization_url,
@@ -860,6 +939,8 @@ class AliyunOAuthManualFlowStore:
             token = exchange_oauth_authorization_code(flow.authorization, code)
         except AliyunOAuthError as exc:
             raise ValueError(str(exc)) from exc
+        if flow.source_only:
+            return _save_aliyun_oauth_token(flow.authorization.site_type, flow.region, token, source_only=True)
         return _save_aliyun_oauth_token(flow.authorization.site_type, flow.region, token)
 
     def _remove_expired(self, now: float) -> None:
@@ -1083,6 +1164,26 @@ def _remove_llm_key(provider_key: str) -> None:
 
 
 def _aliyun_summary(credential: AliyunCredential) -> dict[str, Any]:
+    if credential.mode == "ChainableRamRoleArn":
+        from iac_code.services.providers.aliyun_role_chain import role_chain_summary
+
+        source = credential.source
+        return {
+            "mode": credential.mode,
+            "configured": source is not None,
+            "region": credential.region_id,
+            "ramRoleArn": credential.ram_role_arn,
+            "ramSessionName": credential.ram_session_name,
+            "expiredSeconds": credential.expired_seconds,
+            "stsRegion": credential.sts_region,
+            "source": (_oauth_source_summary(source) if source.mode == "OAuth" else _aliyun_summary(source))
+            if source is not None
+            else None,
+            "roleChain": role_chain_summary(credential),
+            "accessKeyId": None,
+            "accessKeySecret": None,
+            "stsToken": None,
+        }
     if credential.mode == "External":
         from iac_code.services.providers.aliyun_external import external_cache_summary
 

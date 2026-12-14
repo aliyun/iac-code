@@ -14061,3 +14061,12 @@ msgstr "キャッシュ TTL（秒）"
 #, python-brace-format
 msgid "External credential validation failed: {code}."
 msgstr "外部認証情報の検証に失敗しました: {code}。"
+
+#: src/iac_code/commands/auth.py
+msgid "Chained RAM role"
+msgstr "RAM ロールチェーン"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "Credential chain validation failed: {code}."
+msgstr "認証情報チェーンの検証に失敗しました: {code}。"

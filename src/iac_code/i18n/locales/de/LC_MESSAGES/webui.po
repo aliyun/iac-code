@@ -4778,3 +4778,31 @@ msgstr "Aus der Gültigkeit der Zugangsdaten berechnet, mit 60 Sekunden Puffer."
 #: src/iac_code/web/static/js/components/workspace.js
 msgid "No expiry provided; defaults to 3600 seconds."
 msgstr "Kein Ablauf angegeben; die Standard-Cache-Dauer beträgt 3600 Sekunden."
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Chained RAM role"
+msgstr "Verkettete RAM-Rolle"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validate credential chain"
+msgstr "Zugangsdatenkette prüfen"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Source credentials"
+msgstr "Quellzugangsdaten"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential type"
+msgstr "Art der Zugangsdaten"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Target role"
+msgstr "Zielrolle"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validating credential chain…"
+msgstr "Zugangsdatenkette wird geprüft…"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential chain validated."
+msgstr "Zugangsdatenkette wurde geprüft."

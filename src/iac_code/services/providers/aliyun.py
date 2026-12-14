@@ -4,7 +4,7 @@ import os
 import threading
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, fields
 from functools import wraps
@@ -19,11 +19,15 @@ DEFAULT_REGION = "cn-hangzhou"
 DEFAULT_ALIYUN_CLI_CONFIG_PATH = os.path.expanduser("~/.aliyun/config.json")
 
 # Credential modes matching aliyun CLI
-CREDENTIAL_MODES = ["AK", "StsToken", "RamRoleArn", "EcsRamRole", "OAuth", "External"]
+CREDENTIAL_MODES = ["AK", "StsToken", "RamRoleArn", "EcsRamRole", "OAuth", "External", "ChainableRamRoleArn"]
 
 # Fields definition for each credential mode
 # Each field: (name, label, sensitive)
 MODE_FIELDS: dict[str, list[tuple[str, str, bool]]] = {
+    "ChainableRamRoleArn": [
+        ("ram_role_arn", "RAM Role ARN", False),
+        ("ram_session_name", "Session Name", False),
+    ],
     "External": [
         ("process_command", "External command", False),
         ("external_cache_ttl", "Cache TTL (seconds)", False),
@@ -64,6 +68,7 @@ MODE_FIELDS: dict[str, list[tuple[str, str, bool]]] = {
 
 # Display names for credential modes (English, translatable via i18n)
 MODE_DISPLAY_NAMES: dict[str, str] = {
+    "ChainableRamRoleArn": "Chained RAM role",
     "External": "External command",
     "AK": "AccessKey",
     "StsToken": "STS Token",
@@ -77,6 +82,7 @@ MODE_DISPLAY_NAMES: dict[str, str] = {
 # not always return refresh_expires_in, so callers must not treat every declared
 # field as mandatory.
 MODE_REQUIRED_FIELDS: dict[str, set[str]] = {
+    "ChainableRamRoleArn": {"source", "ram_role_arn"},
     "External": {"process_command"},
     "AK": {"access_key_id", "access_key_secret"},
     "StsToken": {"access_key_id", "access_key_secret", "sts_token", "sts_expiration"},
@@ -110,6 +116,9 @@ class AliyunCredential:
     process_command: str = field(default="", repr=False)
     # None detects TTL from the returned expiration, falling back to one hour.
     external_cache_ttl: int | None = None
+    source: "AliyunCredential | None" = field(default=None, repr=False)
+    expired_seconds: int = 3600
+    sts_region: str = ""
     oauth_site_type: str = ""
     oauth_access_token: str = ""
     oauth_refresh_token: str = ""
@@ -275,6 +284,7 @@ class AliyunCredentials:
         *,
         oauth_client: Any | None = None,
         now: int | None = None,
+        save_callback: Callable[["AliyunCredential"], None] | None = None,
     ) -> AliyunCredential:
         """Refresh OAuth-backed STS credentials before Alibaba Cloud API use."""
         from iac_code.services.providers.aliyun_oauth import (
@@ -299,7 +309,9 @@ class AliyunCredentials:
 
         source_path = (
             Path(credential.credential_source_path).resolve(strict=False)
-            if credential.credential_source == "iac_code" and credential.credential_source_path
+            if save_callback is None
+            and credential.credential_source == "iac_code"
+            and credential.credential_source_path
             else None
         )
         lock = _cloud_credential_file_lock(source_path) if source_path is not None else nullcontext()
@@ -340,7 +352,7 @@ class AliyunCredentials:
                     # Refresh tokens rotate. Persist the replacement before any
                     # later network request so a transient STS exchange failure
                     # cannot strand the old, already-invalid token on disk.
-                    AliyunCredentials.save(credential)
+                    (save_callback or AliyunCredentials.save)(credential)
 
                 if not credential.oauth_access_token:
                     raise AliyunOAuthReloginRequired(_("Alibaba Cloud OAuth access token is missing."))
@@ -357,14 +369,14 @@ class AliyunCredentials:
                     credential.oauth_refresh_token = token.refresh_token
                     credential.oauth_access_token_expire = token.access_token_expire
                     credential.oauth_refresh_token_expire = token.refresh_token_expire
-                    AliyunCredentials.save(credential)
+                    (save_callback or AliyunCredentials.save)(credential)
                     sts = client.exchange_access_token_for_sts(credential.oauth_access_token)
                 credential.access_key_id = sts.access_key_id
                 credential.access_key_secret = sts.access_key_secret
                 credential.sts_token = sts.sts_token
                 credential.sts_expiration = sts.sts_expiration
 
-                AliyunCredentials.save(credential)
+                (save_callback or AliyunCredentials.save)(credential)
                 return credential
             finally:
                 if owns_client:
@@ -386,6 +398,14 @@ class AliyunCredentials:
         mode = aliyun_data.get("mode", "AK")
         if mode not in CREDENTIAL_MODES:
             return None
+
+        if mode == "ChainableRamRoleArn":
+            from iac_code.services.providers.aliyun_role_chain import credential_from_data
+
+            credential = credential_from_data(aliyun_data)
+            credential.credential_source = "iac_code"
+            credential.credential_source_path = str(path)
+            return credential
 
         if mode == "EcsRamRole":
             credential = _ecs_ram_role_credential(
@@ -463,6 +483,9 @@ class AliyunCredentials:
             return None
 
         mode = profile.get("mode", "AK")
+        # Named CLI source_profile references are separate from native embedded sources.
+        if mode == "ChainableRamRoleArn":
+            return None
         # aliyun CLI 的 EcsRamRole profile 必须被显式识别:否则它会落入下面的通用分支,
         # 被当成「已配置但 AK 为空」的凭证,后续请求用空 AK 签名。
         if mode == "EcsRamRole":
@@ -565,6 +588,14 @@ class AliyunCredentials:
                 continue
             aliyun_data[field_name] = value
 
+        if credential.mode == "ChainableRamRoleArn":
+            from iac_code.services.providers.aliyun_role_chain import credential_data
+
+            source = credential.source
+            if source is not None and source.mode == "OAuth" and not source.oauth_session_id:
+                source.oauth_session_id = uuid.uuid4().hex
+            aliyun_data = credential_data(credential)
+
         cloud_creds["aliyun"] = aliyun_data
         _save_yaml(path, cloud_creds)
         credential.credential_source = "iac_code"
@@ -578,6 +609,9 @@ class AliyunCredentials:
         from iac_code.services.providers.aliyun_external import retain_external_cache
 
         retain_external_cache(credential)
+        from iac_code.services.providers.aliyun_role_chain import retain_role_chain_cache
+
+        retain_role_chain_cache(credential)
 
     @staticmethod
     def _save_to_aliyun_cli_format(credential: AliyunCredential, config_path: str) -> None:

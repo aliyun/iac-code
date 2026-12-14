@@ -96,6 +96,10 @@ def credential_reference_context(credential: Any) -> dict[str, str]:
         identity = tuple(getattr(credential, key) for key in identity_fields)
         if credential.mode == "External":
             identity += (credential.process_command,)
+        if credential.mode == "ChainableRamRoleArn":
+            from iac_code.services.providers.aliyun_role_chain import _key
+
+            identity += (_key(credential),)
     material = json.dumps(identity).encode()
     cache_key = hmac.new(_SCOPE_SALT, material, hashlib.sha256).digest()
     with _SCOPE_LOCK:

@@ -4777,3 +4777,31 @@ msgstr "Calculé à partir de l’expiration des identifiants, avec une marge de
 #: src/iac_code/web/static/js/components/workspace.js
 msgid "No expiry provided; defaults to 3600 seconds."
 msgstr "Expiration non fournie ; durée du cache par défaut : 3600 secondes."
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Chained RAM role"
+msgstr "Rôle RAM en chaîne"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validate credential chain"
+msgstr "Valider la chaîne d’identifiants"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Source credentials"
+msgstr "Identifiants source"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential type"
+msgstr "Type d’identifiants"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Target role"
+msgstr "Rôle cible"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validating credential chain…"
+msgstr "Validation de la chaîne d’identifiants…"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential chain validated."
+msgstr "Chaîne d’identifiants validée."

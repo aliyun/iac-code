@@ -3776,6 +3776,16 @@ def create_app(
             return json_error(str(error), 400)
         return JSONResponse(payload)
 
+    async def post_cloud_aliyun_role_chain_validate(request):
+        from iac_code.web.settings import validate_aliyun_role_chain
+
+        try:
+            data = await json_object_body(request)
+            payload = await run_in_threadpool(validate_aliyun_role_chain, data)
+        except ValueError as error:
+            return json_error(str(error), 400)
+        return JSONResponse(payload)
+
     async def post_cloud_aliyun_oauth_start(request):
         if aliyun_oauth_manual_flows is None:
             return json_error(_("not found"), 404)
@@ -5938,6 +5948,7 @@ def create_app(
             Route("/api/cloud/aliyun", get_cloud_aliyun, methods=["GET"]),
             Route("/api/cloud/aliyun", put_cloud_aliyun, methods=["PUT"]),
             Route("/api/cloud/aliyun/external/validate", post_cloud_aliyun_external_validate, methods=["POST"]),
+            Route("/api/cloud/aliyun/role-chain/validate", post_cloud_aliyun_role_chain_validate, methods=["POST"]),
             *(
                 [
                     Route("/api/cloud/aliyun/oauth-start", post_cloud_aliyun_oauth_start, methods=["POST"]),
