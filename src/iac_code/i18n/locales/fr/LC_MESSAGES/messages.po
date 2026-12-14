@@ -15226,3 +15226,16 @@ msgstr "Cette plateforme ne prend pas en charge l’écriture sécurisée de fic
 #, python-brace-format
 msgid "ROS stack {stack_id} has no current CREATE_FAILED result in this deployment step. Use ros_deploy wait to verify its status before deleting it."
 msgstr "Aucun résultat actuel CREATE_FAILED pour la pile ROS {stack_id} dans cette étape de déploiement. Utilisez ros_deploy wait pour vérifier son état avant de la supprimer."
+
+#: src/iac_code/commands/auth.py
+msgid "External command"
+msgstr "Commande externe"
+
+#: src/iac_code/commands/auth.py
+msgid "Cache TTL (seconds)"
+msgstr "TTL du cache (secondes)"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "External credential validation failed: {code}."
+msgstr "Échec de la validation des identifiants externes : {code}."

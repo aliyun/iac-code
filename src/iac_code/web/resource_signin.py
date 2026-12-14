@@ -249,7 +249,7 @@ async def _temporary_signin_credential(credential: AliyunCredential) -> AliyunCr
             return await console_signin_role_credential(credential, role_arn)
         if credential.mode == "OAuth":
             credential = await asyncio.to_thread(AliyunCredentials.refresh_oauth_if_needed, credential)
-        if credential.mode in {"RamRoleArn", "EcsRamRole"}:
+        if credential.mode in {"RamRoleArn", "EcsRamRole", "External"}:
             credential = await aliyun_credential_runtime().resolve(credential)
     except ConsoleSigninRoleError:
         raise ResourceSigninError("resource_signin_role_assume_denied") from None
@@ -333,7 +333,7 @@ async def resource_console_open_capability(
         return {"openMode": "external"}
     if credential.mode in {"RamRoleArn", "EcsRamRole"}:
         return {"openMode": "embedded"}
-    if credential.mode != "StsToken":
+    if credential.mode not in {"StsToken", "External"}:
         return {"openMode": "external"}
     try:
         temporary = await _temporary_signin_credential(credential)

@@ -1,4 +1,4 @@
-import * as api from "./api.js?v=web-repl-ui-317";
+import * as api from "./api.js?v=web-repl-ui-318";
 import { ResourceIndex, persistResourceChoice, queryResourceAttributes, loadResourceAccountContext } from "./resource_index.js?v=resource-references-v16";
 import { canonicalResourceType } from "./resource_link_rules.js?v=resource-links-v82";
 import { configureResourceLinks, registerResourceText } from "./resource_linkify.js?v=resource-links-v122";
@@ -20,7 +20,7 @@ import {
   renderPipelineWorkspace,
 } from "./components/pipeline.js?v=pipeline-solution-confirm-v17";
 import { renderToolCards, applyShimmerPhase, applySpinPhase } from "./components/tool_cards.js?v=resource-links-v112";
-import { createWorkspaceController } from "./components/workspace.js?v=cloud-creds-v70";
+import { createWorkspaceController } from "./components/workspace.js?v=cloud-creds-v72";
 import { createOutputController, highlightTemplate } from "./components/output_panel.js?v=output-panel-v45";
 import { openImageLightbox } from "./components/image_lightbox.js?v=image-lightbox-v1";
 import { reduceEvent } from "./events.js?v=web-repl-ui-328";

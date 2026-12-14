@@ -302,6 +302,8 @@ export function saveAliyunCloud({
   ramRoleArn = "",
   ramSessionName = "",
   ramRoleName = "",
+  processCommand = "",
+  externalCacheTtl = null,
   oauthSiteType = "",
   oauthAccessToken = "",
   oauthRefreshToken = "",
@@ -332,6 +334,10 @@ export function saveAliyunCloud({
   if (mode === "EcsRamRole") {
     payload.ramRoleName = ramRoleName;
   }
+  if (mode === "External") {
+    payload.processCommand = processCommand;
+    payload.externalCacheTtl = externalCacheTtl;
+  }
   if (stsExpiration !== "") {
     payload.stsExpiration = Number(stsExpiration);
   }
@@ -344,6 +350,13 @@ export function saveAliyunCloud({
   return jsonFetch("/api/cloud/aliyun", {
     method: "PUT",
     body: JSON.stringify(payload),
+  });
+}
+
+export function validateAliyunExternal({ processCommand = "", externalCacheTtl = null, region = "" } = {}) {
+  return jsonFetch("/api/cloud/aliyun/external/validate", {
+    method: "POST",
+    body: JSON.stringify({ processCommand, externalCacheTtl, region }),
   });
 }
 

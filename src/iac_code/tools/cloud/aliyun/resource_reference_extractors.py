@@ -94,6 +94,8 @@ def credential_reference_context(credential: Any) -> dict[str, str]:
             "credential_source_path",
         )
         identity = tuple(getattr(credential, key) for key in identity_fields)
+        if credential.mode == "External":
+            identity += (credential.process_command,)
     material = json.dumps(identity).encode()
     cache_key = hmac.new(_SCOPE_SALT, material, hashlib.sha256).digest()
     with _SCOPE_LOCK:

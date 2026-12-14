@@ -23,7 +23,7 @@ const NAV_GROUPS = [
 
 const CLOUD_VENDORS = [{ id: "aliyun", label: t("Alibaba Cloud") }];
 
-const CREDENTIAL_MODE_ORDER = ["AK", "StsToken", "RamRoleArn", "EcsRamRole", "OAuth"];
+const CREDENTIAL_MODE_ORDER = ["AK", "StsToken", "RamRoleArn", "EcsRamRole", "OAuth", "External"];
 
 const CLOUD_MODE_LABELS = {
   AK: t("AccessKey"),
@@ -31,6 +31,7 @@ const CLOUD_MODE_LABELS = {
   RamRoleArn: t("RAM role"),
   EcsRamRole: t("ECS RAM Role"),
   OAuth: t("OAuth browser login"),
+  External: t("External command"),
 };
 
 const CLOUD_SOURCE_LABELS = {
@@ -1092,6 +1093,42 @@ function createCloudPanel(api, context) {
   const cloudRamRoleArnInput = makeTextInput("workspace-cloud-ram-role-arn", "acs:ram::123:role/name");
   const cloudRamSessionNameInput = makeTextInput("workspace-cloud-ram-session-name", t("Session name"));
   const cloudRamRoleNameInput = makeTextInput("workspace-cloud-ram-role-name", t("ECS RAM Role Name"));
+  const externalCommandInput = makeTextInput("workspace-cloud-external-command", "credential-helper --profile dev");
+  const externalTtlInput = makeTextInput("workspace-cloud-external-ttl", "3600");
+  externalTtlInput.type = "number";
+  externalTtlInput.min = "1";
+  externalTtlInput.step = "1";
+  externalTtlInput.value = "3600";
+  const externalValidateButton = makeButton(t("Validate and fetch credentials"), "workspace-cloud-external-validate", "workspace-action workspace-action-primary");
+  const externalStatus = makeElement("p", { className: "workspace-cloud-external-status", attributes: { role: "status", "aria-live": "polite" }, textContent: t("Not validated") });
+  const externalCommandRow = makeElement("div", { className: "workspace-cloud-command-input" });
+  externalCommandRow.append(externalCommandInput, externalValidateButton);
+  const externalCommandControl = makeElement("div", { className: "workspace-cloud-command-control" });
+  externalCommandControl.append(externalCommandRow, externalStatus);
+  const externalCommandField = makeField(t("External command"), externalCommandControl, t("Command that returns AK or StsToken credentials as JSON."));
+  externalCommandField.className += " workspace-cloud-command-field";
+  const externalTtlHint = makeElement("span", { className: "workspace-field-hint", dataset: { workspaceField: "external-ttl-source" } });
+  const externalTtlField = makeField(t("Cache TTL (seconds)"), externalTtlInput, t("Credentials stay in memory; expiry limits the cache lifetime."));
+  externalTtlField.children[0].append(externalTtlHint);
+  const externalExpirationValue = makeElement("span", { className: "workspace-field-value" });
+  const externalCachedUntilValue = makeElement("span", { className: "workspace-field-value" });
+  let externalValidated = false;
+  let externalCache = null;
+  let externalTtlManual = false;
+  const updateExternalCacheFields = () => {
+    externalTtlHint.textContent = externalTtlManual
+      ? t("Custom TTL; limited by credential expiry.")
+      : !externalCache?.cached ? t("Filled after validation; you can edit it.")
+      : externalCache.credentialExpiration ? t("Detected from credential expiry (with a 60-second margin).")
+      : t("No expiry provided; defaults to 3600 seconds.");
+    externalExpirationValue.textContent = formatLocalEpoch(externalCache?.credentialExpiration) || t("Not provided");
+    const configuredTtl = externalTtlManual ? Number(externalTtlInput.value) : externalCache?.suggestedTtl;
+    const effectiveTtl = externalCache?.credentialExpiration
+      ? Math.min(configuredTtl, externalCache.suggestedTtl) : configuredTtl;
+    const fetchedAt = externalCache?.cachedUntil - externalCache?.effectiveTtl;
+    externalCachedUntilValue.textContent = externalCache?.cached && Number.isInteger(effectiveTtl) && effectiveTtl > 0
+      ? formatLocalEpoch(fetchedAt + effectiveTtl) : t("Not validated");
+  };
 
   // OAuth:站点 + 浏览器登录(无 token 输入)
   const cloudOauthSiteSelect = makeSelect("workspace-cloud-oauth-site");
@@ -1174,6 +1211,16 @@ function createCloudPanel(api, context) {
     if (mode === "EcsRamRole") {
       rows.push(makeField(t("ECS RAM Role Name"), cloudRamRoleNameInput, t("Leave blank to auto-detect from ECS metadata"), hintFor("ramRoleName")));
     }
+    if (mode === "External") {
+      updateExternalCacheFields();
+      rows.push(externalCommandField, externalTtlField);
+      for (const [label, value] of [
+        [t("Credential expiry"), externalExpirationValue],
+        [t("Cached until"), externalCachedUntilValue],
+      ]) {
+        rows.push(makeField(label, value));
+      }
+    }
     if (mode === "OAuth") {
       rows.push(makeField(t("Login site"), cloudOauthSiteSelect, t("Select the site your Alibaba Cloud account belongs to")));
       const oauthRow = makeElement("div", { className: "workspace-field workspace-cloud-oauth-row" });
@@ -1219,6 +1266,7 @@ function createCloudPanel(api, context) {
     }
     // OAuth 登录成功即自动持久化,无需「加载/保存」——隐藏底部按钮避免误解。
     actions.hidden = mode === "OAuth";
+    saveCloudButton.disabled = mode === "External" && !externalValidated;
     modeFields.replaceChildren(...rows);
   };
 
@@ -1256,6 +1304,13 @@ function createCloudPanel(api, context) {
     cloudRamRoleArnInput.value = match ? savedCloud.ramRoleArn || "" : "";
     cloudRamSessionNameInput.value = match ? savedCloud.ramSessionName || "" : "";
     cloudRamRoleNameInput.value = match ? savedCloud.ramRoleName || "" : "";
+    externalCommandInput.value = match ? savedCloud.processCommand || "" : "";
+    externalTtlManual = match && savedCloud.externalCacheTtl != null;
+    externalCache = match ? savedCloud.externalCache || null : null;
+    externalTtlInput.value = String(match
+      ? savedCloud.externalCacheTtl ?? externalCache?.suggestedTtl ?? 3600 : 3600);
+    externalValidated = Boolean(match && externalCache?.cached);
+    externalStatus.textContent = externalValidated ? t("External credentials validated.") : t("Not validated");
     cloudAccessKeySecretField.conceal();
     cloudStsTokenField.conceal();
   };
@@ -1270,6 +1325,10 @@ function createCloudPanel(api, context) {
 
   const cloudPayloadFromForm = () => {
     const mode = selectedValue(cloudModeSelect);
+    if (mode === "External" && externalTtlManual &&
+        (!externalTtlInput.value.trim() || !Number.isInteger(Number(externalTtlInput.value)) || Number(externalTtlInput.value) < 1)) {
+      throw new Error(t("Cache TTL must be a positive number of seconds."));
+    }
     const usesAccessKey = mode === "AK" || mode === "StsToken" || mode === "RamRoleArn";
     return {
       mode,
@@ -1283,6 +1342,10 @@ function createCloudPanel(api, context) {
       ramSessionName: mode === "RamRoleArn" ? cloudRamSessionNameInput.value.trim() : "",
       // 空字符串是有意义的取值:表示清除显式角色名,改由 ECS 元数据自动发现。
       ramRoleName: mode === "EcsRamRole" ? cloudRamRoleNameInput.value.trim() : "",
+      ...(mode === "External" ? {
+        processCommand: externalCommandInput.value.trim(),
+        externalCacheTtl: externalTtlManual ? Number(externalTtlInput.value) : null,
+      } : {}),
       oauthSiteType: mode === "OAuth" ? selectedValue(cloudOauthSiteSelect) : "",
       oauthAccessToken: "",
       oauthRefreshToken: "",
@@ -1309,6 +1372,9 @@ function createCloudPanel(api, context) {
       ramRoleArn: (payload && payload.ramRoleArn) || "",
       ramSessionName: (payload && payload.ramSessionName) || "",
       ramRoleName: (payload && payload.ramRoleName) || "",
+      processCommand: payload?.processCommand || "",
+      externalCacheTtl: payload?.externalCacheTtl ?? null,
+      externalCache: payload?.externalCache || null,
     };
     cloudModeSelect.value = summaryPayload.mode || "AK";
     // 回填已保存的 OAuth 登录站点(CN/INTL),否则站点选择框永远停在默认值。
@@ -1348,6 +1414,7 @@ function createCloudPanel(api, context) {
   let oauthAbortController = null;
 
   cloudModeSelect.addEventListener("change", () => {
+    requestToken++;
     // 若正在等待 OAuth(取消按钮可见),切换认证方式即视为放弃本次登录。
     if (!oauthCancelButton.hidden) {
       oauthAbortController?.abort();
@@ -1363,9 +1430,9 @@ function createCloudPanel(api, context) {
 
   saveCloudButton.addEventListener("click", async () => {
     const token = ++requestToken;
-    const payloadToSave = cloudPayloadFromForm();
     showCloudStatus(t("Saving cloud credentials…"));
     try {
+      const payloadToSave = cloudPayloadFromForm();
       const payload = await api.saveAliyunCloud(payloadToSave);
       if (token !== requestToken) return;
       fillCloudForm(payload);
@@ -1373,6 +1440,41 @@ function createCloudPanel(api, context) {
     } catch (error) {
       if (token !== requestToken) return;
       showCloudError(error);
+    }
+  });
+
+  externalCommandInput.addEventListener("input", () => {
+    requestToken++;
+    externalValidated = false;
+    externalCache = null;
+    externalStatus.textContent = t("Not validated");
+    saveCloudButton.disabled = true;
+    updateExternalCacheFields();
+  });
+  externalTtlInput.addEventListener("input", () => {
+    externalTtlManual = true;
+    updateExternalCacheFields();
+  });
+  externalValidateButton.addEventListener("click", async () => {
+    const token = ++requestToken;
+    externalValidateButton.disabled = true;
+    externalValidated = false;
+    externalStatus.textContent = t("Validating external credentials…");
+    saveCloudButton.disabled = true;
+    try {
+      const payload = await api.validateAliyunExternal(cloudPayloadFromForm());
+      if (token !== requestToken) return;
+      externalCache = payload.externalCache;
+      if (!externalTtlManual) externalTtlInput.value = String(externalCache.suggestedTtl);
+      externalValidated = true;
+      externalStatus.textContent = t("External credentials validated.");
+    } catch (error) {
+      if (token !== requestToken) return;
+      externalCache = null;
+      externalStatus.textContent = error instanceof Error ? error.message : String(error);
+    } finally {
+      externalValidateButton.disabled = false;
+      renderModeFields();
     }
   });
 

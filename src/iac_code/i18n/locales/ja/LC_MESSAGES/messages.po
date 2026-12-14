@@ -14048,3 +14048,16 @@ msgstr "このプラットフォームでは安全なファイル書き込みを
 #, python-brace-format
 msgid "ROS stack {stack_id} has no current CREATE_FAILED result in this deployment step. Use ros_deploy wait to verify its status before deleting it."
 msgstr "このデプロイステップには、ROS スタック {stack_id} の現在の状態が CREATE_FAILED であることを示す結果がありません。削除前に ros_deploy wait で状態を確認してください。"
+
+#: src/iac_code/commands/auth.py
+msgid "External command"
+msgstr "外部コマンド"
+
+#: src/iac_code/commands/auth.py
+msgid "Cache TTL (seconds)"
+msgstr "キャッシュ TTL（秒）"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "External credential validation failed: {code}."
+msgstr "外部認証情報の検証に失敗しました: {code}。"

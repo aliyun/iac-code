@@ -19,11 +19,15 @@ DEFAULT_REGION = "cn-hangzhou"
 DEFAULT_ALIYUN_CLI_CONFIG_PATH = os.path.expanduser("~/.aliyun/config.json")
 
 # Credential modes matching aliyun CLI
-CREDENTIAL_MODES = ["AK", "StsToken", "RamRoleArn", "EcsRamRole", "OAuth"]
+CREDENTIAL_MODES = ["AK", "StsToken", "RamRoleArn", "EcsRamRole", "OAuth", "External"]
 
 # Fields definition for each credential mode
 # Each field: (name, label, sensitive)
 MODE_FIELDS: dict[str, list[tuple[str, str, bool]]] = {
+    "External": [
+        ("process_command", "External command", False),
+        ("external_cache_ttl", "Cache TTL (seconds)", False),
+    ],
     "AK": [
         ("access_key_id", "AccessKey ID", True),
         ("access_key_secret", "AccessKey Secret", True),
@@ -60,6 +64,7 @@ MODE_FIELDS: dict[str, list[tuple[str, str, bool]]] = {
 
 # Display names for credential modes (English, translatable via i18n)
 MODE_DISPLAY_NAMES: dict[str, str] = {
+    "External": "External command",
     "AK": "AccessKey",
     "StsToken": "STS Token",
     "RamRoleArn": "RAM Role",
@@ -72,6 +77,7 @@ MODE_DISPLAY_NAMES: dict[str, str] = {
 # not always return refresh_expires_in, so callers must not treat every declared
 # field as mandatory.
 MODE_REQUIRED_FIELDS: dict[str, set[str]] = {
+    "External": {"process_command"},
     "AK": {"access_key_id", "access_key_secret"},
     "StsToken": {"access_key_id", "access_key_secret", "sts_token", "sts_expiration"},
     "RamRoleArn": {"access_key_id", "access_key_secret", "ram_role_arn", "ram_session_name"},
@@ -101,6 +107,9 @@ class AliyunCredential:
     ram_session_name: str = ""
     # ECS instance RAM role name; empty means "discover from ECS metadata".
     ram_role_name: str = ""
+    process_command: str = field(default="", repr=False)
+    # None detects TTL from the returned expiration, falling back to one hour.
+    external_cache_ttl: int | None = None
     oauth_site_type: str = ""
     oauth_access_token: str = ""
     oauth_refresh_token: str = ""
@@ -387,6 +396,20 @@ class AliyunCredentials:
             credential.credential_source_path = str(path)
             return credential
 
+        if mode == "External":
+            from iac_code.services.providers.aliyun_external import split_process_command, validate_cache_ttl
+
+            command = aliyun_data.get("process_command", "")
+            split_process_command(command)
+            return AliyunCredential(
+                mode="External",
+                region_id=aliyun_data.get("region_id") or DEFAULT_REGION,
+                process_command=command,
+                external_cache_ttl=validate_cache_ttl(aliyun_data.get("external_cache_ttl")),
+                credential_source="iac_code",
+                credential_source_path=str(path),
+            )
+
         return AliyunCredential(
             mode=mode,
             access_key_id=aliyun_data.get("access_key_id", ""),
@@ -441,12 +464,29 @@ class AliyunCredentials:
 
         mode = profile.get("mode", "AK")
         # aliyun CLI 的 EcsRamRole profile 必须被显式识别:否则它会落入下面的通用分支,
-        # 被当成「已配置但 AK 为空」的凭证,后续请求用空 AK 签名。本期只特判该 mode,
-        # 其他未支持的 aliyun-cli mode 保持既有行为。
+        # 被当成「已配置但 AK 为空」的凭证,后续请求用空 AK 签名。
         if mode == "EcsRamRole":
             return _ecs_ram_role_credential(
                 profile.get("region_id", DEFAULT_REGION),
                 profile.get("ram_role_name", ""),
+            )
+
+        if mode == "External":
+            from iac_code.services.providers.aliyun_external import split_process_command, validate_cache_ttl
+
+            try:
+                command = profile.get("process_command", "")
+                split_process_command(command)
+                ttl = validate_cache_ttl(profile.get("external_cache_ttl"))
+            except ValueError:
+                return None
+            return AliyunCredential(
+                mode="External",
+                region_id=profile.get("region_id") or DEFAULT_REGION,
+                process_command=command,
+                external_cache_ttl=ttl,
+                credential_source="aliyun_cli",
+                credential_source_path=str(path.resolve()),
             )
 
         try:
@@ -535,6 +575,9 @@ class AliyunCredentials:
         from iac_code.services.providers.aliyun_credentials_runtime import invalidate_aliyun_credential_runtime
 
         invalidate_aliyun_credential_runtime()
+        from iac_code.services.providers.aliyun_external import retain_external_cache
+
+        retain_external_cache(credential)
 
     @staticmethod
     def _save_to_aliyun_cli_format(credential: AliyunCredential, config_path: str) -> None:
@@ -572,6 +615,16 @@ class AliyunCredentials:
         }
         if credential.mode == "OAuth" and credential.oauth_session_id:
             updated_profile["oauth_session_id"] = credential.oauth_session_id
+
+        if credential.mode == "External":
+            updated_profile = {
+                "name": "default",
+                "mode": "External",
+                "region_id": credential.region_id,
+                "process_command": credential.process_command,
+            }
+            if credential.external_cache_ttl is not None:
+                updated_profile["external_cache_ttl"] = credential.external_cache_ttl
 
         raw_profiles = data.get("profiles")
         profiles: list[dict[str, Any]] = (

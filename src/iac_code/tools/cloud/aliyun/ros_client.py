@@ -58,10 +58,10 @@ class RosClientFactory:
                 user_agent=user_agent,
             )
 
-        if mode in {"RamRoleArn", "EcsRamRole"}:
+        if mode in {"RamRoleArn", "EcsRamRole", "External"}:
             from iac_code.services.providers.aliyun_credentials_runtime import aliyun_credential_runtime
 
-            # The runtime always returns a client for these two dynamic modes; the SDK
+            # The runtime always returns a client for these dynamic modes; the SDK
             # client type is only available through a lazy import, hence the Any binding.
             dynamic_client: Any = aliyun_credential_runtime().sdk_client(credential)
             return open_api_models.Config(

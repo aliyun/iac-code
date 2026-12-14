@@ -15026,3 +15026,16 @@ msgstr "Esta plataforma não oferece suporte à gravação segura de arquivos."
 #, python-brace-format
 msgid "ROS stack {stack_id} has no current CREATE_FAILED result in this deployment step. Use ros_deploy wait to verify its status before deleting it."
 msgstr "Não há um resultado atual CREATE_FAILED para a pilha ROS {stack_id} nesta etapa de implantação. Use ros_deploy wait para verificar o estado antes de excluí-la."
+
+#: src/iac_code/commands/auth.py
+msgid "External command"
+msgstr "Comando externo"
+
+#: src/iac_code/commands/auth.py
+msgid "Cache TTL (seconds)"
+msgstr "TTL do cache (segundos)"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "External credential validation failed: {code}."
+msgstr "Falha ao validar as credenciais externas: {code}."

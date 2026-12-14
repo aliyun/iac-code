@@ -4713,3 +4713,67 @@ msgstr "{count} fichiers trouvés"
 #: src/iac_code/web/static/js/app.js
 msgid "Duration: {seconds}s"
 msgstr "Durée : {seconds} s"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "External command"
+msgstr "Commande externe"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Validate and fetch credentials"
+msgstr "Valider et récupérer les identifiants"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Not validated"
+msgstr "Non validé"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Command that returns AK or StsToken credentials as JSON."
+msgstr "Commande renvoyant des identifiants AK ou StsToken au format JSON."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cache TTL (seconds)"
+msgstr "TTL du cache (secondes)"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Credentials stay in memory; expiry limits the cache lifetime."
+msgstr "Les identifiants restent en mémoire ; leur expiration limite la durée du cache."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Credential expiry"
+msgstr "Expiration des identifiants"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Not provided"
+msgstr "Non fourni"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cached until"
+msgstr "Cache valide jusqu’au"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "External credentials validated."
+msgstr "Identifiants externes validés."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cache TTL must be a positive number of seconds."
+msgstr "Le TTL du cache doit être un nombre entier positif de secondes."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Validating external credentials…"
+msgstr "Validation des identifiants externes…"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Custom TTL; limited by credential expiry."
+msgstr "TTL personnalisé, limité par l’expiration des identifiants."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Filled after validation; you can edit it."
+msgstr "Renseigné après validation ; vous pouvez le modifier."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Detected from credential expiry (with a 60-second margin)."
+msgstr "Calculé à partir de l’expiration des identifiants, avec une marge de 60 secondes."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "No expiry provided; defaults to 3600 seconds."
+msgstr "Expiration non fournie ; durée du cache par défaut : 3600 secondes."

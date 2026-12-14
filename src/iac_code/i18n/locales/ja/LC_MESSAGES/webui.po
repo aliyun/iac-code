@@ -4502,3 +4502,67 @@ msgstr "{count} 件のファイルが一致"
 #: src/iac_code/web/static/js/app.js
 msgid "Duration: {seconds}s"
 msgstr "所要時間：{seconds} 秒"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "External command"
+msgstr "外部コマンド"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Validate and fetch credentials"
+msgstr "検証して認証情報を取得"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Not validated"
+msgstr "未検証"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Command that returns AK or StsToken credentials as JSON."
+msgstr "AK または StsToken の認証情報を JSON 形式で返すコマンド。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cache TTL (seconds)"
+msgstr "キャッシュ TTL（秒）"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Credentials stay in memory; expiry limits the cache lifetime."
+msgstr "認証情報はメモリ内にのみ保存されます。キャッシュの有効期間は認証情報の有効期限を超えません。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Credential expiry"
+msgstr "認証情報の有効期限"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Not provided"
+msgstr "未指定"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cached until"
+msgstr "キャッシュの有効期限"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "External credentials validated."
+msgstr "外部認証情報の検証に成功しました。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cache TTL must be a positive number of seconds."
+msgstr "キャッシュ TTL には正の整数（秒）を指定してください。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Validating external credentials…"
+msgstr "外部認証情報を検証中…"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Custom TTL; limited by credential expiry."
+msgstr "手動設定した TTL です。認証情報の有効期限を超えてキャッシュされることはありません。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Filled after validation; you can edit it."
+msgstr "検証後に自動入力されます。直接変更できます。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Detected from credential expiry (with a 60-second margin)."
+msgstr "認証情報の有効期限から自動設定されます（60 秒の余裕を確保）。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "No expiry provided; defaults to 3600 seconds."
+msgstr "有効期限が指定されていないため、既定値の 3600 秒を使用します。"

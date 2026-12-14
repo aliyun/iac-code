@@ -694,6 +694,11 @@ def save_aliyun_cloud(data: dict[str, Any]) -> dict[str, Any]:
     if mode not in CREDENTIAL_MODES:
         raise ValueError(_("unknown aliyun credential mode"))
 
+    if mode == "External":
+        credential = _external_credential_from_form(data)
+        AliyunCredentials.save(credential)
+        return _aliyun_summary(credential)
+
     existing = AliyunCredentials.load()
     credential = AliyunCredential(
         mode=mode,
@@ -742,6 +747,32 @@ def save_aliyun_cloud(data: dict[str, Any]) -> dict[str, Any]:
     _prune_aliyun_credential_for_mode(credential)
     _validate_aliyun_credential(credential)
     AliyunCredentials.save(credential)
+    return _aliyun_summary(credential)
+
+
+def _external_credential_from_form(data: dict[str, Any]) -> AliyunCredential:
+    from iac_code.services.providers.aliyun_external import split_process_command, validate_cache_ttl
+
+    command = _required_string(data, "processCommand", "process_command")
+    split_process_command(command)
+    ttl = validate_cache_ttl(data.get("externalCacheTtl", data.get("external_cache_ttl")))
+    return AliyunCredential(
+        mode="External",
+        process_command=command,
+        external_cache_ttl=ttl,
+        region_id=_optional_string(data, "region", "regionId", "region_id") or DEFAULT_REGION,
+    )
+
+
+def validate_aliyun_external(data: dict[str, Any]) -> dict[str, Any]:
+    """Explicitly fetch credentials in memory; return metadata only and never save secrets."""
+    from iac_code.services.providers.aliyun_external import ExternalCredentialError, validate_external_credential
+
+    try:
+        credential = _external_credential_from_form(data)
+        validate_external_credential(credential)
+    except ExternalCredentialError as error:
+        raise ValueError(_("External credential validation failed: {code}.").format(code=str(error))) from None
     return _aliyun_summary(credential)
 
 
@@ -1052,6 +1083,20 @@ def _remove_llm_key(provider_key: str) -> None:
 
 
 def _aliyun_summary(credential: AliyunCredential) -> dict[str, Any]:
+    if credential.mode == "External":
+        from iac_code.services.providers.aliyun_external import external_cache_summary
+
+        return {
+            "configured": _is_aliyun_credential_configured(credential),
+            "mode": "External",
+            "region": credential.region_id,
+            "processCommand": credential.process_command,
+            "externalCacheTtl": credential.external_cache_ttl,
+            "externalCache": external_cache_summary(credential),
+            "accessKeyId": None,
+            "accessKeySecret": None,
+            "stsToken": None,
+        }
     return {
         "configured": _is_aliyun_credential_configured(credential),
         "mode": credential.mode,
@@ -1241,6 +1286,7 @@ def _is_aliyun_credential_configured(credential: AliyunCredential) -> bool:
 
 def _missing_aliyun_fields(credential: AliyunCredential) -> list[str]:
     required_by_mode = {
+        "External": ("process_command",),
         "AK": ("access_key_id", "access_key_secret"),
         "StsToken": ("access_key_id", "access_key_secret", "sts_token"),
         "RamRoleArn": ("access_key_id", "access_key_secret", "ram_role_arn"),

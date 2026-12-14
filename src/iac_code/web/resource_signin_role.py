@@ -330,7 +330,7 @@ async def _resolve_source_credential(credential: AliyunCredential) -> AliyunCred
     try:
         if credential.mode == "OAuth":
             credential = await asyncio.to_thread(AliyunCredentials.refresh_oauth_if_needed, credential)
-        if credential.mode in {"RamRoleArn", "EcsRamRole"}:
+        if credential.mode in {"RamRoleArn", "EcsRamRole", "External"}:
             credential = await aliyun_credential_runtime().resolve(credential)
     except Exception as error:
         raise _role_error("resource_signin_role_source_rejected", error) from None
