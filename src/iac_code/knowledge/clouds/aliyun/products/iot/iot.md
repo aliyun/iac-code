@@ -8,18 +8,11 @@
 - 对设备 Topic 上报数据做 SQL 处理或转发到其他云产品时声明 `ALIYUN::IOT::Rule`；仅注册设备不建规则，仅建规则不建设备，除非需引用设备输出。
 - 产品通常跨栈复用，由调用方提供 `ProductKey` / `IotInstanceId`；确需同栈创建产品时用官方产品资源并核对 schema，不从 Device 或 Rule 字段推断。
 
-## ALIYUN::IOT::Device：注册条件与排查
+## ALIYUN::IOT::Device：设备注册
 
-常用注册判断本节给全，仅读本页即可决策，不必为这些结论联网复核（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-iot-device)供溯源与未覆盖字段）；需要地域 ID 对照、完整命名字符集、完整输出清单或分步核对动作时，才读[设备注册排查专题](knowledge://clouds/aliyun/products/iot/device-registration-troubleshooting.md)。
+设备注册依赖当前账号下已存在的 `ProductKey`，并受部署地域、实例类型、LoRaWAN 条件字段以及 `DeviceName` / `Nickname` 省略语义影响。两个名称字段的省略结果不同：`DeviceName` 省略时由系统随机生成设备名；`Nickname` 省略时系统不会为设备生成备注名，业务需要备注名时必须显式提供合规取值，无需备注名才省略。是否显式填写备注名、完整字符约束、输出清单和排查顺序见[设备注册配置与排查专题](knowledge://clouds/aliyun/products/iot/device-registration-troubleshooting.md)及[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-iot-device)。
 
-- 注册仅支持六个地域：中国（上海）、新加坡、日本（东京）、德国（法兰克福）、美国（硅谷）、美国（弗吉尼亚）。部署前核对栈的实际部署地域，不是产品或实例展示的地域。
-- 地域不符时二选一，不要原样部署：改选受支持地域，或栈内不再注册新设备、改为引用既有设备；此时先改命名、实例 ID 或密钥都无效。
-- 注册失败按顺序排查：地域 → 产品标识（`ProductKey`）→ 实例条件（`IotInstanceId`）→ LoRaWAN 条件字段（`DevEui`/`PinCode`）→ 命名（`DeviceName`/`Nickname`）。
-- `ProductKey` 必填，指向当前账号下已存在的产品（控制台或 `QueryProductList` 核对）；Device 不创建产品。
-- `IotInstanceId`：公共实例不指定；非公共实例传实例 ID，设备须与所属产品同实例，同栈设备与规则保持同一实例。
-- 创建 LoRaWAN 设备时 `DevEui` 与 `PinCode` 必须同时提供，普通设备不写入这两个条件属性。
-- 输入属性全部为 String，`DevEui` 形似数字也不是整数类型。`Fn::GetAtt` 常用 `IotId`（设备唯一标识）、`DeviceName`、`ProductKey`；输出名 `NickName` 与输入属性 `Nickname` 大小写不同；`DeviceSecret` 为敏感设备密钥，除非明确要求不要暴露到 `Outputs`。
-- 每个属性只绑定为其供值的参数或资源输出，启用开关等控制参数与 Rule 的输入不得误绑到 Device 属性。
+模板外部输入逐项绑定到对应属性；调用方明确要求传入的属性（含 `Nickname`）不因资源属性可选而省略。必填输入用不设 `Default` 表达，`Required` 等展示字段只在调用方逐字点名时写入；绑定、命名与类型细节见专题。
 
 ## ALIYUN::IOT::Rule：数据处理与转发规则
 
