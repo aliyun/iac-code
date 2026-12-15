@@ -18,17 +18,17 @@
 ```
 
 - **HTTPS 安全策略（`HttpsPolicy`）**：只接受 `HTTPS2_TLS1_0`、`HTTPS2_TLS1_2`、`HTTPS1_1_TLS1_0` 三个枚举，按客户端 TLS 兼容与合规要求选择；不要写 `TLS1.2` 这类口语化值或自造组合。
-- **实例名称（`InstanceName`）**：字符串。离线摘要未给出额外长度或字符约束，有命名规范要求时查官方 schema，不要臆造限制。
+- **实例名称（`InstanceName`）**：字符串。长度与字符约束以官方 schema 为准，有命名规范要求时先核实，不要臆造限制。
 - **实例规格（`InstanceSpec`）**：官方示例 `api.s1.small`；规格决定容量与价格，完整规格清单与可售情况以官方文档为准，示例不是穷尽枚举，不要凭记忆补规格名。
 - **可用区（`ZoneId`）**：官方示例 `cn-beijing-MAZ2(f,g)` 为多可用区写法。受支持可用区必须经 `DescribeZones` 查询；该接口的参数与 ROS 属性层级无对应关系，不得把 API 返回结构直接搬入模板。
 
 ## 计费与续费决策
 
-- `ChargeType` 默认 `PostPaid`（按量付费），包年包月写 `PrePaid`，生成时统一用规范写法 `PrePaid` / `PostPaid`。schema `AllowedValues` 还接受别名 `PayAsYouGo`、`PayOnDemand`、`Postpaid`、`PostPay`、`Postpay`、`POSTPAY`、`POST`、`Subscription`、`Prepaid`、`PrePay`、`Prepay`、`PREPAY`、`PRE`，离线校验以 `AllowedValues` 为准。
+- `ChargeType` 默认 `PostPaid`（按量付费），包年包月写 `PrePaid`，生成时统一用规范写法 `PrePaid` / `PostPaid`。schema `AllowedValues` 还接受别名 `PayAsYouGo`、`PayOnDemand`、`Postpaid`、`PostPay`、`Postpay`、`POSTPAY`、`POST`、`Subscription`、`Prepaid`、`PrePay`、`Prepay`、`PREPAY`、`PRE`，取值以 schema `AllowedValues` 为准。
 - `ChargeType` 官方描述文本提及 router interface，属文案复制残留，与本资源无关；有效值与默认值以 schema 枚举为准。
 - 选包年包月 `PrePaid` 时 **`PricingCycle` 条件必填**，合法值以 `AllowedValues` 为准：`Month`、`Year`；官方描述文本中的小写 year/month 不是枚举值。
-- `Duration` 与 `PricingCycle` 联动：`Month` 时取值 1~9（schema `AllowedValues` 为 1~9）；`Year` 分支的取值范围在离线摘要中被截断，使用前必须查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)或 `GetResourceType` 核实，不要套用 1~9。
-- `AutoPay` 控制续费自动支付，`True` 表示开启，开启前需确认账户余额充足；完整前提在离线摘要中被截断，以官方文档为准。
+- `Duration` 与 `PricingCycle` 联动：`Month` 时取值 1~9（schema `AllowedValues` 为 1~9）；`Year` 分支的取值范围本页未确认，使用前必须查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)或 `GetResourceType` 核实，不要套用 1~9。
+- `AutoPay` 控制续费自动支付，`True` 表示开启，开启前需确认账户余额充足；完整前提以官方文档为准。
 
 ## 生命周期与标签
 
@@ -43,10 +43,8 @@
 - `Arn` 只有实例资源返回，数据源没有。
 - 实例资源不返回 `InstanceName`、`HttpsPolicy`、`ZoneId`、`InstanceSpec`、`AclId` 等；这些要么是写入的输入属性，要么经数据源读取。`InstanceType` 是只读输出属性，不能当输入写入。
 
-## 交付前核对与易错边界
+## 易错边界
 
 - 四项必填属性齐全；`HttpsPolicy`、`ChargeType`、`PricingCycle` 取值在官方枚举或 `AllowedValues` 内；`PrePaid` 已配 `PricingCycle`，`Duration` 在对应周期的范围内（`Year` 分支先核实再写）；`Tags` 不超过 20 项且每项含 `Key`。
 - `Fn::GetAtt` 的第二元素必须属于实例资源的返回值列表；取 `AclId` 等数据源独有字段会失败，归属对比见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
-- 用户明确指定的模式、版本或规格即使等于服务默认值，也要显式写入对应属性；除此之外只补充用户要求、必填或条件必填的属性，不主动补齐可选默认值（如 `ChargeType=PostPaid`、`DeletionForce=false`）。
-- 被截断的说明（`Duration` 的 `Year` 分支、`AutoPay` 账户前提、`Tags` 子字段约束）使用前查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)或 `GetResourceType`，不得虚构取值。
-- 本页是已核实摘要，不是完整 schema；未列出的字段不代表不存在，追加属性前先查官方 schema。
+- 本页未确认的约束（`Duration` 的 `Year` 分支、`AutoPay` 账户前提、`Tags` 子字段约束）使用前查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)或 `GetResourceType`，不得虚构取值。
