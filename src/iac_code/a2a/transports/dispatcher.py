@@ -17,8 +17,7 @@ from a2a.server.events.event_queue import EventQueue
 from a2a.server.events.event_queue_v2 import QueueShutDown
 from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.routes import create_jsonrpc_routes
-from a2a.server.tasks import TaskManager
-from a2a.server.tasks.inmemory_task_store import DEFAULT_LIST_TASKS_PAGE_SIZE, decode_page_token, encode_page_token
+from a2a.server.tasks import TaskManager, TaskStore
 from a2a.types import (
     CancelTaskRequest,
     DeleteTaskPushNotificationConfigRequest,
@@ -37,13 +36,14 @@ from a2a.types import (
     TaskStatus,
     TaskStatusUpdateEvent,
 )
+from a2a.utils.constants import DEFAULT_LIST_TASKS_PAGE_SIZE
 from a2a.utils.errors import (
     ExtensionSupportRequiredError,
     InvalidParamsError,
     TaskNotCancelableError,
     TaskNotFoundError,
 )
-from a2a.utils.task import apply_history_length
+from a2a.utils.task import apply_history_length, decode_page_token, encode_page_token
 from starlette.applications import Starlette
 from starlette.routing import Route
 
@@ -571,6 +571,8 @@ def create_runtime_components(
 
 
 class IacCodeRequestHandler(DefaultRequestHandler):
+    task_store: TaskStore
+
     def __init__(
         self,
         *args: Any,
