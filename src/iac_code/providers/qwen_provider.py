@@ -91,8 +91,10 @@ class QwenProvider(DashScopeProvider):
 
     def _known_mandatory_thinking(self) -> bool:
         normalized_model = normalized_model_name(self._model)
-        token_plan_mandatory = self._PROVIDER_KEY == "dashscope_token_plan" and (
-            normalized_model == "qwen3.8-max" or normalized_model.startswith("qwen3.8-max-preview")
+        # The stable Token Plan model permits disabling thinking. Retain the
+        # legacy preview rule and learn endpoint-specific restrictions on error.
+        token_plan_mandatory = self._PROVIDER_KEY == "dashscope_token_plan" and normalized_model.startswith(
+            "qwen3.8-max-preview"
         )
         return self._learned_mandatory_thinking or token_plan_mandatory
 
@@ -102,12 +104,10 @@ class QwenProvider(DashScopeProvider):
         spec = get_thinking_spec(self._PROVIDER_KEY, self._model)
         if spec.family is not ThinkingFamily.DASHSCOPE:
             return {}
-        normalized_model = normalized_model_name(self._model)
-        is_qwen38 = normalized_model.startswith("qwen3.8-max")
-        if not is_qwen38:
+        if not spec.uses_reasoning_effort_param:
             return self._build_legacy_qwen_thinking_kwargs(spec, mandatory=mandatory)
 
-        effort = normalize_effort(self._effort)
+        effort = self._effective_effort(spec)
         if effort == "max":
             effort = "xhigh"
         allowed = {item.value for item in spec.allowed_efforts}

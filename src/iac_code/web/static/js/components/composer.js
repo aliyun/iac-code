@@ -554,6 +554,7 @@ function makePermissionIcon(kind, className = "permission-mode-icon") {
 }
 
 function effectiveEffort(model, preferred = "") {
+  preferred = model?.effortAliases?.[preferred] || preferred;
   const efforts = effortItems(model);
   if (preferred && efforts.includes(preferred)) {
     return preferred;
