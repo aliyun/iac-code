@@ -123,7 +123,6 @@ class TestGetThinkingSpec:
             assert formal.allowed_efforts == (
                 EffortLevel.LOW,
                 EffortLevel.MEDIUM,
-                EffortLevel.HIGH,
                 EffortLevel.XHIGH,
             )
             assert formal.default_effort is EffortLevel.XHIGH
@@ -159,7 +158,7 @@ class TestGetThinkingSpec:
 
     def test_bailian_hosted_kimi_mimo_and_stepfun_specs(self):
         kimi = get_thinking_spec("dashscope", "kimi-k3")
-        assert kimi.supports_disable is False
+        assert kimi.supports_disable is True
         assert kimi.thinking_enabled_by_default is True
 
         mimo = get_thinking_spec("dashscope", "xiaomi/mimo-v2.5-pro")
@@ -195,7 +194,8 @@ class TestGetThinkingSpec:
         assert flash.default_effort is EffortLevel.MEDIUM
         assert pro.default_effort is EffortLevel.HIGH
         assert pro.supports_disable is False
-        assert EffortLevel.MINIMAL in lite.allowed_efforts
+        assert EffortLevel.MINIMAL not in lite.allowed_efforts
+        assert dict(lite.effort_aliases)["minimal"] == "low"
         assert lite.default_effort is EffortLevel.NONE
         assert lite.supports_disable is True
 
@@ -214,11 +214,12 @@ class TestGetThinkingSpec:
             assert spec.default_effort is EffortLevel.MAX
             assert spec.uses_reasoning_effort_param is True
 
-    def test_dashscope_kimi_k27_code_has_default_thinking_budget(self):
+    def test_dashscope_kimi_k27_code_uses_server_thinking_budget(self):
         spec = get_thinking_spec("dashscope", "kimi-k2.7-code")
         assert spec.family is ThinkingFamily.DASHSCOPE
         assert spec.allowed_efforts == ()
-        assert spec.default_thinking_budget == 8192
+        assert spec.default_thinking_budget is None
+        assert spec.supports_disable is False
         assert spec.supports_thinking_budget is True
         assert spec.uses_reasoning_effort_param is False
 
@@ -236,7 +237,7 @@ class TestGetThinkingSpec:
         assert glm.uses_reasoning_effort_param is True
 
         assert kimi.family is ThinkingFamily.DASHSCOPE
-        assert kimi.default_thinking_budget == 8192
+        assert kimi.default_thinking_budget is None
         assert kimi.supports_thinking_budget is True
         assert kimi.uses_reasoning_effort_param is False
 
@@ -254,16 +255,15 @@ class TestGetThinkingSpec:
             assert spec.default_thinking_budget is None, (provider_key, model)
 
     def test_dashscope_deepseek_supports_documented_efforts(self):
-        for model in ("deepseek-v4-pro", "deepseek-v4-pro-0813", "deepseek-v4-flash", "deepseek-v4-flash-0731"):
+        for model, efforts in (
+            ("deepseek-v4-pro", ("high", "max")),
+            ("deepseek-v4-pro-0813", ("low", "high", "max")),
+            ("deepseek-v4-flash", ("low", "medium", "high", "xhigh", "max")),
+            ("deepseek-v4-flash-0731", ("low", "high", "max")),
+        ):
             spec = get_thinking_spec("dashscope", model)
             assert spec.family is ThinkingFamily.DASHSCOPE
-            assert spec.allowed_efforts == (
-                EffortLevel.LOW,
-                EffortLevel.MEDIUM,
-                EffortLevel.HIGH,
-                EffortLevel.XHIGH,
-                EffortLevel.MAX,
-            )
+            assert spec.effort_values == efforts
             assert spec.default_effort is EffortLevel.HIGH
             assert spec.uses_reasoning_effort_param is True
 
@@ -274,17 +274,13 @@ class TestGetThinkingSpec:
         assert spec.family is ThinkingFamily.DASHSCOPE
         assert spec.supports_effort is True
         assert spec.allowed_efforts == (
-            EffortLevel.MINIMAL,
             EffortLevel.LOW,
-            EffortLevel.MEDIUM,
             EffortLevel.HIGH,
-            EffortLevel.XHIGH,
             EffortLevel.MAX,
-            EffortLevel.ULTRA,
         )
-        assert spec.effort_values == ("minimal", "low", "medium", "high", "xhigh", "max", "ultra")
-        assert spec.effort_range == (EffortLevel.MINIMAL, EffortLevel.ULTRA)
-        assert spec.default_effort_value is None
+        assert spec.effort_values == ("low", "high", "max")
+        assert spec.effort_range == (EffortLevel.LOW, EffortLevel.MAX)
+        assert spec.default_effort_value == "high"
         assert spec.uses_reasoning_effort_param is True
         assert spec.thinking_enabled_by_default is True
 
@@ -399,11 +395,10 @@ class TestResolveThinkingActive:
         assert resolve_thinking_active("zhipu_intl_codingplan", "glm-5.3", False) is True
         assert resolve_thinking_active("dashscope", "ZHIPU/GLM-5.3", False) is True
 
-    def test_reasoning_families_unset_default_off(self):
-        # reasoning-effort / budget 家族:未配置时不下发思考指令 → 视为关。
-        assert resolve_thinking_active("openai", "gpt-5.5", None) is False
+    def test_reasoning_families_respect_server_defaults_when_instruction_is_unset(self):
+        assert resolve_thinking_active("openai", "gpt-5.5", None) is True
         assert resolve_thinking_active("anthropic", "claude-opus-4-8", None) is False
-        assert resolve_thinking_active("gemini", "gemini-3.5-flash", None) is False
+        assert resolve_thinking_active("gemini", "gemini-3.5-flash", None) is True
 
     def test_anthropic_default_on_and_disable_constraints_are_reflected(self):
         assert resolve_thinking_active("anthropic", "claude-fable-5", None) is True

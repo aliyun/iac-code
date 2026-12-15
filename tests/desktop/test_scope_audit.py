@@ -212,3 +212,32 @@ def test_wiki_shared_paths_are_explicit_and_do_not_admit_neighbor_files():
         "tests/knowledge/test_unreviewed.py",
     ):
         assert not module._allowed(path, entries)
+
+
+def test_shared_deployment_credentials_and_provider_paths_do_not_admit_neighbor_files():
+    from pathlib import PurePosixPath
+
+    module = _scope_module()
+    entries = [
+        line.strip()
+        for line in module.ALLOWLIST.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    for path in (
+        "src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py",
+        "src/iac_code/services/providers/aliyun_external.py",
+        "src/iac_code/services/providers/aliyun_role_chain.py",
+        "src/iac_code/tools/cloud/aliyun/ros_client.py",
+        "src/iac_code/web/static/js/components/role-chain.js",
+        "src/iac_code/providers/registry.py",
+        "src/iac_code/providers/thinking.py",
+        "tests/pipeline/selling_solution_first/test_deploying_gate.py",
+        "tests/services/providers/test_aliyun_role_chain.py",
+        "tests/web/test_external_credentials_frontend.py",
+        "tests/providers/test_provider_capability_review.py",
+        "tests/a2a/test_wiki_keyword_prefetch.py",
+    ):
+        assert path in entries
+        assert module._allowed(path, entries)
+        neighbor = PurePosixPath(path).with_stem("unreviewed")
+        assert not module._allowed(str(neighbor), entries)
