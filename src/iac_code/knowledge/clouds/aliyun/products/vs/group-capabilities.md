@@ -1,6 +1,6 @@
 # 视频监控空间能力与约束
 
-本专题只覆盖 `ALIYUN::VS::Group` 的空间能力和字段取舍，适用于设计或排查该 ROS 资源配置。产品用途与核心选型见[VS 产品入口](knowledge://clouds/aliyun/products/vs/vs.md)。字段名、默认值和输出名保留官方原文；完整枚举、版本差异与未覆盖语义以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)和 `ROS/GetResourceType` 为准。
+本专题只覆盖 `ALIYUN::VS::Group` 的空间选型、空间能力和字段取舍，适用于设计或排查该 ROS 资源配置。产品用途与核心选型见[VS 产品入口](knowledge://clouds/aliyun/products/vs/vs.md)。字段名、默认值和输出名保留官方原文；完整枚举、版本差异与未覆盖语义以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)和 `ROS/GetResourceType` 为准。
 
 ## 何时采用
 
@@ -16,11 +16,27 @@
 
 ## 接入、播放、域名与应用
 
-- 官方摘要将 `InProtocol`、`Name`、`OutProtocol`、`PlayDomain`、`PushDomain`、`Region` 列为必填。`InProtocol` 的常见示例为 `gb28181`（GB/T 28181 设备接入）与 `rtmp`（推流接入）；未在摘要中出现的值先查官方完整定义。
-- `OutProtocol` 为多值播放协议，必须写成英文逗号分隔的字符串，常见示例为 `flv,hls`；摘要列出的常见取值包括 `flv`、`hls`、`rtmp`，不能把该摘录扩大为完整校验白名单。
+- 官方资源定义摘录将 `InProtocol`、`Name`、`OutProtocol`、`PlayDomain`、`PushDomain`、`Region` 列为必填，`App`、`Enabled`、`Callback`、`LazyPull`、`Description` 为可选。`InProtocol` 的常见示例为 `gb28181`（GB/T 28181 设备接入）与 `rtmp`（推流接入）；完整取值、版本差异与未覆盖语义以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)或 `ROS/GetResourceType` 为准，不把摘录示例当作完整枚举。
+- `OutProtocol` 为字符串播放协议，官方明确支持多值：多个取值用英文逗号分隔，常见示例为 `flv,hls`；摘要列出的常见取值包括 `flv`、`hls`、`rtmp`，不能把该摘录扩大为完整校验白名单。这项多值声明只适用于播放协议，不能类推到 `InProtocol`。
 - `PlayDomain` 为播流域名，`PushDomain` 为推流域名。官方摘要将 `PushDomain` 列为必填，同时说明其仅适用于 `rtmp` 接入空间；`gb28181` 场景仍需满足目标 schema 的必填要求，具体提交值由调用方按环境确认。若版本差异导致必填规则变化，以目标 schema 为准。
 - `App` 可选，官方默认值为 `live`，约束支持数字、大写字母、小写字母、下划线（_）或短划线（-）。只有业务应用名不是默认值或调用方明确要求时才写入；不要把 `live` 当作唯一可选值。迁移既有空间或修改配置时的决策顺序见[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)的“配置迁移与既有空间的更新边界”一节。
 - 域名申请、备案、解析、所有权验证和鉴权不在本资源属性内；模板只传递域名取值，前置准备按官方域名产品流程确认。
+
+## 混合接入源的空间划分
+
+适用于同一业务同时包含国标设备接入（`gb28181`）与推流端接入（`rtmp`），需要决定共用一个空间还是分别配置空间。已给定单一接入方式且业务不含另一类接入源时不触发本节判定：按该接入方式配置单个空间即可，不必为“是否支持混合”预先拆分。仅要求按已给定接入方式绑定外部输入、未提出混合接入或空间划分需求时同样不触发，不预先拆分空间或新增资源。
+
+选型结论：官方仅对 `OutProtocol` 声明英文逗号多值；`InProtocol` 未获多值声明，单空间混合接入能力也未核实。不默认 `InProtocol` 支持多值，不预写 `gb28181,rtmp`，也不把播放协议的逗号写法套用到接入协议；先核实目标 schema 的取值约束与官方混合接入能力，再决定合并或拆分。官方摘录对 `InProtocol` 仅列出 `gb28181`、`rtmp` 常见示例，未说明一个空间能否同时承载两类接入源；这不等于已证明“只能单值”或“不支持混合”，而是当前依据不足。
+
+按下列顺序判定，前一步未确认不进入下一步：
+
+1. **核实提交约束**：先核对[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)中 `InProtocol` 的完整取值与约束；提交约束仍不明确时用 `ROS/GetResourceType` 核对目标 schema 的类型、必填性和取值约束。目标 schema 未声明多值时，不因业务混合自行预设组合取值或把参数类型改为列表。schema 与官方能力的核对边界见[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)的“资料核对边界”；资料暂时不可得不等于产品支持混合，未确认时不臆造取值、不放宽必填约束或新增资源。已给定单值绑定时沿用该绑定；未给定取值时不臆造，单空间混合接入能力标为待核实。
+2. **区分运行时能力**：schema 可确认字段类型、必填性和取值约束，不能单独证明单空间混合接入能力；单空间能否同时承载两类源需另有官方产品或操作依据。若目标 schema 明确限定单值或拒绝组合取值，不得提交 `gb28181,rtmp`；若 schema 允许或未拒绝组合取值，也只说明提交层可能通过，仍不承诺“一条 `InProtocol` 接入两类源”。
+3. **决定合并或拆分**：只有官方能力依据与 schema 均支持时，才评估单空间混合接入。官方资料未明确混合接入能力时：已明确空间数量或接入绑定的，按其给定结构执行（见下方“空间数量与接入绑定边界”）；未限定空间数量、业务必须同时承载两类源且无法等待核实的，按接入方式分别配置空间是当前依据下的保守选择；可以等待核实的，先补齐官方能力依据再决定，不预先拆分。“必须拆分”不是已证实的产品规则，需要合并时先补齐依据，未确认项保持未知。
+4. **逐空间校验条件字段与下游引用**：分别规划空间时，每个 `ALIYUN::VS::Group` 独立满足必填约束，协议、域名和地域取值不自动共享；下游按各自 `Id` 引用，国标注册信息取自国标空间的 `Gb*` 返回属性，推流地址使用推流空间的 `PushDomain`，不跨空间套用。拆分后每个空间各自声明 `OutProtocol`，其逗号多值仍是该空间内的字符串写法，不跨空间合并或共享。拆分或共用空间都按接入方式区分条件字段：`PushDomain` 必填但仅 `rtmp` 接入生效，`GbId`、`GbIp`、`GbPort` 仅 `gb28181` 接入适用，`PlayDomain` 是播放侧域名、不能用推流域名替代。填写 `PushDomain` 或读取 `Gb*` 都不是混合接入已获支持的证据；即使 schema 声明多值，混合接入下条件字段的生效语义仍以官方定义为准。
+5. **播放层独立决策**：`OutProtocol` 的多值只解决播放端取流协议选择，不改变接入层约束。协议切换对既有设备、流与历史数据的影响仍按[视频监控空间常见故障与配置排查](knowledge://clouds/aliyun/products/vs/group-troubleshooting.md)的“协议变更的连带影响”保持待核实。
+
+**空间数量与接入绑定边界**：拆分空间是保守设计建议，不是自行增加资源的理由。已明确空间数量或接入绑定时，按其给定结构执行；给定单空间且接入协议已绑定时，不擅自新增 `ALIYUN::VS::Group` 或把 `InProtocol` 改写成组合取值，单空间混合接入能力仍标为待核实。需要承载另一类接入源时，先补齐官方能力依据再决定新增或拆分。选型结论应区分：接入协议多值未获官方声明、单空间混合接入能力未核实、`PushDomain` 仅 `rtmp` 接入生效而 `Gb*` 仅 `gb28181` 接入适用。
 
 ## 回调与按需拉流
 
@@ -29,13 +45,13 @@
 
 ## 输出属性
 
-- `Id` 是常用的空间标识，可通过 `Fn::GetAtt` 获取。属性名拼写以官方返回值原文 `Id` 为准；需求文字中的“ID”等大小写变体不改变该拼写，无需为此另行联网核对。需要把空间交给后续逻辑时，优先确认其用途，不要与 `Gb*` 输出混用。
+- 官方返回值清单为 `Id`、`GbId`、`GbIp`、`GbPort`。`Id` 是空间标识，可通过 `Fn::GetAtt` 获取；属性名以官方原文 `Id` 为准。需要把空间交给后续逻辑时，优先确认其用途，不要与 `Gb*` 输出混用。
 - `GbId`、`GbIp`、`GbPort` 按[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)分别为空间提供的国标 ID、国标信令服务器地址和国标信令服务器端口，均仅适用于国标（`gb28181`）接入的空间；`rtmp` 接入空间不要依赖这些输出。返回格式等未覆盖细节仍以官方资源定义或 `ROS/GetResourceType` 为准，不得推断为所有场景通用。
 
 ## 易错边界
 
 - 不要从字段名推断 ROS 层级：官方摘要中的属性均为标量，全部位于资源 `Properties` 下。
-- 不要把 `OutProtocol` 写成 JSON/YAML 列表，也不要用中文逗号或空格分隔多值。
+- 不要把 `OutProtocol` 写成 JSON/YAML 列表，也不要用中文逗号或空格分隔多值；`InProtocol` 同样不能写成列表，或用逗号拼接来“绕过”未确认的多值约束。
 - 不要把 `PushDomain` 的“仅适用于 `rtmp`”与“schema 必填”混为一谈；两者分别影响业务生效范围和提交校验。
 - 不要在产品知识或模板中硬编码真实域名、回调地址或凭据；调用方提供的值应通过参数传递并保持原样。
 - 创建成功但设备接入或播放异常时，按[视频监控空间常见故障与配置排查](knowledge://clouds/aliyun/products/vs/group-troubleshooting.md)的条件顺序逐项核对，不要先改域名或重建空间。
