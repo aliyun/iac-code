@@ -1231,7 +1231,7 @@ class PipelineRunner:
         return CanceledCheckpointSafety(safe=True, reason="step_boundary")
 
     def canceled_model_checkpoint_safety(self, intent: Any, proof: Any) -> CanceledCheckpointSafety:
-        """Admit only an old first logical model operation with an exact released writer."""
+        """Admit a released first model operation or its drained, tool-free Wiki preparation."""
         from iac_code.a2a.pipeline_continuation import PipelineModelReleaseProof
         from iac_code.providers.manager import ProviderManager
 
@@ -1254,6 +1254,14 @@ class PipelineRunner:
         evidence = attempt.get("model_only_interruption")
         if not isinstance(evidence, dict) or not isinstance(boundary, dict) or self._transcript_storage is None:
             return unsafe
+        released_model = evidence.get("kind") == "first_model_request" and ProviderManager.model_only_adapter_identity(
+            evidence.get("adapter")
+        )
+        unstarted_model = (
+            evidence.get("kind") == "pre_model_preparation"
+            and evidence.get("preparation") == "upstream_keywords"
+            and "adapter" not in evidence
+        )
         step = self.state_machine.current_step
         generation = proof.get("backupGeneration")
         commit_id = proof.get("backupCommitId")
@@ -1275,8 +1283,7 @@ class PipelineRunner:
             or evidence.get("taskId") != intent.predecessor_task_id
             or evidence.get("executionId") != intent.cancellation_execution_id
             or evidence.get("attemptId") != active_id
-            or evidence.get("kind") != "first_model_request"
-            or not ProviderManager.model_only_adapter_identity(evidence.get("adapter"))
+            or not (released_model or unstarted_model)
             or attempt.get("status") != "failed"
             or attempt.get("step_id") != step.step_id
             or evidence.get("stepId") != step.step_id
@@ -1308,7 +1315,10 @@ class PipelineRunner:
             step_id=step.step_id,
             transcript=transcript,
         )
-        return CanceledCheckpointSafety(safe=True, reason="released_first_model_request")
+        return CanceledCheckpointSafety(
+            safe=True,
+            reason="released_pre_model_preparation" if unstarted_model else "released_first_model_request",
+        )
 
     def _model_resume_seed(self, *, consume: bool = False) -> CanceledModelResumeSeed | None:
         seed = getattr(self, "_canceled_model_resume_seed", None)
@@ -2774,7 +2784,7 @@ class PipelineRunner:
             return
         attempt["model_only_interruption"] = {
             **request,
-            "kind": "first_model_request",
+            "kind": request.get("kind", "first_model_request"),
             "contextId": control.context_id,
             "taskId": control.task_id,
             "executionId": control.execution_id,

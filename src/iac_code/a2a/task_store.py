@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import Any, TypeAlias, cast
 
 from a2a.server.context import ServerCallContext
+from a2a.server.owner_resolver import resolve_user_scope as default_owner_resolver
 from a2a.server.tasks import TaskStore
-from a2a.server.tasks.inmemory_task_store import DEFAULT_LIST_TASKS_PAGE_SIZE, decode_page_token, encode_page_token
-from a2a.server.tasks.inmemory_task_store import resolve_user_scope as default_owner_resolver
 from a2a.types import ListTasksRequest, ListTasksResponse, Message, Part, Role, Task, TaskState, TaskStatus
+from a2a.utils.constants import DEFAULT_LIST_TASKS_PAGE_SIZE
 from a2a.utils.errors import InvalidParamsError
+from a2a.utils.task import decode_page_token, encode_page_token
 from google.protobuf.json_format import MessageToDict, ParseDict
 
 from iac_code.a2a.backup import await_fenced, run_sync_fenced
