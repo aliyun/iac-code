@@ -13,14 +13,16 @@
 
 - `ALIYUN::SchedulerX::Namespace` 仅 `Name` 必填，`Fn::GetAtt` 可取 `NamespaceUid`；`Uid` 是可选输入属性，是否提供由调用方决定（[Namespace 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)）。
 - `ALIYUN::SchedulerX::Job` 的 `Namespace` 与 `GroupId` 必须指向同一命名空间内的有效对象，输出属性为 `JobId`（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
-- 原地更新既有任务执行最小差异编辑：只改调用方明确请求的可更新属性，未请求的既有属性、其他资源、参数与输出一律原样保留。`GroupId`、`JobType`、`Namespace`、`NamespaceSource` 不允许更新，涉及时先与调用方确认迁移方案。逐属性结论、保留规则、`JobId` 与下游引用影响及交付前差异复核见[任务配置迁移与既有配置保护](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)。
-- `TimeType` 是 integer 而非字符串，与 `TimeExpression` 的配套关系见[创建任务与调度配置](knowledge://clouds/aliyun/products/schedulerx/job-configuration.md)。
+- 原地更新既有任务执行最小差异编辑：只改调用方明确请求的可更新属性，未请求的既有属性、其他资源、参数与输出一律原样保留。`GroupId`、`JobType`、`Namespace`、`NamespaceSource` 不允许更新，涉及时先与调用方确认迁移方案。逐属性结论、保留规则、`JobId` 与下游引用影响见[任务配置迁移与既有配置保护](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)。
 - `ContactInfo` 已被官方标记废弃，新模板不要使用（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
-- 官方摘录存在枚举与描述差异（如 `k8s`、`grid`）；字段冲突或证据不全时，以官方资源文档和 ROS `GetResourceType` 为准，不推断缺失枚举或约束。本库专题已按官方属性表核对的必填项、类型与完整枚举可直接采用，无需为逐项复核先在线检索；查询顺序与临时网络故障的降级做法见[创建任务与调度配置](knowledge://clouds/aliyun/products/schedulerx/job-configuration.md)。
+- 官方摘录存在枚举与描述差异，`FailEnable`/`FailTimes` 的中英文口径差异见[任务运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)。字段冲突或证据不全时，按[创建任务与调度配置](knowledge://clouds/aliyun/products/schedulerx/job-configuration.md)的查询入口对照官方资源文档与 ROS `GetResourceType`，不推断缺失枚举或约束。
 
 ## 排障入口
 
-任务未触发或执行异常时，先核对 `Namespace` 与 `GroupId` 归属、应用分组与 worker 可用性，再核对任务形态与时间配置，最后检查重试、并发、超时与告警；具体顺序见[任务运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)。
+先按症状分类，再进对应专题；字段语义、默认值与逐项检查顺序不在入口展开：
+
+- 运行类：未触发、重复执行、失败后没有自动重试、超时或告警异常。检查顺序见[排查任务故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)，重试/并发/超时/告警语义见[任务运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)。
+- 配置类：创建或更新报错、输入参数不符合调用方约束、栈成功但任务未创建、属性误绑其他资源输入、条件或输出异常。检查顺序见[排查任务故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)，类型与条件配套见[创建任务与调度配置](knowledge://clouds/aliyun/products/schedulerx/job-configuration.md)。
 
 ## 官方资料
 
