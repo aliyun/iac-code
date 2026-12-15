@@ -4698,3 +4698,95 @@ msgstr "{count} archivos encontrados"
 #: src/iac_code/web/static/js/app.js
 msgid "Duration: {seconds}s"
 msgstr "Duración: {seconds} s"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "External command"
+msgstr "Comando externo"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Validate and fetch credentials"
+msgstr "Validar y obtener credenciales"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Not validated"
+msgstr "Sin validar"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Command that returns AK or StsToken credentials as JSON."
+msgstr "Comando que devuelve credenciales AK o StsToken en formato JSON."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cache TTL (seconds)"
+msgstr "TTL de caché (segundos)"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Credentials stay in memory; expiry limits the cache lifetime."
+msgstr "Las credenciales solo se guardan en memoria; su caducidad limita la duración de la caché."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Credential expiry"
+msgstr "Caducidad de las credenciales"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Not provided"
+msgstr "No indicado"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cached until"
+msgstr "Caché válida hasta"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "External credentials validated."
+msgstr "Credenciales externas validadas."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cache TTL must be a positive number of seconds."
+msgstr "El TTL de la caché debe ser un número entero positivo de segundos."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Validating external credentials…"
+msgstr "Validando credenciales externas…"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Custom TTL; limited by credential expiry."
+msgstr "TTL personalizado; limitado por la caducidad de las credenciales."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Filled after validation; you can edit it."
+msgstr "Se completa tras la validación; puedes modificarlo."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Detected from credential expiry (with a 60-second margin)."
+msgstr "Calculado a partir de la caducidad de las credenciales, con un margen de 60 segundos."
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "No expiry provided; defaults to 3600 seconds."
+msgstr "Sin fecha de caducidad; la caché dura 3600 segundos de forma predeterminada."
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Chained RAM role"
+msgstr "Rol RAM encadenado"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validate credential chain"
+msgstr "Validar cadena de credenciales"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Source credentials"
+msgstr "Credenciales de origen"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential type"
+msgstr "Tipo de credenciales"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Target role"
+msgstr "Rol de destino"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validating credential chain…"
+msgstr "Validando cadena de credenciales…"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential chain validated."
+msgstr "Cadena de credenciales validada."

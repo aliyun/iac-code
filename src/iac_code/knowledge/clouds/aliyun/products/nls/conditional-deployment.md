@@ -1,5 +1,7 @@
 # 按环境条件化创建 NLS 项目
 
+产品入口：[智能语音交互 NLS](knowledge://clouds/aliyun/products/nls/nls.md)。
+
 ## 何时采用
 
 - 多个环境共用同一套 ROS 模板，但 NLS 项目只在指定环境或开关状态下创建，需要避免非目标环境出现多余项目。
@@ -29,4 +31,4 @@
 ## 官方资料
 
 - [ALIYUN::NLS::Project 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-nls-project)
-- 条件函数与参数语法属于 ROS 通用模板语法，以[ROS 官方文档](https://help.aliyun.com/zh/ros/)为准；通用写法另见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+- 条件函数与参数语法属于 ROS 通用模板语法，以[ROS 官方文档](https://help.aliyun.com/zh/ros/)为准。

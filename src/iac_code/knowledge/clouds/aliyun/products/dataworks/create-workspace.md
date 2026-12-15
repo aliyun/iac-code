@@ -1,6 +1,6 @@
 # 创建 DataWorks 工作空间
 
-资源定义见[`ALIYUN::DataWorks::Project`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-project)。
+产品入口见[大数据开发治理平台 DataWorks 产品入口](knowledge://clouds/aliyun/products/dataworks/dataworks.md)。资源定义见[`ALIYUN::DataWorks::Project`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-project)。
 
 ## 何时创建与复用
 
@@ -32,7 +32,3 @@
 
 - 不要虚构 `ProjectId` 之类未在当前 schema 中确认的输入属性；工作空间 ID 是输出能力，不是创建 Project 的必填输入。
 - 不要把 `ProjectDescription` 的 80 上限当作显示名或标识上限，也不要依据文字描述放宽 `ProjectIdentifier`。
-
-## 官方资料
-
-- [`ALIYUN::DataWorks::Project` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-project)
