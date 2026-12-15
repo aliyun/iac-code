@@ -6,12 +6,12 @@
 
 ## 何时核对
 
-出现以下情况时先核对资源定义，再写入模板：字段必填性或嵌套路径不确定、输出属性是否存在不确定、官方摘录只给出部分描述、产品能力与资源字段可能混淆，或不同资料对同一字段给出冲突结论。
+创建与查询专题已记录的必填字段、约束与输出可直接采用。入口或对应专题已覆盖所需必填性、类型、嵌套路径和输出且无冲突时，不必读取本页，也不为这些字段发起文档抓取或检索。出现以下情况时再核对资源定义：本组专题未覆盖的字段必填性或嵌套路径、输出属性是否存在不确定、官方摘录只给出部分描述、产品能力与资源字段可能混淆，或不同资料对同一字段给出冲突结论。
 
 ## 资料分工与查询顺序
 
-1. 先读产品入口；入口已判定创建或只读查询后，直接读对应资源专题并确认已有结论的适用范围。不要为确认同一个字段同时展开创建与查询专题，除非要比较输出边界、资源语义或资料冲突。已有结论没有覆盖时再向外查询。
-2. ROS 字段必填性、嵌套路径、`AllowedValues`、`AllowedPattern` 和输出属性，以目标资源官方页或 `ROS/GetResourceType` 元数据为准：[ALIYUN::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)、[DATASOURCE::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)、[ALIYUN::PAI::Workspace](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-workspace)。
+1. 先读产品入口；入口已判定创建或只读查询后，直接读对应资源专题并确认已有结论的适用范围；只有该专题未覆盖或存在冲突时才进入本页。外部查询在读完专题后单独决定，不与专题读取同批预发。不要为确认同一个字段同时展开创建与查询专题，除非要比较输出边界、资源语义或资料冲突。已有结论没有覆盖时再向外查询。
+2. 专题未覆盖的 ROS 字段必填性、嵌套路径、`AllowedValues`、`AllowedPattern` 和输出属性，以目标资源官方页或 `ROS/GetResourceType` 元数据为准；已知官方页 URL 时先取该页，不为同一字段并行发起检索与抓取：[ALIYUN::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)、[DATASOURCE::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)、[ALIYUN::PAI::Workspace](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-workspace)。
 3. 产品模块选择和工作流语义，查[什么是人工智能平台 PAI](https://help.aliyun.com/zh/pai/product-overview/what-is-machine-learning-platform-for-ai)或[PAI 官方文档](https://help.aliyun.com/zh/pai/)中的对应操作文档。
 4. `EcsSpec`、`ImageUrl`、`WorkspaceId`、`DatasetId` 这类运行时取值，先由调用方提供；未提供时在官方资料中查询入口，并按实际账号、地域和工作空间确认。本组页面不把这些取值扩展成枚举或校验白名单。
 
@@ -21,9 +21,8 @@
 
 - 摘录、旧稿或候选模板只给出部分取值时，只能按常见示例处理，并链接完整官方定义；不要把示例扩展成完整枚举、校验白名单或默认行为。
 - 资料冲突时，ROS 字段结构以官方资源 schema 为准，产品能力以产品文档为准，运行时可用性以对应查询为准；仍无法判断时保留未知。
-- `ROS/GetResourceType` 等官方元数据临时不可用时，短暂等待后原样重试一次；仍失败时报告该查询临时失败，不推断资源、字段或 API 不受支持。已核实结论可继续用于当前字段，未核实项保留待确认。
-- 证据不全时，记录可核实的查询入口并保留未知；不要在多个来源间反复切换以掩盖证据缺失。
-- 文档检索遇到网络故障（如 DNS 解析失败）时，回退到离线资料继续核对，不因此阻塞结论，也不凭空补写字段。
+- 官方元数据抓取或文档检索临时失败（如 DNS 解析失败）时，回退到本组专题已记录的必填字段、约束与输出继续：这些页面即离线参考集，字段已被覆盖时无需重试或改抓副本。不要对同一来源重复失败请求，也不要换用另一个工具重试同一结论或为寻找另一份 schema 副本扩大检索范围。仅当缺少未核实字段且判断为临时故障时，短暂等待后原样重试一次；仍失败则报告该查询临时失败，未记录的属性保持未知并给出官方查询入口，不推断资源、字段或 API 不受支持，也不因此阻塞结论。
+- 证据不全时，记录可核实的查询入口并保留未知；不要在多个来源间反复切换以掩盖证据缺失，也不凭空补写字段。
 - 规格库存、权限、配额、部署结果和运行时健康不在离线资料覆盖范围内；不要用 schema 核对或文档检索结论冒充运行时验收。
 
 ## 容易踩的坑
