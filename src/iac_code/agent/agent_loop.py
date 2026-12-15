@@ -437,6 +437,7 @@ class AgentLoop:
             and builtin_prompt_time
         )
         self.canceled_first_model_request: str | None = None
+        self.canceled_pre_model_preparation = False
         self._pending_provider_context_sync = False
 
         model_name = ""
@@ -1098,6 +1099,7 @@ class AgentLoop:
         )
 
     async def _prepare_wiki(self):
+        self.canceled_pre_model_preparation = False
         work = self._wiki_work
         if work is None:
             return
@@ -1112,29 +1114,50 @@ class AgentLoop:
                     else:
                         pending_event.cancel()
                 await work.task
-            except asyncio.CancelledError:
+                while not work.events.empty():
+                    yield work.events.get_nowait()
+            except (asyncio.CancelledError, GeneratorExit):
+                # A2A may stop while publishing our last yielded event. In
+                # that case aclose(), rather than cancellation inside anext(),
+                # must still drain the owned Wiki writer before proving release.
                 work.cancel()
                 # Do not publish a released checkpoint while Wiki can still
                 # write its final metadata. Its tool-free inference uses the
                 # same exact adapter/lease proof as the first answer request.
                 with suppress(asyncio.CancelledError):
                     await work.task
+                from iac_code.providers.manager import ProviderManager
                 from iac_code.services.wiki_auto_search import WikiWork
 
+                if type(work) is WikiWork:
+                    # An upstream keyword winner can leave its local inference
+                    # running for usage accounting. It is still owned by this
+                    # request and must exit before we capture its release proof.
+                    await work.drain_model_request()
                 if (
                     self._model_only_preflight
                     and self._model_request_count == 0
                     and type(work) is WikiWork
-                    and work.model_request_adapter
                     and self._wiki_preparation_is_idle()
                 ):
-                    self.canceled_first_model_request = work.model_request_adapter
+                    if work.model_request_adapter:
+                        self.canceled_first_model_request = work.model_request_adapter
+                    elif (
+                        work.model_request_skipped
+                        and work.model_request_task is None
+                        and type(self._provider_manager) is ProviderManager
+                    ):
+                        # A trusted keyword result can bypass inference entirely.
+                        # Keep that zero-request boundary distinct from a released
+                        # provider lease; both require the Wiki writer to be gone.
+                        self.canceled_pre_model_preparation = True
                 raise
             finally:
                 if pending_event is not None and not pending_event.done():
                     pending_event.cancel()
                 if not work.task.done():
                     work.cancel()
+            return
         while not work.events.empty():
             yield work.events.get_nowait()
 
@@ -1284,8 +1307,9 @@ class AgentLoop:
                         git_branch=self._current_git_branch,
                     )
                 memory_prefetch = self._start_memory_prefetch_for_turn(user_input)
-                async for wiki_event in self._prepare_wiki():
-                    yield wiki_event
+                async with aclosing(self._prepare_wiki()) as wiki_events:
+                    async for wiki_event in wiki_events:
+                        yield wiki_event
                 try:
                     async with aclosing(
                         self._run_streaming_inner(
@@ -2209,6 +2233,7 @@ class AgentLoop:
         self._provider_requests_in_flight += 1
         self._model_request_count += 1
         self.canceled_first_model_request = None
+        self.canceled_pre_model_preparation = False
         from iac_code.providers.manager import ProviderManager
 
         adapter = (
@@ -2253,7 +2278,13 @@ class AgentLoop:
                         once=True,
                     )
                 yield event
-        except asyncio.CancelledError:
+        except (asyncio.CancelledError, GeneratorExit):
+            # Closing a stream parked at a text delta has the same proof
+            # requirements as cancellation while waiting for its next delta.
+            from iac_code.services.wiki_auto_search import WikiWork
+
+            if type(self._wiki_work) is WikiWork:
+                await self._wiki_work.drain_model_request()
             if (
                 adapter
                 and self._wiki_preparation_is_idle()
@@ -2420,8 +2451,9 @@ class AgentLoop:
                     ):
                         self._start_wiki_work(original, restoring=True)
                         break
-            async for wiki_event in self._prepare_wiki():
-                yield wiki_event
+            async with aclosing(self._prepare_wiki()) as wiki_events:
+                async for wiki_event in wiki_events:
+                    yield wiki_event
             self._current_turn_text = ""
 
             request_manager = self._provider_manager

@@ -1702,7 +1702,9 @@ async def test_output_limit_continuation_stays_in_model_history_but_not_visible_
     )
     rows = manager.load_visible_transcript(session.session_id, cwd=cwd)["messages"]
     assert [(row["role"], row["content"]) for row in rows] == [
-        ("user", "real request"), ("assistant", "A"), ("assistant", "B")
+        ("user", "real request"),
+        ("assistant", "A"),
+        ("assistant", "B"),
     ]
 
 
@@ -1714,10 +1716,10 @@ def test_set_session_model_accepts_deepseek_v41_documented_effort(tmp_path) -> N
         session,
         provider="dashscope",
         model="deepseek-v4.1-flash",
-        effort="ultra",
+        effort="max",
     )
 
-    assert result == {"provider": "dashscope", "model": "deepseek-v4.1-flash", "effort": "ultra"}
+    assert result == {"provider": "dashscope", "model": "deepseek-v4.1-flash", "effort": "max"}
     with pytest.raises(ValueError, match="unknown effort"):
         manager.set_session_model(
             session,
@@ -1953,9 +1955,8 @@ def test_to_dict_thinking_effective_dashscope_unset_is_on(tmp_path, monkeypatch)
     assert session.to_dict()["thinkingEffective"] is False
 
 
-def test_to_dict_thinking_effective_reasoning_family_unset_is_off(tmp_path, monkeypatch) -> None:
-    # reasoning-effort 家族(openai)未配置时不下发思考指令,效果无法从本地观测,
-    # 故 thinkingEffective 解析为“关”;显式打开覆盖后为“开”。
+def test_to_dict_thinking_effective_uses_documented_reasoning_default(tmp_path, monkeypatch) -> None:
+    # GPT-5.5 defaults to medium reasoning even when no instruction is sent.
     from iac_code.web import session_manager as sm
 
     manager = WebSessionManager(projects_dir=tmp_path / "projects")
@@ -1965,6 +1966,9 @@ def test_to_dict_thinking_effective_reasoning_family_unset_is_off(tmp_path, monk
     monkeypatch.setattr(sm, "_provider_thinking_config", lambda provider, model: None)
 
     session.thinking_enabled = None
+    assert session.to_dict()["thinkingEffective"] is True
+
+    session.thinking_enabled = False
     assert session.to_dict()["thinkingEffective"] is False
 
     session.thinking_enabled = True

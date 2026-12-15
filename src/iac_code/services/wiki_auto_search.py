@@ -348,6 +348,9 @@ class WikiWork:
     events: asyncio.Queue[WikiSearchEvent] = field(default_factory=asyncio.Queue)
     task: asyncio.Task[None] | None = None
     model_request_adapter: str | None = None
+    model_request_task: asyncio.Task[Any] | None = None
+    model_request_source: WikiWork | None = None
+    model_request_skipped: bool = False
 
     def emit(self, phase: str) -> None:
         self.events.put_nowait(
@@ -357,6 +360,26 @@ class WikiWork:
     def cancel(self) -> None:
         if self.task is not None and not self.task.done():
             self.task.cancel()
+
+    async def drain_model_request(self) -> None:
+        """Drain this work's losing inference before a canceled checkpoint."""
+        if self.model_request_source is not None:
+            await self.model_request_source.drain_model_request()
+            self.model_request_adapter = self.model_request_source.model_request_adapter
+            self.model_request_skipped = self.model_request_source.model_request_skipped
+        task = self.model_request_task
+        if task is None:
+            return
+        if not task.done():
+            task.cancel()
+
+        async def settle() -> None:
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+
+        await await_task_to_completion(asyncio.create_task(settle()))
 
 
 @dataclass
@@ -383,12 +406,21 @@ _KEYWORD_PREFETCH: ContextVar[_KeywordPrefetch | KeywordPreparation | None] = Co
 
 async def _extract_keywords(manager: Any, query: str, recent: list[str], work: WikiWork) -> _KeywordResult:
     from iac_code.providers.manager import ProviderManager
+    from iac_code.providers.thinking import get_thinking_spec
 
     lease = None
     adapter = None
     try:
         with timing_phase("wiki_keyword_extract"), auxiliary_model_timing("wiki_keyword_extract"):
-            side = manager.for_side_call(ProviderRequestPolicy(thinking_enabled=False, effort="low"))
+            policy = ProviderRequestPolicy(thinking_enabled=False, effort="low")
+            if isinstance(manager, ProviderManager):
+                spec = get_thinking_spec(manager.get_provider_key(), manager.get_model_name())
+                if not spec.supports_disable:
+                    # Mandatory reasoning models reject "none". Use the lowest
+                    # supported level, or leave effort to the model if ungraded.
+                    effort = spec.effort_values[0] if spec.effort_values else "auto"
+                    policy = ProviderRequestPolicy(thinking_enabled=True, effort=effort)
+            side = manager.for_side_call(policy)
             if type(manager) is ProviderManager and type(side) is ProviderManager:
                 lease = side.begin_request(PROMPT)
                 adapter = ProviderManager.model_only_request_adapter(side, lease)
@@ -434,9 +466,11 @@ async def _prepare_keywords(manager, query, recent, work, record_usage):
         result = handoff.result.result()
         if isinstance(result, HandedKeywords):
             handoff.used = True
+            work.model_request_skipped = True
             bind_timing(wiki_keyword_source=result.source)
             return result
     local = asyncio.create_task(_extract_keywords(manager, query, recent, work))
+    work.model_request_task = local
     try:
         result = await handoff.race(local, query, recent)
     except BaseException:
@@ -702,7 +736,9 @@ class WikiAutoSearch:
                         try:
                             extracted = await prefetch.task
                         finally:
+                            work.model_request_source = prefetch.work
                             work.model_request_adapter = prefetch.work.model_request_adapter
+                            work.model_request_skipped = prefetch.work.model_request_skipped
                     else:
                         extracted = await _prepare_keywords(self.manager, query, recent, work, record_usage)
                     from iac_code.services.wiki_keyword_handoff import HandedKeywords
