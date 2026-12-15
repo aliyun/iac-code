@@ -25,7 +25,7 @@
 
 ## 条件创建一致性
 
-若使用条件创建，确认路由资源与读取其属性的输出使用同一条件；资源被跳过后输出仍取属性，是与字段不可更新不同的另一类问题。通用条件写法见[ROS 原生模板规范](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+若使用条件创建，确认路由资源与读取其属性的输出使用同一条件；资源被跳过后输出仍取属性，是与字段不可更新不同的另一类问题。通用条件写法见[ROS 条件（Conditions）语法](https://help.aliyun.com/zh/ros/user-guide/conditions)。
 
 ## 常见误判
 

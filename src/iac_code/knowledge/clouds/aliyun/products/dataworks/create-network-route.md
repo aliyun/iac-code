@@ -18,7 +18,7 @@
 - `NetworkId` 是必填 integer，表示路由所属网络资源 ID。JSON 中不要写成字符串；引用参数时参数 `Type` 应为 `Number`，不要按“网络/VPC ID 通常是字符串”的直觉把它改成 `String`。网络来源必须创建前确定，不能留待栈更新改绑。
 - `DwResourceGroupId` 是可选 string，表示路由所属资源组 ID。资源组归属必须创建前确定，不要留待栈更新时补写或改绑。它与 Project 的 `ResourceGroupId` 字段名不同，不可互换。
 - 官方资源正文的属性表只列出上述三项；不要把 Project 的 `ProjectIdentifier`、`ResourceGroupId`、`Tags` 等输入误用到 Route，也不要把 `RouteId`、`ResourceId`、`CreateTime` 等返回值当作可写属性。未列出的字段先查当前官方资源定义，不按 API 参数名补写。
-- Route 官方属性表未列出对象或列表类可写属性，不要为 Route 虚构 Json 参数或把 Project 的 `Tags` 结构搬过来；通用参数映射规则见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
+- Route 官方属性表未列出对象或列表类可写属性，不要为 Route 虚构 Json 参数或把 Project 的 `Tags` 结构搬过来；通用参数映射规则见[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
 - 必填项以官方属性表的“必须”列为准：常规路径只需 `DestinationCidr` 与 `NetworkId`。`GetResourceType` 摘要提示其他部署模式可能存在条件必选项；仅在采用非默认部署形态或创建报必填属性缺失时查[当前资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-route)，不预先补写未确认字段。
 - 允许更新标记与变更失败分流见[排查 DataWorks 网络路由变更失败](knowledge://clouds/aliyun/products/dataworks/network-route-update-troubleshooting.md)。
 
@@ -29,7 +29,7 @@
 - `RouteId` 是路由 ID；`ResourceId` 是路由所属网络资源的标识符；`NetworkId` 是路由所属网络资源 ID。三者语义不同，不得互换。
 - Route 的返回清单不含 `Id`，不要套用 Project 的工作空间 ID 输出名。下游需要路由 ID 时，用 `Fn::GetAtt` 读取资源创建后返回的 `RouteId`，不要以回显输入参数代替资源返回值。已核实的官方摘录未给出 `Ref` 对 Route 的返回语义；依赖 `Ref` 前先查询当前 schema。
 - 上述返回清单属于创建型 Route；只读查询类资源支持的返回属性须另行核对对应官方定义，不互相套用。
-- 按条件创建或跳过路由时，资源与读取其属性的输出使用同一条件，避免资源被跳过后输出仍尝试取属性。通用条件写法见[ROS 原生模板规范](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+- 按条件创建或跳过路由时，资源与读取其属性的输出使用同一条件，避免资源被跳过后输出仍尝试取属性。通用条件写法见[ROS 条件（Conditions）语法](https://help.aliyun.com/zh/ros/user-guide/conditions)。
 
 ## 易错边界
 
