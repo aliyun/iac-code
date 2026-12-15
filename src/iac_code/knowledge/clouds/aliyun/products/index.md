@@ -116,4 +116,7 @@
 - [VPC（EIP / 弹性公网IP / 交换机 / VSwitch）](knowledge://clouds/aliyun/products/vpc/vpc.md)
 - [视频监控（Video Surveillance）（VS）](knowledge://clouds/aliyun/products/vs/vs.md)
 - [Web应用防火墙WAF](knowledge://clouds/aliyun/products/waf/waf.md)
+- [文件存储NAS](knowledge://clouds/aliyun/products/nas/nas.md)
+- [函数计算FC](knowledge://clouds/aliyun/products/fc3/fc3.md)
+- [容器服务Kubernetes版ACK](knowledge://clouds/aliyun/products/cs/cs.md)
 - [私网连接（PrivateLink）](knowledge://clouds/aliyun/products/privatelink/privatelink.md)

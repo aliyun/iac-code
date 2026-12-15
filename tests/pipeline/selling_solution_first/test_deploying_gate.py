@@ -1,23 +1,28 @@
 """部署门禁与 confirmed ``ros_deploy`` wrapper（设计文档 §18.5）。
 
-Step 3 只允许在 Step 2 记录了真实用户确认之后写云资源：门禁是纯函数、`on_enter` 只就地
-标注 ``selected_plan``，wrapper 在权限询问之前与 ``execute`` 里各拒绝一次，门禁通过时完整
-委托既有 ``RosDeployTool``。
+Step 3 只允许在 Step 2 记录了真实用户确认之后写云资源。确认覆盖当前方案的部署与恢复，
+显式权限规则和文件访问限制仍然生效；删除重建必须有本步骤创建的失败栈事实。
 """
 
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 
 import pytest
 
+from iac_code.agent.message import Message, ToolResultBlock, ToolUseBlock
+from iac_code.pipeline.engine.completion_guard_state import record_completion_guard_tool_result
 from iac_code.pipeline.engine.context import PipelineContext
+from iac_code.pipeline.engine.recovery import reconstruct_completion_guard_state
 from iac_code.pipeline.selling.tools import ros_deploy_tool as selling_ros_deploy
 from iac_code.pipeline.selling_solution_first.hooks import deploying as deploying_hook
 from iac_code.pipeline.selling_solution_first.tools.confirmed_ros_deploy_tool import ConfirmedRosDeployTool
+from iac_code.services.permissions.pipeline import check_tool_permission
 from iac_code.tools.base import ToolContext, ToolResult
-from iac_code.types.permissions import PermissionResult
+from iac_code.tools.cloud.base_stack import STACK_RESULT_METADATA_KEY
+from iac_code.types.permissions import PermissionMode, PermissionResult, ToolPermissionContext
 
 CONFIRMED_PLAN = {
     "status": "confirmed",
@@ -26,7 +31,7 @@ CONFIRMED_PLAN = {
     "selection_valid": True,
     "template_url": "templates/solution-a.yml",
     "selected_candidate": {"name": "方案A"},
-    "selected_candidate_result": {"failed": False},
+    "selected_candidate_result": {"failed": False, "template": {"region": "cn-hangzhou"}},
     "effective_deployment_parameters": {"InstanceType": "ecs.g7.large"},
 }
 
@@ -52,6 +57,37 @@ def _create_input():
         "region_id": "cn-hangzhou",
         "parameters": {"InstanceType": "ecs.g7.large"},
     }
+
+
+def _deployment_input(action):
+    tool_input = _create_input()
+    tool_input["action"] = action
+    if action != "create":
+        tool_input["stack_id"] = "stack-failed"
+    if action == "continue_create":
+        tool_input.pop("stack_name")
+    if action == "wait":
+        tool_input = {"action": "wait", "stack_id": "stack-failed", "region_id": "cn-hangzhou"}
+    return tool_input
+
+
+def _record_result(tool, tool_input, result, *, is_error=False):
+    record_completion_guard_tool_result(
+        tool._completion_guard_state,
+        tool_name="ros_deploy",
+        tool_input=tool_input,
+        content=json.dumps(result),
+        is_error=is_error,
+    )
+
+
+def _record_failed_create(tool):
+    _record_result(
+        tool,
+        _create_input(),
+        {"stack_id": "stack-failed", "status": "CREATE_FAILED"},
+        is_error=True,
+    )
 
 
 def _pipeline_dir() -> Path:
@@ -303,3 +339,264 @@ class TestConfirmedWrapperDelegation:
         # 输入契约、超时与动作集合都来自既有实现，未在 wrapper 里重写。
         assert type(tool).input_schema is selling_ros_deploy.RosDeployTool.input_schema
         assert tool.timeout == selling_ros_deploy.RosDeployTool().timeout
+
+
+class TestConfirmedDeploymentPermissions:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("action", ["create", "continue_create", "delete_and_create"])
+    @pytest.mark.parametrize("mode", [PermissionMode.DEFAULT, PermissionMode.DONT_ASK])
+    async def test_confirmation_authorizes_deployment_and_recovery(self, tmp_path, action, mode):
+        tool = _tool(_plan())
+        _record_failed_create(tool)
+        tool_input = _deployment_input(action)
+
+        decision = await check_tool_permission(tool, tool_input, ToolPermissionContext(cwd=str(tmp_path), mode=mode))
+
+        assert decision.behavior == "allow"
+        assert decision.message == ""
+        assert decision.suggestions is None
+        assert decision.audit is not None
+        assert decision.audit.reason_type == "confirmed_ros_deployment"
+        assert decision.audit.scope == "once"
+        assert decision.audit.is_read_only is False
+        assert decision.audit.operation["deployAction"] == action
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("action", ["create", "continue_create", "delete_and_create"])
+    @pytest.mark.parametrize("behavior", ["ask", "deny"])
+    @pytest.mark.parametrize("bare_rule", [False, True])
+    async def test_explicit_rules_remain_authoritative(self, tmp_path, action, behavior, bare_rule):
+        tool = _tool(_plan())
+        _record_failed_create(tool)
+        target = "solution-a" if action == "create" else "stack-failed"
+        rule = "ros_deploy" if bare_rule else f"ros_deploy({action}:{target})"
+        context = ToolPermissionContext(cwd=str(tmp_path))
+        getattr(context, f"{behavior}_rules")["session"] = [rule]
+
+        decision = await check_tool_permission(tool, _deployment_input(action), context)
+
+        assert decision.behavior == behavior
+        assert decision.audit is not None
+        assert decision.audit.rule == (rule if bare_rule else f"{action}:{target}")
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("behavior", ["ask", "deny"])
+    async def test_confirmation_preserves_template_read_boundaries(self, tmp_path, behavior):
+        project = tmp_path / "project"
+        project.mkdir()
+        outside = str(tmp_path / "outside.yml")
+        tool = _tool(_plan(template_url=outside))
+        tool_input = {**_create_input(), "template_url": outside}
+
+        decision = await check_tool_permission(
+            tool,
+            tool_input,
+            ToolPermissionContext(
+                cwd=str(project), strict_read_directories=[str(project)], read_path_violation_behavior=behavior
+            ),
+        )
+
+        assert decision.behavior == behavior
+        assert decision.reason is not None
+        assert decision.reason.type == "path_constraint"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("overrides", [{"template_url": "other.yml"}, {"region_id": "cn-shanghai"}])
+    async def test_confirmation_does_not_automatically_authorize_another_plan(self, tmp_path, overrides):
+        tool = _tool(_plan())
+
+        decision = await check_tool_permission(
+            tool, {**_create_input(), **overrides}, ToolPermissionContext(cwd=str(tmp_path))
+        )
+
+        assert decision.behavior == "ask"
+        assert decision.reason is not None
+        assert decision.reason.type == "untrusted_write"
+
+    @pytest.mark.asyncio
+    async def test_absolute_path_to_confirmed_template_is_authorized(self, tmp_path):
+        tool = _tool(_plan())
+        tool_input = {**_create_input(), "template_url": str(tmp_path / "templates" / "solution-a.yml")}
+
+        decision = await check_tool_permission(tool, tool_input, ToolPermissionContext(cwd=str(tmp_path)))
+
+        assert decision.behavior == "allow"
+
+    @pytest.mark.asyncio
+    async def test_wait_remains_read_only(self, tmp_path):
+        tool = _tool(_plan())
+
+        decision = await check_tool_permission(
+            tool, _deployment_input("wait"), ToolPermissionContext(cwd=str(tmp_path))
+        )
+
+        assert decision.behavior == "allow"
+        assert decision.audit is not None
+        assert decision.audit.is_read_only is True
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("action", ["continue_create", "delete_and_create"])
+    async def test_recovery_rejects_unowned_stack_even_with_explicit_allow(self, tmp_path, action):
+        tool = _tool(_plan())
+        # A read of another failed stack does not make it owned by this deployment.
+        _record_result(tool, _deployment_input("wait"), {"stack_id": "stack-failed", "status": "CREATE_FAILED"})
+
+        decision = await check_tool_permission(
+            tool,
+            _deployment_input(action),
+            ToolPermissionContext(cwd=str(tmp_path), allow_rules={"session": [f"ros_deploy({action}:stack-failed)"]}),
+        )
+
+        assert decision.behavior == "deny"
+        assert decision.reason is not None
+        assert decision.reason.type == "unowned_ros_stack"
+
+
+class TestFailedStackDeletion:
+    @pytest.mark.asyncio
+    async def test_failed_stack_authorization_survives_transcript_recovery(self, tmp_path):
+        stack_result = {"stack_id": "stack-failed", "status": "CREATE_FAILED"}
+        messages = [
+            Message(role="assistant", content=[ToolUseBlock(id="create-1", name="ros_deploy", input=_create_input())]),
+            Message(
+                role="user",
+                content=[
+                    ToolResultBlock(
+                        tool_use_id="create-1",
+                        content="CREATE_FAILED with local diagnostics",
+                        is_error=True,
+                        metadata={STACK_RESULT_METADATA_KEY: stack_result},
+                    )
+                ],
+            ),
+            Message(
+                role="assistant",
+                content=[ToolUseBlock(id="continue-1", name="ros_deploy", input=_deployment_input("continue_create"))],
+            ),
+            Message(
+                role="user",
+                content=[
+                    ToolResultBlock(
+                        tool_use_id="continue-1",
+                        content=json.dumps(
+                            {"stack_id": "stack-failed", "error_code": "ContinueCreateStackValidationFailed"}
+                        ),
+                        is_error=True,
+                    )
+                ],
+            ),
+        ]
+        state = reconstruct_completion_guard_state(messages, completion_record_contract="v2")
+        state["context_snapshot"] = {"selected_plan": _plan()}
+        restored = ConfirmedRosDeployTool(completion_guard_state=state)
+
+        decision = await check_tool_permission(
+            restored, _deployment_input("delete_and_create"), ToolPermissionContext(cwd=str(tmp_path))
+        )
+
+        assert decision.behavior == "allow"
+        assert decision.audit is not None
+        assert decision.audit.reason_type == "confirmed_ros_deployment"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "status", [None, "CREATE_IN_PROGRESS", "CREATE_COMPLETE", "DELETE_COMPLETE", "UPDATE_FAILED"]
+    )
+    async def test_deletion_requires_current_failed_status_even_when_permissions_are_bypassed(
+        self, monkeypatch, tmp_path, status
+    ):
+        tool = _tool(_plan())
+        _record_failed_create(tool)
+        latest = {"stack_id": "stack-failed"}
+        if status:
+            latest["status"] = status
+        _record_result(tool, _deployment_input("wait"), latest, is_error=status is None)
+        calls = []
+
+        async def fake_execute(self, *, tool_input, context):
+            calls.append(tool_input)
+            return ToolResult.success("{}")
+
+        monkeypatch.setattr(selling_ros_deploy.RosDeployTool, "execute", fake_execute)
+        tool_input = _deployment_input("delete_and_create")
+
+        decision = await check_tool_permission(
+            tool, tool_input, ToolPermissionContext(cwd=str(tmp_path), mode=PermissionMode.BYPASS_PERMISSIONS)
+        )
+        result = await tool.execute(tool_input=tool_input, context=ToolContext(cwd=str(tmp_path)))
+
+        assert decision.behavior == "deny"
+        assert decision.reason is not None
+        assert decision.reason.type == "unverified_failed_ros_stack"
+        assert result.is_error is True
+        assert "Use ros_deploy wait" in result.content
+        assert calls == []
+
+    @pytest.mark.asyncio
+    async def test_observed_stack_id_without_failed_result_cannot_be_deleted(self, tmp_path):
+        tool = _tool(_plan())
+        tool._completion_guard_state["ros_deploy_owned_stack_ids"] = {"stack-failed": {"action": "create"}}
+
+        decision = await tool.check_permissions(
+            _deployment_input("delete_and_create"), ToolPermissionContext(cwd=str(tmp_path))
+        )
+
+        assert decision.behavior == "deny"
+        assert decision.reason is not None
+        assert decision.reason.type == "unverified_failed_ros_stack"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("replacement_status", ["CREATE_COMPLETE", "CREATE_FAILED"])
+    async def test_failed_create_and_recovery_execute_without_another_confirmation(
+        self, monkeypatch, tmp_path, replacement_status
+    ):
+        template = tmp_path / "templates" / "solution-a.yml"
+        template.parent.mkdir()
+        template.write_text("ROSTemplateFormatVersion: '2015-09-01'\nResources: {}\n", encoding="utf-8")
+        tool = _tool(_plan())
+        calls = []
+        outcomes = [
+            ToolResult(
+                content="CREATE_FAILED with local diagnostics",
+                is_error=True,
+                metadata={STACK_RESULT_METADATA_KEY: {"stack_id": "stack-failed", "status": "CREATE_FAILED"}},
+            ),
+            ToolResult.error("[ContinueCreateStack] ContinueCreateStackValidationFailed: cannot continue"),
+            ToolResult.success('{"stack_id": "stack-failed", "status": "DELETE_COMPLETE"}'),
+            ToolResult(
+                content=json.dumps({"stack_id": "stack-new", "status": replacement_status}),
+                is_error=replacement_status == "CREATE_FAILED",
+            ),
+        ]
+
+        async def fake_call_stack(tool_input, context):
+            calls.append(tool_input["action"])
+            return outcomes.pop(0)
+
+        monkeypatch.setattr(tool, "_call_stack", fake_call_stack)
+        context = ToolContext(cwd=str(tmp_path), pipeline_mode=True)
+        for action in ("create", "continue_create", "delete_and_create"):
+            tool_input = _deployment_input(action)
+            decision = await check_tool_permission(tool, tool_input, ToolPermissionContext(cwd=str(tmp_path)))
+            assert decision.behavior == "allow", action
+            result = await tool.execute(tool_input=tool_input, context=context)
+            record_completion_guard_tool_result(
+                tool._completion_guard_state,
+                tool_name="ros_deploy",
+                tool_input=tool_input,
+                content=result.content,
+                is_error=result.is_error,
+                metadata=result.metadata,
+            )
+
+        assert result.is_error is (replacement_status == "CREATE_FAILED")
+        assert calls == ["CreateStack", "ContinueCreateStack", "DeleteStack", "CreateStack"]
+        # A failed replacement remains recoverable, while the old and successful stacks cannot be deleted.
+        restored = ConfirmedRosDeployTool(completion_guard_state=copy.deepcopy(tool._completion_guard_state))
+        for stack_id in ("stack-failed", "stack-new"):
+            decision = await restored.check_permissions(
+                {**_deployment_input("delete_and_create"), "stack_id": stack_id},
+                ToolPermissionContext(cwd=str(tmp_path)),
+            )
+            expected = "allow" if stack_id == "stack-new" and replacement_status == "CREATE_FAILED" else "deny"
+            assert decision.behavior == expected, stack_id

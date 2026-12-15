@@ -95,11 +95,19 @@ def make_picker(
 @pytest.mark.parametrize(
     "provider,model,default",
     [
+        ("dashscope", "qwen4-max", EffortLevel.HIGH),
+        ("openai", "gpt-6.2-sol", EffortLevel.MEDIUM),
+        ("openai", "gpt-6.3-astra", EffortLevel.MEDIUM),
+        ("anthropic", "claude-fable-5-2", EffortLevel.HIGH),
         ("openai", "gpt-6.1-sol", EffortLevel.MEDIUM),
         ("anthropic", "claude-opus-5-5", EffortLevel.MEDIUM),
-        ("gemini", "gemini-4-argon", EffortLevel.MEDIUM),
+        ("gemini", "gemini-4-carbon", EffortLevel.MEDIUM),
+        ("gemini", "gemini-4-neon", EffortLevel.HIGH),
+        ("gemini", "gemini-4-hydrogen", EffortLevel.HIGH),
         ("kimi_code", "k3.1-pro", EffortLevel.HIGH),
         ("minimax_intl", "MiniMax-M3.1-Flash", EffortLevel.MAX),
+        ("minimax_intl", "MiniMax-M4", EffortLevel.MAX),
+        ("zhipu_intl", "glm-5.4", EffortLevel.MAX),
         ("volcengine_cn", "doubao-seed-evolving", EffortLevel.HIGH),
     ],
 )
