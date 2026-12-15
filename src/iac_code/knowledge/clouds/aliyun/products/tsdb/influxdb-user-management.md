@@ -17,6 +17,7 @@
 
 ## 数据库授权
 
+- 本资源只创建账号并可为普通账号配置授权，不创建数据库；授权列表中的 `DBName` 不是建库成功的证据。建库职责、实例依赖和命名排查见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
 - `DatabasePermissions` 为可选列表，仅 `UserType: normal` 时生效；`admin` 不要指定。
 - 每个列表项包含 `DBName` 与 `Permission`：`DBName` 长度 1–64，以小写英文字母开头，以小写英文字母或数字结尾，可包含小写英文字母、数字和下划线 `_`；`Permission` 可取 `read`（读）、`write`（写）、`all`（读写）。
 - 该属性在资源 schema 中为 List。若调用方提供整份授权列表，用专用 Json 类型 ROS 参数承载并在资源属性中原样引用；`DBName`、`Permission` 是列表项字段，不是资源顶层属性，也不要拆成多个顶层参数；敏感列表宜由无默认值参数传入并设置 `NoEcho`。
