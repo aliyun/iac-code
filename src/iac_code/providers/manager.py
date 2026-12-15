@@ -369,6 +369,23 @@ def _error_event_from_exception(exc: BaseException) -> ErrorEvent:
 
 
 MODEL_FALLBACK_MAP = {
+    "kimi-k3.1-pro-prime": "kimi-k3.1-pro",
+    "antdigital/ling-3.2-air": "qwen3.8-flash",
+    "antdigital/Ling-3.1-flash": "qwen3.8-flash",
+    "Xing/Xing4.1-Preview": "qwen3.8-flash",
+    "gpt-6.3-astra": "gpt-6.2-astra",
+    "gpt-6.2-astra": "gpt-6.2-sol",
+    "gpt-6.2-sol": "gpt-6.1-terra",
+    "o3": "gpt-6.2-sol",
+    "glm-5.4": "glm-5.3-flash",
+    "qwen4-max": "qwen3.8-max",
+    "qwen4-35b-a3b": "qwen3.8-27b",
+    "MiniMax-M4": "MiniMax-M3.1-Flash",
+    "MiniMax-M4-Highspeed": "MiniMax-M4",
+    "MiniMax/MiniMax-M4": "MiniMax/MiniMax-M3.1-Flash",
+    "ZHIPU/GLM-5.4": "ZHIPU/GLM-5.3-FlashX",
+    "glm-5-4-261123": "glm-5-3-flash-260828",
+    "stepfun/step-5": "stepfun/step-3.7-flash",
     "claude-opus-5-5": "claude-sonnet-5-5",
     "claude-sonnet-5-5": "claude-haiku-5-5",
     "claude-haiku-5-5": "claude-haiku-4-5-20251001",
@@ -428,6 +445,7 @@ MODEL_FALLBACK_MAP = {
 }
 
 _MODEL_REFUSAL_FALLBACK_MAP = {
+    "claude-fable-5-2": "claude-opus-5-5",
     "claude-fable-5-1": "claude-opus-5",
     "claude-fable-5": "claude-opus-4-8",
     "claude-opus-5": "claude-opus-4-8",
@@ -435,6 +453,7 @@ _MODEL_REFUSAL_FALLBACK_MAP = {
 
 _PROVIDER_MODEL_FALLBACK_MAP = {
     "dashscope": {
+        "glm-5.4": "qwen3.8-flash",
         "deepseek-v4.1-flash-1017": "deepseek-v4.1-flash",
         "vanchin/deepseek-v4.1-flash": "deepseek-v4.1-flash-1017",
         "ZHIPU/GLM-5.3-FlashX": "ZHIPU/GLM-5.3-Flash",
@@ -446,6 +465,8 @@ _PROVIDER_MODEL_FALLBACK_MAP = {
         "qwen3.6-plus": "qwen3.6-flash",
     },
     "dashscope_token_plan": {
+        "glm-5.4": "qwen3.8-max",
+        "kimi-k3.1-pro": "qwen3.8-max",
         "deepseek-v4.1-flash-1017": "deepseek-v4.1-flash",
         "glm-5.3": "glm-5.2",
         "qwen3.8-flash": "qwen3.6-flash",
@@ -457,12 +478,17 @@ _PROVIDER_MODEL_FALLBACK_MAP = {
         "deepseek-v4-flash-0731": "qwen3.6-flash",
         "glm-5.2": "qwen3.6-flash",
     },
-    "anthropic": {"claude-fable-5-1": "claude-fable-5"},
+    "anthropic": {"claude-fable-5-2": "claude-fable-5-1", "claude-fable-5-1": "claude-fable-5"},
     "gemini": {
-        "gemini-4-argon": "gemini-3.8-flash",
+        "gemini-4-carbon": "gemini-4-neon",
+        "gemini-4-neon": "gemini-4-hydrogen",
+        "gemini-4-hydrogen": "gemini-3.8-flash",
+        "gemini-4-argon": "gemini-4-carbon",
         "gemini-3.8-flash": "gemini-3.6-flash",
         "gemini-3.7-flash": "gemini-3.8-flash",
         "gemini-3.5-flash": "gemini-3.6-flash",
+        "gemini-2.5-pro": "gemini-3.8-flash",
+        "gemini-2.5-flash": "gemini-3.5-flash-lite",
     },
     "openai": {"gpt-6-astra": "gpt-6.1-sol"},
     "deepseek": {
@@ -480,6 +506,7 @@ _PROVIDER_MODEL_FALLBACK_MAP = {
     "aliyun_codingplan": {"qwen3.7-plus": "qwen3.6-plus", "qwen3.6-plus": "qwen3.5-plus"},
     "aliyun_codingplan_intl": {"qwen3.7-plus": "qwen3.6-plus", "qwen3.6-plus": "qwen3.5-plus"},
     "volcengine_cn_codingplan": {
+        "glm-5.4": "glm-5.3-flash",
         "kimi-k3": "kimi-k2.8-preview",
         "doubao-seed-evolving": "doubao-seed-2.1-pro",
         "doubao-seed-2.1-pro": "doubao-seed-2.1-lite",
@@ -2483,6 +2510,8 @@ class ProviderManager:
                         "base_url": self._base_url_override,
                         "provider_key_override": logical_provider_key,
                     }
+                    if self._provider_config_override is not None:
+                        fallback_kwargs["provider_config_override"] = self._provider_config_override
                     if self._request_policy_override is not None:
                         fallback_kwargs["request_policy_override"] = self._request_policy_override
                     if self._effort_override is not None:
