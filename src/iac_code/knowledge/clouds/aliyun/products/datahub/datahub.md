@@ -4,20 +4,20 @@ DataHub 是阿里云的流式数据（Streaming Data）处理平台，提供流�
 
 ## 资源与核心选型
 
-- `ALIYUN::DATAHUB::Project`：DataHub 项目，可独立创建的顶层容器，用于组织一组主题，不依赖 Topic；项目本身只是容器，承接具体链路前先按下方第 1 项确认上下游适配（[Project 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-project#concept-2478123)）。
+- `ALIYUN::DATAHUB::Project`：DataHub 项目，可独立创建的顶层容器，用于组织一组主题，不依赖 Topic；项目本身只是容器，承接链路前按第 1 项顺序核对地域与上下游适配（[Project 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-project#concept-2478123)）。
 - `ALIYUN::DATAHUB::Topic`：数据主题，是发布与订阅的数据单元，必须通过 `Properties.ProjectName` 归属一个项目；该项目可同栈创建，也可以是已存在的真实项目（[Topic 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)）。
 
 设计模板时先明确以下选择：
 
-1. **链路与产品适配（Project 选型前提）**：项目只是容器，能建项目不等于链路可行。上游写入方式与下游消费/分发目标须逐段核对，两端都确认适配（官方明确列出，或经官方对接/分发文档核实通过）才选用 DataHub；官方列举带“等”字属非穷尽，未列出的两端不臆断支持也不直接否定，先查官方分发与对接文档核实，模板层能否配置分发/连接器待核实。官方上下游事实清单与“官方明确适配/未列出需核实”两类判定路径见[DataHub 项目适用场景与上下游链路适配](knowledge://clouds/aliyun/products/datahub/project-scenario-fit.md)。
+1. **前置核对与链路适配（Project 选型前提）**：能建项目不等于链路可行，按决策先后核对：①目标地域在官方支持列表内（清单只读[DataHub 项目配置迁移与既有项目保护](knowledge://clouds/aliyun/products/datahub/project-config-migration.md)「迁移前核对项」的「地域支持」一条）；②按链路实际流向逐段核对上游写入方式与下游消费/分发适配，两端都确认适配才选用 DataHub；③再进入第 2、3 项结构性选择。按序清单、官方上下游事实与“官方明确适配/未列出需核实”判定见[DataHub 项目适用场景与上下游链路适配](knowledge://clouds/aliyun/products/datahub/project-scenario-fit.md)，不必先通读其余专题。
 2. **项目来源**：新建项目并在同栈创建主题，或复用已有项目、只声明主题；“Topic 必须归属某个 Project”是产品约束，“必须同模板创建 Project”不是。两种做法的依赖写法、必填字段、命名与输出约束、传参决策见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/create-project-topic.md)。
 3. **主题记录形态**：带字段结构的结构化数据选 `TUPLE`，非结构化数据选 `BLOB`；该选择决定 `RecordSchema` 是否必须提供，`Lifecycle` 与 `ShardCount` 仅在业务需要时启用。选型与存储配置见[选择 DataHub Topic 记录类型与存储配置](knowledge://clouds/aliyun/products/datahub/select-record-type.md)。
 4. **存量项目处置**：`ProjectName` 与 `Comment` 均必填且官方标注不允许更新，“纳管已有项目”与“改名/改描述”是两条不同路径，承载数据与主题的既有项目默认保留。取舍、核实步骤、支持地域与命名核对见[DataHub 项目配置迁移与既有项目保护](knowledge://clouds/aliyun/products/datahub/project-config-migration.md)。
-5. **主题建成后的变更与扩容**：Topic 全部属性官方均标注不允许更新；产品概述的“吞吐动态伸缩”是服务能力，与模板属性更新是两条独立路径。建成后改属性不得按原地更新规划，先核实云端实际更新行为，再决定服务侧渠道或新建主题迁移。不可更新属性清单、服务侧伸缩与生命周期/描述修改渠道、核实步骤与迁移保护见[DataHub 主题配置变更与扩容排查](knowledge://clouds/aliyun/products/datahub/topic-config-change.md)。
+5. **主题建成后的变更与扩容**：Topic 全部属性官方均标注不允许更新，建成后改属性不得按原地更新规划，先核实云端实际更新行为，再决定服务侧渠道或新建主题迁移；服务侧“吞吐动态伸缩”与模板属性更新是两条独立路径。不可更新属性清单、服务侧伸缩与生命周期/描述修改渠道、核实步骤与迁移保护见[DataHub 主题配置变更与扩容排查](knowledge://clouds/aliyun/products/datahub/topic-config-change.md)。
 
-读取顺序：链路是否适配 DataHub 尚未确认时先读第 1 项的链路适配专题；创建阶段的新建与草稿修复（资源类型、逻辑 ID 绑定、必填属性、参数类型、`Ref`/`Fn::GetAtt` 绑定、条件与输出）只需本页加第 2 项的创建与复用专题，涉及记录形态或容量取值再读第 3 项的记录类型专题；第 4、5 项的迁移与建成后变更专题按需读取，不是创建阶段的必读页。
+读取顺序：创建与草稿修复（资源类型、逻辑 ID 绑定、必填属性、参数类型、`Ref`/`Fn::GetAtt` 绑定、条件与输出）只需本页加第 2 项创建与复用专题，按本页直链读取即可，不必先枚举目录或检索文件名；涉及记录形态或容量取值再读第 3 项记录类型专题。地域或链路适配类问题按第 1 项适用场景专题的按序清单直链定位：地域清单只读迁移专题「迁移前核对项」的「地域支持」一条，上下游事实与判定只读适用场景专题的「官方明确的上下游事实」「链路适配判断：两条路径」两节，确认适配后再进入第 2、3 项，不必先通读各专题；第 4、5 项专题按需读取，不是创建阶段的必读页。
 
 ## 字段核对与导航
 
-- 本页与专题已核实的字段可直接使用；未覆盖、存疑或疑似版本差异的字段以上方两类资源的官方定义为准。调用方明确绑定的资源逻辑 ID、参数名、引用目标与字段范围优先于本页示例和共享规范的通用推荐，“不另加元数据”的限制同样覆盖参数与输出的 `Description`/`Label`；逻辑 ID 误读会级联带偏参数命名与输出引用；绑定与命名级联的核对规则、`GetResourceType` 与文档检索的查法、元数据瞬时失败的重试与离线退回处理（重试一次仍失败即退回已核实约束照常完成交付，查询失败不中断模板产出）见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/create-project-topic.md)。
-- 生成模板前先读共享 Wiki：ROS 原生模板实践与常用函数见[ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)，参数规范（`AssociationProperty`、`Label`、分组）见[template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)；产品归属不明时查[产品导航 index.md](knowledge://clouds/aliyun/products/index.md)。
+- 本页与专题已核实的字段可直接使用；未覆盖、存疑或疑似版本差异的字段以上方两类资源的官方定义为准。调用方明确绑定的资源逻辑 ID、参数名、引用目标与字段范围优先于本页示例和共享规范的通用推荐。两类资源的必填属性与可用输出已在[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/create-project-topic.md)核实，起草与草稿修复不必先联网查元数据或抓取官方页面，本目录官方 URL 只记录出处；离线环境下文档检索或网页抓取会因域名解析失败报错，按该专题的退回口径直接完成交付，不为同一事实换工具反复重试。绑定与命名级联核对、“不另加元数据”的覆盖范围、`GetResourceType` 与文档检索查法、瞬时失败重试口径同样见该专题。
+- 共享 Wiki 按需读取：涉及条件函数、参数元数据（`AssociationProperty`、`Label`、分组）或本目录专题未覆盖的常用函数细节时，查[ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)与[template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)；本目录专题已核实的绑定、命名与传参写法可直接使用，简单创建任务不必先通读共享页。产品归属不明时查[产品导航 index.md](knowledge://clouds/aliyun/products/index.md)。
