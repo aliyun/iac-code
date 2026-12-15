@@ -8,7 +8,7 @@ from iac_code.agent.message import RECALLED_MEMORY_MARKER
 from iac_code.agent.system_prompt import split_by_dynamic_boundary
 from iac_code.providers.base import ContentBlock, Message
 from iac_code.providers.openai_provider import OpenAIProvider
-from iac_code.providers.thinking import ThinkingFamily, get_thinking_spec, normalize_effort
+from iac_code.providers.thinking import ThinkingFamily, get_thinking_spec
 
 DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 DASHSCOPE_TOKEN_PLAN_BASE_URL = "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
@@ -17,6 +17,9 @@ DASHSCOPE_TOKEN_PLAN_BASE_URL = "https://token-plan.cn-beijing.maas.aliyuncs.com
 # Prefix-matched against the model name.  Extend when new models are added.
 # Ref: https://help.aliyun.com/zh/model-studio/context-cache
 _EXPLICIT_CACHE_MODEL_PREFIXES: tuple[str, ...] = (
+    "qwen4-max",
+    "qwen4-35b-a3b",
+    "kimi-k3.1-pro",
     "qwen3.8-max",
     "qwen3.8-flash",
     "qwen3.8-2.4t-a95b",
@@ -36,6 +39,11 @@ _EXPLICIT_CACHE_MODEL_PREFIXES: tuple[str, ...] = (
 # Models documented to accept extra_body.preserve_thinking. Keep this list
 # separate from thinking support: sending the parameter to other models fails.
 _PRESERVE_THINKING_MODEL_PREFIXES: tuple[str, ...] = (
+    "antdigital/Ling-3.1-flash",
+    "antdigital/ling-3.2-air",
+    "qwen4-max",
+    "qwen4-35b-a3b",
+    "kimi-k3.1-pro",
     "qwen3.8-max",
     "qwen3.7-max",
     "qwen3.7-plus",
@@ -179,7 +187,7 @@ class DashScopeProvider(OpenAIProvider):
             return super()._build_thinking_kwargs()
         if spec.family is not ThinkingFamily.DASHSCOPE:
             return {}
-        effort = normalize_effort(self._effort)
+        effort = self._effective_effort(spec)
         allowed = set(spec.effort_values)
         if self._model in {"glm-5.3-prime", "qwen3.8-omni-flash"}:
             # These endpoints use the top-level effort field, not enable_thinking
@@ -199,10 +207,6 @@ class DashScopeProvider(OpenAIProvider):
             elif effort not in {None, "auto"} and spec.default_effort_value is not None:
                 kwargs["reasoning_effort"] = spec.default_effort_value
             return kwargs
-        if self._model == "kimi-k3":
-            # Bailian-hosted K3 is always-on and defaults to preserved
-            # reasoning. Keep both flags explicit when callers ask to disable.
-            return {"extra_body": {"enable_thinking": True, "preserve_thinking": True}}
         disabled_by_effort = effort in _DISABLE_THINKING_EFFORTS and effort not in allowed
         if self._thinking_disabled() or disabled_by_effort:
             if not spec.supports_disable:
@@ -221,7 +225,7 @@ class DashScopeProvider(OpenAIProvider):
             extra_body["thinking_budget"] = thinking_budget
 
         kwargs: dict[str, Any] = {"extra_body": extra_body}
-        if not spec.uses_reasoning_effort_param:
+        if not spec.uses_reasoning_effort_param or thinking_budget is not None:
             return kwargs
         if effort in {None, "auto"} and self._thinking_forced() and spec.default_effort_value is not None:
             effort = spec.default_effort_value

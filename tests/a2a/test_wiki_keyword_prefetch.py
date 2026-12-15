@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
+import httpx
 import pytest
 
 from iac_code.agent.message import Message
@@ -107,6 +109,53 @@ async def test_prefetch_matches_exact_input_and_provider_only(tmp_path, monkeypa
         await work.task
     assert manager.calls + other.calls == 2
     assert len(root_usage) == len(step_usage) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("provider", "model", "reasoning"),
+    [
+        ("openai", "gpt-6.3-astra", {"effort": "low"}),
+        ("openai", "gpt-6.1-terra", {"effort": "none"}),
+        ("dashscope", "glm-5.4", None),
+    ],
+)
+async def test_prefetch_respects_responses_reasoning_capabilities(tmp_path, monkeypatch, provider, model, reasoning):
+    from openai import AsyncOpenAI
+
+    from iac_code.providers.manager import ProviderManager
+
+    requests = []
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        content = [{"type": "output_text", "text": '{"keywords":["专有网络"]}'}]
+        return httpx.Response(
+            200,
+            json={"id": "wiki", "status": "completed", "output": [{"type": "message", "content": content}]},
+        )
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    async with AsyncOpenAI(api_key="fake", base_url="https://example.invalid/v1", http_client=http) as client:
+        monkeypatch.setattr("iac_code.providers.openai_provider.AsyncOpenAI", lambda **kwargs: client)
+        manager = ProviderManager(
+            model=model,
+            credentials={provider: "fake"},
+            provider_key_override=provider,
+            provider_config_override={"effort": "high", "models": {model: {"apiMode": "responses"}}},
+            ignore_llm_source=True,
+        )
+        query = "如何创建专有网络？"
+        async with wiki.prefetch_wiki_keywords(manager, query, lambda *_: None):
+            work = start_work(manager, tmp_path, [], query=query)
+            await work.task
+            await work.drain_model_request()
+
+    assert [request.get("reasoning") for request in requests] == [reasoning]
+    assert work.snapshot["keywords"] == ["专有网络"]
+    assert work.snapshot["keyword_source"] == "local"
+    assert work.model_request_adapter and ProviderManager.model_only_adapter_identity(work.model_request_adapter)
+    assert manager.session_start_settings()["effort"] == "high"
 
 
 @pytest.mark.asyncio

@@ -42,7 +42,27 @@ ROS_ALLOWED_PREFIXES: tuple[str, ...] = ("ALIYUN::", "DATASOURCE::")
 # normalized model names. Unknown → "other".
 KNOWN_MODELS: frozenset[str] = frozenset(
     {
-        # Official catalogs checked on 2026-10-28, including endpoint-specific IDs.
+        # Official catalogs checked on 2026-12-14, including endpoint-specific IDs.
+        "kimi-k3.1-pro-prime",
+        "antdigital/Ling-3.1-flash",
+        "antdigital/ling-3.2-air",
+        "Xing/Xing4.1-Preview",
+        "gpt-6.3-astra",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "claude-fable-5-2",
+        "gemini-4-carbon",
+        "gemini-4-neon",
+        "gemini-4-hydrogen",
+        "qwen4-max",
+        "qwen4-35b-a3b",
+        "glm-5.4",
+        "ZHIPU/GLM-5.4",
+        "glm-5-4-261123",
+        "MiniMax-M4",
+        "MiniMax-M4-Highspeed",
+        "MiniMax/MiniMax-M4",
+        "stepfun/step-5",
         "gpt-6.1-sol",
         "gpt-6.1-terra",
         "claude-opus-5-5",
