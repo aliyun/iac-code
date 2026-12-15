@@ -2,17 +2,17 @@
 
 [返回人工智能平台 PAI 主入口](knowledge://clouds/aliyun/products/pai/pai.md)
 
-`ALIYUN::PaiDswApi::Instance` 用于创建 DSW 交互式建模实例，适合需要新环境且由本栈拥有其创建生命周期的场景。已有实例 ID、只需读取信息时改用[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)；需要 Designer、DLC 或 EAS 先按[选择 PAI 建模与部署能力](knowledge://clouds/aliyun/products/pai/pai-capabilities.md)核对业务入口。
+`ALIYUN::PaiDswApi::Instance` 用于创建 DSW 交互式建模实例，适合需要新环境且由本栈拥有其创建生命周期的场景。已有实例 ID、只需读取信息时改用[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)；需要 Model Gallery、Designer、DLC 或 EAS 时，先按[选择 PAI 建模与部署能力](knowledge://clouds/aliyun/products/pai/pai-capabilities.md)核对业务入口；零代码训练并部署开源大模型不属于本资源场景。
 
 ## 必填输入与取值来源
 
-必填属性只有 `EcsSpec`、`ImageUrl`、`InstanceName` 三项，均为 `String`，位于 `Properties` 下；其余输入均可选（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）。补齐参数类型时直接采用 `String`；可用规格/镜像取值属运行时问题，才另行查询：
+官方属性表标注必填的只有 `EcsSpec`、`ImageUrl`、`InstanceName` 三项，均为 `String`，位于 `Properties` 下；其余属性标为可选（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）。必填性对应当前官方 schema 版本：启用某项可选能力后其子字段是否条件必填，按官方资源定义/`GetResourceType` 核对，不据本页推断，也不主动添加业务未要求的可选属性。补齐参数类型时直接采用 `String`；可用规格/镜像取值属运行时问题，才另行查询：
 
 - `EcsSpec`：实例使用的 ECS 规格，可用规格受账号、地域和工作空间等运行时条件影响。
 - `ImageUrl`：镜像地址，不要把任意镜像 URL 当作可用镜像。
 - `InstanceName`：仅允许字母、数字和下划线，长度 1–27，官方 `AllowedPattern` 为 `^[_a-zA-Z0-9]{1,27}$`；不要套用中文、短横线等常见资源命名习惯。经参数传入时，调用方取值仍须满足该约束。
 
-三项取值由调用方提供时直接采用；未提供时才按官方资源页给出的查询入口（`ListEcsSpecs`、`ListImages`）与[PAI 官方文档](https://help.aliyun.com/zh/pai/)确认，不要凭常见规格推断白名单。资源约束是资源取值条件，不等同于参数级校验或说明：`Description`、`AllowedPattern`、`AllowedValues`、`AssociationProperty` 等是否声明由调用方明确要求决定，不由资源约束默认复制。PAI-DSW 规格/镜像参数的 `AssociationProperty` 取值未核实时不添加，也不为此全库检索。
+三项取值由调用方提供时直接采用；未提供时才按官方资源页给出的查询入口（`ListEcsSpecs`、`ListImages`）与[PAI 官方文档](https://help.aliyun.com/zh/pai/)确认，不要凭常见规格推断白名单。把这三项必填输入参数化时，声明类型且不设 `Default`：无默认值即必填，创建栈未传值时 ROS 报错。调用方把某参数描述为「必填（required）」是在说明这一语义，用「不设 `Default`」表达，并非点名 `Required` 字段；业务开关参数与资源属性参数同理。`Required` 仅是控制台/前端的必填展示提示，不参与校验、也不决定必填性，只有调用方明确点名 `Required` 字段或该展示行为时才添加；仅因「必填」字样就补 `Required: true` 会多出未要求的参数字段（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。资源约束是资源取值条件，不等同于参数级校验或说明：`Description`、`AllowedPattern`、`AllowedValues`、`AssociationProperty` 等是否声明由调用方明确要求决定，不由资源约束默认复制。PAI-DSW 规格/镜像参数的 `AssociationProperty` 取值未核实时不添加，也不为此全库检索。
 
 ## 复用已有资源还是同栈创建
 
@@ -23,7 +23,7 @@
 ## 工作空间、网络与数据
 
 - `WorkspaceId`（`String`，可选）：实例需要归属指定 PAI 工作空间时提供，关联 `ALIYUN::PAI::Workspace`；工作空间 ID 可按官方资源页给出的 `ListWorkspaces` 查询入口确认。未指定时的归属行为以官方资源定义与服务行为为准，不要虚构默认工作空间。
-- `UserVpc`（`Map`，可选）：实例需要访问用户 VPC 内资源时提供。已核实子字段 `Properties.UserVpc.VpcId`、`Properties.UserVpc.SecurityGroupId` 分别关联 `ALIYUN::ECS::VPC`、`ALIYUN::ECS::SecurityGroup`；官方页还列出 `Properties.UserVpc.VSwitchId`（交换机）、`Properties.UserVpc.DefaultRoute`（私网流量去向，官方页注明在公共资源组创建实例时必填）与 `Properties.UserVpc.ExtendedCidrs`（扩展网段）。版本差异以官方 schema 为准；复用时确认 VPC、交换机与安全组匹配。
+- `UserVpc`（`Map`，可选）：实例需要访问用户 VPC 内资源时提供。当前官方 ROS 资源页的 `UserVpc` 语法只列出 `Properties.UserVpc.VpcId`、`Properties.UserVpc.SecurityGroupId`（属性表均标为可选），分别关联 `ALIYUN::ECS::VPC`、`ALIYUN::ECS::SecurityGroup`；复用时确认 VPC 与安全组匹配。DSW [CreateInstance API](https://help.aliyun.com/zh/pai/developer-reference/api-pai-dsw-2022-01-01-createinstance) 的 `UserVpc` 另列出 `VSwitchId`（交换机）、`DefaultRoute`（默认路由）与 `ExtendedCIDRs`（扩展网段），这些是 API 字段，当前 ROS 属性表未列出；能否写入 ROS、字段大小写与条件必填以 ROS 资源定义/`GetResourceType` 为准，不按 API 字段补写 ROS 属性。
 - `Datasets`（`List`，可选）：挂载数据集时提供，已核实列表项字段 `Properties.Datasets[*].DatasetId`、`Properties.Datasets[*].MountPath`；写入前确认数据集与挂载路径指向预期对象，本页不推断数据集资源结构。
 
 ### 同栈创建工作空间：ALIYUN::PAI::Workspace
@@ -42,18 +42,20 @@
 
 ### 保存环境后是否关闭实例：SaveImage
 
-`SaveImage` 是可选 `Boolean` 输入，官方定义为“保存环境后是否关闭实例”，属性表标记不允许更新（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）。两种取值对保存后实例状态的影响与选择条件见[产品入口](knowledge://clouds/aliyun/products/pai/pai.md)的关键约束。取值应在创建前确定，不要假定改模板即改变已有实例的保存行为；已创建实例如何调整查官方资源定义与 PAI 操作文档。
+`SaveImage` 是可选 `Boolean` 输入，官方定义为“保存环境后是否关闭实例”，属性表标记不允许更新（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）。保存后仍需继续使用实例选 `false`（保存环境后不关闭实例）；接受保存后关闭实例选 `true`。取值应在创建前确定，不要假定改模板即改变已有实例的保存行为；已创建实例如何调整查官方资源定义与 PAI 操作文档。
 
 排查“保存后实例意外关闭”：先还原 `Properties.SaveImage` 经参数/变量传入后的最终取值。为 `true`（保存环境后关闭实例）且业务保存后仍需继续使用实例时，与该现象一致；为 `false`（保存后不关闭）时不要归因于该字段；未设置时省略默认未知（官方摘录未给出），先查官方资源定义确认默认再判断归因，不要直接排除。其他原因另行核实，本页不推断。取值只决定保存后是否关闭，不据此推断计费、数据/镜像保留或停机时长（查[PAI 官方文档](https://help.aliyun.com/zh/pai/)）。业务未明确该运维语义时不主动添加。
 
 ## 输出
 
-创建资源可通过 `Fn::GetAtt` 输出：`Accessibility`、`Datasets`、`EcsSpec`、`EnvironmentVariables`、`ImageUrl`、`InstanceId`、`InstanceName`、`InstanceUrl`、`JupyterlabUrl`、`Labels`、`PaymentType`、`TerminalUrl`、`UserVpc`、`WebIDEUrl`、`WorkspaceId`。`Ref` 该资源返回 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源。
+创建资源可通过 `Fn::GetAtt` 输出：`Accessibility`、`Datasets`、`EcsSpec`、`EnvironmentVariables`、`ImageUrl`、`InstanceId`、`InstanceName`、`InstanceUrl`、`JupyterlabUrl`、`Labels`、`PaymentType`、`TerminalUrl`、`UserVpc`、`WebIDEUrl`、`WorkspaceId`。`Ref` 该资源返回 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源。`Instance` 只是 ROS 类型末段，既不是属性名，也不是资源逻辑 ID：实例 ID 的属性名是 `InstanceId`；资源逻辑 ID 是 `Resources` 下声明的键，由调用方/模板作者确定。调用方明确给出逻辑 ID 时逐字采用，不要改用类型末段或自拟「更常见」的名称。`Fn::GetAtt`/`Ref` 的目标、资源与输出上的 `Condition` 挂载都指向该声明键；逻辑 ID 用错会同时波及按它命名的参数、输出引用与条件分支。创建资源与只读数据源的类型末段相同，靠 `ALIYUN::` 与 `DATASOURCE::` 前缀区分创建与查询语义。
 
 `InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl` 是访问入口类输出；`PaymentType` 的输入输出边界见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。
+
+实例按业务条件启用时，引用其输出的输出项使用同一 `Condition`；条件为假时不要保留对 `InstanceId`、`InstanceUrl` 等创建资源输出的无条件引用（[ROS 条件说明](https://help.aliyun.com/zh/ros/user-guide/conditions)）。
 
 ## 容易踩的坑
 
 - 不要把 API/SDK 参数名推断为 ROS 层级，嵌套路径按官方 schema 写全。
-- 参数绑定逐项对应：`EcsSpec`、`ImageUrl`、`InstanceName` 各读承载规格、镜像、名称的来源，不要把业务开关、实例名或其他字段误绑到 `EcsSpec`。
+- 参数绑定逐项对应：`EcsSpec`、`ImageUrl`、`InstanceName` 各读承载规格、镜像、名称的来源，不要把业务开关、实例名或其他字段误绑到 `EcsSpec`；输出新建实例的 `InstanceId` 时，`Fn::GetAtt`/`Ref` 目标必须是本栈创建该实例的资源，指向数据源只会回读被查询实例。
 - 本专题未覆盖的字段、规格或镜像取值再查[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)，无法确认时保持未知。

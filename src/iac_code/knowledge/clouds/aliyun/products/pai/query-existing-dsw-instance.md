@@ -6,10 +6,15 @@
 
 ## 实例来源
 
-`InstanceId` 是数据源唯一的必填输入，字符串，位于 `Properties` 下（[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)）。
+`InstanceId` 是数据源唯一的必填输入，字符串，位于 `Properties` 下。本页的必填性、`RefreshOptions` 取值与输出集合已按[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)核实，可直接采用，不必为确认字段名或属性名再抓该页。
 
 - **查询栈外已有实例**：由调用方通过参数（`{"Ref": "<实例ID参数名>"}`）或已核实字面量提供实例 ID。适合复用由其他流程创建并维护的实例；实例是否存在、账号是否有权限、地域是否匹配均属运行时前提，模板结构核对不能证明这些条件已满足。
 - **串联同栈新建实例**：`InstanceId` 取自创建资源的引用（`{"Ref": "<创建资源逻辑ID>"}`）或其输出（`{"Fn::GetAtt": ["<创建资源逻辑ID>", "InstanceId"]}`），与 `ALIYUN::PaiDswApi::Instance` 组合。引用关系会表达先创建实例、再查询信息，无需额外 `DependsOn`。
+
+### 参数与输出的声明范围
+
+- 调用方限定“仅使用要求的字段”时，承载 `InstanceId` 的 `String` 参数只保留类型定义，不补 `Description`、`Label` 等未要求字段，也不为数据源补未被要求的可选 `RefreshOptions`。`AllowedValues`、`AllowedPattern`、`NoEcho`、默认值、`AssociationProperty` 等参数级声明同样由调用方明确要求决定，不由数据源字段约束默认复制；`Required` 等参数级字段的语义见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。调用方未限定字段清单时不受此限。
+- 需要输出被查询实例的 ID 时，用 `Fn::GetAtt` 读取数据源的 `InstanceId` 返回属性，不用输入参数替代资源返回值；`Ref` 该数据源的返回语义见下节。`InstanceId` 同时出现在官方属性表与 `Fn::GetAtt` 返回列表中，同名是官方定义而非冲突：输入项承接调用方传入的实例 ID，返回项回读查询结果，写输出时取返回项。
 
 ## 刷新与条件化
 
