@@ -16,7 +16,7 @@
 
 ### DATASOURCE::ECI::ImageCache（按 ID 查询单个缓存）
 
-按 `ImageCacheId`（必填，String）只读查询**单个已存在**的镜像缓存，不创建缓存，也不能无 ID 自动枚举或发现。适用于已知缓存 ID、引用栈外已有缓存，或同栈创建后读取进度、快照、到期时间等详情。栈更新切换或沿用既有缓存引用、且外部缓存状态可能变化时，按 `RefreshOptions` 的默认 `Never`（更新时从不刷新查询）与 `Always`（更新时始终刷新查询）决定是否重新读取最新详情，避免下游继续消费旧的进度、快照、到期时间等查询结果；迁移取舍与只读保护边界见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)。
+按 `ImageCacheId`（必填，String）只读查询**单个已存在**的镜像缓存，不创建缓存，也不能无 ID 自动枚举或发现。适用于已知缓存 ID、引用栈外已有缓存，或同栈创建后读取进度、快照、到期时间等详情。栈更新切换或沿用既有缓存引用、且外部缓存状态可能变化时，按 `RefreshOptions` 的默认 `Never`（更新时从不刷新查询）与 `Always`（更新时始终刷新查询）决定是否重新读取最新详情，避免下游继续消费旧的进度、快照、到期时间等查询结果；查询成功不等于制作完成或可复用，制作停滞与复用前校验异常的分诊见[镜像缓存制作停滞与复用异常排查](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)；迁移取舍与只读保护边界见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)。
 
 ### DATASOURCE::ECI::ImageCaches（批量查询与筛选）
 
@@ -27,7 +27,8 @@
 - **复用优先于新建**：镜像缓存对应一份快照，保留期间产生快照费用（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。已有缓存满足需求时用数据源查询复用，避免重复预热；复用旧缓存前先确认未过期、未被淘汰；不再使用的缓存及时清理，保留期可经创建资源的 `RetentionDays` 控制（到期后过期删除）。
 - **创建前提**：拉取公网镜像必须有公网出口，镜像总大小超过缓存容量会创建失败；创建期的中转实例、云盘与快照不可删除。完整条件与排查顺序见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。
 - **创建后变更不原地生效**：官方资源正文所列属性的“允许更新”均为否，改镜像版本或镜像列表须另建缓存、确认制作完成后再切换引用（另建与切换分两次变更），不推断自动替换或回退。能否原地更新的判断、首次配置定稿与切换顺序见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。
-- **字段来源边界**：创建资源的已确认输出仅 `ImageCacheId`；`SnapshotId`、`Progress` 等详情字段只能从数据源获取。单数与复数数据源的属性与返回清单不同，不能互相套用。
+- **字段来源边界**：创建资源的已确认输出仅 `ImageCacheId`；`SnapshotId`、`Progress` 等详情字段只能从数据源获取。单数与复数数据源的属性与返回清单不同，不能互相套用。外部输入的必填表达与参数字段取舍见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)。
+- **查询成功≠缓存可用**：制作完成以 `Progress` 为准，拉取异常看 `Events`；`FlashSnapshotId` 非空不代表标准快照完成，已过期或淘汰须更换。单次未完成先按同一 ID 重查；修正配置须另建并确认完成后再切换，反复刷新或已拿到缓存 ID 都不是修复。字段到判断再到动作见[镜像缓存制作停滞与复用异常排查](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
 - **同栈先建后查**：数据源查询本栈新建缓存时，用 `Fn::GetAtt` 引用创建资源的 `ImageCacheId` 建立隐式依赖，查询在创建之后执行，与资源声明顺序无关；依赖写法与条件挂接见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)。
 - **真实资源 ID**（交换机、安全组、已有缓存 ID 等）由调用方或用户提供，不得虚构。
 

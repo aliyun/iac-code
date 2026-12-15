@@ -33,7 +33,7 @@
 
 不要用两个互不相关的业务条件分别控制创建和查询；创建资源、查询数据源和统一取值应使用同一组互补条件。
 
-复用前先确认传入 ID 对应缓存仍然可用：未过期、未被淘汰或删除，且制作进度已完成，可查看 `ExpireDateTime`、`EliminationStrategy`、`Progress`，必要时先用 `DATASOURCE::ECI::ImageCaches` 筛选确认；镜像缓存对应快照，保留期间产生快照费用（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。传入无效或已删除 ID 时查询会失败，该模式不会自动回退到新建，需要调用方或上层流程处理。新建分支仍须满足镜像缓存创建前提：必填 `Image`、`ImageCacheName`、`SecurityGroupId`、`VSwitchId`，公网镜像需 NAT 网关或 EIP 出口，私有仓库需登录凭证（[ALIYUN::ECI::ImageCache](https://help.aliyun.com/zh/ros/developer-reference/aliyun-eci-imagecache)）。
+复用前先确认传入 ID 对应缓存仍然可用：未过期、未被淘汰或删除，且制作进度已完成；校验顺序与制作停滞、拉取失败、极速缓存误判、到期淘汰的分诊动作见[镜像缓存制作停滞与复用异常排查](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)，必要时先用 `DATASOURCE::ECI::ImageCaches` 筛选确认；镜像缓存对应快照，保留期间产生快照费用（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。传入无效或已删除 ID 时查询会失败，该模式不会自动回退到新建，需要调用方或上层流程处理。新建分支仍须满足镜像缓存创建前提：必填 `Image`、`ImageCacheName`、`SecurityGroupId`、`VSwitchId`，公网镜像需 NAT 网关或 EIP 出口，私有仓库需登录凭证（[ALIYUN::ECI::ImageCache](https://help.aliyun.com/zh/ros/developer-reference/aliyun-eci-imagecache)）。
 
 漏配互补条件会造成两类具体后果：两分支同时生效会重复预热、再次制作快照，并使快照保留期间继续产生费用；若创建条件不成立而输出或下游仍无条件引用创建资源，则会引用未创建的逻辑 ID，导致栈创建或更新失败。参数默认值与空值约定必须和条件中的空串判断一致；改用其他哨兵值时同步修改两个条件。
 
@@ -49,7 +49,7 @@
 字段取舍：
 
 - `SnapshotId` 是镜像缓存对应的快照 ID；`FlashSnapshotId` 是本地快照 ID。两者是不同字段，按需求选取，不得混用或互相替代。
-- `Progress` 为缓存对应快照的创建进度，可用于判断缓存是否制作完成、排查创建卡顿；`EliminationStrategy` 为淘汰策略，默认为空表示一直保留；`ExpireDateTime` 为到期时间。复用旧缓存前用后两者确认缓存仍然有效。
+- `Progress` 为缓存对应快照的创建进度，`100%` 表示制作完成；`Events` 为镜像缓存拉取镜像的事件信息，用于定位拉取环节；`EliminationStrategy` 为淘汰策略，默认为空表示一直保留；`ExpireDateTime` 为到期时间。复用旧缓存前用后两者确认缓存仍然有效。进度停滞、拉取事件与到期淘汰的判断和动作见[镜像缓存制作停滞与复用异常排查](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
 
 ## 栈更新迁移既有缓存引用时的刷新策略
 
@@ -73,7 +73,7 @@
 
 ## 依赖与引用方式
 
-- **栈外已有缓存**：ID 由调用方经 String 参数传入：
+- **栈外已有缓存**：ID 由调用方经 String 参数传入，参数不写 `Default` 即表达必填（无默认值又未传值时 ROS 报错）；`Required` 等展示元数据不参与校验，调用方未要求时不添加（细则见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)）：
 
 ```json
 { "ImageCacheId": { "Ref": "<String参数名>" } }
@@ -85,7 +85,7 @@
 { "ImageCacheId": { "Fn::GetAtt": ["<缓存逻辑ID>", "ImageCacheId"] } }
 ```
 
-- 输出取详情字段时 `Fn::GetAtt` 指向数据源资源，例如取快照 ID：`{ "Fn::GetAtt": ["<查询逻辑ID>", "SnapshotId"] }`；仅需缓存 ID 时也可直接引用创建资源的 `ImageCacheId`。
+- 输出取详情字段时 `Fn::GetAtt` 指向数据源资源，例如取快照 ID：`{ "Fn::GetAtt": ["<查询逻辑ID>", "SnapshotId"] }`；仅需缓存 ID 时也可直接引用创建资源的 `ImageCacheId`。不要用 `Ref` 指向资源自身代替返回属性，不要把传入的缓存 ID 当作快照 ID，也不要把创建资源的属性（如 `EipInstanceId`）当作数据源输入。
 - **条件部署**：缓存创建挂接条件时，同分支依赖它的数据源与相应输出应挂接相同条件，避免条件不成立时引用未创建的资源；“传入 ID 复用、未传 ID 新建”的互补二选一写法见上文“同一模板内：传入 ID 复用，未传 ID 新建”。
 
 ## 易错边界
