@@ -406,12 +406,21 @@ _KEYWORD_PREFETCH: ContextVar[_KeywordPrefetch | KeywordPreparation | None] = Co
 
 async def _extract_keywords(manager: Any, query: str, recent: list[str], work: WikiWork) -> _KeywordResult:
     from iac_code.providers.manager import ProviderManager
+    from iac_code.providers.thinking import get_thinking_spec
 
     lease = None
     adapter = None
     try:
         with timing_phase("wiki_keyword_extract"), auxiliary_model_timing("wiki_keyword_extract"):
-            side = manager.for_side_call(ProviderRequestPolicy(thinking_enabled=False, effort="low"))
+            policy = ProviderRequestPolicy(thinking_enabled=False, effort="low")
+            if isinstance(manager, ProviderManager):
+                spec = get_thinking_spec(manager.get_provider_key(), manager.get_model_name())
+                if not spec.supports_disable:
+                    # Mandatory reasoning models reject "none". Use the lowest
+                    # supported level, or leave effort to the model if ungraded.
+                    effort = spec.effort_values[0] if spec.effort_values else "auto"
+                    policy = ProviderRequestPolicy(thinking_enabled=True, effort=effort)
+            side = manager.for_side_call(policy)
             if type(manager) is ProviderManager and type(side) is ProviderManager:
                 lease = side.begin_request(PROMPT)
                 adapter = ProviderManager.model_only_request_adapter(side, lease)

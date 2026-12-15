@@ -696,6 +696,14 @@
       "connection-address.md": ["IP 白名单", "TLS", "代理模式", "直连模式", "同一 Slot"],
       "persistence-and-recovery.md": ["RDB", "AOF", "恢复"]
     },
+    "oss": {
+      "oss.md": ["ROS 资源导入", "公共访问阻断", "静态网站托管与内容分发"],
+      "data-protection-lifecycle.md": ["Standard", "IA", "Archive", "ColdArchive", "最低存储时长", "ServerSideEncryptionConfiguration", "AES256", "VersioningConfiguration", "LifecycleConfiguration.Rule", "Transition", "Expiration.Days", "跨区域复制", "版本控制状态必须一致", "日志 Bucket 与业务 Bucket 分离"],
+      "bucket-access-control.md": ["private", "public-read", "public-read-write", "BlockPublicAccess", "最小权限", "oss:PutObject", "oss:GetObject", "STS", "AllowEmptyReferer: false", "定期审计"],
+      "bucket-configuration-migration-and-data-protection.md": ["原地导入与偏差检测", "DeletionPolicy: Retain", "导入更改集"],
+      "static-website-cdn.md": ["WebsiteConfigurationV2", "默认首页与错误页", "HTTPS", "回源鉴权", "TTL"],
+      "application-integration.md": ["分片上传（Multipart Upload）"]
+    },
     "ga": {
       "instance-routing.md": ["BandwidthBillingType", "Anycast", "智能路由", "自定义路由", "场景复核"],
       "endpoint-operations.md": ["EndpointGroups", "AccelerateRegionId", "EndpointGroupRegion", "健康检查", "X-Forwarded-For", "ICP"],

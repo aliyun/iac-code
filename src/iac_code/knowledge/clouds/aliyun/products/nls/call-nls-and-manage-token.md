@@ -1,5 +1,7 @@
 # 调用 NLS 服务与管理访问令牌
 
+产品入口：[智能语音交互 NLS](knowledge://clouds/aliyun/products/nls/nls.md)。
+
 ## 何时采用
 
 - 项目已创建或已选定既有项目，应用准备调用语音识别、语音合成或语音分析时，先完成服务开通、AccessKey 权限和调用准备，见[智能语音交互快速入门](https://help.aliyun.com/zh/isi/getting-started/start-here/)。
