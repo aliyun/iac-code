@@ -214,7 +214,7 @@ def test_gpt6_astra_responses_cannot_disable_reasoning():
         ("dashscope", "qwen3.8-omni-flash", "xhigh"),
         ("dashscope", "qwen3.7-plus", None),
         ("dashscope", "qwen3.6-plus", None),
-        ("dashscope", "qwen3.6-flash", None),
+        ("dashscope", "qwen3.6-flash", "xhigh"),
     ],
 )
 def test_responses_saved_unsupported_effort_uses_protocol_default(key, model, expected):

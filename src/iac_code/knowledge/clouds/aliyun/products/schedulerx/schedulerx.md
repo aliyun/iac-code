@@ -13,9 +13,10 @@
 
 - `ALIYUN::SchedulerX::Namespace` 仅 `Name` 必填，`Fn::GetAtt` 可取 `NamespaceUid`；`Uid` 是可选输入属性，是否提供由调用方决定（[Namespace 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)）。
 - `ALIYUN::SchedulerX::Job` 的 `Namespace` 与 `GroupId` 必须指向同一命名空间内的有效对象，输出属性为 `JobId`（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
+- 原地更新既有任务执行最小差异编辑：只改调用方明确请求的可更新属性，未请求的既有属性、其他资源、参数与输出一律原样保留。`GroupId`、`JobType`、`Namespace`、`NamespaceSource` 不允许更新，涉及时先与调用方确认迁移方案。逐属性结论、保留规则、`JobId` 与下游引用影响及交付前差异复核见[任务配置迁移与既有配置保护](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)。
 - `TimeType` 是 integer 而非字符串，与 `TimeExpression` 的配套关系见[创建任务与调度配置](knowledge://clouds/aliyun/products/schedulerx/job-configuration.md)。
 - `ContactInfo` 已被官方标记废弃，新模板不要使用（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
-- 官方摘录存在枚举与描述差异（如 `k8s`、`grid`）；字段冲突或证据不全时，以官方资源文档和 ROS `GetResourceType` 为准，不推断缺失枚举或约束。
+- 官方摘录存在枚举与描述差异（如 `k8s`、`grid`）；字段冲突或证据不全时，以官方资源文档和 ROS `GetResourceType` 为准，不推断缺失枚举或约束。本库专题已按官方属性表核对的必填项、类型与完整枚举可直接采用，无需为逐项复核先在线检索；查询顺序与临时网络故障的降级做法见[创建任务与调度配置](knowledge://clouds/aliyun/products/schedulerx/job-configuration.md)。
 
 ## 排障入口
 

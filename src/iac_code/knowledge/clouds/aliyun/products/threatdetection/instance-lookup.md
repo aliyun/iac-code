@@ -1,10 +1,10 @@
 # 查询与复用已有实例
 
-需要新购或变配实例时见[购买与续费云安全中心实例](knowledge://clouds/aliyun/products/threatdetection/instance-purchase.md)。约束依据[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-threatdetection-instances)。
+返回[云安全中心产品入口](knowledge://clouds/aliyun/products/threatdetection/threatdetection.md)。需要新购或变配实例时见[购买与续费云安全中心实例](knowledge://clouds/aliyun/products/threatdetection/instance-purchase.md)。约束依据[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-threatdetection-instances)。
 
 ## 何时采用
 
-栈内只需引用已有云安全中心实例的基础信息（输出实例 ID、供其他资源属性引用）时使用 `DATASOURCE::ThreatDetection::Instances`；它只读查询，不创建实例、不产生购买费用。需要新购或变配时改用 Instance 资源。
+栈内只需引用已有云安全中心实例的基础信息（输出实例 ID、供其他资源属性引用）时使用 `DATASOURCE::ThreatDetection::Instances`；它只读查询，不创建实例、不产生购买费用。需要新购或变配时改用 Instance 资源；若要把既有实例配置迁入栈或更新已管理实例，先见[迁移与更新既有云安全中心实例](knowledge://clouds/aliyun/products/threatdetection/instance-migration.md)。
 
 ## 过滤与刷新策略
 
