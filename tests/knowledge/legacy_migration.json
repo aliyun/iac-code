@@ -250,7 +250,7 @@
     {
       "product": "slb",
       "heading": "CLB 配置要点",
-      "sha256": "cd436d5f7708b887b77f0ef5dbd10ab7f2a99a080c5e3a67711cd3c5f981d856",
+      "sha256": "bcc962ebb095e210e47d8c5ec3db1eac9e7c61d3da3f5b2fff260c9d9cf9e853",
       "target": "clouds/aliyun/products/slb/slb.md"
     },
     {
