@@ -429,6 +429,16 @@
         "verified_at": "2026-12-15"
       }
     ],
+    "clouds/aliyun/products/ecs/windows-code-integrity.md": [
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity",
+        "verified_at": "2026-12-15"
+      },
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/event-id-explanations",
+        "verified_at": "2026-12-15"
+      }
+    ],
     "clouds/aliyun/products/ecs/hardware.md": [
       {
         "url": "https://help.aliyun.com/en/ecs/user-guide/memory-optimized-instance-families-1",
