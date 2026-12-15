@@ -1,6 +1,6 @@
 # 为 AnalyticDB 集群创建数据库账号
 
-本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号操作专题，覆盖 `ALIYUN::ADB::Account`（数仓版）与 `ALIYUN::ADBLake::Account`（湖仓版）。资源选型见主入口；账号与集群的依赖写法、参数层校验与交付前核对见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号操作专题，覆盖 `ALIYUN::ADB::Account`（数仓版）与 `ALIYUN::ADBLake::Account`（湖仓版）。资源选型见主入口；账号与集群的依赖写法、参数层校验与配置故障排查见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
 
 ## 普通账号还是高权限账号
 
@@ -18,9 +18,23 @@
 
 ## 密码怎么定
 
-- 长度 8–32，从大写字母、小写字母、数字、特殊字符四类中至少选用三类；湖仓版 schema 显式给出 `Length` 8–32 与「四类取三类」，数仓版离线摘要同为三类（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)、[数仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）。
-- 特殊字符集按湖仓版文档为 `!@#$%^&*()_+-=`；数仓版文档列出的符号集合略有出入，使用该集合之外的符号前先核对目标资源 schema。
+- `ALIYUN::ADBLake::Account` 的密码长度为 8–32，从大写字母、小写字母、数字、特殊字符四类中至少选用三类；schema 显式给出 `Length` 8–32，官方资源文档同时说明类别要求（[湖仓版官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
+- 湖仓版的特殊符号按官方列出的 `!@#$%^&*()_+-=` 选取；为企业密码策略生成密码时，不把未列出标点默认计入特殊字符类。
+- `ALIYUN::ADB::Account` 的已核实离线摘要可确认「四类取三类」，但密码描述在特殊字符处截断；其长度与特殊符号集合须按[数仓版官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)单独核实，不把湖仓版的 8–32 位或符号集合直接套用过去。
 - 密码由调用方参数传入，不硬编码、不经输出回显，参数层写法见集群专题。
+
+### 湖仓版密码不合规：按顺序排查
+
+适用于为 `ALIYUN::ADBLake::Account` 按企业密码策略生成密码、参数层只设置 `MinLength: 8` 与 `MaxLength: 32` 的场景。长度校验通过不代表密码符合资源侧全部约束。依据[湖仓版官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)，交付前按以下顺序核对，三项均通过后再交付：
+
+1. **长度**：确认密码为 8–32 个字符；资源 schema 的 `Length` 或参数 `MinLength` / `MaxLength` 只覆盖这一项。
+2. **字符类别**：分别识别大写字母、小写字母、数字和特殊字符，至少覆盖三类；特殊字符是否有效由下一步确认。
+3. **特殊符号集合**：特殊字符从 `!@#$%^&*()_+-=` 中选取，未列出的标点不默认计入特殊字符类；排除这些标点后重新计算类别数，仍达到三类才通过类别核对。企业生成器可能产生其他标点时，将特殊字符候选限制为官方集合，或核实更新后的官方资源定义，不推测未列出符号必被接受或拒绝。
+
+以下输入仅用于检查规则，不是真实凭据或安全强度建议：
+
+- `Aa!aaaaa`：长度为 8，包含大写字母、小写字母、特殊字符三类，`!` 在官方集合内，三项核对均通过。
+- `Aa?aaaaa`：长度同样为 8，但 `?` 未列出，不能默认计为特殊字符；按已核实规则只能确认大写字母、小写字母两类，长度通过仍不能判定合规或据此交付，应改用集合内符号后重新核对。
 
 ## 湖仓版专属：引擎与 RAM 绑定
 

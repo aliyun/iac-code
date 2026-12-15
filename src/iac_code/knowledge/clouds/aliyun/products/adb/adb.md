@@ -13,25 +13,20 @@ AnalyticDB 是阿里云自研的云原生实时数据仓库：支持从 OLTP 数
 
 ## 关键约束与操作判断
 
-- 账号资源不创建集群：必填 `DBClusterId` 指向一个已存在的集群，且集群形态须与账号资源匹配。复用已有集群还是同栈创建、条件创建、引用写法与交付前核对见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
-- 账号名与密码有严格的长度、字符与保留名规则（见账号专题）；密码属敏感输入，参数层写法与可选前置校验见集群专题。
+- 账号资源不创建集群：必填 `DBClusterId` 指向一个已存在的集群，且集群形态须与账号资源匹配。复用已有集群还是同栈创建、条件创建、引用写法与配置故障排查见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+- 湖仓版账号密码通过 8–32 位长度校验不等于合规，还须按“长度 → 四类取三类 → 官方特殊符号集合”逐项核对，未列出标点不默认计入特殊字符类；数仓版按自身 schema 核对，排查与敏感输入处理分别见[账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)和[集群专题](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
 - 改账号名、账号类型、引擎或所属集群不能原地更新，密码轮转可以直接更新栈；替换重建的影响见账号专题的更新行为一节。
 - 只补必填、条件必填与用户明确要求的属性，不主动补齐 `AccountDescription`、`RamUser` 等可选项；字段未覆盖或不确定时先查官方 schema，不臆造。
 
-## 核实顺序与临时故障
+## 资料核对边界
 
-1. 先看本页、两个专题与随任务提供的离线官方摘录。
-2. 必填性、枚举取值、长度与字符约束被截断或存在版本疑问时，用 ROS `GetResourceType` 元数据（如 `aliyun_api_doc` 工具）核实目标资源类型。
-3. 仍不清楚再查官方帮助文档搜索（如 `aliyun_doc_search`）或上面的资源文档页。
-4. `GetResourceType` 返回 "temporarily unavailable" 一类临时错误时，短暂等待后原样重试同一调用一次；文档搜索出现 `Errno -3 Temporary failure in name resolution` 属临时网络故障，可重试或退回离线知识。两者都不代表 API、资源类型或产品能力不存在。
-5. 官方仍无法确认时，在交付说明中写明不确定项，不臆造属性名、枚举值、参数值或产品范围。
-
-本页与专题只支撑模板生成与离线核对，不宣称云端库存、权限、部署结果或运行时健康已验证。
+- 两类账号的必填性、枚举、约束、更新行为与输出分别以其官方资源文档或 ROS `GetResourceType` 为准；摘录被截断时不类推完整规则，查询临时不可用也不等于资源类型或产品能力不存在。
+- 本页与专题用于模板生成和离线核对，不代表已验证云端库存、权限、部署结果或运行时健康。
 
 ## 专题与相关页面
 
 - [为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)：账号类型与配额、命名与密码、湖仓版引擎与 RAM 绑定、更新行为与可用输出。
-- [关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)：复用集群与同栈创建、条件创建与引用写法、参数层校验、交付前核对与易错边界。
+- [关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)：复用集群与同栈创建、输入绑定、条件启停、参数层校验、常见配置故障与更新保留。
 - [ROS 原生模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)
 - [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)
 - [产品知识导航](knowledge://clouds/aliyun/products/index.md)
