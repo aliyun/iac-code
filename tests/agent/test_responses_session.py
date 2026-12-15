@@ -41,8 +41,8 @@ class Lookup(Tool):
         return ToolResult.success("fixture result " + str(tool_input["value"]))
 
 
-def setup_loop(tmp_path, client, profile="openai", **kwargs):
-    model = "gpt-6-sol" if profile == "openai" else "qwen3.8-max"
+def setup_loop(tmp_path, client, profile="openai", model=None, **kwargs):
+    model = model or ("gpt-6-sol" if profile == "openai" else "qwen3.8-max")
     provider_cls = ResponsesProvider if profile == "openai" else DashScopeResponsesProvider
     client.base_url = (
         "https://api.openai.com/v1" if profile == "openai" else ("https://dashscope.aliyuncs.com/compatible-mode/v1")
@@ -103,12 +103,15 @@ def native_history(provider, count=5):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("profile", ["openai", "dashscope"])
-async def test_tools_native_items_round_trip_session_and_resume(tmp_path, profile):
+@pytest.mark.parametrize(
+    "profile,model",
+    [("openai", "gpt-6-sol"), ("openai", "gpt-6.3-astra"), ("dashscope", "qwen3.8-max"), ("dashscope", "qwen4-max")],
+)
+async def test_tools_native_items_round_trip_session_and_resume(tmp_path, profile, model):
     thought = reasoning() if profile == "openai" else reasoning(encrypted_content=None)
     output = [thought, message("checking", phase="commentary"), call(), call("call2", arguments='{"value": 2}')]
     client = FakeResponsesClient([terminal(response(output))], [terminal(response([message("done")]))])
-    loop, provider, tool, storage = setup_loop(tmp_path, client, profile)
+    loop, provider, tool, storage = setup_loop(tmp_path, client, profile, model=model)
     events = [event async for event in loop.run_streaming("go")]
     assert not any(isinstance(event, ErrorEvent) for event in events)
     assert tool.calls == [{"value": 1}, {"value": 2}]
@@ -116,6 +119,7 @@ async def test_tools_native_items_round_trip_session_and_resume(tmp_path, profil
     assert ends[0].usage.input_tokens == 20 and ends[0].usage.cache_read_input_tokens == 7
     assert ends[0].usage.provider == profile
     next_input = client.calls[1]["input"]
+    assert all(request["model"] == model for request in client.calls)
     assert next_input.count(thought) == 1
     assert next_input.count(output[1]) == 1
     for item in output[2:]:
@@ -139,7 +143,7 @@ async def test_tools_native_items_round_trip_session_and_resume(tmp_path, profil
     await publish_stream_event(queue, task_id="task", context_id="context", event=ends[0])
     assert "opaque-fixture" not in json.dumps(MessageToDict(queue.enqueue_event.call_args.args[0]))
     resumed_client = FakeResponsesClient([terminal(response([message("resumed")]))])
-    resumed, _, _, _ = setup_loop(tmp_path, resumed_client, profile, resume_messages=saved)
+    resumed, _, _, _ = setup_loop(tmp_path, resumed_client, profile, model=model, resume_messages=saved)
     resumed_events = [event async for event in resumed.run_streaming("continue")]
     assert not any(isinstance(event, ErrorEvent) for event in resumed_events)
     assert resumed_client.calls[0]["input"].count(thought) == 1
@@ -235,9 +239,7 @@ async def test_context_limit_without_compactible_history_reports_error(tmp_path)
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("input_fraction,compact", [(0.72, True), (0.65, False)])
-async def test_dashscope_proactive_compaction_precedes_service_truncation_threshold(
-    tmp_path, input_fraction, compact
-):
+async def test_dashscope_proactive_compaction_precedes_service_truncation_threshold(tmp_path, input_fraction, compact):
     results = ([response([message("summary")])] if compact else []) + [[terminal(response([message("done")]))]]
     client = FakeResponsesClient(*results)
     loop, provider, _, _ = setup_loop(tmp_path, client, "dashscope")

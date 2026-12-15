@@ -12,8 +12,8 @@
 
 - 数据源的前提是目标存储已在云端存在且属于当前账号与地域；前提不满足的失败发生在部署阶段，离线 validate 通过不代表云端查询成功，也不代表权限、部署或运行时健康已验证。排查顺序见查询专题。
 - 两类资源属性集不可混用，同名 `StorageLocation` 语义有差异（接入侧是存储地址，数据源侧是待查询存储 ID）；具体判断见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
-- 更新行为不同：接入侧 `StorageLocation`、`StorageType` 不允许更新，变更走资源替换；数据源侧属性允许更新，栈更新时是否重新查询由刷新策略决定。详见各专题。
-- `StorageType` 的官方约束栏为「无」，`RefreshOptions` 的默认值与完整语义未在已核实摘录中给出：落值前查官方资源页（[接入资源](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-storage)、[数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-vod-storage)）或 ROS `GetResourceType` schema，不填猜测值。
+- 更新行为不同：接入侧 `StorageLocation`、`StorageType` 不允许更新，变更走资源替换；数据源侧属性允许更新，但默认不刷新（`RefreshOptions` 默认 `Never`），下游输出或资源属性依赖最新存储状态时必须显式设 `Always`。两种取值的栈更新语义、「更新后查询值不变」的排查结论见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
+- `StorageType` 的官方约束栏为「无」，已核实资料未给出枚举：落值前查[接入资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-storage)或 ROS `GetResourceType` schema，不填猜测值。
 - 本页约束仅适用于上述两类 VOD 存储资源；修改既有模板时不得据此删改其他资源。
 
 ## 共享规范与导航
