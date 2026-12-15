@@ -15,14 +15,16 @@
 - 创建空间必须满足官方摘要列出的必填字段：`InProtocol`、`Name`、`OutProtocol`、`PlayDomain`、`PushDomain`、`Region`。`PushDomain` 被列为必填，同时官方说明其仅适用于 `rtmp` 接入空间；`gb28181` 空间不能仅凭该说明省略字段。
 - 官方摘要中的属性均为标量 string/boolean，业务属性全部写在资源 `Properties` 下；不要按 API/SDK 字段名推断 ROS 嵌套结构。
 - 官方摘要未声明该资源对其他 ROS 资源的强制创建依赖。同栈确需多个空间时，每个 `ALIYUN::VS::Group` 独立满足必填约束；协议、域名和地域取值不自动共享。
-- `Enabled` 只表示空间是否启用；需要按环境选择“创建/跳过资源”时，应使用模板层条件机制，而不是把 `Enabled` 当作资源创建开关。
+- `Enabled` 官方默认 `false`，未显式写 `true` 的新建空间默认未启用；它只表示空间是否启用，需要按环境选择“创建/跳过资源”时用模板层条件机制，不要当作资源创建开关。
 - 外部输入与资源返回值分开：参数层“必填且无默认值”靠不写 `Default` 实现，`Required` 仅在前端体现效果、不参与参数校验；逐项绑定、类型映射与输出取值见[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)。
 - 迁移既有空间或修改栈内空间属性时，按[视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)中“配置迁移与既有空间的更新边界”一节的按序查阅路径执行，步骤与待核实项以该节为唯一出处。
+- 空间经模板创建成功但设备接入或播放异常时，不要先改域名或重建空间：按[视频监控空间常见故障与配置排查](knowledge://clouds/aliyun/products/vs/group-troubleshooting.md)的条件顺序核对（启用状态 → 接入协议 → 域名生效范围 → 播放协议 → 国标输出适用性），每步依据、协议变更连带影响与变更决策以该专题为唯一出处。
 
 ## 专题
 
 - [视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)：字段能力、协议与域名条件、可选能力、输出语义和易错边界。
 - [视频监控空间创建与复用](knowledge://clouds/aliyun/products/vs/group-space-operations.md)：同栈创建或复用已有空间、配置迁移与既有空间的更新边界、外部依赖、字段写入取舍、外部输入与输出引用复核和资料核对边界。
+- [视频监控空间常见故障与配置排查](knowledge://clouds/aliyun/products/vs/group-troubleshooting.md)：创建成功但设备接入或播放异常时的症状分诊、按条件排序的排查路径、每步依据、协议变更连带影响与变更决策。
 
 ## 核对入口
 
