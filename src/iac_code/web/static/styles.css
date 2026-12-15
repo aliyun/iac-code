@@ -2191,7 +2191,8 @@ h3 {
   display: none;
 }
 
-.workspace-provider-form-footer .workspace-action {
+.workspace-provider-form-footer .workspace-action,
+.workspace-cloud-command-control .workspace-action {
   min-height: 1.85rem;
   padding: 0.32rem 0.8rem;
   border: 1px solid var(--codex-border-strong);
@@ -2203,17 +2204,20 @@ h3 {
   transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
-.workspace-provider-form-footer .workspace-action:hover:not(:disabled) {
+.workspace-provider-form-footer .workspace-action:hover:not(:disabled),
+.workspace-cloud-command-control .workspace-action:hover:not(:disabled) {
   background: var(--codex-hover);
 }
 
-.workspace-provider-form-footer .workspace-action-primary {
+.workspace-provider-form-footer .workspace-action-primary,
+.workspace-cloud-command-control .workspace-action-primary {
   border-color: transparent;
   background: var(--codex-text);
   color: #1a1a1a;
 }
 
-.workspace-provider-form-footer .workspace-action-primary:hover:not(:disabled) {
+.workspace-provider-form-footer .workspace-action-primary:hover:not(:disabled),
+.workspace-cloud-command-control .workspace-action-primary:hover:not(:disabled) {
   background: #ffffff;
 }
 
@@ -2229,7 +2233,8 @@ h3 {
   background: rgba(229, 72, 77, 0.1);
 }
 
-.workspace-provider-form-footer .workspace-action:disabled {
+.workspace-provider-form-footer .workspace-action:disabled,
+.workspace-cloud-command-control .workspace-action:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -10898,6 +10903,8 @@ body.dev-highlight-tool-errors .message-tool-cards .tool-stack-progress-cell-sta
 }
 
 .workspace-cloud-mode-fields > .workspace-field,
+.workspace-cloud-chain-section > .workspace-field,
+.workspace-cloud-chain-source-fields > .workspace-field,
 .workspace-cloud-region-fields > .workspace-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.5fr);
@@ -10911,6 +10918,123 @@ body.dev-highlight-tool-errors .message-tool-cards .tool-stack-progress-cell-sta
 .workspace-cloud-mode-fields > .workspace-field:first-child,
 .workspace-cloud-region-fields > .workspace-field:first-child {
   border-top: 0;
+}
+
+.workspace-cloud-mode-fields > .workspace-cloud-command-field,
+.workspace-cloud-chain-section > .workspace-cloud-command-field,
+.workspace-cloud-chain-source-fields > .workspace-cloud-command-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.workspace-cloud-role-chain .workspace-cloud-command-field > .workspace-input {
+  justify-self: stretch;
+  width: 100%;
+}
+
+.workspace-cloud-role-chain .workspace-field > span:first-child {
+  color: var(--codex-text);
+  font-size: 0.84rem;
+  font-weight: 440;
+}
+
+.workspace-cloud-command-control {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+}
+
+.workspace-cloud-command-input {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.workspace-cloud-command-input .workspace-input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.workspace-cloud-command-input .workspace-action {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.workspace-cloud-external-status {
+  margin: 0;
+  color: var(--codex-muted);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.workspace-settings-provider.is-role-chain {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.workspace-settings-provider.is-role-chain > .workspace-field {
+  border: 1px solid var(--codex-border);
+  border-radius: 10px;
+  background: var(--codex-panel);
+}
+
+.workspace-cloud-role-chain {
+  display: grid;
+  gap: 1.25rem;
+  padding-top: 1rem;
+}
+
+.workspace-cloud-chain-section {
+  min-width: 0;
+  border: 1px solid var(--codex-border);
+  border-radius: 10px;
+  background: var(--codex-panel);
+  overflow: hidden;
+}
+
+.workspace-cloud-chain-heading {
+  margin: 0;
+  padding: 0.85rem 1rem 0.5rem;
+  color: var(--codex-text);
+  font-size: 0.84rem;
+  font-weight: 550;
+}
+
+.workspace-cloud-chain-preview {
+  margin: 0;
+  padding: 0 0.25rem;
+  color: var(--codex-muted);
+  font-size: 0.76rem;
+}
+
+.workspace-cloud-chain-login {
+  padding: 0.78rem 1rem;
+  border-top: 1px solid var(--codex-border);
+}
+
+.workspace-provider-form-footer.has-role-chain-actions {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.workspace-cloud-chain-validation {
+  display: flex;
+  flex: 1 1 18rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.workspace-cloud-chain-validation > .workspace-cloud-external-status {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .workspace-field-hint {
@@ -11071,6 +11195,15 @@ body.dev-highlight-tool-errors .message-tool-cards .tool-stack-progress-cell-sta
 .workspace-settings-group-cloud[open] .workspace-action:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.workspace-settings-group-cloud[open] .workspace-cloud-command-control .workspace-action,
+.workspace-cloud-panel .workspace-cloud-command-control .workspace-action {
+  min-height: 1.85rem;
+  padding: 0.32rem 0.8rem;
+  border-radius: 7px;
+  font-size: 0.76rem;
+  font-weight: 500;
 }
 
 /* 密钥输入框 + 「眼睛」查看/隐藏按钮 */
@@ -12352,6 +12485,7 @@ body.dev-highlight-tool-errors .message-tool-cards .tool-stack-progress-cell-sta
 :root[data-theme="ivory"] .workspace-settings-provider .workspace-action-primary:hover:not(:disabled),
 :root[data-theme="ivory"] .workspace-settings-group-cloud[open] .workspace-action-primary:hover:not(:disabled),
 :root[data-theme="ivory"] .workspace-memory-note-foot .workspace-action-primary:hover:not(:disabled),
+:root[data-theme="ivory"] .workspace-cloud-command-control .workspace-action-primary:hover:not(:disabled),
 :root[data-theme="ivory"] .workspace-provider-form-footer .workspace-action-primary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--codex-ink) 82%, #ffffff);
   color: var(--codex-panel-raised);
