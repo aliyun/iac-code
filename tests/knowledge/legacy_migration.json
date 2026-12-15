@@ -431,6 +431,10 @@
     ],
     "clouds/aliyun/products/ecs/hardware.md": [
       {
+        "url": "https://help.aliyun.com/en/ecs/user-guide/memory-optimized-instance-families-1",
+        "verified_at": "2026-12-15"
+      },
+      {
         "url": "https://help.aliyun.com/zh/ecs/intel-instance-specifications-and-operating-system-compatibility",
         "verified_at": "2026-11-02"
       },
@@ -440,7 +444,7 @@
       },
       {
         "url": "https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-describeinstancetypes",
-        "verified_at": "2026-11-02"
+        "verified_at": "2026-12-15"
       }
     ],
     "clouds/aliyun/products/ecs/availability.md": [
