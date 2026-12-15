@@ -16,9 +16,12 @@
 
 - 产品字段只按模板用到类型的对应专题逐项核对，未用到的类型不必读取其专题：[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)覆盖四项必填、枚举、`PrePaid` 条件必填 `PricingCycle`、`Duration` 周期分支、命名与 `Tags` 约束；[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)覆盖数据源必填 `InstanceId`、`RefreshOptions` 取舍与输出归属。枚举取值必须在专题列出的官方枚举或 schema `AllowedValues` 内。
 - 每个 `Ref` 目标是已声明资源、已声明参数或支持的 ROS 伪参数；每个 `Fn::GetAtt` 的第一元素是已声明资源逻辑 ID，第二元素属于该资源类型的合法输出属性。
+- **调用方绑定与命名逐项核对（结构自洽≠符合约束）**：调用方以文字描述「某逻辑 ID 对应 ApiGateway 产品的 Instance 类型」时，资源逻辑 ID 即为已给出；`Instance` 是类型名段、`InstanceId` 是属性名，都不是逻辑 ID 或参数名，不要因调用方未使用「逻辑 ID」字样就判定未指定而改用 `Instance`。调用方规定「未单独命名的参数按逻辑 ID 拼接属性原名命名」时，参数名 = 资源逻辑 ID + 属性原名相连（如 `<逻辑ID>HttpsPolicy`），不是裸属性名，且该约定适用于每一个外部输入参数；入参 `Type` 遵循资源属性定义：字符串用 `String`、整数用 `Number`、对象与列表用 `Json`（参数类型定义见[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。输出名与 `Fn::GetAtt` 第一元素沿用调用方给定的输出名与逻辑 ID；改掉逻辑 ID 后 JSON 仍可解析、引用仍自洽，却同时破坏参数命名约定、`Ref` 绑定与下游引用，离线结构校验查不出，须回读调用方文字逐项核对逻辑 ID、每个参数名与输出表达式。数据源侧 `InstanceId` 与逻辑 ID 的混淆见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
 - 仅写入模板明确需要、必填或条件必填的属性，不主动补齐可选默认值；也不因本产品约束删除模板中其他非目标资源。
 - **输出字段同样最小化**：调用方要求保留其余字段或限定输出内容时，`Outputs` 各项只保留题面写出的字段（如 `Value`、`Condition`），不自行添加 `Label`、`Description`。[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)中「所有输出变量必须定义 Label」属开放交付的控制台体验要求，与调用方保留约束冲突时以调用方要求为准，不必为此另读通用页。
 - **参数字段同样最小化**：调用方明确限定字段集合或要求不添加额外元数据时，参数定义只保留 `Type` 与调用方明确写出的字段（如 `Default`、`AllowedValues`、`NoEcho`、`Label`、`AssociationProperty`），未要求的 `Description` 等说明类字段不要自行添加。[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)把 `Label`、`AssociationProperty` 等作为控制台体验要求，适用于开放交付的完整模板；与显式最小字段约束冲突时以调用方要求为准；调用方已给出命名与字段约束时直接按其执行，无需再读该通用参数页，仅开放交付或约束未覆盖时参考，本页不重复其通用规则。
+- **`AllowedValues` 不来自产品枚举**：资源定义中的属性枚举（如 `HttpsPolicy` 的三个取值）是属性取值合法性约束，用于核对调用方传入的实际取值是否合法，不构成给参数添加 `AllowedValues` 的依据。调用方以条件式措辞要求「对指定的取值限制使用 AllowedValues」时，仅当请求中确实对某个参数列出具体取值限制才触发；资源定义或知识页列有枚举不算「调用方已指定限制」，不要据「任务可能期望枚举约束」的猜测添加该字段。请求未列出具体限制时，该参数只保留 `Type` 与其他被明确要求的字段；调用方明确给出取值限制时，按请求写出的字段和值填写，不据产品枚举扩大或缩小取值集合。
+- **`Required` 只是前端显示字段**：官方参数语法说明 `Required` 「仅在前端体现效果，并不影响参数的验证」，只在控制台标记参数是否必填；未设置 `Default` 的参数在创建资源栈未传值时 ROS 直接报错，即「无默认值的必填参数」由省略 `Default` 表达，不靠写 `Required: true` 实现（[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。调用方限定最小字段集合时，`Required` 属未要求的显示类元数据，与 `Label`、`Description` 一样不自行添加。
 - 以上只覆盖模板结构与字段合法性，不宣称库存、权限、部署或运行时健康已验证。
 
 ## 官方资源定义

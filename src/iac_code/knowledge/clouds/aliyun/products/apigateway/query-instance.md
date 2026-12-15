@@ -2,7 +2,7 @@
 
 返回[API 网关产品入口](knowledge://clouds/aliyun/products/apigateway/apigateway.md)。
 
-`DATASOURCE::ApiGateway::Instance` 按必填 `InstanceId` 只读查询单个已存在的网关实例，不创建、不修改、不接管其生命周期；数据源资源与实例资源一样声明在模板 `Resources` 段。迁移复用栈外既有实例时用本数据源保护既有实例，新建并纳管实例是另一决策（见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)）。复用后按下文「栈更新时是否刷新」决定是否跟踪栈外变更。本页必填项、`RefreshOptions` 取值与输出属性名已按官方数据源正文核实，完整定义见[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-apigateway-instance)。
+`DATASOURCE::ApiGateway::Instance` 按必填 `InstanceId` 只读查询单个已存在的网关实例，不创建、不修改、不接管其生命周期；数据源资源与实例资源一样声明在模板 `Resources` 段。查询对象是传统 API 网关（原 API 网关）体系的实例，云原生 API 网关/AI 网关实例不在其查询范围；需要确认既有实例的产品形态与规格，或业务目标是云原生 API 网关、AI 网关时，先按[选择网关产品形态与专享实例](knowledge://clouds/aliyun/products/apigateway/instance-form-selection.md)确认形态，再决定是否复用本数据源。迁移复用栈外既有实例时用本数据源保护既有实例，新建并纳管实例是另一决策（见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)）。复用后按下文「栈更新时是否刷新」决定是否跟踪栈外变更。本页必填项、`RefreshOptions` 取值与输出属性名已按官方数据源正文核实，完整定义见[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-apigateway-instance)。
 
 ## 实例 ID 从哪里来
 
@@ -44,6 +44,7 @@
 ## 核对与易错边界
 
 - **输出属性集混淆**是最常见失败：取属性前先按上文「按用途选择输出」的归属对比确认字段属于哪个资源类型，不要对实例资源取数据源独有字段，反之亦然。
+- **类型名段与属性名不是命名依据**：`DATASOURCE::ApiGateway::Instance` 与 `ALIYUN::ApiGateway::Instance` 中的 `Instance` 是资源类型名段，`InstanceId` 是数据源的必填输入属性名（同时也是输出属性名），两者都不是资源逻辑 ID，也不是外部输入参数名。调用方以「某逻辑 ID 对应 ApiGateway 产品的 Instance 类型」描述目标资源时，逻辑 ID 以调用方明确给出的为准，不要据此把资源逻辑 ID 改名为 `Instance`，也不要把输入参数直接命名为 `InstanceId`。逻辑 ID 识别、「逻辑 ID 拼接属性原名」的参数命名约定与下游 `Ref`/`Fn::GetAtt` 同步的完整核对见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)；这类改名会让模板结构仍然合法、离线 JSON 解析查不出来。出现输入参数或输出引用问题时，先按该页逐个资源核对调用方的明确绑定、其余参数的命名与下游引用，并确认没有误用另一资源所需的输入，不要先归咎于产品字段错误。
 - **刷新默认值误解**：未写 `RefreshOptions` 不等于栈更新时自动重新查询；按上文「栈更新时是否刷新」核对取舍，并确认 `InstanceId` 指向已存在实例、没有无依据地添加可选属性。
 - 离线校验只核对结构与引用合法性；实例是否存在、权限是否足够需部署前确认。未列出的输出不代表不存在，使用前查官方 schema，不要凭记忆追加字段。
 - **交付核验**：写入后用 Python `json` 解析确认模板结构，再按本页输出归属、刷新取舍与条件声明逐项核对；只改目标资源及调用方明确指定的绑定，保留模板其余字段和值，不自行给输出添加 `Label` 等元数据。工具失败处置与未覆盖、被截断字段的核对按需见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)。
