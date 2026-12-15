@@ -30,5 +30,5 @@
 ## 易错边界与未确认字段
 
 - 枚举拼写偏差（如 `Digicert pro` 的空格与大小写）会直接导致取值无效；把未确认的输出属性名写入 `Fn::GetAtt`，或把“`Ref` 结构合法”误当“返回值语义已确认”，都无官方依据。
-- 本页未列出或摘要截断的字段，按产品入口的[查询顺序与重试](knowledge://clouds/aliyun/products/cas/cas.md)处理，仍无法确认时在交付说明中如实标注。
-- 参数 `AssociationProperty` 的取舍与查询规则见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的“AssociationProperty 取舍”一节，同样适用于本资源的参数。
+- 本页未列出或摘要截断的字段，按产品入口的[关键约束与查询顺序](knowledge://clouds/aliyun/products/cas/cas.md)处理，仍无法确认时在交付说明中如实标注。
+- 参数 `AssociationProperty` 的取舍与查询规则见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的“输出、引用与参数元信息”一节，同样适用于本资源的参数。
