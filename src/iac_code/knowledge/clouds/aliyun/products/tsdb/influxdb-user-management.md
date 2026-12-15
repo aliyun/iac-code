@@ -13,14 +13,14 @@
 - `InstanceId` 必须指向 TSDB for InfluxDB 实例。实例来自调用方时用 String 参数传入并确认引擎与环境；实例由同一栈创建时，也先确认引擎再建立用户依赖。
 - `UserName` 长度 1–16，以小写英文字母开头，以小写英文字母或数字结尾，可包含小写英文字母、数字和下划线 `_`。
 - `Password` 长度 8–32，可包含英文字母、数字和特殊字符；不要把“可包含”推断为必须同时包含每类字符。官方中英文摘录给出的常见特殊字符示例分别为 `!@#$%^*()_+-=` 和 `!@#$%^&*()_+-=`；完整定义和实际校验以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)为准，不要把任一示例当作唯一白名单，也不要写入明文默认值。敏感密码宜由无默认值参数传入并设置 `NoEcho`。
-- `UserType` 是必填字符串属性，官方取值为 `normal`（普通用户）或 `admin`（管理员），权限边界不同，不要互相替代（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)）。账号类型需要由部署方选择，或模板契约要求外部输入、用取值限制表达时，声明 String 参数并按官方取值或契约明确给出的子集设置 `AllowedValues`，资源属性引用该参数；即使当前业务固定为 `normal`，也不要因取值唯一而省略参数化。只有部署契约明确不需要外部选择且业务固定时，才直接写入字面量。无论哪种写法都不要省略该属性。
+- `UserType` 是必填字符串属性，官方取值为 `normal`（普通用户）或 `admin`（管理员），权限边界不同，不要互相替代（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)）。创建时即确定账号类型，不能省略该属性；类型变更按“账号类型变更决策”处理。
 
 ## 数据库授权
 
 - 本资源只创建账号并可为普通账号配置授权，不创建数据库；授权列表中的 `DBName` 不是建库成功的证据。建库职责、实例依赖和命名排查见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
 - `DatabasePermissions` 为可选列表，仅 `UserType: normal` 时生效；`admin` 不要指定。
 - 每个列表项包含 `DBName` 与 `Permission`：`DBName` 长度 1–64，以小写英文字母开头，以小写英文字母或数字结尾，可包含小写英文字母、数字和下划线 `_`；`Permission` 可取 `read`（读）、`write`（写）、`all`（读写）。
-- 该属性在资源 schema 中为 List。若调用方提供整份授权列表，用专用 Json 类型 ROS 参数承载并在资源属性中原样引用；`DBName`、`Permission` 是列表项字段，不是资源顶层属性，也不要拆成多个顶层参数；敏感列表宜由无默认值参数传入并设置 `NoEcho`。
+- 该属性在资源 schema 中为 List，`DBName`、`Permission` 是列表项字段，不是资源顶层属性；敏感授权信息避免明文默认值，宜由无默认值输入传入并设置 `NoEcho`。
 - 仅授予实际需要的数据库权限；管理员账号不要再叠加库级授权。
 
 ## 账号类型变更决策
