@@ -4,6 +4,8 @@
 
 `ALIYUN::PrivateLink::VpcEndpoint` 由服务使用方声明，在自己 VPC 内创建终端节点并关联提供方的终端节点服务。PrivateLink 在选定可用区的交换机上生成托管 ENI；客户端访问终端节点返回的域名，而不是直接访问提供方后端地址。资源定义见[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpoint)。
 
+本页覆盖创建时的结构与依赖；已创建终端节点的可用区、交换机或指定私网 IP 迁移，见[终端节点配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint.md)。
+
 ## 何时采用
 
 - 使用方 VPC 或经由该 VPC 连接的本地数据中心需要私网访问另一个 VPC 或账号发布的服务，且希望避免公网暴露和额外网络打通。
@@ -22,7 +24,7 @@
 
 - `VpcId`：终端节点所属 VPC，必填且创建后不可更新。
 - `ServiceId` / `ServiceName`：关联的终端节点服务 ID 或名称，二选一必填，创建后均不可更新；两者都省略或同时填写都不是有效关联。
-- `Zone`：可用区对象列表，最多 10 个。项内字段为 `ZoneId`、`VSwitchId` 与可选 `Ip`，均不是资源顶层属性。实际建立某可用区接入时成对提供 `ZoneId` 与 `VSwitchId`；`Ip` 指定该交换机内可用私网地址，需要自动分配时不填写。
+- `Zone`：可用区对象列表，最多 10 个。项内字段为 `ZoneId`、`VSwitchId` 与可选 `Ip`，均不是资源顶层属性。实际建立某可用区接入时成对提供 `ZoneId` 与 `VSwitchId`；`Ip` 指定该交换机内可用私网地址，需要自动分配时不填写。官方把 `Zone` 列表标注为允许更新，但项内三字段创建后不可更新；列表级更新覆盖成员调整，不等于可原地改写既有条目，迁移判断与复核清单见[终端节点配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint.md)。
 - `SecurityGroupId`：终端节点 ENI 关联的安全组 ID 列表，最多 10 个，管控 VPC 到 ENI 的数据通信；单个安全组也写成单元素列表，且安全组应属于使用方 VPC。
 - `EndpointType`：选择终端类型。`Interface` 用于 CLB、ALB、NLB；`GatewayLoadBalancer` 用于 GWLB；`Reverse` 受准入限制。完整取值与准入条件以官方资源定义为准。
 - `ZonePrivateIpAddressCount`：每个可用区 ENI 私网 IP 数量，当前版本取 `1`，写在 `Properties` 顶层，不是 `Zone` 列表项字段。
@@ -34,6 +36,7 @@
 
 - 资源类型必须使用 `ALIYUN::PrivateLink::VpcEndpoint`；不要因终端节点位于 VPC 内改写为 `ALIYUN::VPC::VpcEndpoint`。
 - 把 `ZoneId` / `VSwitchId` 写成资源顶层属性，或把 `ZonePrivateIpAddressCount` 写进 `Zone` 列表项，均与 schema 层级不符。
+- 把 `Zone` 列表“允许更新”误读为项内字段可原地改写，直接改写既有条目；判断与处理见[终端节点配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint.md)。
 - `ServiceId` 与 `ServiceName` 只选择一个；同时填写会使接入契约不明确。
 - `SecurityGroupId` 是列表，不是单个字符串；该安全组管理使用方 VPC 到终端节点 ENI 的流量，不管理提供方后端安全组。
 - 结构校验通过不代表连接可用：白名单、审批、可用区对应、后端能力与实际连通性需部署方确认。
