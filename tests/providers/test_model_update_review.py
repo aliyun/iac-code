@@ -151,7 +151,9 @@ def test_deepseek_responses_can_disable_thinking_without_adding_none_to_chat_eff
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"])
+@pytest.mark.parametrize(
+    "model", ["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+)
 async def test_claude_keeps_valid_signatures_across_three_serialized_tool_turns(model):
     from iac_code.agent.agent_loop import AgentLoop
     from iac_code.agent.message import Message as AgentMessage
