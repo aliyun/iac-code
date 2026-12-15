@@ -32,7 +32,7 @@
 ## 资源依赖与输出
 
 - 启用 `DeployOption` 时依赖 VPC、交换机等网络资源先可用，系列差异见[部署实例网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)。
-- 输出经 `Fn::GetAtt` 获取：`OrderId`（订单 ID）仅在实例资源输出列表中；`Arn` 仅见于 GetResourceType 摘要，官方文档返回值表未列出，依赖前以 ROS/GetResourceType 确认。摘要未给出本资源 `Ref` 的返回值，依赖前同样经官方 schema 确认。接入点与实例属性输出的完整列表及两类资源的命名差异见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
+- 输出经 `Fn::GetAtt` 获取：`OrderId`（订单 ID）仅在实例资源输出列表中；接入点与实例属性输出的完整列表、两类资源的命名差异及 `Arn`/`Ref` 返回值缺口见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
 
 ## 易错边界
 

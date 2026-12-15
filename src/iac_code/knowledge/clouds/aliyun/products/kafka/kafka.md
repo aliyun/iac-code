@@ -1,34 +1,20 @@
 # 消息队列Kafka版（ApsaraMQ for Kafka）
 
-消息队列Kafka版是阿里云托管的 Apache Kafka 消息队列服务，用于消息收发、日志收集、流式数据管道与异步解耦等场景。在 ROS 原生模板中按“是否新建实例”选择资源：
+消息队列Kafka版是阿里云托管的 Apache Kafka 消息队列服务，用于消息收发、日志收集、流式数据管道与异步解耦。ROS 原生模板按“是否新建实例”选择资源。
 
-- `ALIYUN::KAFKA::Instance`：创建并管理实例，属计费资源，生命周期由 ROS 管理，删除栈会释放实例，删除行为受 `DeletionForce` 控制。
-- `DATASOURCE::KAFKA::Instance`：按 `InstanceId` 只读查询单个已有实例的配置、接入点与网络信息，不创建、不修改实例。
+## 资源选择
 
-## 核心选型
+- `ALIYUN::KAFKA::Instance`：随栈创建并管理计费实例，必填 `DeployType`；删除栈会释放实例，`DeletionForce` 控制删除前是否清理 Topic 与消费组。创建选型见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)，网络部署见[部署实例网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)，增量变更见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)。
+- `DATASOURCE::KAFKA::Instance`：只读查询单个已有实例的配置、接入点与网络信息，不创建、不修改、不接管生命周期。输入仅 `InstanceId`（string，必填，允许更新）与 `RefreshOptions`（可选）；`VpcId`、`DiskSize`、`IoMaxSpec` 等均为官方 `Fn::GetAtt` 返回值，可直接取用。复用栈外实例时 `InstanceId` 用 `Ref` 绑定已声明参数；同栈创建后查询用 `Fn::GetAtt` 取实例资源的 `InstanceId`，形成“先创建、后查询”依赖；输出用 `Fn::GetAtt` 取数据源返回字段。完整输出对照与刷新排查按需见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)。
 
-- 复用还是新建：实例已由其他栈、控制台或先前部署创建时，用数据源查询，`InstanceId` 由参数传入；随栈新建时用实例资源，数据源再引用其 `InstanceId`，形成“先创建、后查询”的依赖。两种接法见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
-- 网络形态：`DeployType` 必填且不允许更新，创建前确定。仅内网收发选 VPC 实例形态，避免公网流量成本；需要公网接入选公网和 VPC 形态，此时条件必填公网流量 `EipMax`。取值枚举与流量范围见创建专题。
-- 版本与付费：`SpecType` 区分标准版（高写）、专业版（高写/高读）；`PayType` 决定付费方式，不允许更新；V3 系列（Serverless）实例须另填预留收发流量设置 `ServerlessConfig`。
-- 容量与磁盘：优先使用推荐字段 `IoMaxSpec`（流量规格）与 `PartitionNum`（分区数），`IoMax`、`TopicQuota` 为官方不推荐的旧字段，与推荐字段的组合约束见创建专题；`DiskType` 区分高效云盘与 SSD（字符串枚举，不允许更新），容量由 `DiskSize` 设定。
-- 增量变更：以用户提供的原始模板为基线，仅按官方“允许更新”字段修改用户明确请求的配置；其余属性及未涉及的资源、参数、输出、条件与引用原样保留。不可更新字段、字段归属、引用影响与差异复核见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)。
+## 常用判断
 
-以上字段的取值、范围与条件必填规则见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)。
+- 创建前规划：`DeployType`、`DiskType`、`PayType` 等不可更新；仅内网收发选 VPC，公网另配 `EipMax`；`SpecType` 影响能力与费用；V3 系列须填 `ServerlessConfig`。流量/分区优先 `IoMaxSpec`/`PartitionNum`，`DiskSize` 可更新；组合约束见创建专题。
+- 栈更新后数据源输出仍旧值：未写 `RefreshOptions` 默认 `Never`，栈更新不重新查询，旧值属预期而非实例故障；需随更新读最新配置显式 `Always`（始终刷新）。完整排查顺序见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
+- 增量变更：以用户原始模板为基线，只改官方“允许更新”且明确请求的配置，保留其余资源、参数、输出、条件与引用；范围与差异复核见迁移专题。
+- 输出归属：`VpcId`/`VSwitchId`/`ZoneId` 仅数据源输出；实例输入表与数据源输出表不能互搬，`Fn::GetAtt` 须逐字匹配所属资源输出（如 `Endpoint`/`EndPoint`）。对照见查询专题。
+- 创建后立即部署：`DeployOption` 须填部署模式与交换机，引用的 VPC、交换机须先可用；系列差异与初始配置见部署专题。
 
-## 资源与专题
+## 查阅顺序
 
-| ROS 类型 | 用途 | 必填输入 | 操作专题 | 官方文档 |
-| --- | --- | --- | --- | --- |
-| `ALIYUN::KAFKA::Instance` | 创建并管理实例 | `DeployType` | [创建与选型](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)、[部署网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)、[配置迁移与资源保护](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md) | [资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048) |
-| `DATASOURCE::KAFKA::Instance` | 只读查询单个已有实例 | `InstanceId` | [查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md) | [资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance) |
-
-## 关键操作判断
-
-- 创建后立即部署：通过 `DeployOption` 表达，部署模式与交换机配置必填，引用的 VPC、交换机须先可用；实例系列差异与初始配置见[部署实例网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)。
-- 网络位置信息必须经数据源取：`VpcId`、`VSwitchId`、`ZoneId` 只在数据源输出中，实例资源没有这些输出；即使实例刚由本栈创建，把网络信息传给其他资源前也要先经数据源取值。
-- 栈更新后数据源不必然同步新配置：`RefreshOptions` 可选且允许更新，未写时默认 `Never`，更新堆栈时从不刷新数据源；下游或输出需要读取更新后的实例信息时，显式设为 `Always`。取值语义与陈旧输出排查见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)，随栈调整实例配置的最小变更规则见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)。
-- 输出拼写随资源类型不同（如接入点 `Endpoint` 与 `EndPoint`），`Fn::GetAtt` 属性名须与所属资源的输出列表逐字一致，对照表与完整输出列表见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
-
-## 资料查询与核对
-
-先读本页与对应专题，已覆盖且无疑问的约束直接采用，避免重复查询。未覆盖或标注截断字段的官方查询入口、字段归属边界与已知资料缺口，见[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。ROS 属性语义与层级以官方资源文档为准，不凭字段名或 Kafka OpenAPI/SDK 参数推断。
+只读查询的必填输入、`Ref`/`Fn::GetAtt` 绑定、上文已列返回值与默认刷新结论按本页即可交付；参数与输出只写明确请求的键，未请求的 `Description` 等元数据不补。逐项陈旧输出排查或接入点拼写对照才读查询专题；已覆盖事实不为复核重复开专题或在线核验。未覆盖、标注截断或需新字段精确 schema 时，按[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)查官方定义。属性语义与层级以 ROS 资源文档为准，不凭字段名或 Kafka OpenAPI/SDK 参数推断。
