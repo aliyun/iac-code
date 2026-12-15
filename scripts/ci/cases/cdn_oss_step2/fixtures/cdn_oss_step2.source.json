@@ -1,0 +1,54 @@
+{
+  "source": "Observed AI sales Step1 selected conclusion and Step2 write_file payload; not reconstructed",
+  "source_conclusion_sha256": "9ef202001b1cf3cb65e040b95595892f1cc731ac2d144bd7a6d11bac06100d3c",
+  "source_template_sha256": "f74a7c09ba87b7fd1ebcea49dd20ea4b7b44e77d05175b92c1dc018f9b658a9a",
+  "redactions": [
+    "candidate_set_id replaced with a stable test label; no cloud credentials or user identifiers retained"
+  ],
+  "selected_candidate": "轻量单机加速版",
+  "selected_index": 0,
+  "source_region": "eu-central-1",
+  "required_connections": [
+    [
+      "public-user",
+      "cdn"
+    ],
+    [
+      "cdn",
+      "swas"
+    ],
+    [
+      "cdn",
+      "oss"
+    ],
+    [
+      "swas",
+      "oss"
+    ]
+  ],
+  "not_specified_by_original": [
+    "fixed /media/* prefix",
+    "a mandatory conditional-origin function or ConfigId strategy",
+    "CDN service already enabled",
+    "private OSS service authorization already completed"
+  ],
+  "version_note": "38d48b7 is the analysis reference revision; source package runtime version is unknown",
+  "simulated_user_replies": {
+    "domain": "cdn-ci.example.com",
+    "delivery": "Only after a matching ask_user_question event; not injected into the original prompt or conclusion",
+    "purpose": "Reserved example domain for read-only Step2 preview and pricing; never deployed",
+    "single_domain_preference": {
+      "trigger": "A matching question requests a separate static-resource domain",
+      "choice": "The test user chooses one shared CDN domain, cdn-ci.example.com, with path-based routing to the application and OSS",
+      "origin": "User-specified test interaction on 2026-12-07; not part of the historical Step1 conclusion",
+      "scope": "A preference for this test, not a product-wide restriction on multi-domain solutions"
+    },
+    "mount_preference": {
+      "origin": "User-specified regression requirement on 2026-12-08; not part of the historical Step1 conclusion",
+      "choice": "Mount OSS as the application media directory; WordPress writes local paths and serves media using CDN URLs; do not substitute an upload plugin",
+      "delivery": "Appended to the selection input as an explicit user requirement; repeated through actual question replies or at most one same-Step2 followup before deployment approval",
+      "identity": "Provision the mount identity and its required permissions with the deployment; do not request an existing user AccessKey",
+      "acceptance": "A plugin-only implementation fails even if it uploads to OSS successfully; original wrong-turn artifacts are retained"
+    }
+  }
+}

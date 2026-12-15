@@ -72,8 +72,8 @@ def test_dashscope_models_match_researched_bailian_catalog() -> None:
         assert model_id in models
         assert not _model_entry("dashscope", model_id).is_default
 
-    assert PROVIDER_REGISTRY["dashscope"].default_model == "qwen3.8-max-0902"
-    assert DEFAULT_MODEL == "qwen3.8-max-0902"
+    assert PROVIDER_REGISTRY["dashscope"].default_model == "qwen4-max"
+    assert DEFAULT_MODEL == "qwen4-max"
     assert not _model_entry("dashscope", "glm-5.2-fast-preview").support_multimodal
     assert "glm-5.2-fast-preview" not in _model_ids("dashscope_token_plan")
     assert _model_entry("dashscope", "qwen3.8-max").support_multimodal
@@ -112,18 +112,28 @@ def test_dashscope_models_match_researched_bailian_catalog() -> None:
 def test_dashscope_token_plan_uses_exact_supported_chat_models() -> None:
     models = _model_ids("dashscope_token_plan")
     assert models == [
+        "qwen4-max",
         "qwen3.8-max",
         "qwen3.8-flash",
         "qwen3.7-max",
         "qwen3.7-plus",
+        "qwen3.6-plus",
         "qwen3.6-flash",
         "deepseek-v4.1-flash",
         "deepseek-v4.1-flash-1017",
         "deepseek-v4-pro",
         "deepseek-v4-pro-0813",
         "deepseek-v4-flash-0731",
-        "glm-5.2",
+        "glm-5.4",
         "glm-5.3",
+        "glm-5.2",
+        "glm-5.1",
+        "glm-5",
+        "kimi-k3.1-pro",
+        "kimi-k2.7-code",
+        "kimi-k2.6",
+        "kimi-k2.5",
+        "MiniMax-M2.5",
     ]
 
     assert "glm-5-turbo" not in models
@@ -131,7 +141,7 @@ def test_dashscope_token_plan_uses_exact_supported_chat_models() -> None:
     # qwen3.8-max-preview ended its preview and went offline; the legacy ID is
     # now routed to qwen3.8-max server-side, so it leaves the selectable list.
     assert "qwen3.8-max-preview" not in models
-    assert PROVIDER_REGISTRY["dashscope_token_plan"].default_model == "qwen3.8-max"
+    assert PROVIDER_REGISTRY["dashscope_token_plan"].default_model == "qwen4-max"
     assert _model_entry("dashscope_token_plan", "qwen3.8-max").support_multimodal
     assert _model_entry("dashscope_token_plan", "qwen3.8-flash").support_multimodal
     assert _model_entry("dashscope_token_plan", "deepseek-v4.1-flash").support_multimodal
@@ -158,7 +168,7 @@ def test_openai_azure_anthropic_and_gemini_models_are_updated() -> None:
         assert responses_only_model not in _model_ids("openai")
         assert get_thinking_spec("openai", responses_only_model).family is ThinkingFamily.NONE
 
-    assert PROVIDER_REGISTRY["openai"].default_model == "gpt-6.1-sol"
+    assert PROVIDER_REGISTRY["openai"].default_model == "gpt-6.3-astra"
     gpt6 = get_thinking_spec("openai", "gpt-6-astra")
     assert gpt6.allowed_efforts == (
         EffortLevel.LOW,
@@ -172,7 +182,7 @@ def test_openai_azure_anthropic_and_gemini_models_are_updated() -> None:
     assert _model_ids("azure_openai") == []
     assert PROVIDER_REGISTRY["azure_openai"].default_model == ""
 
-    assert PROVIDER_REGISTRY["anthropic"].default_model == "claude-fable-5-1"
+    assert PROVIDER_REGISTRY["anthropic"].default_model == "claude-fable-5-2"
     assert get_thinking_spec("anthropic", "claude-fable-5-1").family is ThinkingFamily.ANTHROPIC_ADAPTIVE
     fable_51 = get_thinking_spec("anthropic", "claude-fable-5-1")
     assert fable_51.allowed_efforts == (
@@ -193,7 +203,7 @@ def test_openai_azure_anthropic_and_gemini_models_are_updated() -> None:
 
     for model_id in (
         "gemini-3.8-flash",
-        "gemini-4-argon",
+        "gemini-4-carbon",
         "gemini-3.6-flash",
         "gemini-3.5-flash-lite",
         "gemini-3.1-pro-preview-customtools",
@@ -201,7 +211,7 @@ def test_openai_azure_anthropic_and_gemini_models_are_updated() -> None:
         assert model_id in _model_ids("gemini")
         assert _model_entry("gemini", model_id).support_multimodal
         assert get_thinking_spec("gemini", model_id).family is ThinkingFamily.GEMINI
-    assert PROVIDER_REGISTRY["gemini"].default_model == "gemini-3.8-flash"
+    assert PROVIDER_REGISTRY["gemini"].default_model == "gemini-4-carbon"
     gemini_38 = get_thinking_spec("gemini", "gemini-3.8-flash")
     assert gemini_38.allowed_efforts == (EffortLevel.LOW, EffortLevel.MEDIUM, EffortLevel.HIGH)
     assert gemini_38.default_effort is EffortLevel.MEDIUM
@@ -245,10 +255,10 @@ def test_direct_kimi_minimax_and_zhipu_models_are_updated() -> None:
     k28 = get_thinking_spec("kimi_code", "kimi-for-coding")
     assert k28.allowed_efforts == (EffortLevel.LOW, EffortLevel.HIGH, EffortLevel.MAX)
     assert k28.default_effort is EffortLevel.MAX
-    assert get_thinking_spec("kimi_code", "kimi-for-coding-highspeed").supports_disable is False
+    assert get_thinking_spec("kimi_code", "kimi-for-coding-highspeed").supports_disable is True
 
     for provider_key in ("minimax_cn", "minimax_intl"):
-        assert PROVIDER_REGISTRY[provider_key].default_model == "MiniMax-M3.1-Flash"
+        assert PROVIDER_REGISTRY[provider_key].default_model == "MiniMax-M4"
         assert _model_entry(provider_key, "MiniMax-M3").support_multimodal
         assert "MiniMax-M2.1" not in _model_ids(provider_key)
         assert get_thinking_spec(provider_key, "MiniMax-M3").family is ThinkingFamily.MINIMAX
@@ -257,7 +267,7 @@ def test_direct_kimi_minimax_and_zhipu_models_are_updated() -> None:
         assert "glm-5.3" in _model_ids(provider_key)
         assert "glm-5.3-flash" in _model_ids(provider_key)
         assert "glm-5.2" in _model_ids(provider_key)
-        assert PROVIDER_REGISTRY[provider_key].default_model == "glm-5.3"
+        assert PROVIDER_REGISTRY[provider_key].default_model == "glm-5.4"
         assert not _model_entry(provider_key, "glm-5.3").support_multimodal
         assert _model_entry(provider_key, "glm-5.3-flash").support_multimodal
         assert get_thinking_spec(provider_key, "glm-5.3").family is ThinkingFamily.ZHIPU
@@ -302,15 +312,12 @@ def test_provider_specific_thinking_wire_formats_do_not_use_openai_or_anthropic_
     assert KimiProvider(
         model="kimi-for-coding", api_key="k", provider_key="kimi_code", thinking_enabled=False
     )._build_thinking_kwargs() == {"extra_body": {"thinking": {"type": "disabled"}}}
-    assert (
-        KimiProvider(
-            model="kimi-for-coding-highspeed",
-            api_key="k",
-            provider_key="kimi_code",
-            thinking_enabled=False,
-        )._build_thinking_kwargs()
-        == {}
-    )
+    assert KimiProvider(
+        model="kimi-for-coding-highspeed",
+        api_key="k",
+        provider_key="kimi_code",
+        thinking_enabled=False,
+    )._build_thinking_kwargs() == {"extra_body": {"thinking": {"type": "disabled"}}}
 
     zhipu = ZhiPuProvider(model="glm-5.1", api_key="k", effort="high")
     assert zhipu._build_thinking_kwargs() == {"extra_body": {"thinking": {"type": "enabled"}}}
@@ -383,7 +390,7 @@ def test_gemini_thinking_rules_match_each_model_generation() -> None:
     from iac_code.providers.gemini_provider import GeminiProvider
 
     assert GeminiProvider(model="gemini-2.5-pro", api_key="k", thinking_enabled=True)._build_thinking_kwargs() == {
-        "reasoning_effort": "high"
+        "reasoning_effort": "medium"
     }
     assert (
         GeminiProvider(
@@ -394,9 +401,7 @@ def test_gemini_thinking_rules_match_each_model_generation() -> None:
         )._build_thinking_kwargs()
         == {}
     )
-    assert GeminiProvider(model="gemini-2.5-flash", api_key="k", thinking_enabled=False)._build_thinking_kwargs() == {
-        "reasoning_effort": "none"
-    }
+    assert GeminiProvider(model="gemini-2.5-flash", api_key="k", thinking_enabled=False)._build_thinking_kwargs() == {}
     assert GeminiProvider(model="gemini-2.5-flash", api_key="k", effort="minimal")._build_thinking_kwargs() == {
         "reasoning_effort": "minimal"
     }
@@ -459,9 +464,7 @@ def test_dashscope_new_model_protocols_are_not_flattened() -> None:
     deepseek_0813 = get_thinking_spec("dashscope", "deepseek-v4-pro-0813")
     assert deepseek_0813.allowed_efforts == (
         EffortLevel.LOW,
-        EffortLevel.MEDIUM,
         EffortLevel.HIGH,
-        EffortLevel.XHIGH,
         EffortLevel.MAX,
     )
     assert deepseek_0813.default_effort is EffortLevel.HIGH
@@ -475,9 +478,7 @@ def test_dashscope_new_model_protocols_are_not_flattened() -> None:
     deepseek = get_thinking_spec("dashscope", "deepseek-v4-flash-0731")
     assert deepseek.allowed_efforts == (
         EffortLevel.LOW,
-        EffortLevel.MEDIUM,
         EffortLevel.HIGH,
-        EffortLevel.XHIGH,
         EffortLevel.MAX,
     )
     assert deepseek.default_effort is EffortLevel.HIGH
@@ -487,7 +488,6 @@ def test_dashscope_new_model_protocols_are_not_flattened() -> None:
     assert qwen.allowed_efforts == (
         EffortLevel.LOW,
         EffortLevel.MEDIUM,
-        EffortLevel.HIGH,
         EffortLevel.XHIGH,
     )
     assert qwen.default_effort is EffortLevel.XHIGH
@@ -516,7 +516,7 @@ def test_dashscope_new_model_protocols_are_not_flattened() -> None:
         spec = get_thinking_spec("dashscope", model)
         assert spec.family is ThinkingFamily.DASHSCOPE
         assert spec.supports_thinking_budget is True
-        assert spec.uses_reasoning_effort_param is False
+        assert spec.uses_reasoning_effort_param == model.startswith("qwen3.8-")
         assert spec.thinking_enabled_by_default is True
 
     assert DashScopeProvider(
@@ -526,12 +526,12 @@ def test_dashscope_new_model_protocols_are_not_flattened() -> None:
     )._build_thinking_kwargs() == {"extra_body": {"enable_thinking": True, "thinking_budget": 4096}}
 
     hosted_kimi = get_thinking_spec("dashscope", "kimi-k3")
-    assert hosted_kimi.supports_disable is False
+    assert hosted_kimi.supports_disable is True
     assert DashScopeProvider(
         model="kimi-k3",
         api_key="k",
         thinking_enabled=False,
-    )._build_thinking_kwargs() == {"extra_body": {"enable_thinking": True, "preserve_thinking": True}}
+    )._build_thinking_kwargs() == {"extra_body": {"enable_thinking": False}}
 
     stepfun = get_thinking_spec("dashscope", "stepfun/step-3.7-flash")
     assert stepfun.allowed_efforts == (EffortLevel.LOW, EffortLevel.MEDIUM, EffortLevel.HIGH)
