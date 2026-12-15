@@ -19,7 +19,7 @@ from iac_code.i18n import _
 from iac_code.utils.file_security import atomic_write_text, ensure_private_dir, ensure_private_file
 
 # Default LLM model used when no model is saved in settings
-DEFAULT_MODEL = "qwen3.8-max-0902"
+DEFAULT_MODEL = "qwen4-max"
 
 # Configuration directory
 _CONFIG_DIR_NAME = ".iac-code"
@@ -120,6 +120,14 @@ _LEGACY_KEY_NAME_ALIASES: dict[str, str] = {
 # providers/manager.py) and load_credentials to infer the provider from the
 # model string when no explicit provider is configured.
 _MODEL_EXACT_TO_PROVIDER: dict[str, str] = {
+    "kimi-k3.1-pro-prime": "dashscope",
+    "antdigital/ling-3.1-flash": "dashscope",
+    "antdigital/ling-3.2-air": "dashscope",
+    "xing/xing4.1-preview": "dashscope",
+    "zhipu/glm-5.4": "dashscope",
+    "minimax/minimax-m4": "dashscope",
+    "stepfun/step-5": "dashscope",
+    "glm-5-4-261123": "volcengine_cn",
     "k3.1-pro": "kimi_code",
     "k3.1-pro-highspeed": "kimi_code",
     "kimi/kimi-k3.1-pro": "dashscope",

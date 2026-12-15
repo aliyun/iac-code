@@ -3,6 +3,8 @@
 ## 相关知识
 
 - [套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)
+- [应用接入 OSS](knowledge://clouds/aliyun/products/oss/application-integration.md)：根据应用和运行环境落实存储身份、上传与访问配置。
+- [WordPress 部署与媒体存储](knowledge://common/applications/wordpress.md)：站点地址、媒体存储接入、初始化与验证。
 
 ## 适用场景
 

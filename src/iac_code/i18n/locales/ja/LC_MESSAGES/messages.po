@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: iac-code 0.18.0\n"
+"Project-Id-Version: iac-code 0.19.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-06-04 15:58+0800\n"
 "PO-Revision-Date: 2026-05-13 00:00+0000\n"
@@ -14043,3 +14043,30 @@ msgstr "書き込み中にファイルまたはそのディレクトリが変更
 #: src/iac_code/tools/safe_file_io.py
 msgid "Safe file writes are not supported on this platform."
 msgstr "このプラットフォームでは安全なファイル書き込みを利用できません。"
+
+#: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
+#, python-brace-format
+msgid "ROS stack {stack_id} has no current CREATE_FAILED result in this deployment step. Use ros_deploy wait to verify its status before deleting it."
+msgstr "このデプロイステップには、ROS スタック {stack_id} の現在の状態が CREATE_FAILED であることを示す結果がありません。削除前に ros_deploy wait で状態を確認してください。"
+
+#: src/iac_code/commands/auth.py
+msgid "External command"
+msgstr "外部コマンド"
+
+#: src/iac_code/commands/auth.py
+msgid "Cache TTL (seconds)"
+msgstr "キャッシュ TTL（秒）"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "External credential validation failed: {code}."
+msgstr "外部認証情報の検証に失敗しました: {code}。"
+
+#: src/iac_code/commands/auth.py
+msgid "Chained RAM role"
+msgstr "RAM ロールチェーン"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "Credential chain validation failed: {code}."
+msgstr "認証情報チェーンの検証に失敗しました: {code}。"
