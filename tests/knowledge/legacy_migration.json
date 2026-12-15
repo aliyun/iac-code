@@ -437,6 +437,12 @@
         "verified_at": "2026-11-02"
       }
     ],
+    "clouds/aliyun/products/ecs/availability.md": [
+      {
+        "url": "https://help.aliyun.com/en/ecs/developer-reference/api-ecs-2014-05-26-describeavailableresource",
+        "verified_at": "2026-12-15"
+      }
+    ],
     "clouds/aliyun/products/ecs/gpu-availability.md": [
       {
         "url": "https://www.intel.com/content/www/us/en/products/sku/245797/intel-arc-pro-b70-graphics/specifications.html",
