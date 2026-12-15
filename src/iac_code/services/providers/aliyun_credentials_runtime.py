@@ -352,8 +352,16 @@ class AliyunCredentialRuntime:
         from alibabacloud_credentials.client import Client as CredentialClient
 
         mode = getattr(credential, "mode", "AK")
+        if mode == "ChainableRamRoleArn":
+            from iac_code.services.providers.aliyun_role_chain import RoleChainCredentialsProvider
+
+            return CredentialClient(provider=RoleChainCredentialsProvider(credential))
         if mode == "EcsRamRole":
             return CredentialClient(provider=self.ecs_adapter(credential))
+        if mode == "External":
+            from iac_code.services.providers.aliyun_external import ExternalCredentialsProvider
+
+            return CredentialClient(provider=ExternalCredentialsProvider(credential))
         if mode == "RamRoleArn":
             return CredentialClient(_ram_role_arn_config(credential))
         return None
@@ -365,6 +373,25 @@ class AliyunCredentialRuntime:
         client_factory: Callable[[Any], Any] | None = None,
     ) -> AliyunCredential:
         """Return a credential that static AK/STS transports can sign with."""
+        if credential.mode in {"External", "ChainableRamRoleArn"}:
+            from iac_code.services.providers.aliyun_external import ExternalCredentialsProvider
+            from iac_code.services.providers.aliyun_role_chain import RoleChainCredentialsProvider
+
+            provider = (
+                RoleChainCredentialsProvider(credential)
+                if credential.mode == "ChainableRamRoleArn"
+                else ExternalCredentialsProvider(credential)
+            )
+            credentials = await provider.get_credentials_async()
+            token = credentials.get_security_token() or ""
+            return AliyunCredential(
+                mode="StsToken" if token else "AK",
+                access_key_id=credentials.get_access_key_id(),
+                access_key_secret=credentials.get_access_key_secret(),
+                sts_token=token,
+                sts_expiration=credentials.get_expiration() or 0,
+                region_id=credential.region_id,
+            )
         if credential.mode == "EcsRamRole":
             adapter = self.ecs_adapter(credential)
             credentials = await asyncio.to_thread(adapter.get_credentials)
