@@ -55,6 +55,11 @@
 
 **默认不写入 Password 和 KeyPairName**——模板中保持二者均不设置，应用部署通过 RunCommand/Invocation 执行命令，无需登录凭证。
 
+用户要求为已有 Linux ECS [绑定 SSH 密钥对](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-attachkeypair)时，在绑定前的方案或变更说明中简短提示登录影响。
+
+- 生效后将禁用用户名和密码登录。仅当实例已绑定密钥对时，新密钥对才会替换原密钥对。首次绑定没有旧密钥对可替换。原绑定情况未知时用“若已绑定”说明条件。
+- 运行中的实例重启后生效，可安排在维护窗口。已停止的实例下次启动后生效。提醒用户在重启或启动前妥善保存新私钥，生效后用新私钥验证登录。不要假设切换后密码还能临时使用。
+
 ## 在实例中执行 Shell 命令
 
 - ROS 模板：参见 [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)「在实例中执行命令」章节

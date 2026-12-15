@@ -40,7 +40,7 @@
     {
       "product": "ecs",
       "heading": "登录凭证",
-      "sha256": "6235fa682e233853d924e294e39d9dcf09d8b0bd3f0e846009eade67b6c504e3",
+      "sha256": "1d74dc702a37515f5746408a32016857bc4dd93fed8f79819f1e1df2c35c4d99",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
@@ -423,6 +423,12 @@
     }
   ],
   "verified_sources": {
+    "clouds/aliyun/products/ecs/ecs.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-attachkeypair",
+        "verified_at": "2026-12-15"
+      }
+    ],
     "clouds/aliyun/products/ecs/hardware.md": [
       {
         "url": "https://help.aliyun.com/zh/ecs/intel-instance-specifications-and-operating-system-compatibility",
