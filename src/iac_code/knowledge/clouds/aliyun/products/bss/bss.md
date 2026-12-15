@@ -10,7 +10,7 @@
 
 - **判断优惠券能否抵扣目标费用、估算需补现金**：[优惠券查询与预算判断](knowledge://clouds/aliyun/products/bss/coupons.md)。能抵什么按券的实际返回字段判断，不按券名或面值推断；查询优惠券不会领取、使用或验证实际结算抵扣。
 - **复用已有资源包还是同栈订购**：资源包是“先买额度、后抵用量”的预付费商品，适合账单核对后可预估、且确实落在抵扣范围内的按量费用。复用前核对该包抵扣范围、剩余额度与有效期；确需新购时，先从账单详情定位主要费用的计费项、地域与产品/实例类型，确认与候选资源包抵扣范围和生效时机匹配，再核实商品组合真实在售，才在栈中使用 `ALIYUN::BSS::ResourcePackage`。买前抵扣匹配清单、周期类型选择、立即/定时生效选择与错配、超额、过期费用后果见[资源包选购与 ROS 订购](knowledge://clouds/aliyun/products/bss/resource-packages.md)；官方适用场景、有效期与退订规则见[资源包介绍与选购](https://help.aliyun.com/zh/user-center/resource-package-instance-management)。
-- **让栈等待既有订单支付、资源生产完成**：订单已在控制台或其他渠道创建，或栈内后续步骤依赖支付到账时，用 `ALIYUN::BSS::WaitOrder`。它依赖真实订单 ID 列表，可承接资源包输出的 `OrderId`；删栈时是否取消未支付订单由 `CancelOnDelete` 决定（默认 `true`，已支付订单被忽略）。删除语义、迁移处置与生产支持范围见[订单支付等待与删除联动](knowledge://clouds/aliyun/products/bss/wait-order.md)。
+- **让栈等待既有订单支付、资源生产完成**：订单已在控制台或其他渠道创建，或栈内后续步骤依赖支付到账时，用 `ALIYUN::BSS::WaitOrder`。它依赖真实订单 ID 列表，可承接资源包输出的 `OrderId`；删栈时是否取消未支付订单由 `CancelOnDelete` 决定（默认 `true`，已支付订单被忽略）。[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-bss-waitorder#concept-187876)写明该类型 `Fn::GetAtt` 无返回值；它只作流程门槛，支付状态与资源标识须回到真实订单来源和关联资源侧核实。参数定义与必填语义、删除取消、子账号限制、生产等待与无输出排障见[订单支付等待与删除联动](knowledge://clouds/aliyun/products/bss/wait-order.md)。
 
 ## 关键约束与操作判断
 
