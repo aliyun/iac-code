@@ -2,6 +2,28 @@
 
 返回：[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。新建实例使用 `ALIYUN::RDS::DBInstance`，用途与依赖见其「新建实例」一节。
 
+## 引擎与系列选择
+
+先固定应用兼容的引擎与版本，再选系列（`Category`）；系列决定可用性架构，也影响 Serverless 等形态的支持范围，形态判定见[实例形态与计费选择](knowledge://clouds/aliyun/products/rds/instance-form-selection.md)。
+
+| 引擎 | 推荐场景 | 说明 |
+|------|----------|------|
+| MySQL | Web 应用、电商、SaaS | 生态最广，开源友好 |
+| PostgreSQL | 复杂查询、GIS、分析 | 功能最全，支持 JSON、扩展 |
+| SQL Server | .NET 应用、企业系统 | Windows 生态，需授权费 |
+| MariaDB | MySQL 替代 | 兼容 MySQL，开源 |
+
+**推荐选择**：优先 MySQL 8.0（长期支持）或 PostgreSQL 15/16；SQL Server 常用 2019 Enterprise/Standard。
+
+| 系列 | 适用 | 说明 |
+|------|------|------|
+| 基础系列（`Basic`） | 开发/测试 | 单节点无主备，成本低，不建议生产用 |
+| 高可用系列（`HighAvailability`） | 生产 | 主备架构，自动切换，推荐 |
+| 集群系列（`cluster`，SQL Server 为 `AlwaysOn`） | 读多写少、需弹性节点 | 一主多备、备节点可读，MGR 可保障 RPO=0 |
+| 三节点企业系列（`Finance`） | 金融/关键系统 | 三节点强一致复制 |
+
+系列代码取值见 [CreateDBInstance](https://help.aliyun.com/zh/rds/developer-reference/api-rds-2014-08-15-createdbinstance)，集群系列说明见 [RDS MySQL集群系列](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/rds-cluster-edition)。
+
 ## 新建前查询可售组合
 
 确定地域、引擎与版本等业务约束后，使用 `DescribeAvailableZones` 查询 RDS 可用区资源。先明确 `RegionId`、`Engine`，再按目标引擎文档使用 `ZoneId`、`EngineVersion`、`Category` 等条件缩小范围。返回的 `AvailableZones` 按可用区组织支持的引擎、版本、系列和存储类型，可用于排除当前地域不可用的组合。[API 说明](https://help.aliyun.com/zh/rds/developer-reference/api-rds-2014-08-15-describeavailablezones)
@@ -27,9 +49,11 @@
 | 中型应用 | mysql.n4.large.1 (4c8g) | 200 GB |
 | 高并发/大数据 | mysql.n8.xlarge.1 (8c32g) | 500+ GB |
 
+存储类型还影响 IO 弹性：官方简介说明高性能云盘支持存储空间不变也自动提升或降低 IOPS 上限，无需为提升 IOPS 而扩容存储；具体存储类型的性能、开启条件与计费以购买页和对应文档核实。[云数据库RDS简介](https://help.aliyun.com/zh/rds/product-overview/what-is-apsaradb-rds-what-is-apsaradb-rds)
+
 ## 查询顺序与易错边界
 
-1. 固定应用兼容的引擎与版本、合规地域、容灾目标和网络边界，不为获得非空结果而放弃不可妥协的条件。
+1. 固定应用兼容的引擎与版本、合规地域、容灾目标和网络边界，不为获得非空结果而放弃不可妥协的条件。负载波动或间歇时，先按[实例形态与计费选择](knowledge://clouds/aliyun/products/rds/instance-form-selection.md)定 Serverless 或常规实例，再查可售组合。
 2. 新建查 `DescribeAvailableZones`，既有实例变配查 `DescribeAvailableClasses`；需要当前实例属性时，先走[引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)或对应实例详情 API。
 3. 确认候选组合后再映射到部署值：`ZoneId`（可用区）、`DBInstanceClass`（实例规格）、`DBInstanceStorageType`（存储类型），并核对创建或变更资源的当前 schema。
 4. 空结果不等于参数非法或全网无库存。先检查地域和筛选条件是否过窄，再仅调整业务上可变更的条件；一次查询结果不能外推到其他地域、可用区或实例。
