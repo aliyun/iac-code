@@ -42,7 +42,7 @@
 1. **创建时校验失败**（主题尚未建成）：按记录类型专题修正 `RecordType`/`RecordSchema` 配套、枚举取值、`Lifecycle`/`ShardCount` 不小于 1 及命名约束后重新创建；这是创建纠错，不进入变更路径。
 2. **建成后吞吐不足**：优先走服务侧伸缩路径（`SplitShard`/`MergeShard`），操作前确认上一节的模式前提与下游消费、写入方式；不默认走改模板或新建主题迁移。确需走模板路径时不得按原地更新规划，先核实更新行为再决定是否新建主题。
 3. **建成后要延长 `Lifecycle` 或修改 `Comment`**：ROS 属性不可更新，但服务侧有官方修改渠道——[Topic操作](https://help.aliyun.com/zh/datahub/user-guide/manage-topics)明确建成后可修改生命周期与描述（SDK `updateTopic`，参数含 `lifeCycle` 与 `comment`）。优先评估该模板外渠道；服务侧修改后模板 `Lifecycle`/`Comment` 与实际值出现漂移，漂移对后续栈更新的影响**待核实**，不要为对齐模板值而提交栈更新。
-4. **建成后要改 `RecordType`、`RecordSchema` 或 `TopicName`**：均为不可更新属性，且现有官方操作资料未见服务侧修改渠道；先核实实际更新行为，确认无法原地变更后，评估新建主题迁移（见下）。改 `RecordType` 意味着换记录形态，只能按正确形态新建主题实现，且下游消费方式随之变化，影响面不止模板本身。
+4. **建成后要改 `RecordType`、`RecordSchema` 或 `TopicName`**：均为不可更新属性，且现有官方操作资料未见服务侧修改渠道；先核实实际更新行为，确认无法原地变更后，评估新建主题迁移（见下）。其中仅调整 `TopicName` 大小写也属名称取值变化，新建/沿用分流与逐字符核对见[DataHub 主题名称大小写敏感与命名规范化](knowledge://clouds/aliyun/products/datahub/topic-name-case.md)。改 `RecordType` 意味着换记录形态，只能按正确形态新建主题实现，且下游消费方式随之变化，影响面不止模板本身。
 5. **建成后要改 `ProjectName`**（换归属项目）：同为不可更新属性，且涉及项目级决策，见项目迁移专题。
 
 ## 延长 Lifecycle 的特别说明

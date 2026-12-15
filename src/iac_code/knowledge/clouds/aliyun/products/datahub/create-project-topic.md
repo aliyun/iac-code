@@ -14,7 +14,7 @@
 
 - `ALIYUN::DATAHUB::Project` 必填 `ProjectName`、`Comment`，官方定义对两者均标注不允许更新；存量项目处置见上方链接的迁移专题。`ProjectName` 长度 3–32 个字符，以小写英文字母开头，可包含数字、英文字母（区分大小写）和下划线 `_`（`GetResourceType` 摘要 “Beginning with characters” 更宽松，首字符仍按资源定义的小写英文字母校验，不放行大写开头）；`Comment` 官方资源定义为 3–1024 字节（`GetResourceType` 摘要仅给出上限 1024，下限以官方资源定义为准）。
 - 创建 Project 前确认目标地域在官方支持地域内；地域列表与迁移前核对项见迁移专题。
-- `ALIYUN::DATAHUB::Topic` 必填 `ProjectName`、`TopicName`、`RecordType`、`Comment`。`ProjectName` 必须与目标项目的真实项目名一致，并满足上述项目命名约束；`TopicName` 长度 3–64，以字母开头且仅允许字母、数字、下划线（摘要未细化首字符大小写，精确校验以官方 Topic 定义为准，不要把 Project 的小写开头约束推广到 TopicName）；`RecordType` 仅允许 `TUPLE` 或 `BLOB`。
+- `ALIYUN::DATAHUB::Topic` 必填 `ProjectName`、`TopicName`、`RecordType`、`Comment`。`ProjectName` 必须与目标项目的真实项目名一致，并满足上述项目命名约束；`TopicName` 长度 3–64、字母开头、仅字母/数字/下划线；大小写敏感与新建/沿用见[主题名称大小写敏感与命名规范化](knowledge://clouds/aliyun/products/datahub/topic-name-case.md)；`RecordType` 仅允许 `TUPLE` 或 `BLOB`。
 - Topic 的 `Comment` 必填，官方 Topic 定义标注长度 3–1024 个字符（`GetResourceType` 摘要未列出，以官方定义为准）。计数单位不同：Project `Comment` 按字节、Topic `Comment` 按字符，不要互相套用；中文等多字节描述在 Project 侧按字节核算。参数层长度校验的计数单位未被现有资料覆盖，需精确收敛时先查官方参数规范与资源定义。
 - `RecordSchema` 的有无由 `RecordType` 决定：`TUPLE` 必须提供，`BLOB` 不传；写法边界见记录类型专题。
 - 同名属性与输入不要跨资源套用：`ProjectName` 在 Project 中是新建项目自身的名称，在 Topic 中是归属项目名；Project 的输入只有 `ProjectName`、`Comment`，`TopicName`、`RecordType`、`RecordSchema`、`Lifecycle`、`ShardCount` 属 Topic，写进 Project 即为误用另一资源的输入。输出同样按资源分别核对，见下方白名单。
@@ -45,12 +45,10 @@
 - `TopicName` 对齐写法如 `^[A-Za-z][A-Za-z0-9_]{2,63}$` 配合 `MinLength: 3`、`MaxLength: 64`；Topic `Comment` 参数长度按上文官方字符数约束对齐（参数层计数单位见上）；`RecordType` 参数用 `AllowedValues` 收敛到官方枚举或用户明确限定的子集。
 - `AssociationProperty` 只用已确认取值，需确认取值或调用方要求参数元数据时查[template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)。名称、描述类自由文本参数无对应已确认项时不臆造取值，无法确认则省略并如实说明。
 
-## 官方 schema 核对与瞬时失败
+## 官方 schema 核对
 
-- 先按本页已核实约束（记录形态与容量另见记录类型专题）填写或修复草稿，必填属性与输出白名单已核实，不必再查元数据，元数据核对不是起草的前置条件。仅在本页未覆盖、存疑、疑似与官方冲突或调用方要求核对完整 schema 时才查 ROS 元数据（`GetResourceType`，`ResourceType` 取 `ALIYUN::DATAHUB::Project`、`ALIYUN::DATAHUB::Topic`，工具名与实参按会话实际 schema）；不要用 API/SDK 参数名推断 ROS 层级。
-- 检索文档用 `aliyun_doc_search`，ROS 类目传 `category_id=28850`，其余实参按工具 schema 填写。检索到官方资源定义后再采用字段、枚举或约束；摘录只给部分取值时称为常见示例并链接官方完整定义，不得写成完整枚举或校验白名单。
-- 元数据查询瞬时不可用等错误：短暂等待后原样重试同一调用一次，参数保持不变，不靠临时增删参数（如补 `version`）试探，不循环等待。仍失败即停止查询而非停止交付：退回本页已核实约束与用户明确给定值，照常完成并交付完整模板，未确认字段标注未核实并如实说明瞬时失败；元数据失败不是结束回合、不交付的理由，不得据此判定资源类型或 API 不受支持，也不得用记忆值替代官方约束。
-- DNS 解析失败（name resolution）按会话离线处理：同一事实不换其他联网工具重复尝试，按上述离线退回。本目录官方 URL 只记录出处，不要求联网打开；离线退回不改变校验口径，未核实字段仍如实标注。
+- 本页已核实的必填属性、取值约束与输出白名单可直接使用；记录形态与容量约束另见记录类型专题。未覆盖、存疑、疑似版本差异或需要完整 schema 时，查 [Project 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-project#concept-2478123)、[Topic 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)等官方资料；不要用 API/SDK 参数名推断 ROS 层级，也不用记忆值替代官方约束。
+- 本页列表或摘录只给出部分取值时按常见示例理解，链接官方完整定义，不得写成完整枚举或校验白名单。
 - 官方 schema 与本页约束冲突时以当前官方 schema 为准，并修正模板相关字段。
 
 ## 易错边界

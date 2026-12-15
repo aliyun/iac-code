@@ -15,7 +15,7 @@
 ## RecordSchema 写法边界
 
 - `RecordSchema` 在 ROS 资源 schema 中是 string，不是嵌套对象；把 schema 写成嵌套 JSON 是层级错误。
-- 其字符串内容格式未被现有摘要覆盖。写入前查官方 Topic 定义或 `GetResourceType`，不要凭 DataHub SDK/API 的记忆值编造 ROS 层语法；无法确认时如实标注。
+- 其字符串内容格式未被现有摘要覆盖。写入前查官方 Topic 定义或当前 ROS 资源 schema，不要凭 DataHub SDK/API 的记忆值编造 ROS 层语法；无法确认时如实标注。
 
 ## Lifecycle 与 ShardCount
 
