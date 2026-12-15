@@ -1,8 +1,12 @@
 # PolarDB-X 数据库拆分方式选型（水平 / 垂直）
 
-本页面向已有 PolarDB-X 1.0（DRDS）实例、需要为新库决定拆分方式的用户，说明 `ALIYUN::DRDS::DrdsDB` 在水平拆分与垂直拆分下的判别条件、字段组合、数量上限与误配检查，依据 [`ALIYUN::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583)。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)；字段与返回边界见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；创建与查询衔接见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
+本页面向已有 PolarDB-X 1.0（DRDS）实例、需要为新库决定拆分方式的用户，说明 `ALIYUN::DRDS::DrdsDB` 在水平拆分与垂直拆分下的判别条件、字段组合、数量上限与误配检查，依据 [`ALIYUN::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583)。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)；产品形态与数据库对象操作的前置判断见 [PolarDB-X 产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)；字段与返回边界见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；创建与查询衔接见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
+
+调用方已逐项指定要传属性（含 `Type` 取值与列表结构）时，按其清单绑定并采用[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的字段类型结论；本页仅用于拆分方式未定、字段互斥或账号与数量约束检查。
 
 ## 何时选哪种拆分
+
+本页只处理已有实例上的数据库对象拆分。若需求仍是产品/实例形态选择或升级，先读[产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)。
 
 `Type` 决定新库的拆分方式，官方允许值为 `HORIZONTAL` 与 `VERTICAL`。先定业务场景再填字段，两种场景的专属字段不要混用：
 
@@ -41,6 +45,7 @@
 4. **账号权限前提未满足**：垂直拆分未提供 `AccountName`，或该账号对部分相关 RDS 数据库无访问权限，建库前提不成立；先在 RDS 侧核对授权，再提交模板。
 5. **水平拆分带入垂直专用字段**：`Type=HORIZONTAL` 时不填 `InstDbName` 与 `AccountName`。
 6. **未显式声明 `Type` 就套用字段组合**：`Type` 在资源 schema 中标为可选，官方摘要未给出省略时的默认拆分方式。既然两种场景的专属字段互斥，设计时应显式写出 `Type`，再让 `RdsInstance` 或 `InstDbName`＋`AccountName` 与该取值一致；不要依赖未确认的默认值来推断字段是否生效，默认行为需查官方资源定义或目标环境 `GetResourceType`。
+7. **把产品形态词当拆分取值**：`HORIZONTAL` 与 `VERTICAL` 是数据库对象拆分方式；透明分布式等产品形态词不是 `Type` 的取值，分界见[产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)。
 
 ## 与只读查询的关系
 
