@@ -302,6 +302,11 @@ export function saveAliyunCloud({
   ramRoleArn = "",
   ramSessionName = "",
   ramRoleName = "",
+  processCommand = "",
+  externalCacheTtl = null,
+  source = null,
+  expiredSeconds = 3600,
+  stsRegion = "",
   oauthSiteType = "",
   oauthAccessToken = "",
   oauthRefreshToken = "",
@@ -332,6 +337,15 @@ export function saveAliyunCloud({
   if (mode === "EcsRamRole") {
     payload.ramRoleName = ramRoleName;
   }
+  if (mode === "External") {
+    payload.processCommand = processCommand;
+    payload.externalCacheTtl = externalCacheTtl;
+  }
+  if (mode === "ChainableRamRoleArn") {
+    payload.source = source;
+    payload.expiredSeconds = expiredSeconds;
+    payload.stsRegion = stsRegion;
+  }
   if (stsExpiration !== "") {
     payload.stsExpiration = Number(stsExpiration);
   }
@@ -347,8 +361,20 @@ export function saveAliyunCloud({
   });
 }
 
-export function oauthLoginAliyun({ site = "", region = "", signal } = {}) {
+export function validateAliyunExternal({ processCommand = "", externalCacheTtl = null, region = "" } = {}) {
+  return jsonFetch("/api/cloud/aliyun/external/validate", {
+    method: "POST",
+    body: JSON.stringify({ processCommand, externalCacheTtl, region }),
+  });
+}
+
+export function validateAliyunRoleChain(payload) {
+  return jsonFetch("/api/cloud/aliyun/role-chain/validate", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export function oauthLoginAliyun({ site = "", region = "", signal, sourceOnly = false } = {}) {
   const payload = { site };
+  if (sourceOnly) payload.sourceOnly = true;
   if (region) {
     payload.region = region;
   }
