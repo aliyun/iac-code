@@ -15021,3 +15021,30 @@ msgstr "O arquivo ou seu diretório foi alterado durante a gravação. Tente nov
 #: src/iac_code/tools/safe_file_io.py
 msgid "Safe file writes are not supported on this platform."
 msgstr "Esta plataforma não oferece suporte à gravação segura de arquivos."
+
+#: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
+#, python-brace-format
+msgid "ROS stack {stack_id} has no current CREATE_FAILED result in this deployment step. Use ros_deploy wait to verify its status before deleting it."
+msgstr "Não há um resultado atual CREATE_FAILED para a pilha ROS {stack_id} nesta etapa de implantação. Use ros_deploy wait para verificar o estado antes de excluí-la."
+
+#: src/iac_code/commands/auth.py
+msgid "External command"
+msgstr "Comando externo"
+
+#: src/iac_code/commands/auth.py
+msgid "Cache TTL (seconds)"
+msgstr "TTL do cache (segundos)"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "External credential validation failed: {code}."
+msgstr "Falha ao validar as credenciais externas: {code}."
+
+#: src/iac_code/commands/auth.py
+msgid "Chained RAM role"
+msgstr "Função RAM em cadeia"
+
+#: src/iac_code/web/settings.py
+#, python-brace-format
+msgid "Credential chain validation failed: {code}."
+msgstr "Falha ao validar a cadeia de credenciais: {code}."

@@ -30,10 +30,11 @@ def _active_provider() -> LLMProvider | None:
     return None
 
 
-def _load_saved_effort(key_name: str, allowed: Collection[str]) -> str | None:
+def _load_saved_effort(key_name: str, allowed: Collection[str], aliases: dict[str, str]) -> str | None:
     saved = get_provider_config(key_name).get("effort")
     if isinstance(saved, str):
         normalized = saved.strip().lower()
+        normalized = aliases.get(normalized, normalized)
         if normalized in allowed:
             return normalized
     return None
@@ -65,16 +66,25 @@ async def effort_command(
         return _("Model {model} does not support effort.").format(model=current_model)
 
     allowed = list(spec.effort_values)
+    provider_config = get_provider_config(provider_key)
+    models_config = provider_config.get("models")
+    model_config = models_config.get(current_model) if isinstance(models_config, dict) else None
+    aliases = spec.effort_aliases
+    if isinstance(model_config, dict) and model_config.get("apiMode") == "responses":
+        if spec.responses_effort_aliases is not None:
+            aliases = spec.responses_effort_aliases
+    effort_aliases = dict(aliases)
 
     # Non-interactive: /effort <level>
     if args:
         token = args[0].strip().lower()
+        token = effort_aliases.get(token, token)
         if token not in allowed:
             labels = _allowed_effort_label(spec.effort_range, allowed)
             return _("Invalid effort. Allowed: {labels}").format(labels=labels)
         return _apply_effort(provider, current_model, token, store)
 
-    saved_effort = _load_saved_effort(provider_key, allowed)
+    saved_effort = _load_saved_effort(provider_key, allowed, effort_aliases)
     has_effective_effort = saved_effort is not None or spec.default_effort_value is not None
     default_effort = spec.default_effort_value or allowed[0]
     current = saved_effort or default_effort
