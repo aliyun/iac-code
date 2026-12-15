@@ -1,10 +1,10 @@
 # 接入自有 OSS Bucket 作为点播存储（ALIYUN::VOD::Storage）
 
-产品入口与核心选型见[视频点播 VOD](knowledge://clouds/aliyun/products/vod/vod.md)。
+产品入口与核心选型见[视频点播 VOD](knowledge://clouds/aliyun/products/vod/vod.md)。先按[视频点播存储选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-storage-selection.md)确认业务确实需要点播内容库；媒资已在 OSS 或需要 OSS 高级功能本身不是接入理由。本页后续「接入前提」只判断已决定使用点播时，这个 Bucket 能否成功接入，不能反过来当作选择点播的依据。
 
 ## 何时采用
 
-- 媒资已存放在 OSS Bucket，或需要 OSS 高级功能，希望由点播统一处理与分发：把该 Bucket 添加到视频点播。添加不会移动或修改 Bucket 中的现有文件；解除关联也只解除点播与 Bucket 的关系，不删除 Bucket 或其中文件（[存储管理](https://help.aliyun.com/zh/vod/user-guide/manage-vod-storage-media/)）。
+- 已确定使用点播，且媒资存放在 OSS 自有 Bucket 或需要 OSS 高级功能，希望由点播统一处理与分发：把该 Bucket 添加到视频点播。添加不会移动或修改 Bucket 中的现有文件；解除关联也只解除点播与 Bucket 的关系，不删除 Bucket 或其中文件（[存储管理](https://help.aliyun.com/zh/vod/user-guide/manage-vod-storage-media/)）。
 - 只需读取一个已接入存储的信息 → 用数据源，见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
 
 ## 接入前提

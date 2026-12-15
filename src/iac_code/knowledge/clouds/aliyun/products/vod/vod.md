@@ -4,13 +4,15 @@
 
 ## 核心选型
 
+- **先判断产品边界，再选 VOD 存储资源**：业务只需要对象存储能力时直接使用 OSS，媒资已在 OSS 不等于需要接入点播；需要实时推流和观看时选择视频直播；只有需要以上传、转码、媒资管理、分发播放为链路的点播内容库时，才选择点播存储（[什么是视频点播](https://help.aliyun.com/zh/vod/product-overview/what-is-apsaravideo-vod)）。场景对照与「产品选型条件、接入前提」的区别见[视频点播存储选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-storage-selection.md)。
 - **复用已有存储，只读取信息**（分组 ID、存储使用率、ACL、是否默认上传等，供 `Outputs` 或下游资源引用）→ 数据源 `DATASOURCE::VOD::Storage`，按存储标识查询单个已存在存储，只读，不创建也不修改。输入、依赖、刷新策略与返回属性见[查询已有 VOD 存储](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
-- **把已有 OSS 自有 Bucket 纳入点播管理**（媒资已在 OSS，或需要 OSS 高级功能）→ 资源 `ALIYUN::VOD::Storage`，必填 `StorageLocation` 与 `StorageType`，有同地域、标准存储、MPS 绑定等前提。前提与配置判断见[接入自有 OSS Bucket 作为点播存储](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)。
+- **把已有 OSS 自有 Bucket 纳入点播管理**（已确定使用点播，媒资在自有 Bucket 或需要 OSS 高级功能，且希望由点播统一处理与分发）→ 资源 `ALIYUN::VOD::Storage`，必填 `StorageLocation` 与 `StorageType`，有同地域、标准存储、MPS 绑定等前提。前提与配置判断见[接入自有 OSS Bucket 作为点播存储](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)。
 - **同一模板先接入再查询** → 数据源的 `StorageLocation` 用 `Fn::GetAtt` 取新建存储资源的 `StorageLocation` 返回属性，既传值又形成隐式依赖；查询值不含资源引用时才需要显式 `DependsOn`。仅接入而不查询时，`ALIYUN::VOD::Storage` 自身返回属性已含 `GroupId` 等，多数输出场景无需再加数据源。片段与规则见查询专题。
 
 ## 会改变设计的约束
 
 - 数据源的前提是目标存储已在云端存在且属于当前账号与地域；前提不满足的失败发生在部署阶段，离线 validate 通过不代表云端查询成功，也不代表权限、部署或运行时健康已验证。排查顺序见查询专题。
+- 模板中的资源逻辑 ID、参数名与引用目标以调用方明确给出的为准；示例占位名仅作结构参考，不得用资源类型名替换，也不得据此重命名派生参数或 `Fn::GetAtt` 目标。具体核对顺序见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
 - 两类资源属性集不可混用，同名 `StorageLocation` 语义有差异（接入侧是存储地址，数据源侧是待查询存储 ID）；具体判断见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
 - 更新行为不同：接入侧 `StorageLocation`、`StorageType` 不允许更新，变更走资源替换；数据源侧属性允许更新，但默认不刷新（`RefreshOptions` 默认 `Never`），下游输出或资源属性依赖最新存储状态时必须显式设 `Always`。两种取值的栈更新语义、「更新后查询值不变」的排查结论见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
 - `StorageType` 的官方约束栏为「无」，已核实资料未给出枚举：落值前查[接入资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-storage)或 ROS `GetResourceType` schema，不填猜测值。
