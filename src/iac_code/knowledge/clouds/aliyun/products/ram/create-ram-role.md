@@ -1,0 +1,46 @@
+# 创建 RAM 角色并配置授权
+
+本专题面向已决定使用 `ALIYUN::RAM::Role` 的创建、授权与生命周期决策，说明何时采用、依赖什么以及容易踩什么坑。
+
+## 何时采用
+
+- 需要为云账号、云服务等可信实体提供一个可扮演的身份，并让模板管理角色生命周期时，创建 `ALIYUN::RAM::Role`。可信实体类型与信任策略语句结构以 [RAM 产品文档](https://help.aliyun.com/zh/ram/)和 [`ALIYUN::RAM::Role` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)为准。
+- 只需要读取既有角色属性时，改用 [查询并复用已有 RAM 角色](knowledge://clouds/aliyun/products/ram/query-ram-role.md)。数据源不会创建或修改角色。
+- 账号中已有同名角色且本次不需要重建时，优先查询既有角色；`IgnoreExisting` 为 `false` 时，ROS 会执行同名唯一性检查，同名角色已存在会报错。该属性默认值与取 `true` 时的完整行为未在官方摘录中展开，采用前核对 [官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)。
+
+## 创建前提
+
+- `RoleName` 必填，最长 64 字符，并受自定义约束 `ram.role.name` 校验；具体命名规则以 [官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)为准。
+- `AssumeRolePolicyDocument` 必填且为 map 类型的 JSON 对象，声明允许扮演该角色的一个或多个可信实体。它可以直接内联，也可以由调用方作为 `Json` 参数传入。常见最小片段如下，占位符由实际模板命名替换：
+
+```json
+{
+  "RoleName": {"Ref": "<角色名参数>"},
+  "AssumeRolePolicyDocument": {"Ref": "<信任策略参数>"}
+}
+```
+
+- 信任策略只回答“谁能扮演角色”，不授予资源操作权限；不要把它写成字符串，也不要用权限策略替代。
+- `Description` 可选，最长 1024 字符；仅在备注会影响治理、审计或角色识别时写入（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)）。
+
+## 授权与运行决策
+
+- `Policies` 与 `PolicyAttachments` 决定“角色能做什么”。`Policies` 是 list，适合描述允许对哪些资源执行哪些操作；`PolicyAttachments` 是 map，用于按名称附加系统策略与自定义策略。二者类型和用途不同，不能互相替代；嵌套结构以 [官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)为准。
+- `MaxSessionDuration` 可选，取值 3600–43200 秒，官方默认 3600 秒；仅在临时凭证有效期需要不同于默认值时写入，不要为所有角色主动添加（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)）。
+- `Tags` 创建时最多 20 项，每项包含 `Key` 与 `Value`，其中 `Key` 必填；标签用于成本、归属或治理分组，不应替代角色唯一性判断（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)）。
+- `DeletionForce` 可选，默认 `false`，控制删除角色时是否强制解绑已附加策略；只有明确接受删除时连带解绑策略的后果才启用，完整删除行为以官方定义为准（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)）。
+
+## 易错边界
+
+- 只给角色名、不给信任策略：创建资源的两个必填属性缺一不可。
+- 把 `AssumeRolePolicyDocument` 写成字符串，或把控制台/API 参数直接臆造为 ROS 嵌套属性。
+- 角色名超过 64 字符或不符合 `ram.role.name`，导致创建前校验失败。
+- 同名角色已存在仍创建，且 `IgnoreExisting` 为 `false`；应改为查询或先核对存在性。
+- 混淆“谁能扮演”和“能访问什么”，导致只配置信任策略却误以为已完成授权。
+- 直接 `Ref` 角色资源时的返回值未在已核对摘要中给出；需要输出时优先使用官方输出属性 `Arn`、`RoleId`、`RoleName`。
+
+## 官方资料
+
+- [`ALIYUN::RAM::Role` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)
+- [访问控制 RAM 产品文档](https://help.aliyun.com/zh/ram/)
+- [`DATASOURCE::RAM::Role` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-ram-role)

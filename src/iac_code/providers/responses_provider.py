@@ -62,7 +62,8 @@ class ResponsesProvider(OpenAIProvider):
         elif effort in {None, "auto"}:
             effort = spec.default_effort_value
         else:
-            effort = dict(spec.effort_aliases).get(effort, effort)
+            aliases = spec.effort_aliases if spec.responses_effort_aliases is None else spec.responses_effort_aliases
+            effort = dict(aliases).get(effort, effort)
         if (
             effort is not None
             and spec.effort_values
@@ -173,6 +174,7 @@ class DashScopeResponsesProvider(ResponsesProvider):
 
     def _responses_effort(self) -> str | None:
         intent = self._thinking_intent
+        spec = get_thinking_spec(self._PROVIDER_KEY, self._model)
         effort = normalize_effort(self._effort if intent is None else intent.effort.value)
         disabled = self._thinking_disabled()
         if intent is not None:
@@ -184,7 +186,19 @@ class DashScopeResponsesProvider(ResponsesProvider):
             elif dominant in {"effort", "budget"}:
                 disabled = False
         if disabled:
+            if not spec.supports_disable:
+                return "low" if "low" in spec.effort_values else spec.default_effort_value
             return "none"
+        if spec.effort_values:
+            if effort in {None, "auto"}:
+                return spec.default_effort_value
+            aliases = spec.effort_aliases if spec.responses_effort_aliases is None else spec.responses_effort_aliases
+            effort = dict(aliases).get(effort, effort)
+            return (
+                effort
+                if effort in spec.effort_values or effort == spec.responses_disable_effort
+                else spec.default_effort_value
+            )
         default_effort = "xhigh" if self._model.startswith("qwen3.8-") else None
         if effort in {None, "auto"}:
             return default_effort

@@ -2885,8 +2885,8 @@ def test_qwen36_fallback_is_available_on_each_endpoint(provider_key, expected_fa
     assert "qwen3.6-plus" not in MODEL_FALLBACK_MAP
 
 
-def test_token_plan_hides_qwen36_plus_but_keeps_legacy_fallback():
-    assert "qwen3.6-plus" not in PROVIDER_REGISTRY["dashscope_token_plan"].model_ids
+def test_token_plan_team_catalog_restores_qwen36_plus_and_its_fallback():
+    assert "qwen3.6-plus" in PROVIDER_REGISTRY["dashscope_token_plan"].model_ids
     assert _PROVIDER_MODEL_FALLBACK_MAP["dashscope_token_plan"]["qwen3.6-plus"] == "qwen3.6-flash"
 
 

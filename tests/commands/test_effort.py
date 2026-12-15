@@ -80,8 +80,8 @@ async def test_effort_no_console_shows_current(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("effort", ["minimal", "ultra"])
-async def test_deepseek_v41_accepts_documented_effort_endpoints(monkeypatch, effort):
+@pytest.mark.parametrize("effort,expected", [("minimal", "low"), ("ultra", "max")])
+async def test_deepseek_v41_accepts_documented_effort_endpoints(monkeypatch, effort, expected):
     save = MagicMock()
     monkeypatch.setattr("iac_code.commands.effort.get_active_provider_key", lambda: "dashscope")
     monkeypatch.setattr("iac_code.commands.effort.get_provider_config", lambda key: {})
@@ -92,9 +92,9 @@ async def test_deepseek_v41_accepts_documented_effort_endpoints(monkeypatch, eff
 
     result = await effort_command(context=None, args=[effort], store=store)
 
-    assert effort in result
-    assert save.call_args.kwargs["effort"] == effort
-    assert store.set_state.call_args.kwargs["effort_level"] is EffortLevel(effort)
+    assert expected in result
+    assert save.call_args.kwargs["effort"] == expected
+    assert store.set_state.call_args.kwargs["effort_level"] is EffortLevel(expected)
 
 
 @pytest.mark.asyncio
@@ -109,8 +109,7 @@ async def test_deepseek_v41_rejects_unsupported_effort_values(monkeypatch, effor
     result = await effort_command(context=None, args=[effort], store=store)
 
     assert "Invalid effort" in result
-    assert "minimal" in result
-    assert "ultra" in result
+    assert "low, high, max" in result
     store.set_state.assert_not_called()
 
 
@@ -122,7 +121,7 @@ async def test_deepseek_v41_interactive_effort_lists_documented_values(monkeypat
         captured["title"] = title
         captured["options"] = options
         captured["default_index"] = default_index
-        return 6
+        return 2
 
     save = MagicMock()
     monkeypatch.setattr("iac_code.commands.effort.get_active_provider_key", lambda: "dashscope")
@@ -137,18 +136,44 @@ async def test_deepseek_v41_interactive_effort_lists_documented_values(monkeypat
 
     result = await effort_command(context=context, args=[])
 
-    assert result.endswith("ultra")
+    assert result.endswith("max")
     assert [option.rsplit("  ", 1)[-1] for option in captured["options"]] == [
-        "minimal",
         "low",
-        "medium",
         "high",
-        "xhigh",
         "max",
-        "ultra",
     ]
-    assert captured["default_index"] == 0
-    assert save.call_args.kwargs["effort"] == "ultra"
+    assert captured["default_index"] == 1
+    assert save.call_args.kwargs["effort"] == "max"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode,expected", [("chat_completions", "high"), ("responses", "max")])
+async def test_effort_alias_uses_the_configured_protocol(monkeypatch, mode, expected):
+    save = MagicMock()
+    monkeypatch.setattr("iac_code.commands.effort.get_active_provider_key", lambda: "dashscope")
+    monkeypatch.setattr(
+        "iac_code.commands.effort.get_provider_config",
+        lambda key: {"models": {"deepseek-v4-pro-0813": {"apiMode": mode}}},
+    )
+    monkeypatch.setattr("iac_code.commands.effort.save_active_provider_config", save)
+    store = MagicMock()
+    store.get_state.return_value = MagicMock(model="deepseek-v4-pro-0813")
+    result = await effort_command(context=None, args=["xhigh"], store=store)
+    assert result.endswith(expected)
+    assert save.call_args.kwargs["effort"] == expected
+
+
+@pytest.mark.asyncio
+async def test_effort_shows_saved_alias_without_rewriting_configuration(monkeypatch):
+    save = MagicMock()
+    monkeypatch.setattr("iac_code.commands.effort.get_active_provider_key", lambda: "dashscope")
+    monkeypatch.setattr("iac_code.commands.effort.get_provider_config", lambda key: {"effort": "ultra"})
+    monkeypatch.setattr("iac_code.commands.effort.save_active_provider_config", save)
+    store = MagicMock()
+    store.get_state.return_value = MagicMock(model="deepseek-v4.1-flash")
+    result = await effort_command(context=None, args=[], store=store)
+    assert result.endswith("max")
+    save.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -179,17 +204,20 @@ async def test_kimi_code_interactive_effort_lists_exact_supported_values(monkeyp
 
 
 @pytest.mark.asyncio
-async def test_kimi_code_rejects_server_aliases_from_user_effort_list(monkeypatch):
+@pytest.mark.parametrize("alias,expected", [("medium", "high"), ("xhigh", "max"), ("ultra", "max")])
+async def test_kimi_code_arguments_normalize_aliases_to_canonical_efforts(monkeypatch, alias, expected):
+    save = MagicMock()
     monkeypatch.setattr("iac_code.commands.effort.get_active_provider_key", lambda: "kimi_code")
     monkeypatch.setattr("iac_code.commands.effort.get_provider_config", lambda key: {})
+    monkeypatch.setattr("iac_code.commands.effort.save_active_provider_config", save)
     store = MagicMock()
     store.get_state.return_value = MagicMock(model="kimi-for-coding")
 
-    result = await effort_command(context=None, args=["medium"], store=store)
+    result = await effort_command(context=None, args=[alias], store=store)
 
-    assert "Invalid effort" in result
-    assert "low" in result and "high" in result and "max" in result
-    store.set_state.assert_not_called()
+    assert result.endswith(expected)
+    assert save.call_args.kwargs["effort"] == expected
+    assert store.set_state.call_args.kwargs["effort_level"] is EffortLevel(expected)
 
 
 class TestEffortPerProviderRouting:
