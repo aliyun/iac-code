@@ -14,7 +14,7 @@
 - `LockMode` 官方仅说明「锁定类型」，未给出取值枚举；核实表示实例被锁定则不接入，未核实前不得臆造枚举或校验白名单，仍不确定按不适合复用处理并在产品侧确认原因。
 - `Status` 官方仅说明「实例状态」，取值枚举未核实；确认实例可正常服务后再接入，勿把 `InDebt`/`LockMode` 的结论套到 `Status` 上，也不要虚构「运行中」等可用值。
 - `Network` 须满足调用方环境的连通要求（实例部署在 VPC 内），`Spec` 须满足索引规模、查询并发、延迟与容量规划，不满足会造成连接或性能故障。
-- `ChargeType` 返回值 `Postpay` 表示后付费（按量付费），复用前确认符合成本预期；创建实例的输入规范值为 `POSTPAY`，返回值与输入大小写不同，不能混写。
+- `ChargeType` 返回值 `Postpay` 表示后付费（按量付费），复用前确认符合成本预期；属性表文字与返回值大小写不同，不能混写；创建输入的常见写法与参数 `AllowedValues` 的完整枚举取舍见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)。
 - `CreateTime`/`UpdateTime` 按 ISO8601 UTC 时间 `yyyy-MM-ddTHH:mm:ssZ` 表示，用于追溯，勿按本地时间解析。
 
 ## 易错边界

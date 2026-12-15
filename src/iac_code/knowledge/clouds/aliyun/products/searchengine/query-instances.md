@@ -5,7 +5,7 @@
 ## 查询定位与参数绑定
 
 - 只按实例 ID 查询且未要求刷新时，资源 `Properties` 仅写 `InstanceId`；未要求的过滤项不写。
-- 外部实例 ID 或资源组 ID 由调用方提供时，声明 `Type: String` 参数并经 `Ref` 绑定对应输入；调用方要求「必须提供」但不点名 `Required` 字段时，省略 `Default` 即可，仅明确要求参数定义包含 `Required` 时才写（`Required` 只在前端体现必填提示，缺值报错由无 `Default` 保证，[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- 外部实例 ID 或资源组 ID 由调用方提供时，声明 `Type: String` 参数并经 `Ref` 绑定对应输入；`Required` 元数据与无默认值的适用区别见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)「外部输入与参数元数据」。
 - 绑定外部实例 ID 或资源组 ID 时，`Properties` 键保持官方属性名，`Ref` 目标写实际提供该值的参数；不要把 `DATASOURCE::SearchEngine::Instances` 类型名或 `InstanceIds` 输出名误当作绑定目标。两层同名会掩盖错位，回读时分别核对资源声明键、属性键与引用目标。
 - 条件化查询时，先在 `Conditions` 定义开关条件，数据源与引用其结果的输出挂同一 `Condition`，避免资源未创建时输出取属性失败。
 - 详情字段先定位到 `Instances` 列表项再核对，勿把整列表当单个实例；返回字段含义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)返回数据说明。

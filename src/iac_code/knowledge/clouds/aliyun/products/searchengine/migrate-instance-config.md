@@ -8,7 +8,7 @@
 
 ## 第一步：核对目标属性是否不可更新
 
-[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)把 `QrsNum`、`QrsSpec`、`SearcherNum`、`SearcherSpec`、`SearcherDocSize`、`VpcId`、`VSwitchId`、`UserName`、`Password`、`ChargeType` 十项全部标为必填且「允许更新：否」。该资源没有可原地修改的属性；把这些属性改成新值再更新栈，不会原地生效，容量与规格应在创建期定稿。目标属性不在清单内时，先用 ROS `GetResourceType` 复核「允许更新」标记。
+[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)把 `QrsNum`、`QrsSpec`、`SearcherNum`、`SearcherSpec`、`SearcherDocSize`、`VpcId`、`VSwitchId`、`UserName`、`Password`、`ChargeType` 十项全部标为必填且「允许更新：否」。该资源没有可原地修改的属性；把这些属性改成新值再更新栈，不会原地生效，容量与规格应在创建期定稿（定稿流程见[创建前容量配置归位与定稿](knowledge://clouds/aliyun/products/searchengine/create-capacity-finalization.md)）。目标属性不在清单内时，先用 ROS `GetResourceType` 复核「允许更新」标记。
 
 ## 第二步：核实变更对栈和既有实例的实际后果
 
