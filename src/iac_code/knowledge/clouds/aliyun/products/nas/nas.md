@@ -9,7 +9,6 @@
 - 既有 VPC、交换机、文件系统、权限组用无默认值参数并以 `Ref` 绑定；同栈子资源用 `Fn::GetAtt` 读取父资源返回属性。
 - 创建前用 `DATASOURCE::NAS::Zones` 查询目标地域与类型的可用区；协议、存储规格、容量与带宽组合随地域变化，不要外推。
 - 在既有 CPFS 文件系统内做独立管理单元时评估 `ALIYUN::NAS::Fileset`；它不替代文件系统、挂载点或权限控制。
-- CPFS 文件系统需供 VPC 内客户端经 NFS 共享访问时，评估 `ALIYUN::NAS::ProtocolService` 并绑定与文件系统一致的 VPC；决策清单见[CPFS 协议服务的 NFS 共享访问](knowledge://clouds/aliyun/products/nas/protocol-service-nfs-access.md)。
 
 ## 资源与关键约束
 
@@ -22,15 +21,9 @@
 - `ALIYUN::NAS::ProtocolService`：为 CPFS 文件系统创建协议服务，让 VPC 内客户端经 NFS 共享访问；协议类型仅 `NFS`、规格仅 `General`，`VpcId` 须与文件系统 VPC 一致。必填绑定、标识辨析、单值协议/规格的参数化、不可更新项的变更决策与输出读取见[CPFS 协议服务的 NFS 共享访问](knowledge://clouds/aliyun/products/nas/protocol-service-nfs-access.md)。
 - `ALIYUN::NAS::ProtocolMountTarget`：在既有协议服务下创建导出目录，把一个既有文件集或 CPFS 既有目录导出供 VPC 内 NFS 客户端访问；只建协议服务不建导出目录，客户端仍无可挂载对象。必填 `FileSystemId`、`ProtocolServiceId`、`VpcId`、`VSwitchId` 且均不可更新，仅 `Description` 可更新；`FsetId` 与 `Path` 必须二选一，一个文件集或同一目录仅允许一个导出。对象选择、唯一性核实、命名引用与替换决策见[CPFS 协议服务导出目录的对象选择与变更](knowledge://clouds/aliyun/products/nas/protocol-export-directory.md)。
 - `DATASOURCE::NAS::FileSystem`：按 ID 只读查询单个既有文件系统的当前配置（协议、存储、加密、付费与到期等），不接管其生命周期。`FileSystemId` 必填且可更新；`RefreshOptions` 默认 `Never`，栈更新时不重新读取，排查依赖最新配置时显式设 `Always`。核实用法与刷新决策见[既有文件系统的配置核实与刷新策略](knowledge://clouds/aliyun/products/nas/filesystem-config-check.md)。
+- `DATASOURCE::NAS::AccessGroup`：按名称只读查询单个既有权限组，用于调整授权或挂载绑定前核实类型、规则数与挂载点引用数，不接管生命周期；显式绑定优先且不要重复生成默认参数，输出经 `Fn::GetAtt` 逐项读取该类型的单对象返回清单，需盘点多个组时用 `DATASOURCE::NAS::AccessGroups`。参数命名、刷新与输出核对见[单个权限组的按名称查询核实](knowledge://clouds/aliyun/products/nas/accessgroup-single-query.md)。
 - `DATASOURCE::NAS::AccessGroups`：只读盘点既有权限组，返回 `AccessGroupNames` 名称列表与 `AccessGroups` 详情列表，不创建、不修改、不接管生命周期。仅 `AccessGroupName` 与 `RefreshOptions` 两个可选输入且均允许更新；改查询名即更换查询对象，默认 `Never` 栈更新不刷新、需最新结果显式 `Always`。接入既有模板的最小改动与配置保留规则见[权限组列表查询接入与配置保留](knowledge://clouds/aliyun/products/nas/accessgroups-query-preservation.md)。
 - `DATASOURCE::NAS::Zones`：只读查询可用区，返回 `ZoneIds` 与 `Zones`。`FileSystemType` 可选取 `standard`、`extreme` 或 `cpfs`，默认 `all`；`RefreshOptions` 取 `Always` 或 `Never`。
-
-## 操作决策
-
-- 同栈子资源用 `Fn::GetAtt` 引用父资源返回属性，如挂载点与权限规则。
-- 权限组及规则可独立交付；只调整授权时不必重建文件系统或挂载点。
-- 只需选择可用区时用 `DATASOURCE::NAS::Zones`，勿为查询创建文件系统或挂载点。
-- 排查既有文件系统配置时先读取当前值并按需设 `Always`。
 
 ## 易错边界
 
@@ -49,5 +42,6 @@
 - `ALIYUN::NAS::ProtocolService`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-protocolservice
 - `ALIYUN::NAS::ProtocolMountTarget`：https://help.aliyun.com/zh/ros/developer-reference/aliyun-nas-protocolmounttarget
 - `DATASOURCE::NAS::FileSystem`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-filesystem
+- `DATASOURCE::NAS::AccessGroup`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-accessgroup
 - `DATASOURCE::NAS::AccessGroups`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-accessgroups
 - `DATASOURCE::NAS::Zones`：https://help.aliyun.com/zh/ros/developer-reference/datasource-nas-zones
