@@ -439,6 +439,12 @@
         "verified_at": "2026-12-15"
       }
     ],
+    "clouds/aliyun/products/ecs/network-security.md": [
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
+        "verified_at": "2026-12-15"
+      }
+    ],
     "clouds/aliyun/products/ecs/hardware.md": [
       {
         "url": "https://help.aliyun.com/en/ecs/user-guide/memory-optimized-instance-families-1",
