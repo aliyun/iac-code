@@ -55,6 +55,8 @@
 
 适用场景：模板经 `DATASOURCE::ECI::ImageCache` 引用**栈外已有**镜像缓存，后续通过更新栈切换传入的 `ImageCacheId`，或所引用缓存由外部流程管理、状态可能变化。官方属性表标注 `ImageCacheId` 与 `RefreshOptions` 均允许更新，因此栈更新可以调整查询目标与刷新策略（[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)）。本节只讨论已确定用数据源查询时的刷新时机；“传入 ID 复用、未传 ID 新建”的条件化选型见上文，不在此重复。
 
+注意区分：切换数据源的查询目标（`ImageCacheId` 允许更新）不需要重建缓存；但若目的是改变缓存自身的镜像列表等不允许更新的属性，则须先另建缓存、确认制作完成后再切换引用，见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。
+
 - **可保留默认 `Never`**：更新资源栈时从不刷新数据源资源。若查询主要用于首次取得本栈引用所需标识或确认目标缓存存在，后续更新不依赖该缓存的最新状态、查询目标保持不变，或明确接受沿用既有查询结果，可不必显式设置；但不要把“栈更新”本身等同于重新查询。
 - **应显式选择 `Always`**：更新资源栈时始终刷新数据源资源，每次更新都重新查询。例如把传入的 `ImageCacheId` 从旧缓存切换到新缓存，且复用前要以新目标的当前 `Progress`、`ExpireDateTime` 确认制作完成、未到期，或输出会被更新流程和下游消费时，应显式要求重新查询，以免默认策略让下游继续使用旧的 `Progress`、`SnapshotId`、`ExpireDateTime` 等查询结果，误判缓存可用性或引用错快照。
 - **刷新对象是查询结果，不是缓存资源**：该数据源只读，仅凭设置 `RefreshOptions` 或切换查询 `ImageCacheId`，不会创建、修改或删除新旧任何镜像缓存，也不是续期或保活；既有缓存的生命周期仍由 `ALIYUN::ECI::ImageCache` 或栈外管理流程负责，其保护不受刷新策略影响。旧缓存是否清理另按复用与快照费用判断（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
