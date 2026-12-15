@@ -47,20 +47,30 @@ class TestProvidersMetadata:
         assert entry["name"] == "DashScope Token Plan"
         assert entry["display_name"] == "Alibaba Cloud Bailian Token Plan"
         assert entry["api_base"] == ("https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1")
-        assert entry["default_model"] == "qwen3.8-max"
+        assert entry["default_model"] == "qwen4-max"
         assert entry["models"] == [
+            "qwen4-max",
             "qwen3.8-max",
             "qwen3.8-flash",
             "qwen3.7-max",
             "qwen3.7-plus",
+            "qwen3.6-plus",
             "qwen3.6-flash",
             "deepseek-v4.1-flash",
             "deepseek-v4.1-flash-1017",
             "deepseek-v4-pro",
             "deepseek-v4-pro-0813",
             "deepseek-v4-flash-0731",
-            "glm-5.2",
+            "glm-5.4",
             "glm-5.3",
+            "glm-5.2",
+            "glm-5.1",
+            "glm-5",
+            "kimi-k3.1-pro",
+            "kimi-k2.7-code",
+            "kimi-k2.6",
+            "kimi-k2.5",
+            "MiniMax-M2.5",
         ]
 
     def test_kimi_code_entry_exposes_k28_and_effort_models(self):
