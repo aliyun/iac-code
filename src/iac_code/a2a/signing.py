@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import copy
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -32,20 +31,11 @@ class AgentCardSignature:
         return self.reason
 
 
-def _without_signature(card: dict[str, Any]) -> dict[str, Any]:
-    data = copy.deepcopy(card)
-    data.pop("signatures", None)
-    metadata = data.get("metadata")
-    if isinstance(metadata, dict):
-        metadata.pop("iac_code_signature", None)
-        if not metadata:
-            data.pop("metadata", None)
-    return data
-
-
 def canonicalize_agent_card(card: dict[str, Any]) -> bytes:
-    data = _without_signature(card)
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    """Return the exact payload used by the pinned SDK's signer and verifier."""
+    from a2a.utils.signing import _canonicalize_agent_card
+
+    return _canonicalize_agent_card(_agent_card_from_dict(card)).encode("utf-8")
 
 
 def sign_agent_card_dict(card: dict[str, Any], *, secret: str, key_id: str = "default") -> dict[str, Any]:
