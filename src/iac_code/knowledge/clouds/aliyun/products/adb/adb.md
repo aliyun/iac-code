@@ -8,14 +8,15 @@ AnalyticDB 是阿里云自研的云原生实时数据仓库：从 OLTP 数据库
 
 - 数仓版集群用 `ALIYUN::ADB::Account`：必填 `AccountName`、`AccountPassword`、`DBClusterId`，`AccountType` 可选；`Fn::GetAtt` 可取 `AccountName`、`AccountType`、`DBClusterId`（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）。
 - 湖仓版集群用 `ALIYUN::ADBLake::Account`：除上述三项外还必填 `AccountType` 与 `Engine`；`Fn::GetAtt` 仅可取 `AccountName`，对其取 `DBClusterId` 或 `AccountType` 不合法（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
-- 两类资源必填与输出集合不同，不能因名称相近互换写法或类比补字段。取值全部经参数引用传入且不改账号类型时，按本页清单核对引用即可；写字面账号名/密码、选账号类型或引擎、加参数层校验时读[创建数据库账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)。
+- 两类资源必填与输出集合不同，不能因名称相近互换写法或类比补字段。取值全部经参数引用传入且不改账号类型时，按本页清单核对引用即可；写字面账号名/密码、选账号类型或引擎时读[创建数据库账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)。
 - 业务账号默认选 `Normal`（普通，需手动授权）；`Super`（高权限）一个集群只能创建一个，不承载业务，权限与配额细节见账号专题。
 
 ## 关键约束与操作判断
 
 - 账号资源不创建集群：`DBClusterId` 指向已存在且形态匹配的集群。复用还是同栈创建、`Ref`/`Fn::GetAtt`/`Condition` 写法、参数层校验与交付核对见[集群依赖与核对专题](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
 - 密码属敏感输入，经 `NoEcho: true` 参数传入，不硬编码、不回显；账号名与密码的字面取值规则见账号专题。
-- 存量集群改账号配置或换集群迁移：先按更新矩阵分清可否原地更新；触发替换的改动须先备好授权与连接恢复清单，再在「直接替换」与「先并行新建再切换、后下线」之间选路径。逐项矩阵、替换风险、恢复清单与路径条件见[账号变更与迁移专题](knowledge://clouds/aliyun/products/adb/adb-account-change.md)；新建账号不读该专题。
+- 参数层校验按调用方点名取舍：未点名取值限制时不把资源 schema 约束镜像进 `Parameters`，细节见[集群依赖与核对专题](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+- 存量集群只改账号某一项配置或换集群迁移：先用目标资源类型的官方更新矩阵划定可改字段，可改与须保留是两类判断，不能互相替代；维护性更新以变更前模板为基线，只改用户点名的属性，不顺手规范化或重写。账号逻辑 ID 与未请求改动的属性、资源、参数、输出一律原样保留，尤其不得顺手改变更即触发替换的账号名、账号类型、集群 ID、引擎。触发替换的改动须先备好授权与连接恢复清单，再在「直接替换」与「先并行新建再切换、后下线」之间选路径。逐项矩阵、最小差异保留与核对、所改属性波及的引用、替换风险、恢复清单与路径条件见[账号变更与迁移专题](knowledge://clouds/aliyun/products/adb/adb-account-change.md)；新建账号不读该专题。
 - 必填性、枚举、长度与字符等字段约束被截断、未覆盖或有疑问时，不凭记忆补齐，按集群专题的查证顺序与临时故障口径处理。
 
 ## 相关页面

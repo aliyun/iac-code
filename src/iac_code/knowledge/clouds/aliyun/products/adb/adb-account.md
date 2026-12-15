@@ -12,12 +12,12 @@
 ## 账号名与密码
 
 - 账号名以小写字母开头、以小写字母或数字结尾，中间可用小写字母、数字和下划线，长度 2–16。湖仓版 schema 显式给出 `Length` 2–16 与 `AllowedPattern` `^[a-z][a-z0-9_]{0,14}[a-z0-9]$`，文档还列出 `root`、`admin`、`opsadmin` 等保留用户名（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）：大写字母、连字符、结尾下划线都会被拒。数仓版 ROS 文档页的名称约束栏为「无」，离线 `GetResourceType` 摘录在小写开头/结尾要求处截断；长度与保留名按同一产品账号规则执行，不按湖仓版规则反推。命中保留名的错误通常到部署阶段才暴露。
-- 密码长度 8–32，从大写字母、小写字母、数字、特殊字符四类中至少选用三类：湖仓版 schema 显式给出 `Length` 8–32 与「四类取三类」；数仓版文档页给出长度与字符类别，「四类取三类」来自其 `GetResourceType` 描述（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)、[数仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）。特殊字符集两份文档实为同一组 `!@#$%^&*()_+-=`：湖仓版直接列出该串，数仓版文档页以全角括号逐项包裹、`()` 显示为 `（()）`，不要误读为未列圆括号。数仓版 `GetResourceType` 描述中的字符集在离线摘录中被截断，逐项确认以目标资源 `GetResourceType` 或文档页为准，不凭记忆扩充或删减。
-- 需要在模板中写入字面账号名/密码或判断其合规时，才按集群专题的查证顺序用 `GetResourceType` 复核完整约束；取值由调用方参数绑定且题面未要求校验规则时，不必为未触及的约束额外查证。密码由参数传入，参数层写法见集群专题。
+- 密码长度 8–32，从大写字母、小写字母、数字、特殊字符四类中至少选用三类：湖仓版 schema 显式给出 `Length` 8–32 与「四类取三类」；数仓版文档页给出长度与字符类别，「四类取三类」来自其 `GetResourceType` 描述（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)、[数仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）。特殊字符按资源类型分别核对：湖仓版列为 `!@#$%^&*()_+-=`；数仓版文档页逐项列为 `!`、`@`、`#`、`$`、`%`、`^`、`&`、`*`、`_`、`+`、`-`、`=`，页面用全角括号包裹仅为排版，不把 `()` 当作特殊字符，也不要把湖仓版含 `()` 的清单跨版本类比。数仓版 `GetResourceType` 描述中的字符集在离线摘录中被截断，逐项确认以目标资源 `GetResourceType` 或文档页为准，不凭记忆扩充或删减。
+- 需要在模板中写入字面账号名/密码或判断其合规时，才按集群专题的查证顺序用 `GetResourceType` 复核完整约束；取值由调用方参数绑定且调用方未要求校验规则时，不必为未触及的约束额外查证。密码由参数传入，参数层写法见集群专题。
 
 ## 湖仓版专属：引擎与 RAM 绑定
 
-- `Engine` 必填，`AllowedValues` 为 `["Clickhouse", "AnalyticDB"]`，合法值只有 `AnalyticDB` / `Clickhouse`，大小写须完全一致；`ALIYUN::ADB::Account` 没有该属性，不要类比添加，也不要凭记忆或 API/SDK 参数填写其他引擎值（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
+- `Engine` 必填，合法值只有 `AnalyticDB`（默认，AnalyticDB MySQL 引擎）与 `Clickhouse`（宽表引擎），大小写须完全一致；`ALIYUN::ADB::Account` 没有该属性，不要类比添加，也不要凭记忆或 API/SDK 参数填写其他引擎值（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。这是资源属性的取值范围，不是参数定义要求。
 - `RamUser` 可选，把 RAM 用户的账号 ID 绑定到集群数据库普通账号；取值格式及与账号类型的组合限制已核实来源未覆盖，需要时查 schema。
 
 湖仓版五个必填项的最短属性片段（均可引用参数，也可按用户要求写字面枚举值；参数名仅为示例，以任务指定为准）：
@@ -32,10 +32,12 @@
 }
 ```
 
+片段中的属性引用按调用方指定；参数定义是否写 `AllowedValues`、长度或字符规则，只由调用方点名决定，取舍见[集群依赖与核对专题](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+
 数仓版场景改用 `ALIYUN::ADB::Account`：保留 `AccountName`、`AccountPassword`、`DBClusterId`，去掉 `Engine`，`AccountType` 仅按需填写。
 
 ## 描述、更新与输出
 
 - `AccountDescription`（两类资源均可选）不能以 `http://` 或 `https://` 开头，最长 256 字符。
-- 允许更新集合按资源类型不同；逐项允许更新矩阵、替换影响、恢复清单与两条迁移路径见[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)。
+- 允许更新集合按资源类型不同；逐项允许更新矩阵、最小差异保留与逐项核对、替换影响、恢复清单与两条迁移路径见[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)。
 - 可用 `Fn::GetAtt` 输出清单见主入口核心选型。需要集群 ID 或账号类型值时，引用集群 ID 参数或已声明的集群资源。输出最短形如 `{"Fn::GetAtt": ["<账号资源逻辑ID>", "AccountName"]}`，两类资源均可取该属性。两类资源 `Ref` 的返回值未在已核实来源中覆盖，需要时查官方资源文档，不按属性名推断。
