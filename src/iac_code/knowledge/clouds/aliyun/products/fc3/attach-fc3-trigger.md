@@ -2,6 +2,8 @@
 
 返回入口：[函数计算 FC ROS 产品参考](knowledge://clouds/aliyun/products/fc3/fc3.md)。
 
+适用前提：需求明确指向 FC 3.0 顶层函数（无服务层）。只写产品名“FC”未写 3.0/FC3，或函数从属服务时，改用 `ALIYUN::FC::Trigger`，资源族判定与两族必填差异见[排查 FC 2.0 触发器配置](knowledge://clouds/aliyun/products/fc3/troubleshoot-fc2-trigger.md)。
+
 何时采用：为 FC3 函数提供定时、HTTP 等事件入口时，使用 `ALIYUN::FC3::Trigger`（[官方 Schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-fc3-trigger)）。依赖：目标函数须已存在——先于栈存在，或由 [ALIYUN::FC3::Function](knowledge://clouds/aliyun/products/fc3/deploy-fc3-function.md) 随栈创建。触发器只声明事件入口；实际调用权限、用户代码与可达性仍由部署方验证。以下属性路径均相对资源的 `Properties`。
 
 ## 关联目标函数（FunctionName）
