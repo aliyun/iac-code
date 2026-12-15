@@ -11,6 +11,7 @@
 | 用户明确要求通用集群类型 | `ALIYUN::CS::AnyCluster` | 仅在用户指定该类型时使用；完整配置集中在必填 `ClusterConfig`，不要把专用类型的顶层属性上提。详见[创建用户指定的通用 ACK 集群](knowledge://clouds/aliyun/products/cs/any-cluster.md)。 |
 | 新建或管理节点池 | `ALIYUN::CS::ClusterNodePool` | 为同栈新建或既有托管集群添加节点池，并支持独立管理节点数量、规格、磁盘、运行时、付费与伸缩配置，字段可更新性以专题页和官方 schema 为准；ASK 不适用。详见[为 ACK 集群创建节点池](knowledge://clouds/aliyun/products/cs/cluster-node-pool.md)。 |
 | 为 RAM 用户授予集群访问权限 | `ALIYUN::CS::GrantPermissions` | 只做授权，不创建或修改集群；本类型没有 `Fn::GetAtt` 返回属性，输出用 `Ref` 引用资源本身。详见[授权与获取集群访问凭证](knowledge://clouds/aliyun/products/cs/cluster-access-and-authorization.md)。 |
+| 按已知集群 ID 读取单集群详情 | `DATASOURCE::CS::KubernetesCluster` | 已知 ID 但模板还需该集群自身的 VPC、交换机、安全组、当前版本、Pod 网段或形态规格等属性时使用；只读，不创建或修改集群，不要改用列表查询或让调用方重复补填属性。`RefreshOptions` 默认 `Never`，需随栈更新取最新数据时显式设 `Always`。详见[按已知集群 ID 读取单集群详情](knowledge://clouds/aliyun/products/cs/single-cluster-details.md)。 |
 | 查询既有集群列表 | `DATASOURCE::CS::KubernetesClusters` | 只有不知道集群 ID 而需按名称、类型、形态或规格定位既有集群时使用；已知 ID 时直接传入。详见[查询既有集群与节点池](knowledge://clouds/aliyun/products/cs/existing-cluster-queries.md)。 |
 | 查询单个集群的节点池列表 | `DATASOURCE::CS::ClusterNodePools` | 必须先取得 `ClusterId`；只读查询，不创建或修改节点池，也不是 ASK 的节点信息来源。详见[查询既有集群与节点池](knowledge://clouds/aliyun/products/cs/existing-cluster-queries.md)。 |
 | 获取集群 kubeconfig | `DATASOURCE::CS::ClusterUserKubeconfig` | 按集群 ID 查询访问凭证；先确认公网/内网访问路径，凭证敏感，仅在用户明确要求时输出。详见[授权与获取集群访问凭证](knowledge://clouds/aliyun/products/cs/cluster-access-and-authorization.md)。 |

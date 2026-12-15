@@ -4,7 +4,7 @@
 
 ## 何时查询集群列表
 
-`DATASOURCE::CS::KubernetesClusters` 用于按条件定位既有 ACK 集群。已知集群 ID 并由调用方传入时，不需要先声明该数据源；只有按名称、形态、规格等条件定位集群时才使用。
+`DATASOURCE::CS::KubernetesClusters` 用于按条件定位既有 ACK 集群。已知集群 ID 并由调用方传入时，不需要先声明该数据源；只有按名称、形态、规格等条件定位集群时才使用。已知集群 ID 但需要读取该集群自身的 VPC、交换机、安全组、版本或 Pod 网段等属性时，改用单集群详情查询而不是从列表结果中挑选元素，见[按已知集群 ID 读取单集群详情](knowledge://clouds/aliyun/products/cs/single-cluster-details.md)。
 
 - 官方属性表列出的过滤项为 `ClusterType`、`ClusterSpec`、`Profile`、`Name`、`RefreshOptions`，均为可选。不要添加 `Ids`、`NameRegex` 等官方未列字段。
 - `ClusterType` 常见示例包括 `Kubernetes`（专有版）、`ManagedKubernetes`（托管版）、`Ask`（Serverless）、`ExternalKubernetes`（注册集群）；`ClusterSpec` 常见示例包括 `ack.pro.small`、`ack.standard`；`Profile` 常见示例包括 `Default`、`Serverless`、`Edge`。后两者主要用于 `ManagedKubernetes` 场景下细分规格与形态；完整取值和组合条件以[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-cs-kubernetesclusters)为准。
