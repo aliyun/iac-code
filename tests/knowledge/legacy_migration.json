@@ -328,7 +328,7 @@
     {
       "product": "oss",
       "heading": "Bucket 配置要点",
-      "sha256": "e43a1c9ca505fba9e227512385a176f9b4243836eb24340d0bb93c449773c6de",
+      "sha256": "ab4dfbfbbe86ed511294a777909267c6b5932fc9e87c324e0c8eba9ed4486cf5",
       "target": "clouds/aliyun/products/oss/oss.md"
     },
     {
@@ -487,6 +487,12 @@
       {
         "url": "https://help.aliyun.com/zh/ecs/user-guide/build-an-sgx-encrypted-computing-environment/",
         "verified_at": "2026-11-02"
+      }
+    ],
+    "clouds/aliyun/products/oss/oss.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket",
+        "verified_at": "2026-12-15"
       }
     ],
     "clouds/aliyun/products/oss/application-integration.md": [
