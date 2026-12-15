@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use iac_code_a2a::agent_card::{build_agent_card, AgentCardOptions};
 use iac_code_a2a::signing::{
     agent_card_signature_jwks_url, canonicalize_agent_card, sign_agent_card_dict,
     verify_agent_card_dict, AgentCardVerificationOptions, ASYMMETRIC_SIGNATURE_ALGORITHM,
@@ -9,9 +10,103 @@ use iac_code_protocol::json::{self, JsonValue};
 
 const SECRET: &str = "ssssssssssssssssssssssssssssssss";
 const OTHER_SECRET: &str = "dddddddddddddddddddddddddddddddd";
+// The Python suite checks the same fixed payloads/signatures with a2a-sdk 1.4.1.
+const INTEROP_VECTORS: &str = include_str!("../../../../tests/a2a/fixtures/signing_interop.json");
 const PYTHON_HS_SIGNED: &str = r#"{"name":"iac-code","signatures":[{"protected":"eyJhbGciOiJIUzI1NiIsImprdSI6bnVsbCwia2lkIjoibG9jYWwiLCJ0eXAiOiJKT1NFIn0","signature":"VmhvrQ5bMMZkeBI57zEFzLsA1WWsU8FyY9YnXPXaXc0"}],"version":"1"}"#;
 const PYTHON_RSA_SIGNED: &str = r#"{"name":"iac-code","signatures":[{"protected":"eyJhbGciOiJSUzI1NiIsImprdSI6Imh0dHBzOi8vYWdlbnQuZXhhbXBsZS8ud2VsbC1rbm93bi9qd2tzLmpzb24iLCJraWQiOiJyc2EtY3VycmVudCIsInR5cCI6IkpPU0UifQ","signature":"Xj-L5otCDsvY1DHeXEDia6nEgtgkldFPZxvPAhppWmjcC9ZsOZCvX1B2r-fGzDBXWOQ7lYJa5z8Iyb3uc6fJQTdSaNCU17nKIiusPPi-EwrECIlcZAhbpQ8BEItij2VLtJMDtAmyTaR59E6hpD6r-KOPGgDvy0lgcFSAq_w1eeZbXfQ_85-R0cuwC_iYWc3dVY6LO2G7jecNTuHrd-f3WjMI6sy8tqmXqItNjpvCjTIgotyFYLOAnhxcOnQ7ym_-tY1Akc3izpcypz1MZ3weibX9vmqJlemjdUoqWTm5jhhDPUM9Rg0ktb-BGLXkZkt8Qqk1IwYMWHIDgaocK6TmPQ"}]}"#;
 const PYTHON_RSA_JWK: &str = r#"{"alg":"RS256","e":"AQAB","kid":"rsa-current","kty":"RSA","n":"vnWxYPyQc31tkwe8vbsmi9EM-mNK4E9SVsn4GLhzzwR7jRPFlepDexwYbAzUcD6iEfv9Wk180RStEbBxwfzy_trm98KTf5I-QdVfP3HE6CwCgcFOYc0i29vFvJgfp_o2CVzfc_zAWbhN34YfZ1IKhuekx5TabaC61qFOP0k1JAs5kimc027itE1UouCBDWUTm5ixGIKp7YFfeMb4YAZngM7wADb6s_huoorJ2SoRG6Fm3TsWUq7ZZV5NmEBEiatvgfC3-I5cLyvwx34zk38fy1xpIIYyKvNvo5u0MhtNqC79X6CxxLA8pgmMThpwqDK95tzziL6pwEXtG2HpPHrhuQ","use":"sig"}"#;
+
+#[test]
+fn python_and_rust_share_hs256_payloads_and_signatures() {
+    let fixtures: serde_json::Value = serde_json::from_str(INTEROP_VECTORS).unwrap();
+    let secret = fixtures["secret"].as_str().unwrap();
+    let key_id = fixtures["key_id"].as_str().unwrap();
+    for vector in fixtures["vectors"].as_array().unwrap() {
+        let id = vector["id"].as_str().unwrap();
+        let card = json::from_serde(vector["card"].clone());
+        let canonical = vector["canonical"].as_str().unwrap().as_bytes();
+        assert_eq!(canonicalize_agent_card(&card), canonical, "{id}");
+        let signed = sign_agent_card_dict(&card, secret, key_id);
+        assert_eq!(
+            string_at(&signed, &["signatures", "0", "signature"]),
+            vector["signature"].as_str().unwrap(),
+            "{id}"
+        );
+        assert_eq!(
+            string_at(&signed, &["signatures", "0", "protected"]),
+            fixtures["protected"].as_str().unwrap(),
+            "{id}"
+        );
+        // These are real product-generated cards, including auth's empty scope.
+        if matches!(id, "rust-default" | "rust-auth") {
+            assert_eq!(
+                card,
+                build_agent_card(AgentCardOptions::new("127.0.0.1", 41242, id == "rust-auth"))
+            );
+        }
+        let mut wire_card = vector["card"].clone();
+        wire_card["signatures"] = serde_json::json!([{
+            "protected": fixtures["protected"], "signature": vector["signature"]
+        }]);
+        let verified = verify_agent_card_dict(
+            &json::from_serde(wire_card.clone()),
+            AgentCardVerificationOptions::secret(secret),
+        );
+        assert!(verified.valid, "{id}: {}", verified.message());
+        wire_card["description"] = serde_json::json!("tampered");
+        assert!(
+            !verify_agent_card_dict(
+                &json::from_serde(wire_card),
+                AgentCardVerificationOptions::secret(secret),
+            )
+            .valid,
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn python_and_rust_accept_non_ascii_rs256_card() {
+    let fixtures: serde_json::Value = serde_json::from_str(INTEROP_VECTORS).unwrap();
+    let vector = &fixtures["rsa"];
+    let mut card = vector["signed"].clone();
+    assert_eq!(
+        canonicalize_agent_card(&json::from_serde(card.clone())),
+        vector["canonical"].as_str().unwrap().as_bytes(),
+    );
+    let options = AgentCardVerificationOptions {
+        jwks: Some(json::from_serde(vector["jwks"].clone())),
+        require_signature: true,
+        ..Default::default()
+    };
+    assert!(verify_agent_card_dict(&json::from_serde(card.clone()), options.clone()).valid);
+    card["description"] = serde_json::json!("tampered");
+    assert!(!verify_agent_card_dict(&json::from_serde(card), options).valid);
+}
+
+#[test]
+fn verify_rejects_malformed_cards_without_panicking() {
+    let mut card = parse(PYTHON_HS_SIGNED);
+    if let JsonValue::Object(object) = &mut card {
+        object.insert("skills".to_owned(), json::string("not an array"));
+    }
+    assert_eq!(
+        verify_agent_card_dict(&card, AgentCardVerificationOptions::secret(SECRET)).reason,
+        "malformed-signature"
+    );
+    let mut params = json::object([] as [(&str, JsonValue); 0]);
+    for _ in 0..130 {
+        params = json::object([("nested", params)]);
+    }
+    if let JsonValue::Object(object) = &mut card {
+        object.remove("skills");
+        object.insert("capabilities".to_owned(), params);
+    }
+    assert_eq!(
+        verify_agent_card_dict(&card, AgentCardVerificationOptions::secret(SECRET)).reason,
+        "malformed-signature"
+    );
+}
 
 #[test]
 fn canonicalize_agent_card_is_stable_and_strips_signature_metadata() {

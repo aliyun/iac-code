@@ -1,6 +1,6 @@
 # 组织 TSDB 实例与用户
 
-本文覆盖 TSDB 实例、网络资源与 InfluxDB 用户之间的复用、同栈创建、依赖和输出决策。
+本文覆盖 TSDB 实例、网络资源与 InfluxDB 用户之间的复用、同栈创建、依赖和输出决策。返回 [时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
 
 ## 复用已有资源
 
@@ -12,7 +12,7 @@
 
 - 需要统一生命周期或环境隔离时，先创建网络，再创建 `HiTSDBInstance`，最后创建 `InfluxDBUser`。
 - 同栈创建不会自动保证网络自洽；仍需显式核对 `VPCId`、`VSwitchId`、`ZoneId` 的归属与可用区匹配。
-- 确认 `HiTSDBInstance` 的 `EngineType` 为目标引擎后，才把其 `InstanceId` 传给 `InfluxDBUser`；条件表达与依赖组织的通用语法见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+- 确认 `HiTSDBInstance` 的 `EngineType` 为目标引擎后，才把其 `InstanceId` 传给 `InfluxDBUser`。
 
 ## 条件化输出
 

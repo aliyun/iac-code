@@ -1,10 +1,14 @@
 # 查询已有 RocketMQ 5.x 实例
 
+产品入口与核心选择见[消息队列RocketMQ版（RocketMQ 5.x）产品入口](knowledge://clouds/aliyun/products/rocketmq/rocketmq.md)。
+
 ## 何时采用
 
 - 只需要读取已有实例的状态、规格、网络、配额或计费信息，且不应创建新实例时，使用 `DATASOURCE::ROCKETMQ5::Instance`。
 - 同一资源栈内先创建实例再查询时，数据源引用实例资源输出，形成“创建完成后再查询”的依赖；跨栈或复用外部实例时，由调用方提供实例 ID。
+- 已投产实例需要变更配置但不应随栈释放，或需要把栈内创建改为复用既有实例（例如产品侧完成升配或转包年包月后保留实例）时，先按[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/rocketmq/migrate-instance.md)完成变更判定并安全移出栈管理，再用本数据源或调用方传入实例 ID 承接引用。
 - 资源栈更新时需要重新读取实例现状时，再评估 `RefreshOptions`；不需要刷新或希望结果保持固定快照时，不要盲目开启刷新。
+- **变更前核对现状与漂移**：产品侧升配、转包年包月或续费后，模板声明可能与实例现状不一致。用本数据源读取 `SeriesCode`、`SubSeriesCode`、`PaymentType`、`ProductInfo`、`NetworkInfo`，与模板声明逐项比对，再判定属于原地更新、新建实例并行迁移还是先调整栈管理方式，判定见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/rocketmq/migrate-instance.md)。数据源只读，不能据其输出修改实例；要在栈更新时重读现状需先评估 `RefreshOptions`。
 
 ## 输入与依赖
 
