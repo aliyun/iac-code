@@ -86,6 +86,21 @@ async def test_real_sdk_posts_responses_with_extension_fields_offline():
 @pytest.mark.parametrize(
     "key,model,base,path,profile",
     [
+        ("openai", "gpt-6.3-astra", "https://api.openai.com/v1", "/v1", "openai"),
+        (
+            "dashscope",
+            "qwen4-max",
+            "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            "/compatible-mode/v1",
+            "dashscope",
+        ),
+        (
+            "dashscope_token_plan",
+            "qwen4-max",
+            "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+            "/compatible-mode/v1",
+            "dashscope",
+        ),
         ("azure_openai", "my-deployment", "https://resource.openai.azure.com/openai/v1", "/openai/v1", "openai"),
         ("openai_compatible", "custom-model", "http://localhost:8765/custom/v1", "/custom/v1", "openai"),
         ("openai", "custom-model", "https://proxy.example.test/v1", "/v1", "openai"),

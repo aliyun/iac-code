@@ -87,6 +87,8 @@ class ThinkingSpec:
     effort_aliases: tuple[tuple[str, str], ...] = ()
     # Responses can use an effort value where Chat uses a separate disable switch.
     responses_disable_effort: str | None = None
+    # None inherits Chat aliases; an explicit tuple describes this protocol only.
+    responses_effort_aliases: tuple[tuple[str, str], ...] | None = None
 
     @property
     def supports_effort(self) -> bool:
@@ -167,7 +169,6 @@ _GEMINI_37_EFFORTS: tuple[EffortLevel, ...] = (
 )
 
 _GEMINI_25_EFFORTS: tuple[EffortLevel, ...] = (
-    EffortLevel.MINIMAL,
     EffortLevel.LOW,
     EffortLevel.MEDIUM,
     EffortLevel.HIGH,
@@ -198,27 +199,14 @@ _DEEPSEEK_EFFORTS: tuple[EffortLevel, ...] = (
     EffortLevel.MAX,
 )
 
-# DashScope accepts the full effort vocabulary for its hosted DeepSeek V4
-# models. Low/medium currently map to high and xhigh maps to max server-side,
-# but keeping the accepted wire values lets callers migrate without a 400.
+# Preserve the legacy V4 Flash vocabulary; dated models declare canonical
+# levels and protocol-specific aliases independently below.
 _DASHSCOPE_DEEPSEEK_EFFORTS: tuple[EffortLevel, ...] = (
     EffortLevel.LOW,
     EffortLevel.MEDIUM,
     EffortLevel.HIGH,
     EffortLevel.XHIGH,
     EffortLevel.MAX,
-)
-
-# DeepSeek V4.1 Flash exposes Bailian's complete semantic reasoning-effort
-# vocabulary. The endpoint rejects numeric values such as "1" and "100".
-_DASHSCOPE_DEEPSEEK_V41_EFFORTS: tuple[EffortLevel, ...] = (
-    EffortLevel.MINIMAL,
-    EffortLevel.LOW,
-    EffortLevel.MEDIUM,
-    EffortLevel.HIGH,
-    EffortLevel.XHIGH,
-    EffortLevel.MAX,
-    EffortLevel.ULTRA,
 )
 
 _GLM_EFFORTS: tuple[EffortLevel, ...] = (
@@ -261,8 +249,9 @@ _NONE_SPEC = ThinkingSpec(family=ThinkingFamily.NONE)
 
 _DASHSCOPE_KIMI_K27_CODE_SPEC = ThinkingSpec(
     ThinkingFamily.DASHSCOPE,
-    default_thinking_budget=8192,
     supports_thinking_budget=True,
+    supports_disable=False,
+    thinking_enabled_by_default=True,
 )
 
 _DASHSCOPE_GLM52_SPEC = ThinkingSpec(
@@ -277,12 +266,26 @@ _DASHSCOPE_GLM51_SPEC = ThinkingSpec(
     uses_reasoning_effort_param=True,
 )
 
-_DASHSCOPE_QWEN38_SPEC = ThinkingSpec(
+_DASHSCOPE_QWEN4_SPEC = ThinkingSpec(
     ThinkingFamily.DASHSCOPE,
-    (EffortLevel.LOW, EffortLevel.MEDIUM, EffortLevel.HIGH, EffortLevel.XHIGH),
-    EffortLevel.XHIGH,
+    (EffortLevel.LOW, EffortLevel.HIGH, EffortLevel.XHIGH),
+    EffortLevel.HIGH,
+    supports_thinking_budget=True,
     uses_reasoning_effort_param=True,
     thinking_enabled_by_default=True,
+    effort_aliases=(("minimal", "low"), ("medium", "high"), ("max", "xhigh")),
+    responses_disable_effort="none",
+)
+
+_DASHSCOPE_QWEN38_SPEC = ThinkingSpec(
+    ThinkingFamily.DASHSCOPE,
+    (EffortLevel.LOW, EffortLevel.MEDIUM, EffortLevel.XHIGH),
+    EffortLevel.XHIGH,
+    supports_thinking_budget=True,
+    uses_reasoning_effort_param=True,
+    thinking_enabled_by_default=True,
+    effort_aliases=(("minimal", "low"), ("high", "xhigh"), ("max", "xhigh")),
+    responses_disable_effort="none",
 )
 
 _DASHSCOPE_QWEN_HYBRID_SPEC = ThinkingSpec(
@@ -310,7 +313,17 @@ _DASHSCOPE_KIMI_K3_SPEC = ThinkingSpec(
 
 _DASHSCOPE_HOSTED_KIMI_K3_SPEC = ThinkingSpec(
     ThinkingFamily.DASHSCOPE,
-    supports_disable=False,
+    _KIMI_K3_EFFORTS,
+    EffortLevel.MAX,
+    uses_reasoning_effort_param=True,
+    thinking_enabled_by_default=True,
+)
+
+_DASHSCOPE_HOSTED_KIMI_K31_SPEC = ThinkingSpec(
+    ThinkingFamily.DASHSCOPE,
+    (EffortLevel.LOW, EffortLevel.MEDIUM, EffortLevel.HIGH, EffortLevel.MAX),
+    EffortLevel.MAX,
+    uses_reasoning_effort_param=True,
     thinking_enabled_by_default=True,
 )
 
@@ -374,10 +387,27 @@ _ANTHROPIC_FABLE51_SPEC = ThinkingSpec(
     bind_thinking_to_prefix=True,
 )
 
-_OPENAI_GPT56_SPEC = ThinkingSpec(ThinkingFamily.OPENAI, _OPENAI_GPT56_EFFORTS, EffortLevel.MEDIUM)
-_OPENAI_GPT55_SPEC = ThinkingSpec(ThinkingFamily.OPENAI, _OPENAI_EFFORTS, EffortLevel.MEDIUM)
+_OPENAI_GPT56_SPEC = ThinkingSpec(
+    ThinkingFamily.OPENAI, _OPENAI_GPT56_EFFORTS, EffortLevel.MEDIUM, thinking_enabled_by_default=True
+)
+_OPENAI_GPT6_ALWAYS_ON_SPEC = ThinkingSpec(
+    ThinkingFamily.OPENAI,
+    _OPENAI_GPT6_EFFORTS,
+    EffortLevel.MEDIUM,
+    supports_disable=False,
+    thinking_enabled_by_default=True,
+)
+_OPENAI_GPT55_SPEC = ThinkingSpec(
+    ThinkingFamily.OPENAI, _OPENAI_EFFORTS, EffortLevel.MEDIUM, thinking_enabled_by_default=True
+)
 _OPENAI_REASONING_SPEC = ThinkingSpec(ThinkingFamily.OPENAI, _OPENAI_EFFORTS, EffortLevel.HIGH)
-_OPENAI_CODEX_SPEC = ThinkingSpec(ThinkingFamily.OPENAI, _OPENAI_CODEX_EFFORTS, EffortLevel.MEDIUM)
+_OPENAI_CODEX_SPEC = ThinkingSpec(
+    ThinkingFamily.OPENAI,
+    _OPENAI_CODEX_EFFORTS,
+    EffortLevel.MEDIUM,
+    supports_disable=False,
+    thinking_enabled_by_default=True,
+)
 _OPENAI_O_SERIES_SPEC = ThinkingSpec(ThinkingFamily.OPENAI, _OPENAI_O_SERIES_EFFORTS, EffortLevel.HIGH)
 _DEEPSEEK_SPEC = ThinkingSpec(
     ThinkingFamily.OPENAI,
@@ -389,9 +419,32 @@ _DEEPSEEK_SPEC = ThinkingSpec(
 )
 _DASHSCOPE_DEEPSEEK_V41_SPEC = ThinkingSpec(
     ThinkingFamily.DASHSCOPE,
-    _DASHSCOPE_DEEPSEEK_V41_EFFORTS,
+    _DEEPSEEK_EFFORTS,
+    EffortLevel.HIGH,
     uses_reasoning_effort_param=True,
     thinking_enabled_by_default=True,
+    effort_aliases=(("minimal", "low"), ("medium", "high"), ("xhigh", "high"), ("ultra", "max")),
+    responses_disable_effort="none",
+    responses_effort_aliases=(("minimal", "low"), ("medium", "high"), ("xhigh", "high")),
+)
+_DASHSCOPE_DEEPSEEK_PRO_SPEC = ThinkingSpec(
+    ThinkingFamily.DASHSCOPE,
+    (EffortLevel.HIGH, EffortLevel.MAX),
+    EffortLevel.HIGH,
+    uses_reasoning_effort_param=True,
+    thinking_enabled_by_default=True,
+    effort_aliases=(("minimal", "high"), ("low", "high"), ("medium", "high"), ("xhigh", "max")),
+    responses_disable_effort="none",
+)
+_DASHSCOPE_DEEPSEEK_DATED_SPEC = ThinkingSpec(
+    ThinkingFamily.DASHSCOPE,
+    _DEEPSEEK_EFFORTS,
+    EffortLevel.HIGH,
+    uses_reasoning_effort_param=True,
+    thinking_enabled_by_default=True,
+    effort_aliases=(("medium", "high"), ("xhigh", "high")),
+    responses_disable_effort="none",
+    responses_effort_aliases=(("minimal", "low"), ("medium", "high"), ("xhigh", "max")),
 )
 _KIMI_K3_SPEC = ThinkingSpec(ThinkingFamily.KIMI, _KIMI_K3_EFFORTS, EffortLevel.MAX)
 _KIMI_K31_SPEC = ThinkingSpec(
@@ -407,18 +460,21 @@ _KIMI_CODE_K31_SPEC = ThinkingSpec(
     EffortLevel.HIGH,
     supports_disable=False,
     thinking_enabled_by_default=True,
+    effort_aliases=(("ultra", "max"), ("xhigh", "max"), ("medium", "high"), ("minimum", "low"), ("light", "low")),
 )
 _KIMI_CODE_K3_SPEC = ThinkingSpec(
     ThinkingFamily.KIMI,
     _KIMI_K3_EFFORTS,
     EffortLevel.HIGH,
     thinking_enabled_by_default=True,
+    effort_aliases=(("ultra", "max"), ("xhigh", "max"), ("medium", "high"), ("minimum", "low"), ("light", "low")),
 )
 _KIMI_CODE_K28_SPEC = ThinkingSpec(
     ThinkingFamily.KIMI,
     _KIMI_K3_EFFORTS,
     EffortLevel.MAX,
     thinking_enabled_by_default=True,
+    effort_aliases=(("ultra", "max"), ("xhigh", "max"), ("medium", "high"), ("minimum", "low"), ("light", "low")),
 )
 _KIMI_ALWAYS_ON_SPEC = ThinkingSpec(
     ThinkingFamily.KIMI,
@@ -499,6 +555,7 @@ _ZHIPU_GLM53_SPEC = ThinkingSpec(
 
 MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
     "anthropic": {
+        "claude-fable-5-2": _ANTHROPIC_FABLE51_SPEC,
         "claude-fable-5-1": _ANTHROPIC_FABLE51_SPEC,
         "claude-opus-5-5": ThinkingSpec(
             ThinkingFamily.ANTHROPIC_ADAPTIVE,
@@ -542,6 +599,9 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         ),
     },
     "openai": {
+        "gpt-6.3-astra": _OPENAI_GPT6_ALWAYS_ON_SPEC,
+        "gpt-6.2-astra": _OPENAI_GPT6_ALWAYS_ON_SPEC,
+        "gpt-6.2-sol": _OPENAI_GPT6_ALWAYS_ON_SPEC,
         "gpt-6.1-sol": ThinkingSpec(
             ThinkingFamily.OPENAI,
             _OPENAI_GPT6_EFFORTS,
@@ -555,10 +615,18 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
             EffortLevel.MEDIUM,
             thinking_enabled_by_default=True,
         ),
-        "gpt-6-astra": ThinkingSpec(ThinkingFamily.OPENAI, _OPENAI_GPT6_EFFORTS, EffortLevel.MEDIUM),
-        "gpt-6-sol": ThinkingSpec(ThinkingFamily.OPENAI, (EffortLevel.NONE, *_OPENAI_GPT6_EFFORTS), EffortLevel.MEDIUM),
+        "gpt-6-astra": _OPENAI_GPT6_ALWAYS_ON_SPEC,
+        "gpt-6-sol": ThinkingSpec(
+            ThinkingFamily.OPENAI,
+            (EffortLevel.NONE, *_OPENAI_GPT6_EFFORTS),
+            EffortLevel.MEDIUM,
+            thinking_enabled_by_default=True,
+        ),
         "gpt-6-luna": ThinkingSpec(
-            ThinkingFamily.OPENAI, (EffortLevel.NONE, *_OPENAI_GPT6_EFFORTS), EffortLevel.MEDIUM
+            ThinkingFamily.OPENAI,
+            (EffortLevel.NONE, *_OPENAI_GPT6_EFFORTS),
+            EffortLevel.MEDIUM,
+            thinking_enabled_by_default=True,
         ),
         "gpt-5.6": _OPENAI_GPT56_SPEC,
         "gpt-5.6-sol": _OPENAI_GPT56_SPEC,
@@ -581,6 +649,19 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "deepseek-v4-flash-vision-exp": _DEEPSEEK_SPEC,
     },
     "dashscope": {
+        "qwen4-max": _DASHSCOPE_QWEN4_SPEC,
+        "qwen4-35b-a3b": _DASHSCOPE_QWEN4_SPEC,
+        # Live Bailian verification: enable_thinking=False is rejected; True is
+        # accepted. Effort levels and independent budgets remain unverified.
+        "glm-5.4": ThinkingSpec(ThinkingFamily.DASHSCOPE, supports_disable=False, thinking_enabled_by_default=True),
+        "ZHIPU/GLM-5.4": _DASHSCOPE_ZHIPU_GLM53_SPEC,
+        "MiniMax/MiniMax-M4": _MINIMAX_M31_SPEC,
+        "kimi-k3.1-pro": _DASHSCOPE_HOSTED_KIMI_K31_SPEC,
+        "kimi-k3.1-pro-prime": _DASHSCOPE_HOSTED_KIMI_K31_SPEC,
+        "stepfun/step-5": _DASHSCOPE_STEP37_SPEC,
+        "antdigital/Ling-3.1-flash": ThinkingSpec(ThinkingFamily.DASHSCOPE, thinking_enabled_by_default=True),
+        "antdigital/ling-3.2-air": ThinkingSpec(ThinkingFamily.DASHSCOPE, thinking_enabled_by_default=True),
+        "Xing/Xing4.1-Preview": ThinkingSpec(ThinkingFamily.DASHSCOPE, thinking_enabled_by_default=True),
         "glm-5.3-prime": ThinkingSpec(
             ThinkingFamily.DASHSCOPE,
             _ZHIPU_GLM53_EFFORTS,
@@ -599,15 +680,15 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "qwen3.8-max": _DASHSCOPE_QWEN38_SPEC,
         "qwen3.8-max-0902": _DASHSCOPE_QWEN38_SPEC,
         "qwen3.8-max-prime": _DASHSCOPE_QWEN38_SPEC,
-        "qwen3.8-flash": _DASHSCOPE_QWEN_HYBRID_SPEC,
-        "qwen3.8-2.4t-a95b": _DASHSCOPE_QWEN_HYBRID_SPEC,
-        "qwen3.8-27b": _DASHSCOPE_QWEN_HYBRID_SPEC,
+        "qwen3.8-flash": _DASHSCOPE_QWEN38_SPEC,
+        "qwen3.8-2.4t-a95b": _DASHSCOPE_QWEN38_SPEC,
+        "qwen3.8-27b": _DASHSCOPE_QWEN38_SPEC,
         "qwen3.7-max": ThinkingSpec(ThinkingFamily.DASHSCOPE),
         "qwen3.7-plus": ThinkingSpec(ThinkingFamily.DASHSCOPE),
         "qwen3.7-flash": ThinkingSpec(ThinkingFamily.DASHSCOPE),
         "qwen3.6-max-preview": ThinkingSpec(ThinkingFamily.DASHSCOPE),
         "qwen3.6-plus": ThinkingSpec(ThinkingFamily.DASHSCOPE),
-        "qwen3.6-flash": ThinkingSpec(ThinkingFamily.DASHSCOPE),
+        "qwen3.6-flash": _DASHSCOPE_QWEN38_SPEC,
         "qwen3.6-35b-a3b": _DASHSCOPE_QWEN_HYBRID_SPEC,
         "qwen3.6-27b": _DASHSCOPE_QWEN_HYBRID_SPEC,
         "qwen3.5-plus": ThinkingSpec(ThinkingFamily.DASHSCOPE),
@@ -659,24 +740,9 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
             uses_reasoning_effort_param=True,
             thinking_enabled_by_default=True,
         ),
-        "deepseek-v4-pro": ThinkingSpec(
-            ThinkingFamily.DASHSCOPE,
-            _DASHSCOPE_DEEPSEEK_EFFORTS,
-            EffortLevel.HIGH,
-            uses_reasoning_effort_param=True,
-        ),
-        "deepseek-v4-pro-0813": ThinkingSpec(
-            ThinkingFamily.DASHSCOPE,
-            _DASHSCOPE_DEEPSEEK_EFFORTS,
-            EffortLevel.HIGH,
-            uses_reasoning_effort_param=True,
-        ),
-        "deepseek-v4-flash-0731": ThinkingSpec(
-            ThinkingFamily.DASHSCOPE,
-            _DASHSCOPE_DEEPSEEK_EFFORTS,
-            EffortLevel.HIGH,
-            uses_reasoning_effort_param=True,
-        ),
+        "deepseek-v4-pro": _DASHSCOPE_DEEPSEEK_PRO_SPEC,
+        "deepseek-v4-pro-0813": _DASHSCOPE_DEEPSEEK_DATED_SPEC,
+        "deepseek-v4-flash-0731": _DASHSCOPE_DEEPSEEK_DATED_SPEC,
         "deepseek-v4-flash": ThinkingSpec(
             ThinkingFamily.DASHSCOPE,
             _DASHSCOPE_DEEPSEEK_EFFORTS,
@@ -686,6 +752,9 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "deepseek-v4.1-flash": _DASHSCOPE_DEEPSEEK_V41_SPEC,
     },
     "dashscope_token_plan": {
+        "qwen4-max": _DASHSCOPE_QWEN4_SPEC,
+        "glm-5.4": _NONE_SPEC,
+        "kimi-k3.1-pro": _DASHSCOPE_HOSTED_KIMI_K31_SPEC,
         "glm-5.3": _DASHSCOPE_ZHIPU_GLM53_SPEC,
         "deepseek-v4.1-flash-1017": ThinkingSpec(
             ThinkingFamily.DASHSCOPE,
@@ -695,16 +764,22 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
             thinking_enabled_by_default=True,
         ),
         "qwen3.8-max": _DASHSCOPE_QWEN38_SPEC,
-        "qwen3.8-flash": _DASHSCOPE_QWEN_HYBRID_SPEC,
+        "qwen3.8-flash": _DASHSCOPE_QWEN38_SPEC,
         "qwen3.8-max-preview": _DASHSCOPE_QWEN38_PREVIEW_SPEC,
         "qwen3.7-max": ThinkingSpec(ThinkingFamily.DASHSCOPE),
         "qwen3.7-plus": ThinkingSpec(ThinkingFamily.DASHSCOPE),
         "qwen3.6-plus": ThinkingSpec(ThinkingFamily.DASHSCOPE),
-        "qwen3.6-flash": ThinkingSpec(ThinkingFamily.DASHSCOPE),
-        "deepseek-v4-pro": ThinkingSpec(ThinkingFamily.DASHSCOPE, _DEEPSEEK_EFFORTS, EffortLevel.HIGH),
-        "deepseek-v4-pro-0813": ThinkingSpec(ThinkingFamily.DASHSCOPE, _DEEPSEEK_EFFORTS, EffortLevel.HIGH),
-        "deepseek-v4-flash-0731": ThinkingSpec(ThinkingFamily.DASHSCOPE, _DEEPSEEK_EFFORTS, EffortLevel.HIGH),
-        "deepseek-v4-flash": ThinkingSpec(ThinkingFamily.DASHSCOPE, _DEEPSEEK_EFFORTS, EffortLevel.HIGH),
+        "qwen3.6-flash": _DASHSCOPE_QWEN38_SPEC,
+        "deepseek-v4-pro": _DASHSCOPE_DEEPSEEK_PRO_SPEC,
+        "deepseek-v4-pro-0813": _DASHSCOPE_DEEPSEEK_DATED_SPEC,
+        "deepseek-v4-flash-0731": _DASHSCOPE_DEEPSEEK_DATED_SPEC,
+        "deepseek-v4-flash": ThinkingSpec(
+            ThinkingFamily.DASHSCOPE,
+            _DEEPSEEK_EFFORTS,
+            EffortLevel.HIGH,
+            uses_reasoning_effort_param=True,
+            thinking_enabled_by_default=True,
+        ),
         "deepseek-v4.1-flash": _DASHSCOPE_DEEPSEEK_V41_SPEC,
         "deepseek-v3.2": ThinkingSpec(ThinkingFamily.DASHSCOPE),
         "glm-5.1": _DASHSCOPE_GLM51_SPEC,
@@ -716,6 +791,30 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "glm-5.2": _DASHSCOPE_GLM52_SPEC,
     },
     "gemini": {
+        "gemini-4-carbon": ThinkingSpec(
+            ThinkingFamily.GEMINI,
+            _GEMINI_37_EFFORTS,
+            EffortLevel.MEDIUM,
+            supports_disable=False,
+            thinking_enabled_by_default=True,
+            effort_aliases=(("minimal", "low"),),
+        ),
+        "gemini-4-neon": ThinkingSpec(
+            ThinkingFamily.GEMINI,
+            (*_GEMINI_37_EFFORTS, EffortLevel.XHIGH),
+            EffortLevel.HIGH,
+            supports_disable=False,
+            thinking_enabled_by_default=True,
+            effort_aliases=(("minimal", "low"),),
+        ),
+        "gemini-4-hydrogen": ThinkingSpec(
+            ThinkingFamily.GEMINI,
+            (*_GEMINI_37_EFFORTS, EffortLevel.XHIGH),
+            EffortLevel.HIGH,
+            supports_disable=False,
+            thinking_enabled_by_default=True,
+            effort_aliases=(("minimal", "low"),),
+        ),
         "gemini-4-argon": ThinkingSpec(
             ThinkingFamily.GEMINI,
             _GEMINI_37_EFFORTS,
@@ -778,21 +877,24 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
             EffortLevel.MINIMAL,
             supports_disable=False,
         ),
+        # These retired IDs now route to 3.8 Flash and 3.5 Flash Lite.
         "gemini-2.5-pro": ThinkingSpec(
             ThinkingFamily.GEMINI,
             _GEMINI_25_EFFORTS,
-            EffortLevel.HIGH,
+            EffortLevel.MEDIUM,
             supports_disable=False,
         ),
         "gemini-2.5-flash": ThinkingSpec(
             ThinkingFamily.GEMINI,
-            (EffortLevel.NONE, *_GEMINI_25_EFFORTS),
-            EffortLevel.HIGH,
+            _GEMINI_3_EFFORTS,
+            EffortLevel.MINIMAL,
+            supports_disable=False,
         ),
         "gemini-2.5-flash-lite": ThinkingSpec(
             ThinkingFamily.GEMINI,
             (EffortLevel.NONE, *_GEMINI_25_EFFORTS),
             EffortLevel.NONE,
+            effort_aliases=(("minimal", "low"),),
         ),
     },
     "kimi_cn": {
@@ -810,9 +912,11 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "k3": _KIMI_CODE_K3_SPEC,
         "k3-256k": _KIMI_CODE_K3_SPEC,
         "kimi-for-coding": _KIMI_CODE_K28_SPEC,
-        "kimi-for-coding-highspeed": _KIMI_ALWAYS_ON_SPEC,
+        "kimi-for-coding-highspeed": ThinkingSpec(ThinkingFamily.KIMI, thinking_enabled_by_default=True),
     },
     "minimax_cn": {
+        "MiniMax-M4": _MINIMAX_M31_SPEC,
+        "MiniMax-M4-Highspeed": _MINIMAX_M31_SPEC,
         "MiniMax-M3.1-Flash": _MINIMAX_M31_SPEC,
         "MiniMax-M3": ThinkingSpec(ThinkingFamily.MINIMAX),
         "MiniMax-M2.7": ThinkingSpec(ThinkingFamily.MINIMAX),
@@ -821,6 +925,7 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "MiniMax-M2.5-highspeed": ThinkingSpec(ThinkingFamily.MINIMAX),
     },
     "zhipu_cn": {
+        "glm-5.4": _ZHIPU_GLM53_SPEC,
         "glm-5.3-flashx": _ZHIPU_GLM53_SPEC,
         "glm-5.3": _ZHIPU_GLM53_SPEC,
         "glm-5.3-flash": _ZHIPU_GLM53_SPEC,
@@ -839,6 +944,7 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "glm-4.5-flash": ThinkingSpec(ThinkingFamily.ZHIPU),
     },
     "zhipu_cn_codingplan": {
+        "glm-5.4": _ZHIPU_GLM53_SPEC,
         # Standard Model API has FlashX; the subscription does not.
         "glm-5.3-flashx": _NONE_SPEC,
         "glm-5.3": _ZHIPU_GLM53_SPEC,
@@ -849,6 +955,7 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "glm-4.5-air": ThinkingSpec(ThinkingFamily.ZHIPU),
     },
     "volcengine_cn": {
+        "glm-5-4-261123": _VOLCENGINE_GLM_SPEC,
         "doubao-seed-evolving": _VOLCENGINE_SEED_SPEC,
         "doubao-seed-2-1-pro-260915": _VOLCENGINE_SEED_SPEC,
         "doubao-seed-2-1-lite-260915": _VOLCENGINE_SEED_SPEC,
@@ -864,6 +971,7 @@ MODEL_THINKING: dict[str, dict[str, ThinkingSpec]] = {
         "kimi-k3-1-pro-261024": _VOLCENGINE_KIMI_SPEC,
     },
     "volcengine_cn_codingplan": {
+        "glm-5.4": _VOLCENGINE_GLM_SPEC,
         "doubao-seed-evolving": _VOLCENGINE_SEED_SPEC,
         "doubao-seed-2.1-pro": _VOLCENGINE_SEED_SPEC,
         "doubao-seed-2.1-lite": _VOLCENGINE_SEED_SPEC,
@@ -928,11 +1036,10 @@ _THINKING_DISABLE_EFFORTS: frozenset[str] = frozenset({"none", "off", "disable",
 # Families whose providers emit an explicit "thinking on" directive by default
 # when the user has NOT configured ``thinkingEnabled`` (DashScope
 # ``enable_thinking=True``, Kimi/Zhipu ``thinking.type=enabled``). For these an
-# unset config still means the next turn thinks. Most reasoning-effort models
-# (OpenAI/Anthropic/Gemini) instead emit nothing when unset and resolve to off;
-# models with a documented server-side thinking default opt in explicitly.
+# unset config still means the next turn thinks. Effort-driven transports may
+# omit the field; their specs declare the server default or always-on behavior.
 _DEFAULT_ON_FAMILIES: frozenset[ThinkingFamily] = frozenset(
-    {ThinkingFamily.DASHSCOPE, ThinkingFamily.KIMI, ThinkingFamily.ZHIPU}
+    {ThinkingFamily.DASHSCOPE, ThinkingFamily.KIMI, ThinkingFamily.ZHIPU, ThinkingFamily.MINIMAX}
 )
 
 
@@ -953,6 +1060,8 @@ def resolve_thinking_active(
     spec = get_thinking_spec(provider_key or "", model or "")
     if spec.family is ThinkingFamily.NONE:
         return False
+    if not spec.supports_disable:
+        return True
     normalized_effort = normalize_effort(effort)
     if thinking_enabled is False:
         if not spec.supports_disable:

@@ -1,6 +1,6 @@
 # 创建 TSDB 实例
 
-本文覆盖 `ALIYUN::TSDB::HiTSDBInstance` 的实例规格、网络、付费、访问控制、输出与更新决策。
+本文覆盖 `ALIYUN::TSDB::HiTSDBInstance` 的实例规格、网络、付费、访问控制、输出与更新决策。返回 [时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
 
 ## 何时采用
 
