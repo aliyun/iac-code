@@ -230,6 +230,38 @@ def _alias_quotes():
     return calls, outcomes
 
 
+def test_alias_prompt_supplies_five_readonly_quotes_with_equivalent_parameters():
+    from iac_code.tools.cloud.aliyun.aliyun_api import _normalize_runtime_input
+    from scripts.ci.run_ecs_retention_a2a import is_readonly_call
+
+    inputs = [json.loads(line) for line in SCENARIOS["api-aliases"].prompt.splitlines() if line.startswith("{")]
+    calls, outcomes = _alias_quotes()
+    assert len(inputs) == len(calls)
+    for call, raw in zip(calls, inputs):
+        assert raw["product"] == "ecs"
+        assert raw["region_id"] == raw["params"]["RegionId"] == "cn-hangzhou"
+        call["input"] = raw
+        assert is_readonly_call(call)
+    assert all(alias_checks(calls, outcomes).values())
+
+    normalized = [_normalize_runtime_input(raw) for raw in inputs]
+    assert normalized[0] == normalized[1]
+    assert normalized[2] == normalized[3] == normalized[4]
+    assert [item["params"]["PriceUnit"] for item in normalized] == ["Hour", "Hour", "Month", "Month", "Month"]
+
+
+@pytest.mark.parametrize(
+    "alias,canonical", [("SystemDisk.Capacity", "SystemDisk.Size"), ("SystemDisk.1.Category", "SystemDisk.Category")]
+)
+def test_matching_prices_do_not_excuse_a_missing_disk_alias(alias, canonical):
+    calls, outcomes = _alias_quotes()
+    params = calls[1]["input"]["params"]
+    params[canonical] = params.pop(alias)
+    checks = alias_checks(calls, outcomes)
+    assert checks["hour standard and alias quotes agree"]
+    assert not checks[f"successful alias exercised: {alias}"]
+
+
 def test_alias_comparison_does_not_mix_different_resource_configurations():
     calls, outcomes = _alias_quotes()
     before = copy.deepcopy(calls)
