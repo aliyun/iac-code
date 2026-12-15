@@ -11,7 +11,7 @@
 
 ## 查询定位
 
-依据 [DATASOURCE::SAE::Namespace 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)，数据源**没有必填属性**：官方定义中三个查询属性的「必须」列均为「否」，且都是顶层字符串。该结论已对照官方定义核实，声明数据源时按需传入定位条件即可，不存在其他必须补齐的必填项，也无需联网重取页面确认可选性：
+依据 [DATASOURCE::SAE::Namespace 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)，数据源**没有必填属性**：官方定义中三个查询属性的「必须」列均为「否」，且都是顶层字符串。该结论已对照官方定义核实，声明数据源时按需传入定位条件即可，不存在其他必须补齐的必填项：
 
 - `NameSpaceShortId`：短版命名空间 ID，官方推荐用法。不带地域前缀，不超过 20 个字符，仅允许小写英文字母和数字。注意拼写是 `NameSpace`（S 大写）。
 - `NamespaceId`：完整命名空间 ID。与 `NameSpaceShortId` 能否同时传入及优先级，现有摘录未覆盖，需要时查官方资源定义或 `GetResourceType`，不臆造规则。`NamespaceId` 既是查询属性也是输出属性名，按上下文区分。
@@ -36,7 +36,7 @@
 
 ## 可用输出属性
 
-以下是[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)的完整 `Fn::GetAtt` 输出列表（共 19 项，已对照官方页面与 `GetResourceType` 摘要核实）；引用列表内属性可直接照抄书写，无需联网重取确认，字段含义与类型以官方定义为准：
+以下是[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)的完整 `Fn::GetAtt` 输出列表（共 19 项，已对照官方页面与 `GetResourceType` 摘要核实）；字段含义与类型以官方定义为准：
 
 - 标识与归属：`NamespaceId`、`NamespaceName`、`NameSpaceShortId`、`BelongRegion`、`TenantId`、`UserId`
 - 网络：`VpcId`、`VpcName`、`VSwitchId`、`VSwitchName`、`SecurityGroupId`
