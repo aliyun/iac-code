@@ -14,7 +14,7 @@
 
 ## 容量扩展（integer）
 
-取值范围来自官方 schema：
+取值范围来自官方 schema。短期突发流量引发沙箱时，先按[WAF 3.0 实例沙箱与流量高峰排查](knowledge://clouds/aliyun/products/waf/waf-instance-sandbox.md)区分原因，再选择扩展项：
 
 | 属性 | 范围 | 何时需要 |
 | --- | --- | --- |
