@@ -1,3 +1,5 @@
+import pytest
+
 from iac_code.services.capabilities.multimodal import (
     MultiModalSpec,
     get_multimodal_spec,
@@ -63,3 +65,12 @@ def test_builtin_set_excludes_non_multimodal_models():
     assert "deepseek-v4-pro" not in builtin
     assert "deepseek-v4-flash" not in builtin
     assert "qwen3-coder-plus" not in builtin
+
+
+@pytest.mark.parametrize("model", ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-4-argon"])
+def test_saved_gemini_aliases_keep_images_after_leaving_the_picker(model):
+    from iac_code.providers.registry import PROVIDER_REGISTRY
+
+    assert model not in PROVIDER_REGISTRY["gemini"].model_ids
+    assert get_multimodal_spec(model).support_multimodal
+    assert is_model_multimodal(model)

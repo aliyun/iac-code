@@ -32,6 +32,7 @@ class ContextWindowConfig:
     compact_buffer: int
     compact_threshold: float
     preserve_recent_turns: int
+    max_input_tokens: int | None = None
 
 
 _LONG_CONTEXT_BUFFER = 20_000
@@ -39,17 +40,43 @@ _COMPACT_THRESHOLD = 0.93
 _PRESERVE_RECENT_TURNS = 3
 
 
-def _context_config(context_window: int, max_output_tokens: int = 8_192) -> ContextWindowConfig:
+def _context_config(
+    context_window: int, max_output_tokens: int = 8_192, *, max_input_tokens: int | None = None
+) -> ContextWindowConfig:
     return ContextWindowConfig(
         context_window,
         max_output_tokens,
         _LONG_CONTEXT_BUFFER,
         _COMPACT_THRESHOLD,
         _PRESERVE_RECENT_TURNS,
+        max_input_tokens,
     )
 
 
 _MODEL_EXACT_CONFIGS: dict[str, ContextWindowConfig] = {
+    "kimi-k3.1-pro-prime": _context_config(1_048_576, 1_048_576),
+    "antdigital/ling-3.1-flash": _context_config(1_048_576, 262_144),
+    "antdigital/ling-3.2-air": _context_config(1_048_576, 262_144),
+    "xing/xing4.1-preview": _context_config(1_048_576, 131_072),
+    "claude-fable-5-2": _context_config(1_000_000, 128_000),
+    "gpt-6.3-astra": _context_config(1_050_000, 128_000, max_input_tokens=922_000),
+    "gpt-6.2-astra": _context_config(1_050_000, 128_000, max_input_tokens=922_000),
+    "gpt-6.2-sol": _context_config(1_050_000, 128_000, max_input_tokens=922_000),
+    "gemini-4-carbon": _context_config(1_048_576, 65_536),
+    "gemini-4-neon": _context_config(1_048_576, 65_536),
+    "gemini-4-hydrogen": _context_config(1_048_576, 65_536),
+    "qwen4-max": _context_config(1_000_000, 262_144),
+    "qwen4-35b-a3b": _context_config(1_000_000, 262_144),
+    # Shared direct/Bailian ID: use the smaller documented direct capacity.
+    "glm-5.4": _context_config(1_000_000, 128_000),
+    "zhipu/glm-5.4": _context_config(1_048_576, 131_072),
+    "glm-5-4-261123": _context_config(1_048_576, 131_072),
+    # Precise output maxima are not documented for these endpoints. The
+    # conservative metadata default never becomes an optional request limit.
+    "minimax-m4": _context_config(1_000_000),
+    "minimax-m4-highspeed": _context_config(1_000_000),
+    "minimax/minimax-m4": _context_config(1_000_000),
+    "stepfun/step-5": _context_config(1_048_576, 65_536),
     "claude-fable-5-1": _context_config(1_000_000, 128_000),
     "claude-opus-5-5": _context_config(1_000_000, 128_000),
     "claude-sonnet-5-5": _context_config(1_000_000, 128_000),
@@ -109,10 +136,10 @@ _MODEL_EXACT_CONFIGS: dict[str, ContextWindowConfig] = {
     "k3-256k": _context_config(262_144),
     "kimi-for-coding": _context_config(1_048_576),
     "kimi-for-coding-highspeed": _context_config(262_144),
-    "qwen3.8-max": _context_config(1_000_000, 128_000),
-    "qwen3.8-max-0902": _context_config(1_000_000, 128_000),
-    "qwen3.8-max-prime": _context_config(1_000_000, 128_000),
-    "qwen3.8-flash": _context_config(1_000_000, 128_000),
+    "qwen3.8-max": _context_config(1_000_000, 131_072),
+    "qwen3.8-max-0902": _context_config(1_000_000, 131_072),
+    "qwen3.8-max-prime": _context_config(1_000_000, 131_072),
+    "qwen3.8-flash": _context_config(1_000_000, 131_072),
     "qwen3.8-omni-flash": _context_config(1_000_000),
     "qwen3.8-2.4t-a95b": _context_config(1_000_000, 131_072),
     "qwen3.8-27b": _context_config(1_000_000, 131_072),
@@ -121,7 +148,7 @@ _MODEL_EXACT_CONFIGS: dict[str, ContextWindowConfig] = {
     "qwen3.7-plus": _context_config(1_000_000),
     "qwen3.7-flash": _context_config(1_000_000),
     "qwen3.6-plus": _context_config(1_000_000),
-    "qwen3.6-flash": _context_config(1_000_000),
+    "qwen3.6-flash": _context_config(1_000_000, 65_536),
     "qwen3.6-35b-a3b": _context_config(262_144, 65_536),
     "qwen3.6-27b": _context_config(262_144, 65_536),
     "qwen3.5-plus": _context_config(1_000_000),
@@ -154,6 +181,16 @@ _MODEL_EXACT_CONFIGS: dict[str, ContextWindowConfig] = {
     "glm-5.2": _context_config(1_000_000, 128_000),
     "glm-5.1": _context_config(202_752),
     "glm-5": _context_config(202_752),
+    "glm-5-turbo": _context_config(200_000, 128_000),
+    "glm-4.7": _context_config(200_000, 128_000),
+    "glm-4.7-flash": _context_config(200_000, 128_000),
+    "glm-4.7-flashx": _context_config(200_000, 128_000),
+    "glm-4.6": _context_config(200_000, 128_000),
+    "glm-4.5": _context_config(128_000, 96_000),
+    "glm-4.5-air": _context_config(128_000, 96_000),
+    "glm-4.5-x": _context_config(128_000, 96_000),
+    "glm-4.5-airx": _context_config(128_000, 96_000),
+    "glm-4.5-flash": _context_config(128_000, 96_000),
     "minimax-m3": _context_config(1_000_000),
     "minimax-m3.1-flash": _context_config(1_000_000),
     "minimax/minimax-m3.1-flash": _context_config(1_000_000),
@@ -184,7 +221,7 @@ _MODEL_EXACT_CONFIGS: dict[str, ContextWindowConfig] = {
     "deepseek-v4-pro-ga-260813": _context_config(1_048_576, 393_216),
     "deepseek-v4-flash-ga-260731": _context_config(1_048_576, 393_216),
     "glm-5-3-flash-260828": _context_config(1_048_576, 131_072),
-    "kimi-k3-1-pro-261024": _context_config(1_048_576, 131_072),
+    "kimi-k3-1-pro-261024": _context_config(1_048_576, 1_048_576),
     "kimi-k2.8-preview": _context_config(1_048_576),
 }
 
@@ -393,7 +430,8 @@ class ContextManager:
 
     def needs_compaction(self, reserved_output_tokens: int = 0) -> bool:
         total = self.get_total_tokens()
-        threshold = self._config.context_window * self._config.compact_threshold
+        input_window = min(self._config.context_window, self._config.max_input_tokens or self._config.context_window)
+        threshold = input_window * self._config.compact_threshold
         if total <= threshold and total + reserved_output_tokens <= self._config.context_window:
             return False
         # 超阈值但没有可压缩的旧消息（token 权重全落在保留尾部，例如单条超大工具结果）时，

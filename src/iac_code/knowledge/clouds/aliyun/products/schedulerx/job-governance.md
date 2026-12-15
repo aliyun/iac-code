@@ -1,6 +1,6 @@
 # SchedulerX 任务运行治理：重试、并发、超时与告警
 
-字段约束、默认值与输出依据 [`ALIYUN::SchedulerX::Job` 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)；应用侧操作依据[应用管理文档](https://help.aliyun.com/zh/schedulerx/schedulerx-serverless/user-guide/application-management)。
+字段约束、默认值与输出依据 [`ALIYUN::SchedulerX::Job` 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)；应用侧操作依据[应用管理文档](https://help.aliyun.com/zh/schedulerx/schedulerx-serverless/user-guide/application-management)。产品入口与核心选型见[SchedulerX 产品入口](knowledge://clouds/aliyun/products/schedulerx/schedulerx.md)。
 
 ## 何时采用
 
@@ -8,6 +8,7 @@
 - 长任务需要超时阈值，并决定超时后仅告警还是终止任务。
 - 需要配置失败、无 worker、成功等通知，或调整任务优先级。
 - `parallel`/`grid` 类任务需要细化子任务队列、分发、消费和子任务重试。
+- 在已有栈上调整重试、并发、超时或告警取值时，只修改调用方明确请求的属性并保留其余既有配置；更新范围与保留规则见[任务配置迁移与既有配置保护](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)。
 
 ## 依赖与准备
 
