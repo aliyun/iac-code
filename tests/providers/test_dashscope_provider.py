@@ -101,9 +101,9 @@ class TestDashScopeBuildThinkingKwargs:
         p = DashScopeProvider(model="kimi/kimi-k3", api_key="k")
         assert p._build_thinking_kwargs() == {"extra_body": {"preserve_thinking": True}}
 
-    def test_bailian_hosted_kimi_k3_keeps_always_on_thinking(self):
+    def test_bailian_hosted_kimi_k3_can_disable_thinking(self):
         p = DashScopeProvider(model="kimi-k3", api_key="k", thinking_enabled=False)
-        assert p._build_thinking_kwargs() == {"extra_body": {"enable_thinking": True, "preserve_thinking": True}}
+        assert p._build_thinking_kwargs() == {"extra_body": {"enable_thinking": False}}
 
     def test_qwen38_open_model_supports_thinking_budget(self):
         p = DashScopeProvider(model="qwen3.8-2.4t-a95b", api_key="k", thinking_budget=2048)
@@ -161,18 +161,32 @@ class TestDashScopeBuildThinkingKwargs:
             "reasoning_effort": "low",
         }
 
-    @pytest.mark.parametrize("model", ["deepseek-v4-pro", "deepseek-v4-flash", "deepseek-v4-flash-0731"])
-    def test_bailian_deepseek_emits_enable_thinking_and_reasoning_effort(self, model):
+    @pytest.mark.parametrize(
+        "model,expected",
+        [("deepseek-v4-pro", "max"), ("deepseek-v4-flash", "xhigh"), ("deepseek-v4-flash-0731", "high")],
+    )
+    def test_bailian_deepseek_emits_enable_thinking_and_reasoning_effort(self, model, expected):
         p = DashScopeProvider(model=model, api_key="k", effort="xhigh")
         kwargs = p._build_thinking_kwargs()
         assert kwargs == {
             "extra_body": {"enable_thinking": True},
-            "reasoning_effort": "xhigh",
+            "reasoning_effort": expected,
         }
 
     @pytest.mark.parametrize("provider_key", ["dashscope", "dashscope_token_plan"])
-    @pytest.mark.parametrize("effort", ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"])
-    def test_deepseek_v41_flash_forwards_documented_effort(self, provider_key, effort):
+    @pytest.mark.parametrize(
+        "effort,expected",
+        [
+            ("minimal", "low"),
+            ("low", "low"),
+            ("medium", "high"),
+            ("high", "high"),
+            ("xhigh", "high"),
+            ("max", "max"),
+            ("ultra", "max"),
+        ],
+    )
+    def test_deepseek_v41_flash_forwards_documented_effort(self, provider_key, effort, expected):
         provider = DashScopeProvider(
             model="deepseek-v4.1-flash",
             api_key="k",
@@ -182,13 +196,16 @@ class TestDashScopeBuildThinkingKwargs:
 
         assert provider._build_thinking_kwargs() == {
             "extra_body": {"enable_thinking": True},
-            "reasoning_effort": effort,
+            "reasoning_effort": expected,
         }
 
-    def test_deepseek_v41_flash_omits_unsupported_effort(self):
+    def test_deepseek_v41_flash_defaults_unsupported_effort(self):
         provider = DashScopeProvider(model="deepseek-v4.1-flash", api_key="k", effort="100")
 
-        assert provider._build_thinking_kwargs() == {"extra_body": {"enable_thinking": True}}
+        assert provider._build_thinking_kwargs() == {
+            "extra_body": {"enable_thinking": True},
+            "reasoning_effort": "high",
+        }
 
     def test_unknown_model_returns_empty(self):
         p = DashScopeProvider(model="not-real", api_key="k")
@@ -215,7 +232,7 @@ class TestDashScopeThinkingBudgetRequestPolicy:
         _ = [event async for event in provider.stream(messages=[Message.user("hi")], system="")]
 
         call_kwargs = client.chat.completions.calls[0]
-        assert call_kwargs["reasoning_effort"] == "ultra"
+        assert call_kwargs["reasoning_effort"] == "max"
         assert isinstance(call_kwargs["reasoning_effort"], str)
         assert call_kwargs["extra_body"] == {"enable_thinking": True}
 
@@ -302,7 +319,8 @@ class TestDashScopeThinkingBudgetRequestPolicy:
         assert call_kwargs["extra_body"] == {"enable_thinking": False}
         assert "reasoning_effort" not in call_kwargs
 
-    async def test_kimi_k27_code_preserves_thinking_budget_without_output_limit(self):
+    @pytest.mark.parametrize("budget", [None, 4096])
+    async def test_kimi_k27_code_preserves_user_thinking_budget_without_output_limit(self, budget):
         chunks = [
             ns(
                 usage=ns(prompt_tokens=1, completion_tokens=1),
@@ -310,7 +328,7 @@ class TestDashScopeThinkingBudgetRequestPolicy:
             ),
         ]
         client = FakeOpenAIClient(stream_chunks=chunks)
-        provider = DashScopeProvider(model="kimi-k2.7-code", api_key="k")
+        provider = DashScopeProvider(model="kimi-k2.7-code", api_key="k", thinking_budget=budget)
         provider._client = client
 
         _ = [event async for event in provider.stream(messages=[Message.user("hi")], system="")]
@@ -318,11 +336,10 @@ class TestDashScopeThinkingBudgetRequestPolicy:
         call_kwargs = client.chat.completions.calls[0]
         assert "max_completion_tokens" not in call_kwargs
         assert "max_tokens" not in call_kwargs
-        assert call_kwargs["extra_body"] == {
-            "enable_thinking": True,
-            "preserve_thinking": True,
-            "thinking_budget": 8192,
-        }
+        expected = {"enable_thinking": True, "preserve_thinking": True}
+        if budget is not None:
+            expected["thinking_budget"] = budget
+        assert call_kwargs["extra_body"] == expected
         assert "reasoning_effort" not in call_kwargs
 
     async def test_qwen_request_policy_uses_server_output_limit(self):

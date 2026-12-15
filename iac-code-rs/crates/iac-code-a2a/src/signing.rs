@@ -83,10 +83,13 @@ impl AgentCardVerificationOptions {
 
 pub fn canonicalize_agent_card(card: &JsonValue) -> Vec<u8> {
     jws::canonicalize_agent_card(card)
+        .expect("Agent Card must have a canonical JSON representation")
 }
 
 pub fn sign_agent_card_dict(card: &JsonValue, secret: &str, key_id: &str) -> JsonValue {
-    let mut signed = without_signature(card);
+    let normalized =
+        jws::normalize_agent_card(card).expect("Agent Card must match the A2A protobuf schema");
+    let mut signed = without_signature(&json::from_serde(normalized));
     let protected_header = json::object([
         ("alg", json::string(SIGNATURE_ALGORITHM)),
         ("jku", JsonValue::Null),
@@ -161,7 +164,10 @@ pub fn verify_agent_card_dict(
     };
 
     let protected = string_field(signature_data, "protected").unwrap_or_default();
-    let payload = base64url_encode(&canonicalize_agent_card(card));
+    let Ok(canonical) = jws::canonicalize_agent_card(card) else {
+        return AgentCardSignature::invalid("malformed-signature", key_id);
+    };
+    let payload = base64url_encode(&canonical);
     let signing_input = format!("{protected}.{payload}");
     let Some(signature_value) = string_field(signature_data, "signature") else {
         return AgentCardSignature::invalid("malformed-signature", key_id);

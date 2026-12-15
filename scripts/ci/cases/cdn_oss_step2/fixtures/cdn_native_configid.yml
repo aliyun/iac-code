@@ -1,0 +1,28 @@
+StaticRule:
+  Type: ALIYUN::CDN::DomainConfig
+  DependsOn: SiteCdnDomain
+  Properties:
+    DomainNames: !Ref SiteDomainName
+    FunctionList:
+      - FunctionName: condition
+        FunctionArgs:
+          - ArgName: rule
+            ArgValue: >-
+              {"name":"media-route","status":"enable","match":{"logic":"and","criteria":[{"matchType":"uri","matchOperator":"contains","matchValue":["/media/"],"negate":false}]}}
+StaticOriginConfig:
+  Type: ALIYUN::CDN::DomainConfig
+  Properties:
+    DomainNames: !Ref SiteDomainName
+    FunctionList:
+      - FunctionName: origin_dns_host
+        ParentId: !GetAtt StaticRule.ConfigId
+        FunctionArgs:
+          - ArgName: ali_origin_dns_host
+            ArgValue: !GetAtt MediaBucket.DomainName
+      - FunctionName: origin_host
+        ParentId: !GetAtt StaticRule.ConfigId
+        FunctionArgs:
+          - ArgName: origin
+            ArgValue: !GetAtt MediaBucket.DomainName
+          - ArgName: host
+            ArgValue: ali_follow_origin
