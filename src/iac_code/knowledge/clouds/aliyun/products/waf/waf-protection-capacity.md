@@ -1,5 +1,7 @@
 # WAF 3.0 防护模块与容量扩展
 
+返回 [Web应用防火墙（WAF）产品入口](knowledge://clouds/aliyun/products/waf/waf.md)。
+
 本页适用于为 `ALIYUN::WAF3::Instance` 选择防护模块、容量扩展与日志配置。以下均为可选属性，仅在业务明确要求或条件必填时写入，不要因属性存在而默认开启。属性依据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)。计费与版本选择见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)。
 
 ## 防护模块（boolean）与依赖关系
@@ -12,7 +14,7 @@
 
 ## 容量扩展（integer）
 
-取值范围来自官方 schema：
+取值范围来自官方 schema。短期突发流量引发沙箱时，先按[WAF 3.0 实例沙箱与流量高峰排查](knowledge://clouds/aliyun/products/waf/waf-instance-sandbox.md)区分原因，再选择扩展项：
 
 | 属性 | 范围 | 何时需要 |
 | --- | --- | --- |
@@ -26,6 +28,7 @@
 
 - `LogService`（boolean）：是否启用 WAF 实例日志服务。
 - `LogStorage`（integer）：日志存储容量，范围 3–150，单位 TB（官方资源文档）。与布尔开关 `LogService` 是两个不同属性；旧版 `ALIYUN::WAF::Instance` 的同名 `LogStorage` 是必填 string，含义与取值体系不同，不得跨版本套用，见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)。
+- 上述两项属于实例资源，不等于已为某个域名开启日志采集。按域名开启应使用 `ALIYUN::WAF::LogServiceEnable`，其前置依赖、输入与输出约束见[按域名开启 WAF 日志采集](knowledge://clouds/aliyun/products/waf/waf-domain-logging.md)。
 
 ## 易错边界
 

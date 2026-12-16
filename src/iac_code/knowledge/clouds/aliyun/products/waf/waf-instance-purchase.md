@@ -1,11 +1,12 @@
 # WAF 3.0 实例购买与计费选择
 
+返回 [Web应用防火墙（WAF）产品入口](knowledge://clouds/aliyun/products/waf/waf.md)。
+
 本页适用于用 `ALIYUN::WAF3::Instance` 在栈内新建实例、或在已有实例的账号中部署栈时，确定计费、版本、订阅时长、地域分组与复用策略。防护模块与容量扩展见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)。属性依据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)。
 
 ## 计费方式：PayType（string，必填）
 
-- 生成模板优先使用规范取值 `Subscription`（包年包月）与 `PayAsYouGo`（按量付费）。提供的离线 schema 摘要还列出多种拼写与大小写变体（常见示例：`PostPaid`、`PrePaid`、`POST`），完整 AllowedValues 以官方资源定义为准，不要自造变体。
-- 业务判断（[WAF 3.0 计费概述](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/overview-7)）：预算制、业务稳定、中长期使用选包年包月，预付费按购买周期结算；短期、临时或用量波动大的业务选按量付费，后付费按实际用量每天结算一次（以 UTC+8 为准），以 SeCU 为统一计量单元（1 SeCU = 0.05 元），可搭配预付费 SeCU 资源包降低成本，无需续费。
+- 官方规范取值为 `Subscription`（包年包月）与 `PayAsYouGo`（按量付费）。业务判断（[WAF 3.0 计费概述](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/overview-7)）：预算制、业务稳定、中长期使用选包年包月，预付费按购买周期结算；短期、临时或用量波动大的业务选按量付费，后付费按实际用量每天结算一次（以 UTC+8 为准），以 SeCU 为统一计量单元（1 SeCU = 0.05 元），可搭配预付费 SeCU 资源包降低成本，无需续费。
 
 ## 版本：WafVersion（string，可选）
 
@@ -28,15 +29,15 @@
 
 - `false`（官方默认值）：ROS 执行唯一性检查，账号内已存在 WAF3 实例则创建报错。适合要求由本栈唯一新建实例的场景。
 - `true`：不检查唯一性；已存在 WAF3 实例时忽略创建过程；若该实例不是由 ROS 创建的，更新和删除阶段也会被忽略，即被复用实例不受栈生命周期管理。
-- 设计判断：账号内已有可复用的 WAF3 实例时，优先在 WAF 侧直接接入新的防护对象，不重复购买；确需模板兼容「实例已存在」的环境时显式设 `IgnoreExisting: true`，并确认调用方理解上述语义。要求栈内唯一新建时保持 `false`，把唯一性报错当作复用信号排查，而不是反复重试创建。
+- 设计判断：账号内已有可复用的 WAF3 实例时，优先在 WAF 侧直接接入新的防护对象，不重复购买；确需模板兼容「实例已存在」的环境时显式设 `IgnoreExisting: true`，并确认复用实例不受栈管理。要求栈内唯一新建时保持 `false`，把唯一性报错当作复用信号排查。
 
 ## 计费功能调整对属性的影响
 
-[官方计费功能调整公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/announcement-notice-on-adjustments-to-waf-billing-features)（自 2026-05-28 00:00:00 起逐步对新购与存量用户生效）：
+沙箱触发、解除与「保护阈值还是弹性 QPS」的排查取舍见[WAF 3.0 实例沙箱与流量高峰排查](knowledge://clouds/aliyun/products/waf/waf-instance-sandbox.md)；本页保留计费调整与购买边界。[官方计费功能调整公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/announcement-notice-on-adjustments-to-waf-billing-features)（自 2026-05-28 00:00:00 起逐步对新购与存量用户生效）：
 
 - 包年包月：弹性后付费 QPS 默认开启且不支持手动关闭；实际 QPS 超出已购规格（版本内 QPS 与扩展 QPS 之和）时产生后付费账单，未超出则不受影响。
-- 按量付费：流量计费保护阈值功能取消，统一按实际 QPS 生成账单。
-- schema 仍保留 `ElasticQps`（integer，范围 0–60000）与 `TrafficBillingProtectionThreshold`（integer，范围 1000–100000）。任务明确要求时按 schema 写入，但不要假设阈值仍能封顶账单、或弹性 QPS 仍可手动关闭；当前计费行为以公告与官方文档为准。
+- 按量付费：流量计费保护阈值功能取消，统一按实际 QPS 生成账单；QPS 超用进入沙箱的机制取消，统一设定最高保障水位（中国内地 100,000 QPS、非中国内地 50,000 QPS）。
+- schema 仍保留 `ElasticQps`（integer，范围 0–60000）与 `TrafficBillingProtectionThreshold`（integer，范围 1000–100000）。模板中仍声明这些属性时按 schema 范围核对，但不要假设阈值仍能封顶账单、或弹性 QPS 仍可手动关闭；当前计费行为以公告与官方文档为准。
 
 ## 退订与关闭边界
 
@@ -49,8 +50,8 @@
 ## 结构、输出与更新行为
 
 - 已核实属性均位于 `Properties` 顶层（`Properties.<属性名>`），为扁平结构，不含嵌套配置对象或列表项；涉及嵌套字段先查官方 schema，不得凭字段名或 API/SDK 参数推断 ROS 层级。
-- 已确认可用输出仅 `InstanceId`，最短片段：`{"Fn::GetAtt": ["<WAF实例逻辑ID>", "InstanceId"]}`，可供后续防护配置引用；需要其他输出属性时先查官方 schema 确认。
-- 官方属性表对全部属性（含 `PayType`、`Region`、`Period`、`PeriodUnit`、`AutoPay`、`FraudDetection`、`IgnoreExisting`、`LogStorage` 等）均标注「允许更新：否」。不要假设变更配置可通过栈内更新完成；调整配置前查官方属性表或 ROS `GetResourceType` 确认处理方式（如是否触发替换或中断），无法确认时在交付说明中明示。
+- 已确认可用输出仅 `InstanceId`，后续防护配置可从本实例资源读取该输出，例如 `{"Fn::GetAtt": ["<WAF3实例资源>", "InstanceId"]}`。实例状态等只读信息按对应查询接口自身支持的返回属性核对，不能当作本创建资源的输出属性。
+- 官方属性表对全部属性（含 `PayType`、`Region`、`Period`、`PeriodUnit`、`AutoPay`、`FraudDetection`、`IgnoreExisting`、`LogStorage` 等）均标注「允许更新：否」。不要假设变更配置可通过栈内更新完成；调整配置前查官方属性表或 ROS `GetResourceType` 确认处理方式（如是否触发替换或中断）。
 
 ## 易错边界
 
@@ -59,3 +60,4 @@
 - `Period` 与 `PeriodUnit` 组合不合法（如 Month × 2）会被校验拒绝。
 - 把 schema 保留属性当作功能仍有效：`TrafficBillingProtectionThreshold` 对应的产品功能已取消。
 - 假设属性可在栈内更新；官方属性表标注全部属性不允许更新。
+- 需要读取实例 ID 时改用只读查询接口的返回属性，或把非 `InstanceId` 属性当作本资源输出。
