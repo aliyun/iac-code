@@ -38,7 +38,7 @@
 
 ## 与只读查询刷新的区别
 
-`DATASOURCE::DRDS::DrdsDB` 是按库名的只读查询资源（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)）；`RefreshOptions`（`Always`、`Never`）只控制该数据源资源在栈更新时的刷新策略，不是修改数据库配置或重放建库属性的开关，也不能绕过创建资源的不允许更新结论。建库资源的变更可行性仍按本页判定。
+`DATASOURCE::DRDS::DrdsDB` 是按库名的只读查询资源（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)）；`RefreshOptions`（`Always`、`Never`）只控制该数据源资源在栈更新时的刷新策略，不是修改数据库配置或重放建库属性的开关，也不能绕过创建资源的不允许更新结论。数据源两个输入属性允许更新均为“是”，但允许更新不等于每次栈更新都重新查询；默认 `Never` 在栈更新时不刷新，生效条件与更新后输出复核见[只读查询刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)。建库资源的变更可行性仍按本页判定。
 
 ## 依赖与容易踩什么坑
 
