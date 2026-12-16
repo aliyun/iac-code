@@ -17,6 +17,7 @@
 - 实例使用 SWAS 防火墙控制入方向流量，出方向默认允许，不套用 ECS 安全组。
 - 默认放行端口随操作系统不同：Linux 为 TCP 22、80、443；Windows 为 TCP 3389、80、443；ICMP 默认放行。
 - 最多可创建 50 条规则；25 端口默认禁用，发邮件优先使用 465。按最小授权原则配置业务端口与来源地址。
+- 公网访问异常先按[实例不可用与公网访问异常排查](knowledge://clouds/aliyun/products/swas/troubleshooting.md)核对 `DdosStatus`/`BusinessStatus`，再查防火墙端口与规则。
 
 ## 计费口径
 
