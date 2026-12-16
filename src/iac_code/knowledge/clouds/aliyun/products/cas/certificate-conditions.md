@@ -2,27 +2,28 @@
 
 返回 [SSL 证书（CAS）产品入口](knowledge://clouds/aliyun/products/cas/cas.md)。
 
-用环境开关决定是否创建证书资源（如仅某一环境上传证书、其余环境跳过）时，按以下方式组织条件、资源与输出。条件部署的通用结构见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+本页适用于按环境开关条件化创建证书资源，或续期/私钥轮换时切换环境分支与输出；无条件的单资源上传见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)。用环境开关决定是否创建证书资源（如仅某一环境上传证书、其余环境跳过）时，按以下方式组织条件、资源与输出。条件部署的通用结构见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
 
 ## 开关参数与条件
 
 1. 声明 String 开关参数，用 `AllowedValues` 枚举全部环境值，取值由调用方提供。
 2. 在 `Conditions` 中为每个环境值用 `Fn::Equals` 定义条件：第一个操作数 `Ref` 开关参数，第二个为对应环境值，如 `{"Fn::Equals": [{"Ref": "<环境参数名>"}, "<环境值>"]}`。
 3. 资源通过 `Condition` 字段挂载对应条件。
-4. 依赖该资源的输出（`Fn::GetAtt` 或 `Ref`）挂载同一 `Condition`，避免条件为假时引用未创建的资源。
+4. 只读取该条件资源的输出（`Fn::GetAtt` 或 `Ref`）挂载同一 `Condition`，避免条件为假时引用未创建的资源；跨沿用/新建分支返回不同 ID 的稳定输出见下文切换规则。
 
 为每个环境值各声明一个条件时，跳过类环境可只声明条件、不挂载任何资源或输出；未被引用的条件不影响模板合法性。
 
-## 敏感与长文本参数
+## 续期或私钥轮换时的条件分支与输出切换
 
-证书内容与私钥的参数化提供及私钥保护见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)。
+续期或私钥轮换不能按「改参数原地更新」设计；不可更新属性范围、沿用既有证书还是以新名称新建的判定顺序与新名称唯一性范围见[上传并纳管已有证书·变更与轮换的适用边界](knowledge://clouds/aliyun/products/cas/certificate-upload.md)。落到条件部署上，按以下顺序切换：
 
-## 参数 AssociationProperty 的取舍
+1. **逐环境定分支**：先按环境开关确定每个环境是沿用既有证书还是纳管新内容，再决定该环境是否声明新的 `Certificate` 资源；沿用分支不新建资源。
+2. **新建分支挂条件**：新建的 `Certificate` 挂载该环境对应的 `Condition`，名称与证书材料按上传专题的变更要求提供。
+3. **切换下游引用**：新建分支的下游引用改指新证书的 `CertId`（`Fn::GetAtt`）；沿用分支继续引用既有 `CertId`，既有 ID 来自栈外时经调用方参数传入，不引用本栈未创建的资源。下游资源若按环境条件化创建，挂载与所引用证书分支一致的条件，避免引用未创建证书。
+4. **切换条件化输出**：先确定输出在哪些环境存在。只读取某环境新建资源的分支输出，挂载与该资源相同的 `Condition`；跳过类环境不创建输出，也不引用未创建资源。若同一输出名在沿用与新建环境都要返回 ID，输出存在条件须覆盖这两类环境（所有环境均返回时可不挂 `Condition`），不能只挂新建资源条件；在 `Value` 中用 `Fn::If` 选择沿用分支的既有 ID 参数与新建分支的新 `CertId`，不为同一输出名写多个冲突定义。逐分支确认被选中的取值只引用已创建资源或可用参数。`Fn::If` 在 `Outputs` 属性值中受支持，`Condition` 为 true 才创建输出，语法见[官方 Fn::If 文档](https://help.aliyun.com/zh/ros/user-guide/function-if)与[ROS Outputs 语法](https://help.aliyun.com/zh/ros/user-guide/outputs)。
+5. **逐分支回读核对**：每个环境分支核对「资源是否创建 → 下游与输出引用目标 → 输出是否存在及其 `Condition`」一致，避免条件为假时引用未创建资源、沿用分支误挂新建条件导致输出缺失，或输出仍指向旧证书。
+6. **不假定旧证书被自动替换或清理**：切换期新旧证书可能并存，引用须明确指向目标证书。
 
-`AssociationProperty` 是 `Parameters` 下对应参数定义内的元信息（控制台候选值关联），不是资源属性，取值必须有官方来源，不得猜测：
+## 参数与输出的字段边界
 
-- CAS 的 PEM 长文本参数（`Cert`、`Key`）与证书名称、环境开关等短字符串参数，官方文档均未给出可用的关联取值，不得凭字段用途或文本长度推断（如假定长文本对应某个多行输入关联值）。
-- 通用参数规范可能要求所有参数添加该元信息，但无官方来源取值时不得编造：无明确需求时省略 `AssociationProperty`，保留 `Label` 与参数分组，并如实说明该值未确认。
-- 需要确认时检索 ROS 官方参数文档中对应产品的 `AssociationProperty` 说明；仍无法确认则如实标注未确认，不得编造。
-
-参数 `Label` 与分组按 [ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md) 执行。
+参数命名与绑定复核、必填且无默认值的表达、私钥 `NoEcho`、`AssociationProperty` 取舍（环境开关参数同样适用）、输出是否附加 `Label` 等结论见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的输入、参数与输出小节，本页不重复。下游引用创建资源实际返回的属性，创建与只读查询资源的返回属性分别按官方页核对。
