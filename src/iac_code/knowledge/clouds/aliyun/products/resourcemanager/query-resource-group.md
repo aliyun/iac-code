@@ -24,7 +24,7 @@
 
 ## 调用方绑定与输出核对
 
-- 调用方点名的数据源逻辑 ID、参数名、输出名与引用表达式逐字保留；业务场景词只描述需求语境，不是 ROS 类型、逻辑 ID 或属性名，未点名的资源、参数与字段不得据此补写。调用方要求「无默认值的必填输入」时，必填性用不设 `Default` 表达，不要自动翻译成 `Required: true`；`Required`、`MinLength`/`MaxLength` 等参数元数据仅在调用方逐字点名时写入，也不把资源属性的长度或取值约束自动映射为参数字段。参数语义见[ROS 模板结构（Parameters）官方文档](https://help.aliyun.com/zh/ros/user-guide/overview-10)。账号 ID 的返回属性名是 `AccountId`，完整 `Fn::GetAtt` 写法见「输出与引用」。
+- 调用方点名的数据源逻辑 ID、参数名、输出名与引用表达式逐字保留；业务场景词只描述需求语境，不是 ROS 类型、逻辑 ID 或属性名，未点名的资源、参数与字段不得据此补写；但调用方用来指名资源的名称仍是逻辑 ID，须逐字保留、不得改用类型短名，见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)「调用方绑定与引用一致性」。调用方要求「无默认值的必填输入」时，必填性用不设 `Default` 表达，不要自动翻译成 `Required: true`；`Required`、`MinLength`/`MaxLength` 等参数元数据仅在调用方逐字点名时写入，也不把资源属性的长度或取值约束自动映射为参数字段。参数语义见[ROS 模板结构（Parameters）官方文档](https://help.aliyun.com/zh/ros/user-guide/overview-10)。账号 ID 的返回属性名是 `AccountId`，完整 `Fn::GetAtt` 写法见「输出与引用」。
 - 区分「属性名」与「参数名」：调用方只点名要把 `ResourceGroupId` 属性传给本数据源而未点名参数名时，该组 ID 是外部输入，为它声明专用 `String` 参数且不设 `Default`；参数名按资源逻辑 ID 拼接属性原名的约定命名（例如逻辑 ID 为 `GroupQuery` 时是 `GroupQueryResourceGroupId`），属性用 `{"Ref": "<该参数名>"}` 绑定。调用方明确以「参数」点名时才逐字保留该名；不要把属性名自动当作未点名参数的参数名，也不复用角色或其他资源的输入。
 - `ResourceGroupId` 是本数据源的查询输入。同一模板还声明其他资源时，先核对这些资源自身 schema 是否包含资源组字段，不能因语义相近把组 ID 绑定到无关属性；`ALIYUN::ResourceManager::Role` 的输入与输出均不承载资源组 ID 或组元数据。
 - 需要账号 ID 时按「输出与引用」读取实际返回属性 `AccountId`；不要直接引用数据源资源自身，也不要用 `ResourceGroupId` 返回值替代账号、状态、标签等元数据。查询被条件跳过后的 ID 与元数据处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「下游引用处置」。
