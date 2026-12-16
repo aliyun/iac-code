@@ -6,13 +6,15 @@
 
 同一模板服务多环境，调用方用 `String` 环境参数（可用 `AllowedValues` 限定）决定是否创建角色或执行资源组查询；条件不成立的资源不创建、不执行。调用方未要求条件时不声明 `Conditions`，无需按本页排查。
 
+资源组场景先分清目的：只传已有资源组 ID 时无需声明数据源，调用方直接传 ID；需要账号、状态、标签等元数据才查询。选型与属性判断见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「只传组 ID 与查询元数据」，查询目标绑定与账号 ID 输出核对见同页「调用方绑定与输出核对」。
+
 ## 条件链与语义核对
 
 逐环节核对，任一不一致可致条件永不成立或启用环境颠倒：
 
 1. 调用方实际取值 → `Fn::Equals` 的比较字面量（`Ref` 环境参数）→ 字面量须在参数 `AllowedValues` 中，拼写、大小写一致。
 2. 资源所挂 `Condition` 名与 `Conditions` 声明逐字一致，不另造同语义条件；调用方要求保留的条件与参数不因排查删除。
-3. 名称一致仍须核语义：字面量须对应调用方要求新建角色的环境，挂成另一个合法条件会颠倒启用环境；资源与输出各挂不同条件时，先按启用语义判定哪方挂错并修正，再确认该环境跳过是否预期。
+3. 名称一致仍须核语义：字面量须对应调用方要求启用该资源的环境（创建角色或执行查询），挂成另一个合法条件会颠倒启用环境；资源与输出各挂不同条件时，先按启用语义判定哪方挂错并修正，再确认该环境跳过是否预期。
 
 最短常见示例：
 
@@ -22,16 +24,24 @@
 
 控制参数误绑到业务属性的修正见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)「调用方绑定与引用一致性」。
 
-## 下游引用处置
+## 下游引用处置：角色
 
-被跳过资源的 `Ref`/`Fn::GetAtt` 引用项须携带与该资源同名且启用语义正确的 `Condition`，否则栈失败；资源组查询同理，仅返回属性集合不同。
+被跳过资源的 `Ref`/`Fn::GetAtt` 引用项须携带与该资源同名且启用语义正确的 `Condition`，否则栈失败。
 
 1. **全模板引用清单**：查 `Fn::GetAtt` 第一元素为该角色逻辑 ID 的表达式与直接 `Ref` 该角色的位置，覆盖其他资源 Properties 与全部 Outputs（不能只看 Outputs）；逐项记录引用属性（`Arn`、`RoleId`、`RoleName` 等）、位置与条件状态（同条件/无条件/不同条件）。
 2. **逐项择一处置并记录理由**，不同引用项可不同：
    - 同条件跳过：引用项只在新建角色的环境才有意义时，按上述条件规则一并跳过；被跳过资源自身的下游引用继续按清单追查，避免失败点后移。
-   - 复用既有角色：引用项在该环境也必须存在、且设计上本就复用栈外既有角色时，由调用方经专用输入参数传入既有标识，引用处改为 `{"Ref": "<参数名>"}`。**标识语义核对**：`Arn` 与 `RoleId` 不可互替，需要哪种与调用方确认；该参数须是调用方为既有标识指定的专用输入，不得挪用新建角色的创建输入（`RoleName` 是角色名，不是 `Arn`/`RoleId`）或其他资源输入；既有角色须实际存在、策略允许预期主体扮演（云端核实）。
-   - 随环境切换：同一引用项需在新建角色输出与既有标识间切换时，条件函数写法官方摘录未确认，先查[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)与官方定义，不臆造函数或取值。
+   - 复用既有角色：引用项在该环境也必须存在、且设计上本就复用栈外既有角色时，由调用方经专用输入参数传入既有标识，引用处改为 `{"Ref": "<参数名>"}`。**标识语义核对**：`Arn` 与 `RoleId` 不可互替，需要哪种与调用方确认；该参数须是调用方为既有标识指定的专用输入，不得挪用新建角色的创建输入（`RoleName` 是角色名，不是 `Arn`/`RoleId`）或其他资源输入（包括资源组 ID）；既有角色须实际存在、策略允许预期主体扮演（云端核实）。
+   - 随环境切换：同一引用项需在新建角色输出与既有标识间切换时，条件函数写法官方摘录未确认，先查[ROS 条件（Conditions）官方文档](https://help.aliyun.com/zh/ros/user-guide/conditions)与官方定义，不臆造函数或取值。
    两分支均保留角色自身条件，不为消错删条件或强行创建。
 3. **修正后重扫**：按第 1 步清单逐项确认处置已落地、无遗漏项，不用一句“已加条件”代替逐项结论；实际创建与输出以栈事件和返回为准。
 
-依据：[ALIYUN::ResourceManager::Role 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-role) 的 `Fn::GetAtt` 返回值。
+## 下游引用处置：资源组查询
+
+对被跳过的 `DATASOURCE::ResourceManager::ResourceGroup`，同样先做全模板引用清单（覆盖其他资源 Properties 与全部 Outputs），再按引用目的分流：
+
+- 只需资源组 ID：复用为该组 ID 声明的专用输入参数，引用处用 `{"Ref": "<参数名>"}`；参数名在调用方点名时逐字保留，未点名时按资源逻辑 ID 拼接属性原名的约定命名，规则见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「调用方绑定与输出核对」。若下游输出/资源本身也被条件控制，按调用方要求保持条件关联；不要改为引用被跳过数据源的 `ResourceGroupId` 返回值，也不得挪用角色 `RoleId`/`Arn`。
+- 需要组元数据（`AccountId`、`Status`、`RegionStatuses`、`Name`、`DisplayName`、`CreateDate`、`Tags`）：引用项必须携带与数据源同名且启用语义正确的 `Condition`，随查询一起跳过；若该环境确实仍需这些元数据，应不跳过查询或改为已核来源，不留无条件 `Fn::GetAtt`，也不得改用角色输出替代。需要标签时另核 `IncludeTags`；需要栈更新后的最新元数据另核 `RefreshOptions`；取值与输出语义见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「依赖与配置判断」「输出与引用」。
+- 角色与查询各自核对返回属性：数据源返回组元数据，`RoleId`、`Arn` 属于角色。组 ID 与组元数据的区分及引用写法见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「只传组 ID 与查询元数据」；输出属性核对见同页「调用方绑定与输出核对」。
+
+依据：[ALIYUN::ResourceManager::Role 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-role) 与[DATASOURCE::ResourceManager::ResourceGroup 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-resourcemanager-resourcegroup) 的 `Fn::GetAtt` 返回值。
