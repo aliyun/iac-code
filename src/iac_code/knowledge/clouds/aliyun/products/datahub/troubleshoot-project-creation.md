@@ -34,7 +34,7 @@
 ## 属性绑定与输出引用
 
 - `Comment` 是描述业务信息的属性，应绑定为该描述值声明的参数；控制资源是否创建的开关值属于条件控制，不应填入业务属性。误绑定不必然在校验层失败：取值可能恰好落在 3~1024 字节内而成功创建，但描述内容与业务预期不符，需按业务含义逐项核对绑定。
-- 出现输入参数问题时，逐个资源核对每个属性的引用来源：所引参数是否就是为本属性业务值声明的输入，是否误用了另一个输入（如调度开关），下游引用（如同栈 Topic 的 `ProjectName`）取的是否为项目名称值。
+- 出现输入参数问题时，逐个资源核对每个属性的引用来源：所引参数是否就是为本属性业务值声明的输入，是否误用了另一个输入（如调度开关），下游引用（如同栈 Topic 的 `ProjectName`）取的是否为项目名称值。Topic 侧的必填输入集合、传参与取值限制见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/create-project-topic.md)与[选择 DataHub 记录类型与存储配置](knowledge://clouds/aliyun/products/datahub/select-record-type.md)。
 - 出现输出或类型错误时，先核对引用的资源类型及其支持的返回属性：Project 的 `Fn::GetAtt` 仅返回 `ProjectName`（列表见主入口）。`Fn::GetAtt` 的第一个元素必须是模板中实际声明的 `ALIYUN::DATAHUB::Project` 资源逻辑 ID，不是 `ProjectName` 属性值，也不是资源类型名。创建与只读查询各自支持的返回属性不一定相同，不得相互套用；`Ref` 的返回值未被现有证据覆盖，需要时按主入口查询入口核实。
 
 ## 依赖与后续排查
@@ -45,7 +45,7 @@
 
 ## 易错边界
 
-- 用字符数解释 `Comment` 约束、漏掉 3 字节下限或字节口径，是最常见的排查误区；把 Project 的 `Comment` 约束套用到 Topic 的 `Comment`，或把 Topic 的未知约束反向套用到 Project，同样会造成误判。
+- 用字符数解释 Project `Comment` 约束、漏掉 3 字节下限或字节口径，是最常见的排查误区；Project 为 3~1024 个字节、Topic 为 3~1024 个字符（见主入口与 [Topic 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)），把两者互相套用同样会造成误判。
 - `ProjectName` 首字符不是小写英文字母或包含不允许字符，会被命名约束拒绝。
 - 名称与描述创建后不可更新；变更不能靠栈更新完成，需另行评估替代方案。
 - 模板离线校验通过不代表云端创建成功；库存、权限与部署结果另行确认。
