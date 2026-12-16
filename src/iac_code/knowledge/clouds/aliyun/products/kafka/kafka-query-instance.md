@@ -8,7 +8,7 @@
 
 `InstanceId`（string，必填，允许更新）按实例来源选择接法（占位符替换为实际逻辑 ID 与参数名）：
 
-- 复用栈外实例：只声明数据源，`InstanceId` 由无默认值 String 参数传入（绑定与类型见入口「关键操作判断」），不依赖模板内的实例资源：
+- 复用栈外实例：只声明数据源，`InstanceId` 由无默认值 String 参数传入（绑定与类型见[外部输入专题](knowledge://clouds/aliyun/products/kafka/kafka-external-input-binding.md)），不依赖模板内的实例资源：
 
   ```json
   "InstanceId": {"Ref": "<参数名>"}
