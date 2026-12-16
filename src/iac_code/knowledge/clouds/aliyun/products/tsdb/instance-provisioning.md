@@ -1,6 +1,6 @@
 # TSDB 实例选型与创建边界
 
-本文说明 `ALIYUN::TSDB::HiTSDBInstance` 的停售选型、输入绑定、付费与时长排查和更新边界。返回 [时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
+本文说明 `ALIYUN::TSDB::HiTSDBInstance` 的停售选型、输入绑定、付费与时长排查、输出引用与变更分流。返回 [时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
 
 ## 停售条件下的需求分流
 
@@ -12,7 +12,7 @@
 
 - 新增时序容量：先完成下方核对；未确认目标账号、地域当前仍可创建前，不把新建 `ALIYUN::TSDB::HiTSDBInstance` 当作可行路径，按官方提示把 Lindorm 作为新增需求的评估方向。
 - 复用既有实例：已有满足需求的实例优先复用实例 ID，由调用方传入并确认账号、地域与引擎，不要为建库或建账号重复建实例。声明 `ALIYUN::TSDB::HiTSDBInstance` 资源表示由栈新建；选择复用外部既有实例时，把既有实例 ID 传给下游资源，不保留仅用于新建的实例资源声明。模板里已写有实例资源，也不是当前可新建的证据。
-- 维护存量实例：续费、扩容、迁移或下线按最新官方通知与实例实际状态决定；停售提示不能推出存量实例已停服，也不能推出存量不受影响。通过本 ROS 资源修改 `InstanceClass` 或 `InstanceStorage` 不是原地扩容路径（两者不可更新，见下文“输出与更新”）；若该变更按替换处理，等同再新建一个实例，仍受停售与目标账号、地域可创建安排的约束。
+- 维护存量实例：续费、扩容、迁移或下线按最新官方通知与实例实际状态决定；停售提示不能推出存量实例已停服，也不能推出存量不受影响。通过本 ROS 资源修改 `InstanceClass` 或 `InstanceStorage` 不是原地扩容路径（两者不可更新）；若该变更按替换处理，等同再新建一个实例，仍受停售与目标账号、地域可创建安排的约束。
 - 确需新建：仅当官方通知或目标账号、地域的实际安排确认当前仍允许新建，且业务确需 TSDB 时，才按下文规格、网络、付费与更新边界创建。
 
 选型核对项：
@@ -27,20 +27,20 @@
 - 停售提示与通知只说明售卖状态和建议方向，不承诺 Lindorm 与 TSDB 的兼容性、数据迁移能力，也不说明 Lindorm 是否支持 ROS 部署；这些结论分别查 Lindorm 官方资料、迁移文档与 ROS 资源目录。
 - 通知未说明的账号、地域例外或存量处置方式保持待查，不在选型结论或模板中臆断。
 - TSDB 实例停售与 TSDB for InfluxDB® 版退市是不同事项，后者见[建库专题](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)，不要混用两份通知的结论。通知只反映发布时点的售卖状态与影响，不能作为任何实例形态当前仍可购买的依据；InfluxDB® 当前安排以建库专题引用的资源页提示和最新官方公告为准。
-- 官方入口未返回售卖信息不改变已核实的停售前提，也不证明当前仍可创建；未确认项保持待查，不默认新建可行。资源用途、必填性、类型、返回属性与更新标记以官方 ROS 资源页或 `GetResourceType` 为准，底层产品 API 元数据不能替代 ROS 资源定义。
+- 官方入口未返回售卖信息不改变已核实的停售前提，也不证明当前仍可创建；未确认项保持待查，不默认新建可行。资源用途、必填性、类型、返回属性与更新标记以官方 ROS 资源页或 `GetResourceType` 为准，底层产品 API 元数据不能替代 ROS 资源定义；元数据查询临时不可用不证明资源类型或属性不受支持，改用官方 ROS 资源页核对，仍无法确认的保持待查。
 
 ## 规格与容量
 
 - `InstanceClass` 是实例规格字符串；`InstanceStorage` 是以 GB 为单位的整数容量，两者不能混淆。
 - 若 ROS 元数据英文摘要与中文属性表冲突，以资源 schema 约束和中文属性表核对语义；不要把 `InstanceClass` 当作容量、`DiskCategory` 当作请求 ID 或 `PayType` 当作 VPC ID。
-- 官方资源文档列出的常见规格示例包括 `tsdb.1x.basic`、`tsdb.3x.basic`、`tsdb.4x.basic`、`tsdb.12x.standard`、`tsdb.24x.standard`、`tsdb.48x.large`、`tsdb.96x.large`，同时也列出 `influxdata.n1.*`（如 `influxdata.n1.xlarge`）。官方资料未给出规格名与实例引擎的对应关系，不要凭规格前缀推断引擎，也不要据此判断能否配套建库、建账号资源；引擎以本资源返回的 `EngineType` 或既有实例的实际引擎为准。区域可售情况与规格、引擎的对应安排以当前资源 schema 和售卖信息为准，不要把示例列表当作完整白名单。
-- 官方资源文档按规格给出容量边界：基础版和标准版为 40–6000 GB，旗舰版为 320–32000 GB；ROS schema 的整体范围为 40–32000 GB。先确定规格，再选择容量，不要用整体范围替代按规格判断。
+- 官方资源页按版本标注规格：`tsdb.1x.basic`、`tsdb.3x.basic`、`tsdb.4x.basic` 为基础版，`tsdb.12x.standard`、`tsdb.24x.standard` 为标准版，`tsdb.48x.large`、`tsdb.96x.large` 为旗舰版；另列 `influxdata.n1.*`（如 `influxdata.n1.xlarge`）。以上为常见示例，完整枚举以官方资源页为准，勿当校验白名单。官方未给出规格名与引擎的对应关系，勿凭前缀推断引擎或判断能否配套建库、建账号；引擎以返回的 `EngineType` 或既有实例实际引擎为准。区域可售安排以当前 schema 与售卖信息为准。
+- 容量边界按版本判断：基础版与标准版 40–6000 GB，旗舰版 320–32000 GB；schema 整体范围 40–32000 GB 不能替代按规格判断。先按上述版本定出档位再选 `InstanceStorage`；扩存储或改规格按目标规格档位核对目标容量。
 
 ## 网络与可选配置
 
 - 首次建栈或需要环境隔离时，可在同一栈中创建 VPC 和交换机后引用其 ID；已有企业网络或需要固定部署位置时，由调用方传入 `VPCId`、`VSwitchId`、`ZoneId`。复用既有网络或实例前，确认资源仍存在且属于目标账号与地域。
-- 创建实例的必填输入共五项：`InstanceClass`、`InstanceStorage`、`VPCId`、`VSwitchId`、`ZoneId`，官方属性表均标记必填且未给出默认值。用 ROS 参数承载时，`InstanceStorage` 对应 Number，其余四项对应 String；五项均须由部署方提供，不要臆造默认值。
-- 逐项核对语义绑定：`InstanceClass` 与 `InstanceStorage` 不互换、不共用同一输入；`VPCId`、`VSwitchId`、`ZoneId` 分别对应 VPC、交换机与可用区，`VSwitchId` 指定的交换机必须属于 `VPCId` 指定的 VPC，`ZoneId` 需与实际部署可用区一致。本资源不接受 `InfluxDBDatabase` 的 `DBName` 或 `InfluxDBUser` 的 `UserName`、`Password`、`UserType` 等另一资源的输入，实例别名也不能替代必填网络输入；业务属性勿绑定控制创建与否的模式或开关参数。
+- 创建实例的必填输入共五项：`InstanceClass`、`InstanceStorage`、`VPCId`、`VSwitchId`、`ZoneId`，官方均标必填且无默认值。ROS 参数承载时，`InstanceStorage` 对应 Number，其余四项对应 String；五项须由部署方提供，勿臆造默认值。参数无 `Default` 即要求传值；`Required` 仅控前端必填展示，未明确要求时不添加（[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- 逐项核对语义绑定：`InstanceClass` 与 `InstanceStorage` 不互换、不共用输入；`VPCId`、`VSwitchId`、`ZoneId` 分别对应 VPC、交换机与可用区，`VSwitchId` 须属于 `VPCId` 指定的 VPC，`ZoneId` 须与实际部署一致。不接受 `InfluxDBDatabase` 的 `DBName` 或 `InfluxDBUser` 的 `UserName`、`Password`、`UserType` 等另一资源输入，别名不能替代必填网络输入；业务属性勿绑定创建开关。
 - `PayType`、`PricingCycle`、`Duration` 是创建期的付费选择，联动条件、取值范围与误配排查见下文“常见配置故障排查”。
 - `DiskCategory` 官方文档列为 TSDB for InfluxDB 的磁盘类型，常见取值示例为 `cloud_efficiency`、`cloud_ssd`、`cloud_essd`；该语义不要推广到非 InfluxDB 场景。
 - `SecurityIpList` 为访问白名单列表（List，ROS 参数用 Json），元素可为单 IP 或 CIDR 网段字符串。官方示例包括 `127.0.0.1`、`192.168.0.1/24`；完整定义和业务开放范围以官方文档为准。
@@ -48,7 +48,7 @@
 
 ## 常见配置故障排查
 
-排查顺序：先确认付费方式，再判断时长单位与购买时长是否生效、是否越界，最后判断变更能否原地生效。付费三项在官方属性表中均标记为可选，必填项齐全或模板能解析都不代表付费配置有效。输入误绑另一资源或模式开关、规格与容量混淆见上文“规格与容量”“网络与可选配置”，`Ref` 与 `Fn::GetAtt` 误用见下文“输出与更新”。
+排查顺序：先确认付费方式，再判断时长单位与购买时长是否生效、是否越界，最后判断变更能否原地生效。付费三项在官方属性表中均标记为可选，必填项齐全或模板能解析都不代表付费配置有效。输入误绑另一资源或模式开关、规格与容量混淆见上文，`Ref` 与 `Fn::GetAtt` 误用见下文“输出与更新”。
 
 ### 付费与时长联动
 
@@ -71,7 +71,7 @@
 ### 计划日后直接改付费方式
 
 - 判定：官方属性表把 `PayType`、`PricingCycle`、`Duration` 都标记为不可更新，改付费方式不是原地更新路径，创建时的选择会长期固定；不可更新标记本身不说明 ROS 会替换还是拒绝。
-- 处置：变更前先核对官方替换语义；若按替换处理，等同再新建一个实例，仍受停售与目标账号、地域可创建安排的约束，按上文“停售条件下的需求分流”重新核对，并核对引用该实例的下游资源与输出，数据迁移、连接切换与旧实例处置另行规划，不假定自动保留。未确认可新建前，不把“先按量、后转包年包月”当作可行演进路径，也不执行栈更新。
+- 处置：改付费属于不可更新变更，按[存量 TSDB 实例配置变更与迁移核对](knowledge://clouds/aliyun/products/tsdb/instance-config-migration.md)完成替换语义、停售与可创建复核、数据迁移回退与下游引用核对后再决定；未确认可新建前，不把“先按量、后转包年包月”当作可行演进路径，也不执行栈更新。
 - 存量实例的付费转换是否另有产品侧路径，ROS 资源页未说明；查产品计费、续费文档或控制台确认，不在模板层面推断。
 
 ## 输出与更新
@@ -80,7 +80,7 @@
 - 需要订单 ID 时对本资源用 `Fn::GetAtt` 读取 `OrderId`，需要实例 ID 时读取 `InstanceId`；官方资料未说明 `Ref` 本资源的返回值，不要把 `Ref` 资源逻辑 ID 或输入参数当作返回属性的等价替代。
 - 这些返回属性属于本创建型资源；只读查询实例信息支持哪些返回属性需另查其定义，不能把创建资源的输出推广到查询，也不能用查询结果代替创建资源。
 - `EngineType` 是返回属性，不是选择引擎的输入属性；将实例用于 `ALIYUN::TSDB::InfluxDBUser` 前，先确认实例确实为 TSDB for InfluxDB。
-- 官方资源表标记 `InstanceClass`、`InstanceStorage`、`VPCId`、`VSwitchId`、`ZoneId`、`PayType`、`PricingCycle`、`Duration`、`DiskCategory` 为不可更新，`InstanceAlias`、`SecurityIpList` 允许更新。变更不可更新字段前先确认官方替换语义，不要假定原地修改。
+- 创建期的规格、网络与付费选择不可原地更新；逐项允许更新标记、原地/迁移分流与更新原栈前的核对清单见[存量 TSDB 实例配置变更与迁移核对](knowledge://clouds/aliyun/products/tsdb/instance-config-migration.md)。
 - 本页不验证规格库存、账号权限、部署可行性或运行时连通性。
 
 ## 官方资料

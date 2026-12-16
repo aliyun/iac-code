@@ -7,6 +7,7 @@
 - 已有 VPC、交换机或 TSDB for InfluxDB 实例时，用参数传入 ID：`ALIYUN::TSDB::HiTSDBInstance` 使用既有网络 ID，`InfluxDBDatabase` 和 `InfluxDBUser` 使用既有实例 ID。已有满足需求的数据库则复用其库名，不要重复声明建库资源。
 - 传入前确认 ID 属于同一账号和地域；网络资源还需确认交换机属于指定 VPC，实例还需确认实际引擎为 TSDB for InfluxDB。
 - 复用适合沿用既有网络、数据库、账号或实例资产；缺点是生命周期不在当前栈内，删除当前栈不会清理被复用资源。
+- 复用传入的既有实例不由本栈更新其配置；需要改别名、白名单或网络、规格时，在实例的实际管理方按[存量 TSDB 实例配置变更与迁移核对](knowledge://clouds/aliyun/products/tsdb/instance-config-migration.md)分流。
 
 ## 同栈创建
 
@@ -24,6 +25,7 @@
 ## 易错边界
 
 - `EngineType` 是 `ALIYUN::TSDB::HiTSDBInstance` 的返回属性，不是输入属性。
+- `InstanceId` 对 `ALIYUN::TSDB::HiTSDBInstance` 同样是返回属性而非输入属性，却是 `ALIYUN::TSDB::InfluxDBDatabase` 与 `ALIYUN::TSDB::InfluxDBUser` 的必填输入：引用方向是实例输出流向下游输入，不能把下游资源的输入反向接到实例上。各资源只绑定自身属性表中的名称，不跨资源借用；逐项绑定、参数类型与返回属性见[实例选型与创建边界](knowledge://clouds/aliyun/products/tsdb/instance-provisioning.md)、[建库专题](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)与[用户专题](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)。
 - `OrderId` 是订单 ID，`ConnectionString`、`PublicConnectionString` 是连接地址，都不能当作 `InstanceId` 传给 `InfluxDBDatabase` 或 `InfluxDBUser`。
 - 不要仅凭实例类型名称判断是否为 TSDB for InfluxDB；需确认实际引擎或实例来源。
 - `InfluxDBUser` 的授权项不是数据库已创建的证据；`admin` 用户不要再叠加 `DatabasePermissions`，普通用户按最小权限配置库级授权。
