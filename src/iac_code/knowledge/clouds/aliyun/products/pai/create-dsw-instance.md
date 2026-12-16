@@ -2,17 +2,17 @@
 
 [返回人工智能平台 PAI 主入口](knowledge://clouds/aliyun/products/pai/pai.md)
 
-`ALIYUN::PaiDswApi::Instance` 用于创建 DSW 交互式建模实例，适合需要新环境且由本栈拥有其创建生命周期的场景。已有实例 ID、只需读取信息时改用[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)；需要 Model Gallery、Designer、DLC 或 EAS 时，先按[选择 PAI 建模与部署能力](knowledge://clouds/aliyun/products/pai/pai-capabilities.md)核对业务入口；零代码训练并部署开源大模型不属于本资源场景。
+`ALIYUN::PaiDswApi::Instance` 用于创建 DSW 交互式建模实例，适合需要云端 IDE（Notebook/VSCode）交互式开发调试、新环境且由本栈拥有其创建生命周期的场景。**排除条件先于新建 DSW 的前置条件与字段核对**：已有本地训练脚本、只需提交单机或分布式训练任务、不需要交互式调试时不属于本资源，走 DLC 训练作业；零代码训练并部署开源大模型由 Model Gallery 承接。这两类在模块选型阶段即结束，不进入下方创建字段或资源定义核对，判别细则见[选择 PAI 建模与部署能力](knowledge://clouds/aliyun/products/pai/pai-capabilities.md)。确认需要交互式调试后再核对依赖：已有实例 ID、只需读取信息时改用[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)；需要 Designer、EAS 等其他模块时同样先按选型专题核对业务入口。
 
 ## 必填输入与取值来源
 
-官方属性表标注必填的只有 `EcsSpec`、`ImageUrl`、`InstanceName` 三项，均为 `String`，位于 `Properties` 下；其余属性标为可选（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）。必填性对应当前官方 schema 版本：启用某项可选能力后其子字段是否条件必填，按官方资源定义/`GetResourceType` 核对，不据本页推断，也不主动添加业务未要求的可选属性。补齐参数类型时直接采用 `String`；可用规格/镜像取值属运行时问题，才另行查询：
+官方属性表标注必填的只有 `EcsSpec`、`ImageUrl`、`InstanceName` 三项，均为 `String`，位于 `Properties` 下；其余属性标为可选（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）。这三项即当前官方属性表标注的完整必填集合，本页已按该定义核实类型名拼写、必填性、类型与可用输出，可直接作为模板依据；调用方要求“按资源定义补齐全部必填属性”时，字段核对到此停止（重复核对的边界见入口查阅路径）。必填性对应当前官方 schema 版本，仅两类情况才向外核对：本页未覆盖的字段或嵌套路径；调用方实际启用了某项可选能力（如 `UserVpc`、`Datasets`、`Labels`）而其子字段必填性本页未记录。这两类按[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)的查询顺序处理，不据本页推断，也不主动添加业务未要求的可选属性。可用规格/镜像取值属运行时问题，才另行查询：
 
 - `EcsSpec`：实例使用的 ECS 规格，可用规格受账号、地域和工作空间等运行时条件影响。
 - `ImageUrl`：镜像地址，不要把任意镜像 URL 当作可用镜像。
 - `InstanceName`：仅允许字母、数字和下划线，长度 1–27，官方 `AllowedPattern` 为 `^[_a-zA-Z0-9]{1,27}$`；不要套用中文、短横线等常见资源命名习惯。经参数传入时，调用方取值仍须满足该约束。
 
-三项取值由调用方提供时直接采用；未提供时才按官方资源页给出的查询入口（`ListEcsSpecs`、`ListImages`）与[PAI 官方文档](https://help.aliyun.com/zh/pai/)确认，不要凭常见规格推断白名单。把这三项必填输入参数化时，声明类型且不设 `Default`：无默认值即必填，创建栈未传值时 ROS 报错。调用方把某参数描述为「必填（required）」是在说明这一语义，用「不设 `Default`」表达，并非点名 `Required` 字段；业务开关参数与资源属性参数同理。`Required` 仅是控制台/前端的必填展示提示，不参与校验、也不决定必填性，只有调用方明确点名 `Required` 字段或该展示行为时才添加；仅因「必填」字样就补 `Required: true` 会多出未要求的参数字段（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。资源约束是资源取值条件，不等同于参数级校验或说明：`Description`、`AllowedPattern`、`AllowedValues`、`AssociationProperty` 等是否声明由调用方明确要求决定，不由资源约束默认复制。PAI-DSW 规格/镜像参数的 `AssociationProperty` 取值未核实时不添加，也不为此全库检索。
+三项取值由调用方提供时直接采用；未提供时才按官方资源页给出的查询入口（`ListEcsSpecs`、`ListImages`）与[PAI 官方文档](https://help.aliyun.com/zh/pai/)确认，不要凭常见规格推断白名单。把这三项必填输入参数化时，声明类型且不设 `Default`：无默认值即必填，创建栈未传值时 ROS 报错。调用方把某参数描述为「必填（required）」是在说明这一语义，用「不设 `Default`」表达，并非点名 `Required` 字段；业务开关参数与资源属性参数同理。`Required` 仅是控制台/前端的必填展示提示，不参与校验、也不决定必填性，只有调用方明确点名 `Required` 字段或该展示行为时才添加（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。资源约束是资源取值条件，不等同于参数级校验或说明：`Description`、`AllowedPattern`、`AllowedValues`、`AssociationProperty` 等是否声明由调用方明确要求决定，不由资源约束默认复制；PAI-DSW 规格/镜像参数的 `AssociationProperty` 取值未核实时不添加。本组专题不提供参数命名模板：调用方已给出参数命名与元数据规则时，按其规则直接落到上述属性，不跨产品翻示例确认命名风格。
 
 ## 复用已有资源还是同栈创建
 
@@ -48,7 +48,7 @@
 
 ## 输出
 
-创建资源可通过 `Fn::GetAtt` 输出：`Accessibility`、`Datasets`、`EcsSpec`、`EnvironmentVariables`、`ImageUrl`、`InstanceId`、`InstanceName`、`InstanceUrl`、`JupyterlabUrl`、`Labels`、`PaymentType`、`TerminalUrl`、`UserVpc`、`WebIDEUrl`、`WorkspaceId`。`Ref` 该资源返回 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源。`Instance` 只是 ROS 类型末段，既不是属性名，也不是资源逻辑 ID：实例 ID 的属性名是 `InstanceId`；资源逻辑 ID 是 `Resources` 下声明的键，由调用方/模板作者确定。调用方明确给出逻辑 ID 时逐字采用，不要改用类型末段或自拟「更常见」的名称。`Fn::GetAtt`/`Ref` 的目标、资源与输出上的 `Condition` 挂载都指向该声明键；逻辑 ID 用错会同时波及按它命名的参数、输出引用与条件分支。创建资源与只读数据源的类型末段相同，靠 `ALIYUN::` 与 `DATASOURCE::` 前缀区分创建与查询语义。
+创建资源可通过 `Fn::GetAtt` 输出：`Accessibility`、`Datasets`、`EcsSpec`、`EnvironmentVariables`、`ImageUrl`、`InstanceId`、`InstanceName`、`InstanceUrl`、`JupyterlabUrl`、`Labels`、`PaymentType`、`TerminalUrl`、`UserVpc`、`WebIDEUrl`、`WorkspaceId`。`Ref` 该资源返回 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源。调用方要求输出“资源实际返回的某属性”时，用 `Fn::GetAtt` 取上列属性名（实例 ID 为 `InstanceId`），不用 `Ref` 或输入参数替代返回值；调用方点名其他引用形式时按其要求书写。输出项字段以[ROS Outputs 语法](https://help.aliyun.com/zh/ros/user-guide/outputs)为准：`Value` 必需，`Condition` 等按调用方要求；官方语法没有 `Export` 字段，不要因“导出/交付”字样或输出名新增导出块；这只约束输出块字段，不否定调用方点名的资源逻辑 ID。`Instance` 只是 ROS 类型末段，既不是属性名，也不是资源逻辑 ID：实例 ID 的属性名是 `InstanceId`；资源逻辑 ID 与输出名分别是 `Resources`、`Outputs` 下声明的键，由调用方/模板作者确定，不互相替代。调用方明确给出逻辑 ID 时逐字采用，不要改用类型末段或自拟「更常见」的名称。`Fn::GetAtt`/`Ref` 的目标、资源与输出上的 `Condition` 挂载都指向该声明键；逻辑 ID 用错会同时波及按它命名的参数、输出引用与条件分支。
 
 `InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl` 是访问入口类输出；`PaymentType` 的输入输出边界见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。
 

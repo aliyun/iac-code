@@ -4,6 +4,10 @@
 
 `DATASOURCE::PaiDswApi::Instance` 用于按实例 ID 查询单个已有 DSW 实例的基础信息。它是只读数据源，不创建、修改或重启实例。适合调用方已经拥有实例 ID，并希望把实例属性纳入模板引用或输出的场景；需要新建 DSW 环境时，改用[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。
 
+## 最短查阅路径
+
+调用方已明确 `DATASOURCE::PaiDswApi::Instance` 与只读语义时，产品主入口＋本页共两页即完整查阅清单：先确认 `InstanceId` 来源，再按调用方字段清单声明参数，最后用 `Fn::GetAtt` 读取返回属性，读完即写模板、不追加查阅。本页已覆盖输入、参数声明范围、刷新策略、输出集合与引用边界；「必填参数/无默认值」等参数级措辞也按本页处理，不因此打开创建专题或[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)。仅未覆盖、冲突或运行时取值才进入核对页，其余重复查阅的边界见入口查阅路径。
+
 ## 实例来源
 
 `InstanceId` 是数据源唯一的必填输入，字符串，位于 `Properties` 下。本页的必填性、`RefreshOptions` 取值与输出集合已按[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)核实，可直接采用，不必为确认字段名或属性名再抓该页。
@@ -13,8 +17,8 @@
 
 ### 参数与输出的声明范围
 
-- 调用方限定“仅使用要求的字段”时，承载 `InstanceId` 的 `String` 参数只保留类型定义，不补 `Description`、`Label` 等未要求字段，也不为数据源补未被要求的可选 `RefreshOptions`。`AllowedValues`、`AllowedPattern`、`NoEcho`、默认值、`AssociationProperty` 等参数级声明同样由调用方明确要求决定，不由数据源字段约束默认复制；`Required` 等参数级字段的语义见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。调用方未限定字段清单时不受此限。
-- 需要输出被查询实例的 ID 时，用 `Fn::GetAtt` 读取数据源的 `InstanceId` 返回属性，不用输入参数替代资源返回值；`Ref` 该数据源的返回语义见下节。`InstanceId` 同时出现在官方属性表与 `Fn::GetAtt` 返回列表中，同名是官方定义而非冲突：输入项承接调用方传入的实例 ID，返回项回读查询结果，写输出时取返回项。
+- 调用方限定“仅使用要求的字段”时，承载 `InstanceId` 的 `String` 参数只保留类型定义且不设 `Default`（无默认值即必填），不补 `Description`、`Label` 等未要求字段，也不为数据源补未被要求的可选 `RefreshOptions`。`Required`、`AllowedValues`、`AllowedPattern`、`NoEcho`、`AssociationProperty` 等参数级字段仅在调用方明确点名时添加；“必填”语义用“不设 `Default`”表达，不因该字样补 `Required: true`（`Required` 仅是控制台展示提示，不参与校验，见[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），也不由数据源字段约束默认复制其他声明。调用方未限定字段清单时不受此限。
+- 需要输出被查询实例的 ID 时，用 `Fn::GetAtt` 读取数据源的 `InstanceId` 返回属性，不用输入参数替代资源返回值；`Ref` 该数据源的返回语义见下节。`InstanceId` 同时出现在官方属性表与 `Fn::GetAtt` 返回列表中，同名是官方定义而非冲突：输入项承接调用方传入的实例 ID，返回项回读查询结果，写输出时取返回项。`Instance` 只是 ROS 类型末段，既不是属性名也不是资源逻辑 ID：实例 ID 的属性名是 `InstanceId`，`Ref`/`Fn::GetAtt` 的目标是 `Resources` 下声明的逻辑 ID，输出名是 `Outputs` 下另一个键；调用方点名这些标识时逐字采用，逻辑 ID 与输出名不互相推导。
 
 ## 刷新与条件化
 
