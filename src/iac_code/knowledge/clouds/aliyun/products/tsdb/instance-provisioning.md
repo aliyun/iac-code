@@ -1,6 +1,6 @@
 # TSDB 实例选型与创建边界
 
-本文覆盖 `ALIYUN::TSDB::HiTSDBInstance` 的停售选型、规格容量、网络付费、访问控制、输出与更新决策。返回 [时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
+本文说明 `ALIYUN::TSDB::HiTSDBInstance` 的停售选型、输入绑定、付费与时长排查和更新边界。返回 [时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
 
 ## 停售条件下的需求分流
 
@@ -27,7 +27,7 @@
 - 停售提示与通知只说明售卖状态和建议方向，不承诺 Lindorm 与 TSDB 的兼容性、数据迁移能力，也不说明 Lindorm 是否支持 ROS 部署；这些结论分别查 Lindorm 官方资料、迁移文档与 ROS 资源目录。
 - 通知未说明的账号、地域例外或存量处置方式保持待查，不在选型结论或模板中臆断。
 - TSDB 实例停售与 TSDB for InfluxDB® 版退市是不同事项，后者见[建库专题](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)，不要混用两份通知的结论。通知只反映发布时点的售卖状态与影响，不能作为任何实例形态当前仍可购买的依据；InfluxDB® 当前安排以建库专题引用的资源页提示和最新官方公告为准。
-- 官方入口未返回售卖信息不改变已核实的停售前提，也不证明当前仍可创建；未确认的可创建安排、例外或存量处置保持待查，不默认新建可行。资源用途、必填性、类型、返回属性与更新标记以官方 ROS 资源页或 `GetResourceType` 为准，底层产品 API 元数据不能替代 ROS 资源定义。
+- 官方入口未返回售卖信息不改变已核实的停售前提，也不证明当前仍可创建；未确认项保持待查，不默认新建可行。资源用途、必填性、类型、返回属性与更新标记以官方 ROS 资源页或 `GetResourceType` 为准，底层产品 API 元数据不能替代 ROS 资源定义。
 
 ## 规格与容量
 
@@ -40,12 +40,39 @@
 
 - 首次建栈或需要环境隔离时，可在同一栈中创建 VPC 和交换机后引用其 ID；已有企业网络或需要固定部署位置时，由调用方传入 `VPCId`、`VSwitchId`、`ZoneId`。复用既有网络或实例前，确认资源仍存在且属于目标账号与地域。
 - 创建实例的必填输入共五项：`InstanceClass`、`InstanceStorage`、`VPCId`、`VSwitchId`、`ZoneId`，官方属性表均标记必填且未给出默认值。用 ROS 参数承载时，`InstanceStorage` 对应 Number，其余四项对应 String；五项均须由部署方提供，不要臆造默认值。
-- 逐项核对语义绑定：`InstanceClass` 与 `InstanceStorage` 不互换、不共用同一输入；`VPCId`、`VSwitchId`、`ZoneId` 分别对应 VPC、交换机与可用区，`VSwitchId` 指定的交换机必须属于 `VPCId` 指定的 VPC，`ZoneId` 需与实际部署可用区一致。本资源不接受 `InfluxDBDatabase` 的 `DBName` 或 `InfluxDBUser` 的 `UserName`、`Password`、`UserType` 等另一资源的输入，实例别名也不能替代必填网络输入。
-- `PayType` 可取 `POSTPAY`（按量付费）或 `PREPAY`（包年包月）。官方资源文档未给出可复用默认值；部署方案要求明确付费方式时显式写入。
-- `PricingCycle` 与 `Duration` 仅在 `PayType: PREPAY` 时生效。`PricingCycle` 可取 `Month` 或 `Year`，默认 `Month`；`Duration` 默认 1，在 `Month` 下为 1–9，在 `Year` 下为 1–3。`PayType` 为 `POSTPAY` 或未设置时不要写入这两项。资源 schema 摘要的 `AllowedValues` 是整体取值列表（如 `Duration` 摘要仅列 1–9），不体现按 `PricingCycle` 的条件范围；须按中文属性表的条件范围核对，不要据摘要放宽 `Year` 的购买时长。
+- 逐项核对语义绑定：`InstanceClass` 与 `InstanceStorage` 不互换、不共用同一输入；`VPCId`、`VSwitchId`、`ZoneId` 分别对应 VPC、交换机与可用区，`VSwitchId` 指定的交换机必须属于 `VPCId` 指定的 VPC，`ZoneId` 需与实际部署可用区一致。本资源不接受 `InfluxDBDatabase` 的 `DBName` 或 `InfluxDBUser` 的 `UserName`、`Password`、`UserType` 等另一资源的输入，实例别名也不能替代必填网络输入；业务属性勿绑定控制创建与否的模式或开关参数。
+- `PayType`、`PricingCycle`、`Duration` 是创建期的付费选择，联动条件、取值范围与误配排查见下文“常见配置故障排查”。
 - `DiskCategory` 官方文档列为 TSDB for InfluxDB 的磁盘类型，常见取值示例为 `cloud_efficiency`、`cloud_ssd`、`cloud_essd`；该语义不要推广到非 InfluxDB 场景。
-- `SecurityIpList` 为访问白名单列表，元素可为单 IP 或 CIDR 网段字符串。官方示例包括 `127.0.0.1`、`192.168.0.1/24`；完整定义和业务开放范围以官方文档为准。
+- `SecurityIpList` 为访问白名单列表（List，ROS 参数用 Json），元素可为单 IP 或 CIDR 网段字符串。官方示例包括 `127.0.0.1`、`192.168.0.1/24`；完整定义和业务开放范围以官方文档为准。
 - `InstanceAlias` 仅是实例别名，便于人工识别，不能替代 `InstanceId` 参与依赖引用。
+
+## 常见配置故障排查
+
+排查顺序：先确认付费方式，再判断时长单位与购买时长是否生效、是否越界，最后判断变更能否原地生效。付费三项在官方属性表中均标记为可选，必填项齐全或模板能解析都不代表付费配置有效。输入误绑另一资源或模式开关、规格与容量混淆见上文“规格与容量”“网络与可选配置”，`Ref` 与 `Fn::GetAtt` 误用见下文“输出与更新”。
+
+### 付费与时长联动
+
+- `PayType` 可取 `POSTPAY`（按量付费）或 `PREPAY`（包年包月）。官方资源文档未给出可复用默认值；部署方案要求明确付费方式时显式写入。
+- `PricingCycle` 与 `Duration` 仅在 `PayType: PREPAY` 时生效。`PricingCycle` 可取 `Month` 或 `Year`，默认 `Month`；`Duration` 默认 1，在 `Month` 下为 1–9，在 `Year` 下为 1–3。`PayType` 为 `POSTPAY` 或未设置时不要写入这两项。
+- 用 ROS 参数承载时，`PayType`、`PricingCycle` 对应 String，`Duration` 官方类型为 Integer、对应 Number；购买时长不与 `InstanceStorage` 共用同一输入。
+- 资源 schema 摘要的 `AllowedValues` 是整体取值列表（如 `Duration` 摘要仅列 1–9），不体现按 `PricingCycle` 的条件范围；须按[官方中文属性表](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-hitsdbinstance#concept-2021499)的条件范围核对，不要据摘要放宽 `Year` 的购买时长。
+
+### 后付费却填写了时长单位与购买时长
+
+- 判定：`PayType: POSTPAY` 时 `PricingCycle`、`Duration` 不生效，实例仍按量计费，填了 `Month` 或 `Duration: 12` 也不会变成包年包月。未显式写入付费方式时，同样不能把这两项当作已生效的预付费配置。
+- 处置：确需按量付费就删除这两项；确需包年包月则显式写 `PayType: PREPAY` 并补齐合法时长。不要用“模板里写了时长”反推计费方式。
+- 证据边界：官方属性表只说明这两项在 `PREPAY` 下有效，未说明后付费下写入是否报错；不要断言校验一定失败，计费以产品计费文档和实际账单为准。
+
+### 预付费购买时长越界
+
+- 判定：`PricingCycle: Month` 配 `Duration: 12` 超出按月上限 9，是越界配置；按年上限为 3。
+- 处置：要覆盖 12 个月改用 `PricingCycle: Year` 与 `Duration: 1`，或把按月时长降到上限内。只写 `PayType: PREPAY` 时按默认 `Month` 与 `Duration` 默认 1 理解，需要更长周期必须显式写入这两项。
+
+### 计划日后直接改付费方式
+
+- 判定：官方属性表把 `PayType`、`PricingCycle`、`Duration` 都标记为不可更新，改付费方式不是原地更新路径，创建时的选择会长期固定；不可更新标记本身不说明 ROS 会替换还是拒绝。
+- 处置：变更前先核对官方替换语义；若按替换处理，等同再新建一个实例，仍受停售与目标账号、地域可创建安排的约束，按上文“停售条件下的需求分流”重新核对，并核对引用该实例的下游资源与输出，数据迁移、连接切换与旧实例处置另行规划，不假定自动保留。未确认可新建前，不把“先按量、后转包年包月”当作可行演进路径，也不执行栈更新。
+- 存量实例的付费转换是否另有产品侧路径，ROS 资源页未说明；查产品计费、续费文档或控制台确认，不在模板层面推断。
 
 ## 输出与更新
 
