@@ -1,21 +1,22 @@
 # 大数据开发治理平台 DataWorks 产品入口
 
-DataWorks 是阿里云一站式智能大数据开发治理平台，面向数据仓库、数据湖、湖仓一体与 Data+AI 场景，提供数据集成、大数据与 AI 一体化开发、数据分析以及主动式数据资产治理。官方介绍称其适配 MaxCompute、E-MapReduce、Hologres、Flink、AnalyticDB、StarRocks、PAI 等数十种大数据和 AI 计算服务；以上为常见示例，完整能力见[什么是 DataWorks](https://help.aliyun.com/zh/dataworks/user-guide/what-is-dataworks)与[DataWorks 产品文档](https://help.aliyun.com/zh/dataworks/)。平台能力与引擎边界见[DataWorks 平台能力与选型](knowledge://clouds/aliyun/products/dataworks/product-capabilities.md)，其他阿里云产品见[阿里云产品索引](knowledge://clouds/aliyun/products/index.md)。
+DataWorks 是阿里云一站式智能大数据开发治理平台，覆盖数据集成、大数据与 AI 一体化开发、数据分析和主动数据资产治理。完整能力见[什么是 DataWorks](https://help.aliyun.com/zh/dataworks/user-guide/what-is-dataworks)，平台选型见[DataWorks 平台能力与选型](knowledge://clouds/aliyun/products/dataworks/product-capabilities.md)。
 
-## 核心选型
+## 核心选型与资源关系
 
-下列类型与专题的对应关系已覆盖本目录整理的 DataWorks ROS 资源，按任务直接打开对应专题即可，不必再对 `knowledge://` 全库检索同一类型名来确认归属。
+- `ALIYUN::DataWorks::Project`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-project)）创建并管理本栈工作空间，不是只读查询或接管既有空间；常规创建仅 `ProjectIdentifier` 必填，工作空间 ID 用 `Fn::GetAtt` 读取创建返回的 `Id`（输出名差异见创建专题）。字段约束、参数映射、输出差异与条件创建见[创建 DataWorks 工作空间](knowledge://clouds/aliyun/products/dataworks/create-workspace.md)。
+- `ALIYUN::DataWorks::Route`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-route)）为 DataWorks 网络资源配置目的路由，不是通用 VPC 路由表；必填 `DestinationCidr`（string）与 `NetworkId`（integer），依赖已确认网络资源 ID；路由 ID 用 `Fn::GetAtt` 读取创建返回的 `RouteId`，不以 `Ref` 或输入回显代替（输出语义差异见创建专题）。它是创建型资源，声明不等于接管既有路由，复用网络 ID 仍是新建。新建见[创建 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/create-network-route.md)，既有路由迁入见[迁移既有 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/migrate-network-route.md)，栈内变更失败见[排查 DataWorks 网络路由变更失败](knowledge://clouds/aliyun/products/dataworks/network-route-update-troubleshooting.md)。
+- 两者无直接属性关联：不为 Route 虚构 `ProjectId`，不把 Project 输出当 `NetworkId`；仅真实顺序需求且引用不足时用显式依赖。
+- 字段核对顺序：本目录两类型的用途、必填属性、属性类型与创建返回清单已按官方资源定义核实，常规创建可直接使用（字段已核实不免除模板自身的解析与约束校验），不必为确认它们重复调用 `GetResourceType`、文档搜索（`aliyun_doc_search`）或官方文档网页抓取；仅类型或字段未覆盖、采用非默认部署形态或校验失败时查官方资源定义与当前 schema，不按 API 参数名推断 ROS 层级；摘录取值仅作常见示例，不是完整枚举或校验白名单。元数据查询或文档检索临时不可用（如域名解析失败）不等于类型或属性不受支持，不必反复重试：已核实字段以本目录结论为准，未覆盖项以官方资源定义页为查询入口，不据此判定类型或字段不支持。
+- 标识与复核：调用方明确给定的资源逻辑 ID、参数名、输出名与引用目标优先于本目录示例，不得按类型语义改名；输出读取创建返回属性时资源名与属性名的核对见对应创建专题。
+- 专题取用：目标资源确实不存在（含未上线草稿、从未部署的旧模板改写、已部署栈本次新增），或调用方明确由栈新建/配置该资源且未要求纳管既有资源时，只读对应创建专题，不必读迁移专题；产品侧可能已有同类资源不构成迁移理由，也不据此把创建型声明改成仅引用既有标识。创建期参数绑定、属性类型或输出引用报错也读创建专题。调用方要求纳管或移动既有资源，或目标存在性与归属无法确认时读迁移专题；本栈路由栈更新失败读变更失败排查。单资源任务不必打开另一资源的专题，未涉及的资源专题不必通读；本目录专题均已在入口列出，按入口链接直接读取对应专题，不必再枚举目录或检索同类页面。
 
-- 创建或管理工作空间时使用 `ALIYUN::DataWorks::Project`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-project)）；命名、工作空间模式、权限、资源组与标签判断见[创建 DataWorks 工作空间](knowledge://clouds/aliyun/products/dataworks/create-workspace.md)。
-- 为 DataWorks 网络资源配置目的路由时使用 `ALIYUN::DataWorks::Route`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-route)）；它只服务于 DataWorks 网络资源，不是通用 VPC 路由表资源，普通 VPC 路由表或路由条目需求改用对应网络产品的 ROS 类型。新建路由、补齐未解析的草稿字段（资源类型、参数类型、误绑的引用、条件不一致），或首次创建即失败（必填缺失、参数类型不符、绑定或输出取值错误）时，只看[创建 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/create-network-route.md)：按其「补齐草稿与创建失败的核对顺序」逐项核对，必填属性、参数类型、网络来源、输出语义与条件一致性都在该页闭环。
-- 已创建的路由在栈更新时变更失败，或计划创建后补写、改绑网络与资源组归属时，只看[排查 DataWorks 网络路由变更失败](knowledge://clouds/aliyun/products/dataworks/network-route-update-troubleshooting.md)：先确认资源选择这一前置条件，再定位本次改动字段并按允许更新标记分流（归属类字段不可更新，目的 CIDR 可更新），不要先调试模板语法或权限。该专题每步自带结论并给出可选的补充小节路径，按序直达适用分支即可；创建类问题与更新类问题各自一页即可，不必两页都读。
-- 已核对的 Project 与 Route schema 未显示直接属性关联：不要为 Route 虚构 `ProjectId`，也不要把 Project 的 `Id` 或 `ProjectId` 输出当作 `NetworkId`。同一模板声明两者时，各自满足必填属性即可；只有存在真实顺序需求且资源引用不足以表达时才考虑显式依赖。
-- 使用本目录未整理的 DataWorks ROS 类型时，先查询对应官方资源定义；字段约束以资源定义为准，不要按 API/SDK 参数名推断 ROS 层级。
+## 既有工作空间一次决策
 
-## 操作判断
+按“目标空间是否已存在 → 归属是否本栈 → 除 `Tags` 外配置是否一致”一次判定：不存在走新建，旧模板改写或新增空间都无需迁移盘点；已存在但归属不明或外部管理，默认仅引用已确认标识或 ID，即使配置完全一致也不纳管；已属本栈，配置完全一致维持现状；仅 `Tags` 差异先核对列表更新语义，其余差异不能靠更新栈对齐（官方仅 `Tags` 允许更新），只能保留、仅引用或经业务确认新建。
 
-- 同栈创建适用于希望由当前栈统一管理生命周期的资源；复用已有资源时，把外部已确认的 ID 作为参数传入，不在本栈重建。仅当需要本目录未覆盖的通用参数规则时才打开[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)；调用方限定字段清单时，该规范的装饰类建议不适用，不必打开对照。
-- 调用方明确给定资源逻辑 ID、参数名、引用表达式或限定字段清单时，以其为外部契约逐项照写；本目录示例与共享 ROS 规范的通用建议（如为输出补充描述类字段）让位于该约束，未被要求的字段不添加。
-- 输出标识前先确认当前 schema 与下游 ID 语义；按条件创建或跳过资源时，条件与读取该资源属性的输出保持一致。具体差异与写法见工作空间与路由专题；仅当需要条件的通用语法时才打开[ROS 原生模板规范](knowledge://clouds/aliyun/products/ros/ros-template.md)。
-- 查询与重试顺序：本目录专题的属性名（含大小写）、必填标记、参数类型、更新能力与返回值清单已逐字对照官方资源定义核实，是写入模板的最终依据，直接采用。不要为『保险起见』再用 API 文档工具、文档搜索或抓取官方页面复核同一拼写、必填或类型，这类重复查询只增加耗时、不改变结论；DataWorks OpenAPI 文档不能替代 ROS schema 核对字段，API 文档工具可能因缺少可用 API 版本直接报错，文档搜索也可能因网络受限失败。标准最小创建与草稿补齐在创建专题内闭环，不必为骨架或通用装饰建议打开共享 ROS 规范。仅当任务涉及本目录未覆盖的字段、版本差异或来源冲突时，才补查一次对应官方资源定义；查询失败时不重试同一查询、不换关键词反复搜索，按已核实结论继续。
-- 官方摘录只给出部分取值或枚举时，将其视为常见示例，不当作完整白名单；未覆盖字段、版本差异或来源冲突，查询当前官方资源 schema。
+`ProtectedMode` 等只是创建返回的只读输出，不是栈删除保护或资源删除策略。盘点与分支细节见[迁移既有 DataWorks 工作空间](knowledge://clouds/aliyun/products/dataworks/migrate-workspace.md)。
+
+## 既有网络路由一次决策
+
+按“目标路由是否已存在 → 归属是否本栈 → `NetworkId` 与 `DwResourceGroupId` 归属是否一致”一次判定：不存在走新建，复用已有网络 ID 也只是新建路由，不纳管旧路由；已存在但归属不明或外部管理，默认保留栈外、仅引用已确认标识，即使归属一致也不纳管，不承诺导入或改绑；已属本栈且归属一致维持现状，仅 `DestinationCidr` 差异可按更新处理；归属差异不允许更新、不能靠更新栈对齐，只能保留、仅引用，或经业务确认接受新 `RouteId` 与下游改绑后新建，不盲目删除重建。`RouteId` 等只是创建返回的只读输出，不是删除保护；本目录未核实 Route 的只读查询、导入与删除保护能力，不虚构。盘点与分支细节见[迁移既有 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/migrate-network-route.md)。
