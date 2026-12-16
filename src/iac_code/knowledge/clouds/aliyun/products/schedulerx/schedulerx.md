@@ -11,7 +11,7 @@
 
 ## 关键约束
 
-- `ALIYUN::SchedulerX::Namespace` 仅 `Name` 必填，`Fn::GetAtt` 可取 `NamespaceUid`；`Uid` 是可选输入属性，是否提供由调用方决定（[Namespace 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)）。
+- `ALIYUN::SchedulerX::Namespace` 用于由栈创建命名空间，不是外部命名空间的只读查询。`Name` 必填；显式 `Uid` 必须全局唯一，调用方未指定时不要自行生成。任务用 `Fn::GetAtt` 取 `NamespaceUid` 绑定，而不是名称或逻辑资源 ID。调用方限定模板字段时，每个参数条目也只保留明确要求的键，资源属性 `Description` 不等于参数说明。字段可更新性、参数与输出核对及复用边界见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)，创建失败或归属异常见[排查命名空间创建与任务归属](knowledge://clouds/aliyun/products/schedulerx/namespace-troubleshooting.md)（[Namespace 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)）。
 - `ALIYUN::SchedulerX::Job` 的 `Namespace` 与 `GroupId` 必须指向同一命名空间内的有效对象，输出属性为 `JobId`（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
 - 原地更新既有任务执行最小差异编辑：只改调用方明确请求的可更新属性，未请求的既有属性、其他资源、参数与输出一律原样保留。`GroupId`、`JobType`、`Namespace`、`NamespaceSource` 不允许更新，涉及时先与调用方确认迁移方案。逐属性结论、保留规则、`JobId` 与下游引用影响见[任务配置迁移与既有配置保护](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)。
 - `ContactInfo` 已被官方标记废弃，新模板不要使用（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
@@ -21,6 +21,7 @@
 
 先按症状分类，再进对应专题；字段语义、默认值与逐项检查顺序不在入口展开：
 
+- 命名空间与归属类：新建 Namespace 或 Job 时栈报错、输入参数或输出属性配置错误、复用外部命名空间异常，或栈成功但任务未落在预期命名空间。先按 ROS 栈事件确定实际失败的资源，再按[排查命名空间创建与任务归属](knowledge://clouds/aliyun/products/schedulerx/namespace-troubleshooting.md)的三类症状分支决定修绑定或请调用方确认；参数定义和输出目标按[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)逐项核对。
 - 运行类：未触发、重复执行、失败后没有自动重试、超时或告警异常。检查顺序见[排查任务故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)，重试/并发/超时/告警语义见[任务运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)。
 - 配置类：创建或更新报错、输入参数不符合调用方约束、栈成功但任务未创建、属性误绑其他资源输入、条件或输出异常。检查顺序见[排查任务故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)，类型与条件配套见[创建任务与调度配置](knowledge://clouds/aliyun/products/schedulerx/job-configuration.md)。
 
