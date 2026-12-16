@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-需要在栈输出中暴露数据源标识、名称或连接信息，同一模板在不同环境下选择性创建数据源，或排查条件化 `ALIYUN::PaiFeatureStore::Datasource` 未创建与部署失败时，按本页处理返回值与条件；数据源在所有环境都必建且无需输出时，只需满足[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)中的属性约束。
+需要在栈输出中暴露数据源标识、名称或连接信息，把返回的连接配置复用到另一数据源或下游输入，同一模板在不同环境下选择性创建数据源，或排查条件化 `ALIYUN::PaiFeatureStore::Datasource` 未创建与部署失败时，按本页处理返回值与条件；数据源在所有环境都必建且无需输出时，只需满足[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)中的属性约束。
 
 ## 返回值边界（Fn::GetAtt）
 
@@ -12,11 +12,26 @@
 
 - `DatasourceId`、`CreateTime` 仅在创建后生成，只能作输出，不能写入 `Properties`；获取创建后的数据源 ID 用 `DatasourceId`。
 - `InstanceId` 只是输入属性，不在返回属性列表内，不能用 `Fn::GetAtt` 获取。
-- `Config`、`DatasourceName`、`Type`、`Uri`、`WorkspaceId` 既是输入也是输出属性：输入来自参数或上游，输出经 `Fn::GetAtt` 读取创建后的值，二者不要混淆。
+- `Config`、`DatasourceName`、`Type`、`Uri`、`WorkspaceId` 既是输入也是输出属性：输入来自参数或上游，输出经 `Fn::GetAtt` 读取创建后的值，二者不要混淆；其中 `Config` 的输入与返回表示形态不同，复用前按下节核对。
+- 上述清单只对应创建型 `ALIYUN::PaiFeatureStore::Datasource`。改用只读查询类资源时，可用返回属性由该类型自身的官方定义决定，须另行核实，不能套用本清单；离线材料未提供本产品查询类资源的定义。
 - `Fn::GetAtt` 的属性名必须来自上述列表，第一个元素必须是已声明资源的逻辑 ID；`Ref` 用于引用已声明资源、参数或支持的 ROS 伪参数，两者合法目标集合不同，不能混用。
 - 输出 `Config` 可能回显连接配置，含凭据时按需选择输出字段，处理方式见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
 
 获取创建后数据源 ID 的最短片段：`{"Fn::GetAtt": ["<资源逻辑ID>", "DatasourceId"]}`。
+
+## 复用返回的连接配置（Config）
+
+按条件创建数据源后，想把返回的连接配置接给另一个数据源或下游输入时，先分清形态再决定引用方式。官方属性表把输入 `Config` 定义为 `Map`（非必填、允许更新），返回值说明把 `Config` 描述为“资源配置信息，字符串格式为 JSON”（据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)）。两者同名但表示形态不同：输入是结构化配置，返回是 JSON 字符串。**不能因为同名就默认把返回值原样绑定到另一个 `Map` 输入**；官方摘录也未说明返回值与输入是否逐字一致，不要当作无损回显。
+
+复用前逐项核实：
+
+1. **来源形态。** 先分清这份配置是 `Fn::GetAtt` 读回的 JSON 字符串，还是上游原始的结构化输入（同一个 `Json` 参数或上游 `Map` 值）：前者要处理字符串与结构化对象之间的形态差异，后者按接收端类型核对即可。源数据源按条件创建时，条件为假的分支没有返回值，不能把它当作可用来源。
+2. **接收端类型。** 查目标资源官方定义或 `GetResourceType`，确认目标属性接受结构化对象还是字符串；本产品 `Config` 输入为 `Map`。官方属性表与 `GetResourceType` 摘要都把该输入声明为 `Map`/`map`，描述中“字符串形式为 JSON”只是配置内容的表述，不改变声明类型，也不能据此认定返回的 JSON 字符串可原样绑定（据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)）。若配置改由外部参数提供，参数类型须与外部传入形态一致（结构化对象用 `Json`，字符串用 `String`，据[ROS `Parameters` 官方语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），不要把参数类型与资源返回属性混为一谈。
+3. **所需转换及其可用写法。** 形态不一致时，先确认 JSON 字符串与结构化对象之间的转换在当前 ROS 模板语法中是否有受支持的表达方式：查 ROS 官方内建函数资料（通用写法见 [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)，查询入口见[核实 Datasource 字段与校验模板](knowledge://clouds/aliyun/products/paifeaturestore/schema-verification.md)）。离线材料未给出可用转换函数，不要写未经核实的函数名，也不要断言云端一定接受直传。
+4. **引用方式与条件一致性。** 源数据源条件化时，复用其返回值的资源或输出必须覆盖条件为假的分支：沿用同一 `Condition`，或改用不依赖该返回值的输入；否则条件不成立时会引用不存在的资源。
+5. **配置是否适用于目标。** 官方摘录未展开 `Config` 内部键值；跨数据源复用前按目标 `Type` 与官方定义核实键值与取值，不推断缺失键名。返回 `Config` 可能回显凭据，复用与输出都按[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)的凭据处理规则。
+
+**转换未获证据时的取舍**：核实不到受支持的转换写法时，不要把返回的 JSON 字符串赌作可直传的 `Map` 值；优先按第 1 项复用上游原始结构化输入（多个数据源共用同一份配置时尤其如此），或把该配置作为独立结构化输入重新提供，省去字符串与结构形态之间的往返。仍须确认该配置适用于目标引擎类型与目标属性类型，并在交付中说明未核实的转换与直传行为。`Config` 内部键值、可用转换函数与云端直传结果均未获证据，核实前不写成既定行为。
 
 ## 按环境条件创建
 
@@ -52,3 +67,5 @@ ROS 官方语法允许在 `Resources` 与 `Outputs` 中用 `Condition` 关联条
 - 条件化资源在条件成立路径上缺必填属性：条件只控制是否创建，不豁免属性约束。
 - 把条件为假的预期未创建误判为注册失败，直接修改 `Uri` 或 `Config`；二者不改变条件，也不会让资源被创建。
 - `Fn::GetAtt` 使用清单外的属性名，或把参数名当作取属性的资源目标；把仅输出的属性写入 `Properties` 同样不合法。
+- 把返回的 `Config`（JSON 字符串）当作 `Map` 输入原样直传给另一个数据源或下游结构化参数，未核对目标类型与所需转换。
+- 假定返回 `Config` 与输入逐字一致、内部键值已知，就直接复用到另一引擎类型的数据源。
