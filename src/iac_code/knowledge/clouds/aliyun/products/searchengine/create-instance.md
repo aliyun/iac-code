@@ -1,6 +1,6 @@
 # 新建搜索引擎实例（ALIYUN::SearchEngine::Instance）
 
-返回[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)。本页只展开创建期的网络接入、账号口令、参数元数据、计费取值与输出衔接；必填属性清单与类型以入口为准，不在此重复。仅入口点名的扩展问题才读本页；常规必填属性、外部参数绑定、`NoEcho` 与输出引用以入口为准。
+返回[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)。本页只展开创建期的网络接入、账号口令、参数元数据、计费取值与输出衔接；必填属性清单与类型以入口为准，不在此重复。仅入口点名的扩展问题才读本页；常规必填属性、外部参数绑定与输出引用以入口为准，口令等敏感参数的 `NoEcho` 处理见本页「实例账号与口令」。
 
 ## 何时采用
 
@@ -9,7 +9,7 @@
 ## 外部输入与参数元数据
 
 - 参数缺值校验由「未传参且无 `Default`」触发；`Required` 只是前端展示元数据，并不影响参数验证（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。调用方仅用文字说某参数「必填」或要求外部输入必须提供时，不要自动翻译成 `Required: true`；只有调用方明确写出 `Required` 键名才算点名，且只作用于被点名参数。资源属性必填同样不转化为该元数据。
-- 专用参数「只 `Ref` 该参数、不另设参数」的简判见[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)「参数绑定」；另不要把其他资源的同名输入或输出当成绑定来源。
+- 专用参数「只 `Ref` 该参数、不另设参数」的简判见[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)「参数绑定与条件化」；另不要把其他资源的同名输入或输出当成绑定来源。
 - 参数类型按资源定义映射：integer 属性用 `Type: Number` 并保证传入整数，不要按参数名猜测类型。
 - 资源逻辑 ID 用调用方点名的名称，不用资源类型名替代，参数名与 `Fn::GetAtt` 目标随之对齐。回读时同时核对资源属性键、`Ref` 目标、参数名与参数类型；`Qrs*` 与 `Searcher*` 字段名同形，容易交叉错绑，不要按出现顺序信任绑定，也不要把资源类型名或输出属性名当作绑定目标。
 
@@ -49,4 +49,4 @@
 { "Fn::GetAtt": ["<InstanceLogicalId>", "Endpoint"] }
 ```
 
-按开关参数决定是否交付时，`Conditions` 用 `Fn::Equals` 比较参数引用与字面量（操作数顺序按调用方要求，常见为参数引用在前），实例资源与引用其输出的输出项挂同一 `Condition`，避免未创建时取属性失败。同栈下游直接引用本资源输出；是否另需查询数据源按[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)三分支判断，跨栈接入见[查询与输出引用](knowledge://clouds/aliyun/products/searchengine/query-instances.md)。
+按开关参数决定是否交付时，`Conditions` 用 `Fn::Equals` 比较参数引用与字面量（操作数顺序按调用方要求，常见为参数引用在前），实例资源与引用其输出的输出项挂同一 `Condition`，避免未创建时取属性失败。同栈下游直接引用本资源输出；是否另需查询数据源按[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)三分支判断，跨栈接入的绑定与输出见入口，报错定位见[查询模板报错排查](knowledge://clouds/aliyun/products/searchengine/query-instances.md)。

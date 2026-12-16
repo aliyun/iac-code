@@ -1,23 +1,37 @@
 # 开放搜索向量检索版/召回引擎版（SearchEngine）
 
-阿里云 OpenSearch 托管在线检索服务：向量检索版支持倒排与向量混合搜索，适合图搜、音视频搜索、推荐、问答；召回引擎版面向大规模文本召回，支持 SQL 查询、实时更新与索引压缩降本，适合耗时、时效与成本敏感的业务（[产品简介](https://help.aliyun.com/zh/open-search/what-is-opensearch-1/)、[召回引擎版](https://help.aliyun.com/zh/open-search/retrieval-engine-edition/)）。实例部署在 VPC 内，应用经连接地址 `Endpoint` 访问。字段缺项、截断或冲突时按[资源资料核对](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)核对；未核实项不写成约束。
+阿里云 OpenSearch 托管在线检索服务：向量检索版支持倒排与向量混合搜索，适合图搜、音视频、推荐、问答；召回引擎版面向大规模文本召回，支持 SQL、实时更新与索引压缩降本（[产品简介](https://help.aliyun.com/zh/open-search/what-is-opensearch-1/)、[召回引擎版](https://help.aliyun.com/zh/open-search/retrieval-engine-edition/)）。实例部署在 VPC 内，应用经 `Endpoint` 访问；产品版本不是 ROS 创建属性，勿发明版本字段。
 
-## 资源选型与创建要点
+## 资源选型
 
-- 新建并由栈管理实例：`ALIYUN::SearchEngine::Instance`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)）。必填 `Properties` 十项（已核实）：`ChargeType`、`Password`、`QrsNum`、`QrsSpec`、`SearcherDocSize`、`SearcherNum`、`SearcherSpec`、`UserName`、`VpcId`、`VSwitchId`；其他部署模式的条件必选项查官方定义。`QrsNum`、`SearcherNum`、`SearcherDocSize` 为整数（参数 `Type: Number`），其余 String。交换机须属于 `VpcId` 指定的 VPC，实例资源不建网。输出经 `Fn::GetAtt` 取 `InstanceId`、`Endpoint`，不用 `Ref` 资源自身。网络依赖、账号口令、条件化交付与计费取值见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)。
-- 只读查询已有实例、不接管生命周期：`DATASOURCE::SearchEngine::Instances`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)）。无必填属性；可选输入仅 `InstanceId`、`ResourceGroupId`、`RefreshOptions`；`InstanceId` 是输入不是输出，只读返回 `InstanceIds`、`Instances`，不含 `Endpoint`，也不能变配。返回属性经 `Fn::GetAtt` 读取而非 `Ref` 自身。绑定与输出见[查询与输出引用](knowledge://clouds/aliyun/products/searchengine/query-instances.md)；接入前的基数与身份核对见[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)。
-- 「向量检索版/召回引擎版」是产品版本描述，已核实的创建属性中没有版本选择字段；落实版本或规格前按官方定义或 ROS `GetResourceType` 核对，勿发明字段。
+两类资源输出均经 `Fn::GetAtt` 读取，不用 `Ref` 自身。
+
+- 新建并由栈管理实例：`ALIYUN::SearchEngine::Instance`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)）。必填 `Properties`：`ChargeType`、`Password`、`QrsNum`、`QrsSpec`、`SearcherDocSize`、`SearcherNum`、`SearcherSpec`、`UserName`、`VpcId`、`VSwitchId`，其他部署模式的条件必选项查官方定义；`QrsNum`/`SearcherNum`/`SearcherDocSize` 为整数（参数 `Type: Number`），其余 String。交换机须属于 `VpcId` 指定 VPC，本资源不建网。输出只有 `InstanceId`、`Endpoint`。仅创建时读[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)（网络/口令/参数元数据/计费）。
+- 只读查询已有实例、不接管生命周期：`DATASOURCE::SearchEngine::Instances`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)）。声明在 `Resources` 段（ROS 无独立 `DataSources` 段，[数据源资源](https://help.aliyun.com/zh/ros/user-guide/data-source-resources)），可挂 `Condition`。无必填属性；可选输入仅 `InstanceId`、`ResourceGroupId`、`RefreshOptions`，官方类型均 String（参数 `Type: String`）；`InstanceId` 是输入不是输出。只读返回 `InstanceIds`、`Instances` 两个列表，不返回 `Endpoint`，不能变配。仅按实例 ID 查询且未要求栈更新重查时，`Properties` 只写 `InstanceId`，未点名的过滤项与刷新策略不加。
+
+本页类型名、输入/输出属性名、参数类型、绑定、条件、刷新触发与点名键规则已核实给全，写或改查询模板据此落笔回读即可：无报错不读排查页，不为复查已给字段开专题、调 `GetResourceType` 或全库搜索；缺项、截断、冲突或需完整枚举才按[资源资料核对](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)复核并标「未核实」，不用其他产品同名字段补值。
 
 ## 是否声明数据源
 
 | 场景 | 结论 |
 | --- | --- |
 | 同栈新建后引用 | 不声明数据源，直接 `Fn::GetAtt` 本栈实例输出。 |
-| 跨栈复用或盘点已有实例 | 声明数据源，按 `InstanceId` 或 `ResourceGroupId` 查询；接入单个目标前先按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)唯一定位，再按[复用适用性判断](knowledge://clouds/aliyun/products/searchengine/reuse-instance-check.md)核对，查到不等于适合复用；纯盘点只输出列表时不要求唯一。 |
-| 输出必须跟随最新实例状态 | 仅此时把 `RefreshOptions` 从默认 `Never` 改为 `Always`；输出未变排查见[查询与输出引用](knowledge://clouds/aliyun/products/searchengine/query-instances.md)。 |
+| 跨栈复用或盘点已有实例 | 声明数据源；纯盘点只输出列表、不要求唯一，接入单个目标走下方分诊。 |
+| 资源栈更新时是否重查 | `RefreshOptions` 只决定栈更新时是否重查，有效值仅 `Never`/`Always`：默认 `Never` 不重查、输出沿用上次结果，不是故障；只有要求资源栈更新时重新查询才写 `Always`，未要求不写。 |
 
-## 关键约束与生效条件
+## 参数绑定与条件化
 
-- 计费简判：新建 `ChargeType` 按官方取值核对，属性表列 `Postpay`（后付费/按量付费）；完整 schema 取值与参数层限制见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)「计费方式」。既有实例改计费或创建属性不承诺原地生效，先按[配置迁移](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)核实替换/删除后果，再选迁移或保持模板不动。
-- 容量定稿：容量已给定直接绑定回读，自定数值才读[容量归位与定稿](knowledge://clouds/aliyun/products/searchengine/create-capacity-finalization.md)。
-- 目标身份简判：空列表停止接入；单项须详情 `InstanceId` 与调用方目标实例 ID 全等才放行；多项须按目标 ID 全等恰好命中一项才放行，命中零项或多于一项都停止。停止时回读查询输入与传入值，输入确有修正后重新核对，仍不唯一即停止并交回确认；不默认取首项，不凭 `Description`/`UserName` 猜测，不把 `RefreshOptions` 当消歧。过滤组合、排序与空结果语义官方未说明，不得臆断。放行后才进入复用适用性判断，分支与证据见[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)。
+实例 ID/资源组 ID 由调用方给出且未要求默认值时，用无 `Default` 的 `Type: String` 参数显式供值，`Ref` 只指向实际供值参数（点名哪个只 `Ref` 哪个，不另设参数）；不用交付开关、其他资源输入/输出、类型名或 `InstanceIds` 充当 `InstanceId`，列表输出不当单个 ID 传下游。调用方限定只用点名键时，模板级与参数级 `Description` 等未点名可选键同样不加。条件化交付复用已给条件（没有才在 `Conditions` 定义），数据源与引用其结果的输出挂同一 `Condition`，否则未启用时取属性失败。输出取本类型返回属性，创建与只读属性不可互换。缺值校验、`Required` 辨析与参数名/属性键/`Ref` 分层回读见[查询模板报错排查](knowledge://clouds/aliyun/products/searchengine/query-instances.md)。
+
+## 查询异常分诊
+
+按序排除，未排除前不动刷新策略；刷新不修复实例状态、空结果、绑定/取值错误或身份不唯一，不作通用兜底，是否写 `Always` 只按上表判断：
+
+1. 条件/绑定/输出：先确认数据源与输出的 `Condition` 是否成立（未启用不等于实例不存在；未声明条件时跳过、不新增），再按上文选型与绑定规则核对 `Ref` 目标与传入值、`Fn::GetAtt` 逻辑 ID 与属性名；修复落在绑定、条件归属或属性名。仍定位不到再读「查询模板报错排查」（参数命名/下游引用逐项回读、创建与只读返回属性对照、「实例已变更但输出未变」）。
+2. 空结果/基数/身份：空列表、命中零项或多项都停止接入，仅当恰好一项详情 `InstanceId` 与调用方目标 ID 全等才放行，不取首项、不凭 `Description`/`UserName` 猜，已按 ID 过滤不替代身份核对。修正输入后按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)重核，仍不唯一即停止。放行后按[复用适用性判断](knowledge://clouds/aliyun/products/searchengine/reuse-instance-check.md)核对，不适合复用改走新建。
+
+## 关键约束
+
+- 计费与变配：创建 `ChargeType` 属性表列 `Postpay`（后付费/按量付费），完整集合见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)「计费方式」；既有实例改计费/创建属性不承诺原地生效，先按[配置迁移](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)核实替换/删除后果。
+- 容量：已给定直接绑定回读；自定数值才读[容量归位与定稿](knowledge://clouds/aliyun/products/searchengine/create-capacity-finalization.md)。
+- 过滤组合、排序与空结果语义官方未说明，不得臆断。

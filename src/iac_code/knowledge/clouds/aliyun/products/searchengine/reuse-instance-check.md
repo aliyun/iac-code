@@ -1,6 +1,6 @@
 # 复用适用性判断（DATASOURCE::SearchEngine::Instances）
 
-返回[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)。本页承接入口「跨栈复用或盘点已有实例」分支中「查到不等于适合复用」的核对细节；如何声明数据源与取输出见[查询与输出引用](knowledge://clouds/aliyun/products/searchengine/query-instances.md)；进入本页前须已按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)唯一定位目标。
+返回[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)。本页承接入口「跨栈复用或盘点已有实例」分支中「查到不等于适合复用」的核对细节；如何声明数据源与取输出按入口「参数绑定与条件化」；进入本页前须已按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)唯一定位目标。
 
 ## 何时采用
 

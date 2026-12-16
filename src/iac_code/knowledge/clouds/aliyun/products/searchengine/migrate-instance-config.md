@@ -29,7 +29,7 @@
 { "Fn::GetAtt": ["<新实例逻辑ID>", "Endpoint"] }
 ```
 
-取实例 ID 时把属性名换成 `InstanceId`。跨栈复用新实例时以新实例 ID 或资源组重新查询并重新核对，见[查询与输出引用](knowledge://clouds/aliyun/products/searchengine/query-instances.md)与[复用适用性判断](knowledge://clouds/aliyun/products/searchengine/reuse-instance-check.md)，不要沿用旧实例 ID 过滤。切换前保留旧引用表达式以便回退，切换后回读全部引用点确认无旧逻辑 ID；替换后的新实例物理 ID 与连接地址均与原实例不同，漏改会指向已删除实例。迁移完成前不要从模板删除旧实例声明。
+取实例 ID 时把属性名换成 `InstanceId`。跨栈复用新实例时以新实例 ID 或资源组重新查询并重新核对，查询与绑定按[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)、适用性按[复用适用性判断](knowledge://clouds/aliyun/products/searchengine/reuse-instance-check.md)，不要沿用旧实例 ID 过滤。切换前保留旧引用表达式以便回退，切换后回读全部引用点确认无旧逻辑 ID；替换后的新实例物理 ID 与连接地址均与原实例不同，漏改会指向已删除实例。迁移完成前不要从模板删除旧实例声明。
 
 ## 保护既有实例的已核实做法
 
