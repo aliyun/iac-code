@@ -30,7 +30,7 @@
 
 数据源可通过 `Fn::GetAtt` 输出：`Accessibility`、`Datasets`、`EcsSpec`、`ImageUrl`、`InstanceId`、`InstanceName`、`Labels`、`PaymentType`、`WorkspaceId`。
 
-该集合是创建资源输出的子集，不含 `EnvironmentVariables`、`UserVpc`、`InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl`。需要这些属性时必须对创建资源使用 `Fn::GetAtt`，对数据源写这些属性名会校验失败；栈外已有实例需要这些信息时，先查[PAI 官方文档](https://help.aliyun.com/zh/pai/)并核对官方资料。`PaymentType` 在两类资源中都是输出属性，不是输入属性，不要写入任何一方的 `Properties`。
+该集合是创建资源输出的子集，不含 `EnvironmentVariables`、`UserVpc`、`InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl`。需要这些属性时必须对创建资源使用 `Fn::GetAtt`，对数据源写这些属性名会校验失败；栈外已有实例需要这些信息时，先查[PAI 官方文档](https://help.aliyun.com/zh/pai/)并核对官方资料。`PaymentType` 在两类资源中都是输出属性，不是输入属性，不要写入任何一方的 `Properties`。复用已有实例时可用该返回值核对现状付费方式，再按[选择 PAI-DSW 实例计费方式](knowledge://clouds/aliyun/products/pai/choose-dsw-instance-billing.md)判断是否匹配当前负载的时长与稳定性；数据源只读，不改变计费方式。
 
 ## 容易踩的坑
 
