@@ -1,6 +1,6 @@
 # 存量实例迁移决策
 
-产品入口与常用判断（只读边界、圈定范围、刷新默认值、新建不等于认领旧实例）见[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。本页保留迁移专属的输入绑定与结果读取、筛选属性完整清单与取值、配置基线、镜像取值差异与切换处置，不重复入口结论。
+产品入口与常用判断（只读边界、圈定范围、刷新默认值、新建不等于认领旧实例）见[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。本页保留迁移专属的输入绑定与结果读取、查询复核顺序、筛选属性完整清单与取值、配置基线、镜像取值差异与切换处置，不重复入口结论。
 
 ## 何时采用
 
@@ -9,10 +9,16 @@
 ## 输入绑定、条件与结果读取
 
 - 外部输入用参数承接：`Properties` 的键用 schema 属性名；`Ref` 只绑定调用方明确声明或指名承接该输入的参数，要求传入某属性值不等于指定同名参数，未显式命名的按调用方命名约定确定，不换用其他参数或另一资源的输入；改绑输入后保留原参数声明，并同步核对输出等下游引用。参数类型随属性类型（`InstanceIds` 用 `Json`，`InstanceId` 用 `String`）。
-- 必填输入只靠不设 `Default` 表达，不要写 `Required` 字段：它默认 `false`、仅影响控制台必填展示、不参与校验，写 `Required: true` 也不构成必填；参数定义只保留调用方明确要求的字段与类型、取值约束所需字段，不添加未要求的字段或元数据；布尔开关（如 `NoEcho`）用 JSON 布尔值，不写字符串（[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- 必填输入只靠不设 `Default` 表达，不要写 `Required` 字段：它默认 `false`、仅影响控制台必填展示、不参与校验，写 `Required: true` 也不构成必填。参数定义通常只写 `Type`；`AllowedValues`、`NoEcho`、`AssociationProperty`、`AssociationPropertyMetadata` 仅按调用方逐项要求写入，`Description`、`Label` 等说明或展示字段属未要求元数据，不为了可读性自行补充；布尔开关（如 `NoEcho`）用 JSON 布尔值，不写字符串。参数侧与资源侧分别核对（[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 - 按环境决定是否查询时，在数据源资源与引用它的输出上设置同一个 `Condition`，同时启用或跳过。
 - 查询结果只能用 `Fn::GetAtt` 取数据源实际返回的属性（两类数据源的返回属性与层级见入口），`Ref` 数据源自身或回显输入参数拿不到结果，也不用输入参数替代返回值；套餐、镜像、IP 等单机字段从批量的 `Instances` 列表元素取，不能对批量顶层直接 `Fn::GetAtt` 单机字段。
 - 单台数据源不接受批量的筛选属性，除必填 `InstanceId` 外仅可选 `RefreshOptions`；批量筛选见下节，刷新策略见入口。
+
+## 查询无结果或输入报错时的复核顺序
+
+- 先按对象形态选资源：已知单个实例 ID 用 `DATASOURCE::SWAS::Instance`，不要把批量筛选属性写入单台资源；需要按名称、状态、资源组、套餐类型或多台查询时改用 `DATASOURCE::SWAS::Instances`。
+- 单台查询无结果时，先核对目标地域与实例 ID 是否匹配，并确认对象是 SWAS 实例而不是 ECS 实例；批量查询无结果时，先核对筛选条件与范围；确认为目标地域无匹配存量时，仅得到该地域当前无匹配存量的结论，不据此推断产品级能力。
+- 输入绑定与输出引用按官方资源定义逐项核对；不要用创建类资源或改换资源类型来绕过只读查询。属性与返回层级以 [DATASOURCE::SWAS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance) 与 [DATASOURCE::SWAS::Instances](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances) 为准。
 
 ## 迁移前建立配置基线
 

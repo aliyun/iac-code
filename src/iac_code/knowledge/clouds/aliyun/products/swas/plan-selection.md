@@ -1,6 +1,6 @@
 # 套餐类型与公网 IP 选型
 
-产品入口与只读查询边界见[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。本页处理套餐类型影响选型的场景：业务需要多个公网 IP、存量套餐属上一代，或要按类型圈定与核对存量实例。规格与价格比较、镜像选择见[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)，默认公网 IP 的运维边界见[资源边界与运维操作](knowledge://clouds/aliyun/products/swas/operations.md)。
+产品入口与只读查询边界见[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。本页处理套餐类型影响选型的场景：业务需要多个公网 IP、存量套餐属上一代，或要按类型圈定与核对存量实例。规格与价格比较见[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)，业务负载与镜像类型选择见[适用场景与负载选型](knowledge://clouds/aliyun/products/swas/scenario-selection.md)，默认公网 IP 的运维边界见[资源边界与运维操作](knowledge://clouds/aliyun/products/swas/operations.md)。
 
 ## 何时采用
 
@@ -18,7 +18,7 @@
 - `MULTI_IP`：多公网 IP 型。
 - `INTERNATIONAL`：国际型。
 
-类型清单是筛选与分类口径，不是各地域实际可购套餐清单：某类型存在不代表目标地域当前提供或可新购。`PlanType` 也不是具体套餐标识，落地时仍按目标地域套餐查询得到的 `PlanId` 确定套餐（见[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)），不要把类型名当作可直接购买的套餐。`CAPACITY`（容量型）与 `INTERNATIONAL`（国际型）仅按官方名称说明存在，具体能力、规格、适用地域与计费口径以目标地域套餐查询结果和该套餐的官方说明为准，不凭名称推断容量大小、国际带宽或公网 IP 数量。
+类型清单是筛选与分类口径，不是各地域实际可购套餐清单：某类型存在不代表目标地域当前提供或可新购。`PlanType` 也不是具体套餐标识，落地时仍按目标地域套餐查询得到的 `PlanId` 确定套餐（见[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)），不要把类型名当作可直接购买的套餐。`CAPACITY`（容量型）与 `INTERNATIONAL`（国际型）仅按官方名称说明存在，具体能力、规格、适用地域与计费口径以目标地域套餐查询结果和该套餐的官方说明为准，不凭名称推断容量大小、国际带宽或公网 IP 数量。官方升配限制另按套餐规格族与云盘类型表述，与 `PlanType` 的五类筛选口径不同：筛选仍按资源 schema 执行，不把升配口径混入 `PlanType` 取值（升级边界见[资源边界与运维操作](knowledge://clouds/aliyun/products/swas/operations.md)）。
 
 ## 需要多个公网 IP 时
 
@@ -30,6 +30,8 @@
 3. 目标地域确认不提供、不可创建，或官方说明不满足业务的 IP 数量与配置要求时，再比较其他产品（产品对比见入口）；确认提供且满足要求则继续按 SWAS 套餐创建。未经查询的排除没有依据。
 
 目标地域查询未返回多公网 IP 型套餐时，结论只到“该地域当前未提供”，据此再考虑其他地域或产品，不写成产品级不支持。
+
+套餐类型在创建时一次定型：已知需要多公网 IP 时先选定 `MULTI_IP` 候选套餐；已建成其他类型后不能靠升配切换，需变更时按[存量实例迁移决策](knowledge://clouds/aliyun/products/swas/migration.md)评估新建与切换。
 
 ## 存量套餐属上一代时
 
@@ -48,4 +50,5 @@
 - 把“创建后默认配置一个固定公网 IP”或“固定公网 IP 不能更改”读成产品仅支持单公网 IP，未核实多公网 IP 型就排除 SWAS。
 - 把 `PlanType` 枚举存在当作目标地域当前可购，或把上一代存量套餐直接原样新购。
 - 用只读数据源的筛选结果代替可购性查询，或对批量顶层直接取单机字段。
+- 把多公网 IP 需求留到实例建成后，再试图用升配切换套餐类型。
 - 凭 `CAPACITY`、`INTERNATIONAL` 名称推断容量、地域范围或网络能力。
