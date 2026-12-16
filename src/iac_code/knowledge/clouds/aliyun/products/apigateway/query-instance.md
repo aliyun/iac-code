@@ -13,6 +13,10 @@
 
 若只需要实例资源自身的返回值，直接对实例资源使用 `Fn::GetAtt` 即可，不必额外声明数据源；只有需要数据源独有属性时才引入数据源，归属对比见下文「按用途选择输出」。
 
+## 切换查询对象：修改 InstanceId，不用 RefreshOptions
+
+官方数据源正文将 `InstanceId` 标注为 String、必填且允许更新（[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-apigateway-instance)）。必填表示每次配置都必须给出要查询的实例 ID，不表示模板首次提交后不可修改；同一模板要把只读复用目标从实例 A 换到实例 B，应修改数据源 `Properties.InstanceId` 指向的值或参数绑定，并确认新 ID 对应的实例已存在。这只是更换查询输入，不改变数据源只读边界。`RefreshOptions` 是可选且允许更新的刷新策略，只决定资源栈更新时是否重新查询，不能承载实例 ID；把 `Never` 改成 `Always` 不能代替修改 `InstanceId`，模板仍会按原 `InstanceId` 查询旧目标。本页不展开资源替换或更换 ID 后的输出刷新联动；刷新取舍见下节。
+
 ## 栈更新时是否刷新
 
 `RefreshOptions` 是可选且允许更新的属性，决定资源栈更新时是否重新查询数据源，官方有效值为（[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-apigateway-instance)）：
