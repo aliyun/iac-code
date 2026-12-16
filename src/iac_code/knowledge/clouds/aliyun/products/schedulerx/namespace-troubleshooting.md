@@ -20,7 +20,7 @@
 
 参数缺失、类型错误、误绑、额外参数键或输出属性错误，按[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)的“参数与输出核对”依次检查属性绑定、参数允许键、资源属性与外部输入的必填性、输出目标，再回到上表判断应修 Namespace 自身、Job/AppGroup 绑定还是外部资源输入。只检查 JSON 能否解析或有无 `Default`，不能发现多写的参数键或所有串绑定。
 
-Namespace 的 `Description` 可更新，但修改描述不会改变任务归属。既有 Job 的迁移保护与 `JobId` 下游影响见[任务配置迁移与既有配置保护](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)；只修模板绑定不等于既有云端任务已经改挂。
+Namespace 的 `Description` 可更新，但修改描述不会改变任务归属；以命名空间为变更对象的最小差异保留与名称/UID 迁移决策见[命名空间配置迁移与既有资源保护](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)。既有 Job 的迁移保护与 `JobId` 下游影响见[任务配置迁移与既有配置保护](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)；只修模板绑定不等于既有云端任务已经改挂。
 
 ## 修正后的核实
 

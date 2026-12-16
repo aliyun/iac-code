@@ -2,6 +2,8 @@
 
 命名空间字段与输出依据 [`ALIYUN::SchedulerX::Namespace` 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)，应用分组字段依据 [`ALIYUN::SchedulerX::AppGroup` 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-appgroup)，控制台操作与 worker 状态依据[应用管理文档](https://help.aliyun.com/zh/schedulerx/schedulerx-serverless/user-guide/application-management)。产品入口与核心选型见[SchedulerX 产品入口](knowledge://clouds/aliyun/products/schedulerx/schedulerx.md)。
 
+调用方已给出模板或草稿时（即使 `Type` 未解析、资源尚未创建），本页只用于字段、参数与输出核对；改造范围、既有配置保留规则与条件改绑先读[命名空间配置迁移与既有资源保护](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)，不要按新建规则重写既有段落。
+
 ## 何时采用
 
 - **复用已有命名空间和应用分组**：分组、worker 接入和权限已经稳定时适用。模板只声明 `ALIYUN::SchedulerX::Job`，`Namespace` 和 `GroupId` 通过 String 参数或调用方直接提供的取值传入；两者必须属于同一命名空间，创建任务前确认外部资源状态。不要为了形成依赖而重复创建等价资源。
@@ -10,7 +12,7 @@
 
 ## 依赖与准备
 
-- `ALIYUN::SchedulerX::Namespace` 用于创建命名空间，不是外部资源的只读查询。`Name` 为 String、必填且不可更新；`Description` 为 String、可选且可更新；`Uid` 为 String、可选且不可更新，取值须全局唯一。官方建议使用 UUID，但调用方未指定时不要自行生成并填入。`Fn::GetAtt` 的输出属性为 `NamespaceUid`。
+- `ALIYUN::SchedulerX::Namespace` 用于创建命名空间，不是外部资源的只读查询。`Name` 为 String、必填且不可更新；`Description` 为 String、可选且可更新；`Uid` 为 String、可选且不可更新，取值须全局唯一。官方建议使用 UUID，但调用方未指定时不要自行生成并填入。`Fn::GetAtt` 的输出属性为 `NamespaceUid`。以既有命名空间为变更对象的描述更新保留规则与名称/UID 迁移决策见[命名空间配置迁移与既有资源保护](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)。
 - `ALIYUN::SchedulerX::AppGroup` 的 `AppName`、`GroupId`、`Namespace` 为必填，输出 `AppGroupId`。`GroupId` 即应用（分组）的唯一标识，客户端初始化时使用的也是该值。同栈创建命名空间和分组时，分组的 `Namespace` 用 `Fn::GetAtt` 取命名空间资源的 `NamespaceUid`，任务的 `GroupId` 可取分组资源的 `AppGroupId`；若改为与分组资源共用同一个参数，应在任务上显式声明 `DependsOn` 指向分组资源，仅靠同名参数无法建立创建顺序。
 - `ALIYUN::SchedulerX::Job` 的 `Namespace` 必填，指向任务所在命名空间的标识；`GroupId` 必填，指向同一命名空间内的应用分组。二者不匹配会导致任务归属错误或创建失败。
 - 命名空间不在本栈创建时，`Namespace` 可由已声明的 String 参数或调用方提供的值传入；此时无法通过栈内依赖保证其存在。外部分组 ID 不是栈内资源名，不能作为 `Ref`、`Fn::GetAtt` 或 `DependsOn` 的资源目标使用。
@@ -22,7 +24,7 @@
 1. **逐资源核对属性绑定**：先落实调用方明确指定的属性与参数映射，再核对其余参数的命名规则和下游 `Ref`、`Fn::GetAtt`，确认没有误用另一资源或业务开关的输入。Namespace 的 `Name`、`Description`、`Uid` 均为 String，经参数传入时参数 `Type` 也用 String；只修错误映射，未要求修改的参数、资源和输出保持原样。
 2. **逐参数建立允许键清单**：调用方限定“仅使用要求字段”或等价范围时，限制适用于每个 `Parameters.<参数名>` 内部，不只是模板顶层 `Metadata`。先逐项列出明确要求的参数键，再写入模板；未要求的 `Description`、`Default`、`Required` 或其他元数据不自行补入。`Properties.Description` 是 Namespace 的可选资源属性，`Parameters.<参数名>.Description` 只是参数说明，要求传前者并不授权添加后者；官方属性表中的描述文字也不是必须复制的参数定义。参数语法见[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。该封闭清单只适用于调用方明确限定字段的场景，未限定的既有模板不据此删除既有配置。
 3. **区分资源属性必填与外部输入必填**：`Name` 是 Namespace 的必填属性，`Description`、`Uid` 是可选资源属性；但调用方要求所有外部输入都是“无默认值的必填参数”时，包括可选属性对应的参数在内，各项都不写 `Default`。无 `Default` 且创建栈时未传值会报错。参数级 `Required` 只控制前端是否显示必填，不代替值校验；只有调用方确有此前端需求时才按官方语法使用。
-4. **按资源类型核对输出**：`Uid` 是创建 Namespace 时的可选输入，`NamespaceUid` 才是该资源已核实的 `Fn::GetAtt` 输出；AppGroup 使用 `AppGroupId`，Job 已文档化的创建输出为 `JobId`，不能跨资源套取，也不能用名称、逻辑资源 ID 或指向资源自身的 `Ref` 代替指定返回属性。引用前确认目标资源和属性均已声明。创建资源与只读查询资源各自支持的返回属性应分别核对；当前依据未给出 SchedulerX 查询类型，不能从创建资源推断其输出，需查 [ROS 官方文档](https://help.aliyun.com/zh/ros/)或 ROS `GetResourceType`。
+4. **按资源类型核对输出**：`Uid` 是创建 Namespace 时的可选输入，`NamespaceUid` 才是该资源已核实的 `Fn::GetAtt` 输出；AppGroup 使用 `AppGroupId`，Job 已文档化的创建输出为 `JobId`，不能跨资源套取，也不能用名称、逻辑资源 ID 或指向资源自身的 `Ref` 代替指定返回属性。引用前确认目标资源和属性均已声明。草稿 `Type` 未解析但输出已给出 `Fn::GetAtt` 属性时，可先用该属性反查候选创建类型（`NamespaceUid` 对应 `ALIYUN::SchedulerX::Namespace`），再按用途确认由栈创建还是只读查询。创建资源与只读查询资源各自支持的返回属性应分别核对；当前依据未给出 SchedulerX 查询类型，不能从创建资源推断其输出，需查 [ROS 官方文档](https://help.aliyun.com/zh/ros/)或 ROS `GetResourceType`。
 5. **按清单回读**：多出的参数键只删除该键，缺绑定或串绑定则修对应引用，不为消除报错而改名、加默认值或重构无关资源。修正后逐个回读参数定义、属性绑定和输出目标；只检查有无 `Default` 或验证 JSON 可解析，无法发现多写的参数键。
 
 ## 易错边界

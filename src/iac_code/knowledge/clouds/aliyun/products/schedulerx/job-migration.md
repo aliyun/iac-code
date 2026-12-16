@@ -40,7 +40,7 @@
 - 替换任务资源会产生新的 `JobId`：逐项列出引用 `JobId` 的位置（下游 `Fn::GetAtt` 引用、栈输出与外部系统），说明哪些引用会随替换变化、需要同步调整；旧任务的触发与告警链路也要在方案中明确。
 - 不臆测替换后的云端结果（如旧任务是否自动下线、新任务是否立即接管调度）；以 ROS 栈事件与官方文档可核实的行为为准，方案未经调用方确认不执行替换。
 - 更换任务类型（如 java 改 shell）按迁移处理，并按新类型重配 `ClassName`、`Content`、`XAttrs` 等条件必填项，而不是期待原地切换。
-- 保护既有共享资源：不得为任务迁移擅自重建或改动既有应用分组与命名空间；`Namespace` 与 `GroupId` 是对既有对象的引用，复用与同栈创建的选择及分组改动影响范围见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)。
+- 保护既有共享资源：不得为任务迁移擅自重建或改动既有应用分组与命名空间；`Namespace` 与 `GroupId` 是对既有对象的引用，复用与同栈创建的选择及分组改动影响范围见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)。命名空间自身作为变更对象时的描述更新与名称/UID 迁移决策见[命名空间配置迁移与既有资源保护](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)。
 
 ## 官方资料
 
