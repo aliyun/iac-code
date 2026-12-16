@@ -21,9 +21,10 @@
 
 ## 关键约束
 
+- **团队共享工作空间中的 DSW 可见性（仅创建资源）**：可见性以实例关联的工作空间为范围。只允许本人和该工作空间管理员查看选 `PRIVATE`；需要该工作空间所有用户查看选 `PUBLIC`。`PUBLIC` 不是工作空间外公开访问；仅请管理员协助调试时不要因此误选 `PUBLIC`。取值与生效条件见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。
 - **创建与只读靠类型前缀区分**：`ALIYUN::PaiDswApi::Instance` 创建并由本栈管理实例，`DATASOURCE::PaiDswApi::Instance` 只读查询已有实例；类型末段相同，语义靠 `ALIYUN::`/`DATASOURCE::` 前缀区分，必填输入与可用输出集合也不同，差异见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。
 - **保存环境后的运行状态（仅创建资源）**：保存环境不等于实例继续运行，`SaveImage` 决定保存后是否关闭实例；取值选择与意外关闭排查见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。
-- **逻辑 ID 与引用一致性**：逻辑 ID、输出名与引用目标以调用方明确指定为准，逐字采用，未点名时才自拟；`Instance` 只是类型末段，不是逻辑 ID 或属性名，实例 ID 的属性名是 `InstanceId`。输出、条件挂载与引用边界见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)与[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。
+- **逻辑 ID 与引用一致性**：调用方以「名称A 对应 某产品的某资源」点名资源时，名称A 即资源逻辑 ID；逻辑 ID、输出名与引用目标以调用方明确指定为准，逐字采用，未点名时才自拟。`Instance` 只是类型末段，不是逻辑 ID 或属性名，实例 ID 的属性名是 `InstanceId`。输出、条件挂载与引用边界见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)与[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。
 
 ## 相关 Wiki
 
