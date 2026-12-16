@@ -29,8 +29,12 @@
 - `Engine` 必填且大小写完全一致：`AnalyticDB` 对应 AnalyticDB MySQL 引擎，`Clickhouse` 对应宽表引擎。官方将 `AnalyticDB` 标为默认值，但 ROS 模板仍须显式传入；`ALIYUN::ADB::Account` 没有该属性，不类比添加（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
 - `RamUser` 可选，用于把 RAM 用户账号 ID 绑定到集群数据库普通账号；取值格式及组合限制未核实，需时查 schema。
 
-## 可选描述与更新
+## 账号描述创建前校验与更新
 
-- `AccountDescription`（两类资源均可选）不能以 `http://` 或 `https://` 开头，最长 256 字符；仅调用方要求时写入。模板顶层与参数的 `Description` 同样不默认补齐。
+- `AccountDescription` 在两类资源中均可选，不默认补齐；仅调用方明确要求时写入。模板顶层与参数的 `Description` 是模板元数据，同样不默认补齐，也不与账号描述约束互相推断。
+- 写入前对最终提交的描述逐项核对两个已核实约束：不能以 `http://` 或 `https://` 开头，长度不超过 256 个字符（[数仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)、[湖仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account) schema）。按“字符”计数，不采用 UTF-8 字节数或 255 边界；以任一前缀开头即不合规，即使总长度很短；恰好 256 个字符且不以这两种前缀开头则合规（“不超过”包含 256），可保留；超过 256 个字符则不合规，需删减后复检。
+- 常见改写：工单链接放在描述开头时，先用「工单：」「用途：」等文字引出并把链接移到后文，或改为保留工单号、用途、负责人等关键信息的短文本；粘贴的长段说明压缩到不超过 256 个字符，必要时把链接与长背景移回工单系统，不能只截断到 256 而丢失关键语义。改写后对同一最终值复检开头前缀与总长度。
+- 数仓版 `AccountDescription` 不可原地更新，校验放在创建前；湖仓版描述可更新，但已知违规值不应先提交再等更新。
+- 这两项为已核实约束；官方摘录未列出其他描述限制时，不据此断言完整校验清单，遇到额外报错回查目标资源 schema。
 - 可更新字段：数仓版仅 `AccountPassword`；湖仓版为 `AccountPassword`、`AccountDescription`、`RamUser`；账号名、类型、集群 ID、引擎及数仓版描述不可原地更新（[数仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)、[湖仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account) schema）。
 - 密码轮转可直接更新栈；改不可更新字段前按官方文档评估替换重建对业务连接和授权的影响。
