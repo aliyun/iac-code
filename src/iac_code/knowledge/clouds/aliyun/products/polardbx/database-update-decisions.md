@@ -6,7 +6,7 @@
 
 - 已确定用 `ALIYUN::DRDS::DrdsDB` 在既有实例上建库，模板已交付或将交付。
 - 出现调整既有库配置的诉求，例如改拆分方式、增减挂载 RDS 实例、更换存储类型、修改库名、编码、账号或密码，并想知道能否靠改模板属性后更新栈生效。
-- 不适用于只新建库或只读查询、且没有既有库变更诉求的请求：那时不读本页，按[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)的对象层路径核对创建时条件字段与依赖即可。
+- 本页不处理只新建库或只读查询且无变更诉求的场景；创建时条件字段与依赖见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
 - 不适用于产品/实例层变更（升级、规格、高可用形态等），那是实例层操作，见 [PolarDB-X 产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)；也不适用于 `DATASOURCE::DRDS::DrdsDB` 的只读查询刷新策略。
 
 ## 官方判定
@@ -40,6 +40,8 @@
 ## 与只读查询刷新的区别
 
 `DATASOURCE::DRDS::DrdsDB` 是按库名的只读查询资源（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)）；`RefreshOptions`（`Always`、`Never`）只控制该数据源资源在栈更新时的刷新策略，不是修改数据库配置或重放建库属性的开关，也不能绕过创建资源的不允许更新结论。数据源两个输入属性允许更新均为“是”，但允许更新不等于每次栈更新都重新查询；默认 `Never` 在栈更新时不刷新，生效条件与更新后输出复核见[只读查询刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)。建库资源的变更可行性仍按本页判定。
+
+- **迁移或替代路径前先建只读基线**：用 `DATASOURCE::DRDS::DrdsDB` 按官方释义记录库名、拆分模式、数据库类型、实例角色、Schema ID 与创建时间，作为迁移前后的对照。查询结果只说明现状，不能证明可原地更新，也不能证明无损迁移；核对项与语义冲突处理见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)。
 
 ## 依赖与容易踩什么坑
 

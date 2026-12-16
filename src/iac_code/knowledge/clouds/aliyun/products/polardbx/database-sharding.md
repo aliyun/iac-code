@@ -2,7 +2,7 @@
 
 本页面向已有 PolarDB-X 1.0（DRDS）实例、需要为新库决定拆分方式的用户，说明 `ALIYUN::DRDS::DrdsDB` 在水平拆分与垂直拆分下的判别条件、字段组合、数量上限与误配检查，依据 [`ALIYUN::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583)。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)；产品形态与数据库对象操作的前置判断见 [PolarDB-X 产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)；字段与返回边界见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；创建与查询衔接见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
 
-调用方已逐项指定要传属性（含 `Type` 取值与列表结构）时，按其清单绑定并采用[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的字段类型结论；本页仅用于拆分方式未定、字段互斥或账号与数量约束检查。
+本页用于拆分方式未定、字段互斥或账号与数量约束检查；字段类型与列表结构见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
 
 ## 何时选哪种拆分
 
@@ -53,5 +53,5 @@
 
 ## 与只读查询的关系
 
-- 拆分方式是新库的设计输入；了解已有库的实际拆分情况，用 `DATASOURCE::DRDS::DrdsDB` 按库名查询，其已核实返回属性包含 `SplitMode`，属性语义以官方文档为准，清单见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
+- 拆分方式是新库的设计输入；了解已有库的实际拆分情况，用 `DATASOURCE::DRDS::DrdsDB` 按库名查询。按官方释义，数据库拆分模式对应返回属性 `StorageType`，`SplitMode` 的释义是数据库类型，不要按字段名把 `SplitMode` 当拆分方式；官方摘录未给出这两个返回属性的取值集合，`Type` 的 `HORIZONTAL`/`VERTICAL` 不是返回取值白名单。清单见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)，迁移前按官方释义记录基线见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)。
 - 数据源不改变也不校验拆分设计；两类资源的用途区分与复用决策见[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。
