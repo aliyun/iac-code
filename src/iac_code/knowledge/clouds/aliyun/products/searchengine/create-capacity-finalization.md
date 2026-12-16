@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-首次新建实例、需要自己填写容量字段时。容量字段应在创建期定稿；建成后调整见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)。未逐项确认前不要提交创建，也不要用「先创建再调整」规避确认。
+首次新建实例、需要自己填写容量字段时。容量字段应在创建期定稿；建成后调整见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)。未逐项确认前不要提交创建，也不要用「先创建再调整」规避确认；创建失败涉及容量/规格取值被拒时按[实例创建失败分诊](knowledge://clouds/aliyun/products/searchengine/create-instance-failure-triage.md)归类处理。
 
 ## 第一步：按官方定义归位字段
 

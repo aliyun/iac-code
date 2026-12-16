@@ -1,6 +1,6 @@
 # 配置迁移与既有实例保护（ALIYUN::SearchEngine::Instance）
 
-返回[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)。本页只展开既有实例变更：实例已建成，要调整查询/数据节点数量、节点规格、单节点存储，或更换网络、账号口令、计费方式时，先判断能否在栈内变更，再决定迁移还是保持模板不动，不要直接改模板属性后更新资源栈。创建期规划见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)。
+返回[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)。本页只展开既有实例变更：实例已建成，要调整查询/数据节点数量、节点规格、单节点存储，或更换网络、账号口令、计费方式时，先判断能否在栈内变更，再决定迁移还是保持模板不动，不要直接改模板属性后更新资源栈。创建期规划见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)。本页只适用于已建成实例的变更；实例创建失败不适用本页迁移与替换更新路径，按[实例创建失败分诊](knowledge://clouds/aliyun/products/searchengine/create-instance-failure-triage.md)回到创建期条件核对。
 
 ## 第一步：核对目标属性是否不可更新
 
