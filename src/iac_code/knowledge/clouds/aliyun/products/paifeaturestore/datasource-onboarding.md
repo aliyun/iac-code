@@ -26,7 +26,7 @@
 以下均为 `Properties` 直属属性，约束据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)核实，只列会改变配置或排查结论的项；完整属性定义以官方文档或 `GetResourceType` 为准。
 
 - `DatasourceName`（必填，string）：以字母或数字开头，仅含字母、数字、下划线，长度不超过 63。不能以下划线开头，也不能包含连字符、点号等其他字符。
-- `Type`（必填，string）：只能取官方 `AllowedValues` 中的引擎值（清单见[主入口](knowledge://clouds/aliyun/products/paifeaturestore/paifeaturestore.md)），拼写与大小写须完全一致，不是自由字符串。资源属性的枚举是资源侧约束，不等同于必须给对应模板参数重复设置 `AllowedValues`。
+- `Type`（必填，string）：只能取官方 `AllowedValues` 中的引擎值（清单见[主入口](knowledge://clouds/aliyun/products/paifeaturestore/paifeaturestore.md)），拼写与大小写须完全一致，不是自由字符串。该枚举约束资源属性本身，不要求复制到模板参数；仅当调用方为该输入明确限定取值时才写参数层 `AllowedValues`，层级区分与复核规则见[核实 Datasource 字段与校验模板](knowledge://clouds/aliyun/products/paifeaturestore/schema-verification.md)。
 - `Uri`（必填，string）：数据源的资源地址，长度不超过 64，且须与 `Type` 所选引擎对应。各类型的具体地址格式离线材料未展开，填写前查官方资源文档，不要按其他引擎的格式类推。
 - `Config`（可选，map）：资源配置信息，官方描述其字符串形式为 JSON。官方摘录未给出内部键值的完整结构，需要时按所选引擎查官方定义，不推断缺失键名；是否提供按业务与调用方要求确定，schema 中的可选不覆盖明确要求传入的约束。
 - 凭据处理：连接配置含密钥时，常见做法是经关闭回显的参数（ROS 参数的 `NoEcho`）或相应的密钥管理机制传入，避免凭据明文出现在模板正文、参数默认值或栈输出。`Config` 同时是可用返回属性，输出它可能回显连接配置，按需选择输出字段，见[读取数据源返回值与按条件创建](knowledge://clouds/aliyun/products/paifeaturestore/datasource-outputs-and-conditions.md)。
