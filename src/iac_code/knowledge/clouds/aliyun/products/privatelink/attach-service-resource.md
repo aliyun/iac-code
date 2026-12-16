@@ -6,10 +6,7 @@
 
 ## 何时采用
 
-- 终端节点服务已经存在，需要新增后端资源。
-- 创建服务时后端尚未确定，或服务与后端需要分步、分权管理。
-- 挂载关系需要独立生命周期，便于单独替换或删除某一后端的挂载。
-- 创建服务时后端已确定且生命周期一致时，可优先在[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)的 `Resource` 列表内声明；同一后端资源只能选择一种挂载方式。
+- 服务已存在需新增后端，或创建服务时后端尚未确定、需要分步分权管理；挂载关系独立生命周期，便于单独替换或删除某一后端的挂载。内联还是独立挂载按主入口的后端确定时机与生命周期判断；选择内联时按[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)的 `Resource` 列表项字段声明，同一后端只选一种方式。
 
 ## 依赖与顺序
 
@@ -23,7 +20,7 @@
 - `ServiceId`：目标终端节点服务 ID，必填，创建后不可更新。
 - `ResourceId`：已有服务资源 ID，必填，创建后不可更新。
 - `ResourceType`：后端实例类型，必填，创建后不可更新。常见示例为 `slb`（CLB）、`alb`（ALB）、`nlb`（NLB）、`gwlb`（GWLB）；完整取值与后端组合以目标 schema 为准。
-- `ZoneId`：服务资源所在可用区。在 ROS CDK 定义中位于本资源 `Properties` 顶层，挂载 ALB、NLB 或 GWLB 时必须提供，挂载 CLB 时可选；该字段创建后不可更新。若目标官方 schema 对该字段另有版本差异，先按目标 schema 核对。内联挂载时可用区路径不同，应改用 `VpcEndpointService.Properties.Resource[].ZoneId`。
+- `ZoneId`：服务资源所在可用区。在 [ROS CDK 定义](https://cdk.alibabacloud.com/typescript/ROS-CDK-privatelink/Structs/VpcEndpointServiceAttachmentProps/)中位于本资源 `Properties` 顶层，挂载 ALB、NLB 或 GWLB 时必须提供，挂载 CLB 时可选；该字段创建后不可更新。若目标官方 schema 对该字段另有版本差异，先按目标 schema 核对。内联挂载时可用区路径不同，应改用 `VpcEndpointService.Properties.Resource[].ZoneId`。
 
 `Fn::GetAtt` 可获取 `ServiceId`、`ResourceId`、`ResourceType`，用于核对或传递挂载结果，不代表后端实例本身已经创建。
 
