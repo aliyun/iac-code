@@ -6,6 +6,7 @@
 
 - 已确定用 `ALIYUN::DRDS::DrdsDB` 在既有实例上建库，模板已交付或将交付。
 - 出现调整既有库配置的诉求，例如改拆分方式、增减挂载 RDS 实例、更换存储类型、修改库名、编码、账号或密码，并想知道能否靠改模板属性后更新栈生效。
+- 不适用于只新建库或只读查询、且没有既有库变更诉求的请求：那时不读本页，按[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)的对象层路径核对创建时条件字段与依赖即可。
 - 不适用于产品/实例层变更（升级、规格、高可用形态等），那是实例层操作，见 [PolarDB-X 产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)；也不适用于 `DATASOURCE::DRDS::DrdsDB` 的只读查询刷新策略。
 
 ## 官方判定

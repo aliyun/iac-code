@@ -2,7 +2,7 @@
 
 本页面向既有数据库由控制台或其他栈管理、本栈用 `DATASOURCE::DRDS::DrdsDB` 按库名只读查询并把库属性传给下游的用户：判定栈更新后是否需要重新查询、`RefreshOptions` 该用默认还是显式刷新，以及更新前后如何复核输出。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)；输入与返回属性清单见 [能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。生效条件依据 [`DATASOURCE::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)正文的属性表。
 
-仅需 `RefreshOptions` 的枚举、类型或参数绑定写法时，读[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)即可，不需要本页。调用方已逐项指定 `RefreshOptions` 的取值与绑定时，按指定值写入并保持引用关系，也不需要本页做策略判定；本页用于策略未定、默认与显式刷新取舍、或栈更新后输出仍是旧值的排查。
+仅需 `RefreshOptions` 的枚举、类型或参数绑定写法时，读[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)即可，不需要本页。调用方已逐项指定 `RefreshOptions` 的取值与绑定时，按指定值写入并保持引用关系，也不需要本页做策略判定；调用方仅点名该属性作为外部输入而未给取值时，是参数化绑定而非策略问题，按调用方命名与默认值约定建立一一对应参数即可，同样不读本页。本页用于策略未定、默认与显式刷新取舍、或栈更新后输出仍是旧值的排查。
 
 ## 何时采用
 
@@ -66,7 +66,7 @@
 "RefreshOptions": "Always"
 ```
 
-经参数传入时保持一一对应绑定，取值范围 `Always`、`Never` 由资源层校验；参数键与命名按调用方约束，见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
+经参数传入时保持一一对应绑定，取值范围 `Always`、`Never` 由资源层校验；参数键与命名按调用方约束，已写明时无需转读，缺失时见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
 
 ## 容易踩什么坑
 
@@ -75,4 +75,4 @@
 - **用 `RefreshOptions` 改库配置**：它只控制数据源查询刷新，不修改拆分方式、存储类型或账号密码，也不能绕过建库资源的不允许更新结论。
 - **输出回显输入参数**：库名输入与返回属性同名不同义，输出读返回属性。
 - **同栈创建后查询**：先保证创建与查询的依赖和两侧库名一致，再谈刷新策略。
-- **为“更完整”补默认值或镜像枚举**：不需要刷新时保持省略或 `Never`；未被点名的参数不自动把官方枚举镜像成 `AllowedValues`。但调用方点名该入口参数须覆盖 `RefreshOptions` 的官方完整枚举时，这就是显式取值限制，按其要求的取值集合与排列顺序写入，不能反过来以“资源层会校验”省略；模板参数键仍按调用方逐项要求处理，完整规则见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
+- **为“更完整”补默认值或镜像枚举**：不需要刷新时保持省略或 `Never`；未被点名的参数不自动把官方枚举镜像成 `AllowedValues`。但调用方点名该入口参数须覆盖 `RefreshOptions` 的官方完整枚举时，这就是显式取值限制，按其要求的取值集合与排列顺序写入，不能反过来以“资源层会校验”省略；模板参数键仍按调用方逐项要求处理，该枚举写入规则在[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)已写全，不需要为确认它转读操作专题。

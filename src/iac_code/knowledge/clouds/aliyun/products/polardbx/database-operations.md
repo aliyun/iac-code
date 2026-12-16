@@ -4,7 +4,7 @@
 
 ## 决策顺序
 
-调用方已逐项写明绑定、命名、类型与元数据时，按其约定直接执行并逐项回读模板；本页用于约定缺失、依赖设计或排错。此时不为通用骨架、默认最佳实践或参数语法读取 ROS 专题，也不让 `Label`、`AssociationProperty` 等建议覆盖“只写指定字段”的调用方约束；仅本页未覆盖的模板结构或参数语法问题才查通用规范。
+调用方已逐项写明绑定、命名、类型与元数据时，按其约定直接执行并逐项回读模板；调用方写出的命名规则本身（如“按逻辑 ID 拼接属性原名”）即视为已写明，不是读本页的理由。本页用于约定缺失、依赖设计或排错。调用方已写明在既有实例上建库、字段与创建后查询顺序时，产品形态专题不再是前置：直接核对创建时条件字段（见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)）与依赖（见下方“依赖与对象标识”），写模板并回读；仅当出现既有库变更诉求时转[数据库配置变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)。只需某属性的官方枚举、类型、长度或返回属性时，[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)即终点，点名覆盖官方完整枚举的 `AllowedValues` 规则已在该页写全，不需要为确认它转读本页。此时不为通用骨架、默认最佳实践或参数语法读取 ROS 专题，也不让 `Label`、`AssociationProperty` 等建议覆盖“只写指定字段”的调用方约束；仅本页未覆盖的模板结构或参数语法问题才查通用规范。
 
 层级判断、资源选择、变更可行性与拆分选型的路由见[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。本页补充三条对象层结论：
 
