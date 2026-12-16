@@ -96,6 +96,17 @@ uv run --no-sync python scripts/ci/run_e2e.py \
   --credential-source-dir /path/to/test-config --jobs 2 --retries 0
 ```
 
+`ros-awareness-troubleshooting` 复放先输入“？”、再补充已有应用无法访问且只需排查的多轮路径。
+仅通过真实问题回复通道回答首轮澄清；补充故障后再问部署问题即失败，不继续自动回答。
+检查同地域 AI 助手链接、URL 编码后的应用上下文、持久化退出结论，以及不生成候选或执行诊断。
+沿用 LLM-only 隔离配置，不接收云凭证：
+
+```bash
+uv run --no-sync python scripts/ci/run_e2e.py --case ros-awareness-troubleshooting \
+  --credential-source-dir /path/to/test-config --text-model deepseek-v4.1-flash-1017 \
+  --jobs 1 --retries 0
+```
+
 `resource-plan-intent-a2a` 使用真实多模态模型和本地 A2A HTTP/SSE，验证云资源清单图片分析的部署意图澄清。四个独立上下文覆盖：意愿不明后选择生成部署方案、意愿不明后选择仅咨询、首轮明确部署、首轮明确仅咨询。检查先解读再提问、确认前不结束、选择部署后展示候选，以及明确意图时不重复询问。只复制 LLM 凭证，不接收云凭证、不选择候选或进入 Step2；CI 默认使用合成图片，私有原图可通过 runner 的 `--image` 参数复放，不提交原图。单次 CI 只分配一个多模态模型。
 
 ```bash
