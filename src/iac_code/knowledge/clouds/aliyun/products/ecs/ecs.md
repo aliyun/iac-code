@@ -4,6 +4,9 @@
 
 新建 ECS 默认使用按量付费（`InstanceChargeType: PostPaid`），只有用户明确要求包年包月时才使用 `PrePaid`；按月预算或月度费用展示不代表预付费。
 
+ECS 文件备份基础版激活并生成备份版本后，按实例挂载的块存储总容量抵扣。主账号与 RAM 用户跨地域共享 100 GiB 免费存储额度（“100GB 免费存储”），仅抵扣文件备份费，不抵扣系统盘租费或自动快照策略产生的快照费。
+超出额度的容量按量计费。购机页的“激活备份”入口不能证明已开通或还有剩余额度，可在云备份控制台的全部地域视图核实。[免费额度说明](https://help.aliyun.com/zh/cloud-backup/product-overview/free-quota-description-for-ecs-file-backup-essential-edition)
+
 ## 相关知识
 
 - [实例规格推荐策略](knowledge://clouds/aliyun/products/ecs/sizing.md)
