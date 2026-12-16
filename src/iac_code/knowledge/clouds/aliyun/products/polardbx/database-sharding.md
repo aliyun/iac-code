@@ -47,6 +47,10 @@
 6. **未显式声明 `Type` 就套用字段组合**：`Type` 在资源 schema 中标为可选，官方摘要未给出省略时的默认拆分方式。既然两种场景的专属字段互斥，设计时应显式写出 `Type`，再让 `RdsInstance` 或 `InstDbName`＋`AccountName` 与该取值一致；不要依赖未确认的默认值来推断字段是否生效，默认行为需查官方资源定义或目标环境 `GetResourceType`。
 7. **把产品形态词当拆分取值**：`HORIZONTAL` 与 `VERTICAL` 是数据库对象拆分方式；透明分布式等产品形态词不是 `Type` 的取值，分界见[产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)。
 
+## 与已建库变更的关系
+
+本页字段组合只服务新库创建。已建库后想改拆分方式或增减挂载实例时，官方属性表 `Type`、`RdsInstance`、`InstDbName` 的允许更新均为“否”，不能靠改这些属性原地生效；判定与替代路径见[PolarDB-X DrdsDB 数据库配置变更可行性与提交前排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)。
+
 ## 与只读查询的关系
 
 - 拆分方式是新库的设计输入；了解已有库的实际拆分情况，用 `DATASOURCE::DRDS::DrdsDB` 按库名查询，其已核实返回属性包含 `SplitMode`，属性语义以官方文档为准，清单见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。

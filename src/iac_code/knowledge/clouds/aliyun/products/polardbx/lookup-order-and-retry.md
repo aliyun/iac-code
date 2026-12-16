@@ -15,14 +15,16 @@
 
 1. **先判层**：需求涉及透明分布式、默认主键拆分、标准版原地升级企业版、实例版本/规格或高可用等产品/实例形态时，先读[产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)，在该层完成决策前不填 DrdsDB 参数；已是数据库对象操作时继续。
 2. **再读调用方约束**：抽取 ROS 类型、资源逻辑 ID、生命周期要求、字段、输出表达式和参数约束。调用方逐项写明的要求优先执行；不要为了确认通用写法而读取专题。
-3. **再用产品入口选资源**：入口表格已给出 `ALIYUN::DRDS::DrdsDB` 与 `DATASOURCE::DRDS::DrdsDB` 的用途和前提。资源选择已由调用方或入口明确时停止。
-4. **只在字段或输出缺失时读能力页**：调用方列出的属性能一一绑定且入口已给出输出方式时，不读[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；需要类型、枚举、列表长度或返回属性时读取，绑定完成后停止。
-5. **只在拆分未定或互斥冲突时读拆分页**：调用方仅要求传递指定字段且未要求选择水平/垂直时，不读[拆分方式选型](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)；多个拆分专属字段共存本身不是读取理由，除非出现互斥冲突或调用方要求判断。
-6. **只在复用/查询/依赖或参数约束未明时读操作页**：调用方已写明命名、类型、`NoEcho`、`AllowedValues`、输出引用和是否查询时，不读[数据库创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)；出现输入、类型或输出错误时再读取对应排错段。
-7. **写模板并回读**：得到资源选择和字段绑定后，直接写模板，再按调用方清单逐项回读。不要在写模板前重复读取已经覆盖结论的专题，也不要为确认通用骨架再读取 ROS 通用页面。
+3. **只在出现变更诉求时读变更可行性专题**：调用方只是新建或传递已写字段时，不读[PolarDB-X DrdsDB 数据库配置变更可行性与提交前排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)；出现修改既有库拆分、挂载实例、存储、库名、编码、账号或密码的诉求时读取，完成可更新性与替代路径判定后停止。
+4. **再用产品入口选资源**：入口表格已给出 `ALIYUN::DRDS::DrdsDB` 与 `DATASOURCE::DRDS::DrdsDB` 的用途和前提。资源选择已由调用方或入口明确时停止。
+5. **只在字段或输出缺失时读能力页**：调用方列出的属性能一一绑定且入口已给出输出方式时，不读[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；需要类型、枚举、列表长度或返回属性时读取，绑定完成后停止。
+6. **只在拆分未定或互斥冲突时读拆分页**：调用方仅要求传递指定字段且未要求选择水平/垂直时，不读[拆分方式选型](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)；多个拆分专属字段共存本身不是读取理由，除非出现互斥冲突或调用方要求判断。
+7. **只在复用/查询/依赖或参数约束未明时读操作页**：调用方已写明命名、类型、`NoEcho`、`AllowedValues`、输出引用和是否查询时，不读[数据库创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)；出现输入、类型或输出错误时再读取对应排错段。
+8. **写模板并回读**：得到资源选择和字段绑定后，直接写模板，再按调用方清单逐项回读。不要在写模板前重复读取已经覆盖结论的专题，也不要为确认通用骨架再读取 ROS 通用页面。
 
 ## 检索工具选择
 
+- **产品目录固定**：PolarDB-X/DRDS 专题统一在 `products/polardbx/`。ROS 类型名中的 `DRDS` 只是历史标识，不据此检索 `products/drds/`；不知道结论所在页时，先读产品入口，再按本页顺序选择专题。
 - **本地知识优先**：本产品字段、返回值和层级边界先从入口与专题获取。已知专题路径时直接读取该页；只有不知道结论所在页时，才在 `products/polardbx/` 内用准确 ROS 类型名检索。不要用 `knowledge://` 根目录、父目录、跨产品目录、运行日志、验证器内部实现或无关数据源页面推断 DrdsDB schema，也不要在已读页面仍足够时重复 grep 本目录。技能要求读通用 ROS 规范时，只用于模板结构或参数语法缺口，不用其发现本产品字段。
 - **官方资料按缺口读取**：只有本地结论缺失、冲突，或需核对目标环境 schema 时，才读取官方资源定义；不要为了“再确认”重复访问入口已列出的链接。
 - **目标环境 schema 用 `GetResourceType`**：涉及当前环境是否支持某字段、枚举或返回值时，以实时 `GetResourceType` 结果与官方资源文档为准。
