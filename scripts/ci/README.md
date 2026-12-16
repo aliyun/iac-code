@@ -54,6 +54,21 @@ CI 可改用 `--cloud-credential-helper /path/to/helper.py`，此时源目录只
 
 ## 权限恢复专项验收
 
+`permission-cold-recovery-followup` 覆盖普通对话在权限挂起、服务重启后，恢复执行第一条工具调用，
+再由下一轮模型请求发起第二次授权的场景。使用真实 HTTP/SSE、AgentLoop、磁盘检查点和备份，
+只有模型与工具是离线替身，不调用云 API。第二张卡发出后，首次授权回复的 HTTP 流必须及时结束，
+不能一直占用请求等待第二次授权；后续检查第二条工具仅在授权后执行一次、旧回复不能重跑、普通对话可以继续。
+仅缩短第一次挂起时间；第二张卡保留较长等待时间，避免超时释放掩盖缺陷。
+失败现场保存在用例目录的 `followup-trace.json` 和 `first-reply-events.json`，不包含真实用户数据。
+此用例不启动外层 Runner；它检查导致 Runner 无法释放会话占用的 HTTP 流和执行状态，
+不把线上的 `SessionBusyError` 次数当作本地测试结果。测试按正确行为断言，缺陷未修复时应失败。
+
+```bash
+uv run --no-sync python scripts/ci/run_e2e.py \
+  --case permission-cold-recovery-followup --jobs 1 --retries 0 \
+  --run-dir /tmp/permission-cold-recovery-followup
+```
+
 `full` 新增 15 条：跨 PID namespace 同 PID 3 条、连续权限混合拒绝 2 条、交接失败/竞争 4 条、真实 Pipeline 引擎 2 条、模型协议适配器 3 条、文件编辑工件一致性 1 条。已有允许/拒绝及 AG-UI 恢复用例补充下一条普通 prompt，并在重放旧回复前验证完成与执行次数。所有 pytest 包装用例必须实际执行且无跳过；工具结果按调用 ID 核对，拒绝不混同于云端权限失败。
 
 `permission-namespace-{allow_once,deny,prompt}` 要求真实 Linux PID namespace，两个存活容器/namespace 的服务均为 PID 1，且 namespace 标识不同。替换 worker 使用空的本地配置目录，经共享备份恢复；模型与工具仍为离线替身。Linux 优先使用可用的 `unshare --user --map-root-user --mount --pid --fork --mount-proc`；若 user namespace 被禁用，再探测具备内核权限的直接 `unshare --mount --pid --fork --mount-proc`，随后才尝试可连接 daemon 的 Docker；macOS 可通过 Docker 运行。Docker 镜像按依赖锁文件和 Dockerfile 摘要缓存，只安装依赖，待测源码以只读目录挂载。缺少可用 namespace 能力直接失败，不降级为 mock 或 skip；首次镜像构建包含在 900 秒用例超时内。
