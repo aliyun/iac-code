@@ -4,6 +4,9 @@
 
 新建 ECS 默认使用按量付费（`InstanceChargeType: PostPaid`），只有用户明确要求包年包月时才使用 `PrePaid`；按月预算或月度费用展示不代表预付费。
 
+普通停机仍收算力费。ECS 按量付费实例和抢占式实例（含 GPU 服务器）均可主动节省停机。保留实例时仅成功进入节省停机模式才暂停算力计费，保留的云盘仍收费。
+[节省停机](https://help.aliyun.com/zh/ecs/user-guide/economical-mode)要求专有网络、无本地盘且无持久内存，系统内关机不生效。比较间歇使用方案时，优点和费用假设要写清适用条件。主动节省停机无需释放实例，也无需等待抢占式中断回收。
+
 ECS 文件备份基础版激活并生成备份版本后，按实例挂载的块存储总容量抵扣。主账号与 RAM 用户跨地域共享 100 GiB 免费存储额度（“100GB 免费存储”），仅抵扣文件备份费，不抵扣系统盘租费或自动快照策略产生的快照费。
 超出额度的容量按量计费。购机页的“激活备份”入口不能证明已开通或还有剩余额度，可在云备份控制台的全部地域视图核实。[免费额度说明](https://help.aliyun.com/zh/cloud-backup/product-overview/free-quota-description-for-ecs-file-backup-essential-edition)
 
