@@ -2,11 +2,11 @@
 
 返回[大数据开发治理平台 DataWorks 产品入口](knowledge://clouds/aliyun/products/dataworks/dataworks.md)。资源定义见[`ALIYUN::DataWorks::Route`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-route)。
 
-本页用于 ROS 栈已创建或维护 DataWorks 网络路由，栈更新出现路由变更失败，或计划在创建后补写、改绑网络与资源组归属。首次创建即失败（必填属性缺失、参数类型不符、输出取值错误）见[创建 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/create-network-route.md)。
+本页用于 ROS 栈已创建或维护 DataWorks 网络路由，栈更新出现路由变更失败，或计划在创建后补写、改绑网络与资源组归属。若目标路由是外部既有路由、归属不明，或计划把旧路由迁入模板，先见[迁移既有 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/migrate-network-route.md)；本页只处理已属本栈的路由更新。首次创建即失败（必填属性缺失、参数类型不符、输出取值错误）见[创建 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/create-network-route.md)。
 
 ## 先确认资源选择
 
-确认失败对象确实应为 `ALIYUN::DataWorks::Route`：它只用于为 DataWorks 网络资源创建目的路由，不是通用 VPC 路由表资源。若需求是普通 VPC 路由表或路由条目，改用对应网络产品的 ROS 类型并查询其官方定义，本页其余判断不适用。
+确认失败对象确实应为 `ALIYUN::DataWorks::Route`：它只用于为 DataWorks 网络资源创建目的路由，不是通用 VPC 路由表资源。若需求是普通 VPC 路由表或路由条目，改用对应网络产品的 ROS 类型并查询其官方定义，本页其余判断不适用。同时确认对象确由本栈管理；外部或归属不明路由不按本栈更新失败排查，转迁移专题。
 
 ## 按改动字段分流
 
@@ -31,6 +31,7 @@
 
 - 未先确认资源选择，把普通 VPC 路由需求误用 `ALIYUN::DataWorks::Route`，再在错误的资源上排查更新失败。
 - 把 `DwResourceGroupId` 当作类似 `DestinationCidr` 的可更新字段，认为创建后可以补写或改绑。
+- 把复用已有网络资源误当接管旧路由，未先做迁移前归属判定。
 - 把不可更新字段的更新失败误判为模板语法或权限问题，未先核对官方“允许更新”标记。
 - 业务属性误引用其他用途的参数，却在资源类型、语法或权限上反复排查。
 - 把 `RouteId`、`ResourceId` 或 `NetworkId` 混用，导致下游引用错误的路由或网络对象。
