@@ -52,6 +52,10 @@
 - `EndpointGroups` 的 `Properties.AcceleratorId` 和 `Properties.ListenerId` 均为必填字符串；`EndpointGroupConfigurations` 为必填列表，支持 1–10 项，每项必填 `EndpointGroupRegion`。
 - 使用 `EndpointGroupConfigurations[].EndpointConfigurations` 时，列表项填写 `Type`、`Endpoint` 与整数 `Weight`（0–255），端点类型及值以当前 ROS Schema 和可用性查询为准。用 `Fn::GetAtt` 取 `EndpointGroupIds`。详见 [ROS `EndpointGroups`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)。
 
+### `ALIYUN::GA::ForwardingRules` 与策略迁移
+
+`ALIYUN::GA::ForwardingRules` 用于在指定 GA 实例和监听下创建转发规则，不自动接管既有规则。`AcceleratorId`、`ListenerId`、`ForwardingRules` 均必填且不可更新；条件、动作或优先级的变更须评估替换影响。迁移前核对真实实例、监听；含 `ForwardGroup` 动作时再核对目标组 ID，不静默改动既有监听、终端节点组、域名或加速地域。动作编排、迁移与回退见[转发规则配置迁移与既有资源保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)，属性与示例见 [ROS 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-forwardingrules)。
+
 ### `ALIYUN::GA::Domain` 与 CNAME 接入
 
 `ALIYUN::GA::Domain` 用于配置加速域名与 GA 实例的关联，`Domain` 和 `AcceleratorIds` 必填，后者为 1–50 个实例 ID。已有域名先查询现有关联，再分别核验 GA 配置和权威 DNS 记录；DNS 解析指向 CNAME 不等于实例关联已正确。字段与返回以 [ROS `Domain` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-domain)为准，现有关联查询见[运行时可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
