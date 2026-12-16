@@ -4,12 +4,12 @@
 
 ## 何时新建
 
-每个地域自带默认命名空间；只有当默认命名空间不能满足业务隔离需求（如按开发、测试、生产分环境管理应用、一键启停）时才新建自定义命名空间（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)、[通过命名空间隔离开发/测试/生产环境](https://help.aliyun.com/zh/sae/configure-namespaces-to-isolate-development-environment-test-environment-and-production-environment)）。若目标命名空间已存在、只需读取信息，改用数据源，见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)；若要把已在控制台创建并承载应用的命名空间改为栈管理，先按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)在只读引用、导入纳管、新建替换中做选择。
+每个地域自带默认命名空间；只有当默认命名空间不能满足业务隔离需求（如按开发、测试、生产分环境管理应用、一键启停）时才新建自定义命名空间（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)、[通过命名空间隔离开发/测试/生产环境](https://help.aliyun.com/zh/sae/configure-namespaces-to-isolate-development-environment-test-environment-and-production-environment)）。若要先在默认命名空间、同一 VPC 多命名空间、不同 VPC 或不同地域之间做选择，见[按隔离需求选择 SAE 命名空间隔离层级](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-levels.md)。若目标命名空间已存在、只需读取信息，改用数据源，见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)；若要把已在控制台创建并承载应用的命名空间改为栈管理，先按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)在只读引用、导入纳管、新建替换中做选择。
 
 ## 依赖与前提
 
-- 命名空间归属某个地域；ROS 中地域由资源栈决定，`NamespaceId` 的地域前缀应与目标地域一致，可用 `Fn::Sub` 结合伪参数 `ALIYUN::Region` 拼接（官方示例写法）。
-- 控制台创建命名空间的前提是已有专有网络 VPC：一个命名空间只能关联一个 VPC，一个 VPC 可被多个命名空间关联；创建后可切换关联的 VPC，但切换前须先删除当前 VPC 内的所有应用（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)）。
+- 命名空间归属某个地域；ROS 中地域由资源栈决定。使用完整 `RegionId:LogicalId` 格式时，地域前缀应与目标地域一致，可用 `Fn::Sub` 结合伪参数 `ALIYUN::Region` 拼接（官方示例写法）；`GetResourceType` 属性摘要还列出短格式 `LogicalId`，短格式不带地域前缀，归属仍由栈所在地域决定。
+- 控制台创建命名空间的前提是已有专有网络 VPC；一个命名空间与 VPC 的关联规则、切换前提与按隔离需求选择组合见[按隔离需求选择 SAE 命名空间隔离层级](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-levels.md)。
 - **ROS 与控制台的差异**：`ALIYUN::SAE::Namespace` 的资源定义只有 `NamespaceId`、`NamespaceName`、`NamespaceDescription` 三个顶层字符串属性，没有 VPC 绑定属性；VPC 关联需在控制台或对应 API 处理，或先经 `GetResourceType` 核实资源定义是否已扩展，不要在模板里臆造 `VpcId` 等字段。绑定结果可通过数据源输出 `VpcId`、`VSwitchId` 等读取。
 
 ## 关键属性与更新行为
