@@ -4,6 +4,7 @@
 
 ## 何时采用
 
+- 先按[视频点播存储选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-storage-selection.md)确认业务确实需要 VOD；本页只处理已选择 VOD 后的存储查询。
 - 存储已由控制台、其他栈或调用方创建/接入，模板只需读取它的信息用于 `Outputs` 或下游资源属性。
 - 各环境传入不同存储标识、模板本身不创建存储的只读编排：标识由调用方以参数提供，数据源按标识查询。
 - 不适合：要把新的 OSS Bucket 纳入点播（用 `ALIYUN::VOD::Storage`，见[接入专题](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)），或要修改存储配置（数据源只读）。仅接入而不查询时，接入资源自身的返回属性已含 `GroupId` 等，多数输出场景无需再加数据源。
@@ -11,7 +12,8 @@
 ## 输入与依赖
 
 - `StorageLocation`（String，必填，允许更新）：待查询存储的标识，官方描述为「存储 ID」，约束栏为「无」，文档未给出格式校验（[官方 schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-vod-storage)）。取值以点播控制台「媒资管理配置 > 存储管理」页面或调用方提供的既有存储为准（[存储管理](https://help.aliyun.com/zh/vod/user-guide/manage-vod-storage-media/)），模板侧无法推导。不要误填 `GroupId` 等查询结果。
-- 存储标识由调用方以无 `Default` 的参数显式绑定：创建栈时未传值 ROS 即报错，必填性由「不设默认值」保证。参数定义中的 `Required` 属性仅影响控制台表单的必填展示，不参与参数验证，不要为标记必填而给参数追加额外属性（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- 调用方明确给出的资源逻辑 ID、参数名与引用目标须逐项沿用；示例中的占位名仅作结构参考，不要用资源类型名代替调用方给出的逻辑 ID，也不要据此重命名派生参数或 `Fn::GetAtt` 目标。资源逻辑 ID 由模板作者或调用方命名，官方资源定义不约束该名称（[官方 schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-vod-storage)）。
+- 存储标识由调用方以无 `Default` 的参数显式绑定：创建栈时未传值 ROS 即报错，必填性由「不设默认值」保证。绑定 `StorageLocation` 的外部输入参数通常只需 `Type: String`；`Description`、`AllowedValues`、`NoEcho`、`AssociationProperty` 等说明、取值限制或元数据应与调用方、业务约定一致，未明确要求时不额外添加。`Required` 仅影响控制台表单的必填展示，不参与参数验证，不能替代无默认值（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 - 同名字段在 `ALIYUN::VOD::Storage` 侧是待接入的存储地址（输入），语义不同，不可混用；存储资源返回的 `StorageLocation` 可作为本数据源的查询输入。
 - 查询外部已有存储：由调用方保证存储已在云端存在且属于当前账号与地域，否则部署阶段查询失败，离线 validate 无法发现。
 - 查询同栈新建的 `ALIYUN::VOD::Storage`：用 `Fn::GetAtt` 取其 `StorageLocation` 返回属性，既传值又形成隐式依赖，保证创建完成后再查询，无需额外 `DependsOn`；查询值不含对该资源的引用（如直接 `Ref` 参数或字面量）时，须显式 `DependsOn` 该存储资源。
@@ -60,6 +62,8 @@
 ## 容易踩的坑
 
 - 把 `GroupId`、`StorageUsage` 等返回属性当成查询输入，或把 `StorageLocation` 误绑到其他用途的参数：数据源的输入只有存储标识（String），逐项核对 `Ref` / `Fn::GetAtt` 指向的是调用方提供的存储标识参数或同栈存储资源的 `StorageLocation` 返回属性，勿误绑开关类等其他业务参数。
+- 用资源类型名替换调用方给出的资源逻辑 ID，或据此重命名派生参数与 `Fn::GetAtt` 目标：逐项回读调用方给出的绑定与引用；知识库示例中的占位名只说明结构，不构成命名依据。
+- 给绑定参数追加未要求的 `Description`、`Required`、`AllowedValues`、`NoEcho`、`AssociationProperty` 等元数据：这些字段不会让无默认值参数更“必填”，也不是装饰性说明；按调用约定保持字段集最小，确有取值、脱敏或表单关联需求时才添加。
 - 照搬接入资源的属性：数据源没有 `StorageType`、`DefaultUpload` 输入属性。
 - 把「栈更新后输出值未变」当成查询故障：默认 `Never` 不刷新属预期，先核对 `RefreshOptions`（见上文刷新策略），再按下条排查部署期查询失败。
 - 标识错误、存储不存在或不在当前账号与地域：失败发生在部署阶段，离线 validate 通过不代表云端查询成功。排查顺序：核对标识来源（控制台存储管理页）→ 核对账号与地域 → 同栈场景核对创建与查询的依赖顺序。
