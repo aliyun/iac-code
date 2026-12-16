@@ -9,16 +9,17 @@
 ## 何时采用
 
 - 使用方 VPC 或经由该 VPC 连接的本地数据中心需要私网访问另一个 VPC 或账号发布的服务，且希望避免公网暴露和额外网络打通。
-- 提供方已给出 `ServiceId` 或 `ServiceName`，使用方已有可用 VPC、VSwitch 与安全组。
+- 接入对象决定服务名称来源：访问已集成私网连接的阿里云服务时，用 `ServiceName` 指定官方清单公布的阿里云服务名称，同样只声明本资源；接入自建共享服务时使用提供方给出的 `ServiceId` 或 `ServiceName`。分支判断见[按接入对象判断是否发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/choose-access-scenario.md)。
+- 使用方已有可用 VPC、VSwitch 与安全组，并按接入对象取得对应服务标识。
 - 仅发布服务而不消费时，不需要创建本资源；提供方操作见[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)和[挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。
 - 常见接口终端节点使用 `EndpointType: Interface`，可接入 CLB、ALB 或 NLB；当前 schema 还定义 `GatewayLoadBalancer` 与受准入限制的 `Reverse`，完整语义和可用条件以目标 schema 为准。
 
 ## 依赖与前置
 
-- 目标服务已发布，使用方账号已被加入服务白名单，且连接已被提供方接受；模板无法替代这两项前提。
+- 接入自建共享服务时，目标服务已发布，使用方账号已被加入服务白名单，且连接已被提供方接受；模板无法替代这些前提。接入阿里云服务时，集成范围与申请、授权等前提按官方[集成清单](https://help.aliyun.com/zh/privatelink/aliyun-services-that-integrate-with-privatelink)与该服务的接入文档核对。
 - 使用方 VPC、交换机、安全组已存在，ID 用参数传入；本资源不创建这些网络对象。
 - 同地域接入时，发往终端节点 ENI 的流量会转发到提供方相同可用区的服务资源。所选 `ZoneId` 应与服务后端可用区有交集，`VSwitchId` 必须属于该可用区且位于 `VpcId` 所指 VPC。同可用区就近解析另由服务侧 `ZoneAffinityEnabled` 控制（默认 `false`，可原地更新），与交集是独立条件；多可用区解析不符预期时按[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)的就近解析排查顺序处理。
-- 服务关联目标二选一：同栈创建时用 `Fn::GetAtt` 引用终端节点服务的 `ServiceId` 或 `ServiceName`；跨栈或跨账号时用参数传入并引用，不要在创建前臆造取值。
+- 服务关联目标二选一：同栈创建时用 `Fn::GetAtt` 引用终端节点服务的 `ServiceId` 或 `ServiceName`；跨栈或跨账号时用参数传入并引用；接入阿里云服务时取官方清单公布的服务名称，不要在创建前臆造取值。
 
 ## 会改变配置结论的属性
 

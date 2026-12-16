@@ -9,7 +9,7 @@
 - 提供方需要把一个支持 PrivateLink 的后端资源发布给其他 VPC 或账号使用，并希望集中控制授权、审批、带宽与付费方。
 - 后端在创建服务时已确定且生命周期一致，可在 `Properties.Resource` 列表中一次性内联声明。
 - 后端稍后才确定、需要向已有服务增量添加，或挂载关系要独立管理时，改用[挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。
-- 仅消费外部已发布服务时，不声明本资源；直接把对端提供的 `ServiceId` 或 `ServiceName` 传给终端节点，见[创建终端节点接入](knowledge://clouds/aliyun/products/privatelink/create-vpc-endpoint.md)。
+- 仅消费外部服务时不声明本资源：访问已集成私网连接的阿里云服务时指定阿里云服务名称，接入其他账号已发布的自建服务时使用对端提供的 `ServiceId` 或 `ServiceName`。是否发布先按[接入对象选型](knowledge://clouds/aliyun/products/privatelink/choose-access-scenario.md)判断，终端节点配置见[创建终端节点接入](knowledge://clouds/aliyun/products/privatelink/create-vpc-endpoint.md)。
 
 ## 依赖与引用
 
@@ -20,7 +20,7 @@
 
 ## 会改变配置结论的属性
 
-- `Resource` 是 `Properties` 下的对象列表，不是顶层平铺属性。每个实际挂载项使用 `Properties.Resource[].ZoneId`、`Properties.Resource[].ResourceId`、`Properties.Resource[].ResourceType`，三者不能提升为服务顶层属性。官方定义限制一个终端节点服务最多 20 个服务资源，单次请求最多添加 10 个；三个必填项均为 String，列表项字段创建后不可更新，变更需替换资源。
+- `Resource` 是 `Properties` 下的对象列表，不是顶层平铺属性。每个实际挂载项使用 `Properties.Resource[].ZoneId`、`Properties.Resource[].ResourceId`、`Properties.Resource[].ResourceType`，三者不能提升为服务顶层属性。官方定义限制一个终端节点服务最多 20 个服务资源，单次请求最多添加 10 个；三个必填项均为 String，列表项字段创建后不可更新，变更需替换资源。把 `Resource` 整体作为外部输入按 Json 传入时，列表项内这三个必填字段仍须由调用方在取值中补齐，不能因整体传入而省略。
 - `ResourceType` 常见示例为 `slb`（CLB）；其他后端类型与组合先查目标 schema。不要用服务级 `ServiceResourceType` 替代列表项字段。
 - `User` 是账号 ID 白名单列表，最多 20 个账号；属性名不是 `UserId`，单个账号授权也写成单元素列表。
 - `AutoAcceptEnabled` 为 Boolean：`true` 自动接受终端节点连接，`false`（默认值）表示需要提供方人工审批。
@@ -60,14 +60,14 @@
 - 同一后端既写在内联 `Resource` 又声明 Attachment，会造成重复挂载与配置漂移。
 - `Payer` 与 `ServiceResourceType` 创建后不可更新，创建前需确认业务决策。
 - 就近解析不符预期时直接替换服务或重挂后端：`ZoneAffinityEnabled` 允许原地更新，先按上文排查顺序核对前提与两侧开关；替换服务或重挂后端解决的是其他变更，不解决解析偏好问题。
-- 为 Boolean 属性（如 `AutoAcceptEnabled`、`ZoneAffinityEnabled`、`DeletionForce`）声明输入参数时把参数类型改成 String、允许值写成字符串 `"true"`：官方 schema 中这些属性为 Boolean，参数类型应遵循资源定义用 Boolean，`AllowedValues` 用布尔字面量 `true`/`false`。
-- 默认补加服务顶层可选属性：官方属性表中服务顶层属性均为可选，按业务需要设置；必填字段位于 `Resource`、`Tags` 的列表项内，不要与服务顶层混淆。
+- 服务输入的类型映射、必填性、显式绑定与返回属性核对见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)。
+- 默认补加服务顶层可选属性：顶层必填性与 `Resource`、`Tags` 列表项必填字段的边界见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)，不要按“可选”反推必须逐项补齐。
 - 服务创建成功不代表跨账号连接可用：还需白名单、审批、后端健康、可用区匹配与实际网络权限。
 
 ## 来源
 
 - [ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointservice)、[英文版](https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-privatelink-vpcendpointservice)。
-- [ROS 模板参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)：参数 `Type` 支持 String、Number、Boolean、Json 等，`AllowedValues` 为允许取值列表。
+- [ROS 模板参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)：参数 `Type` 支持 String、Number、Boolean、Json 等，`AllowedValues` 为允许取值列表；`Required` 仅在前端体现效果、不影响参数验证，未传值且无 `Default` 时报错。
 - [VpcEndpointServiceProps（ROS CDK）](https://cdk.alibabacloud.com/typescript/ROS-CDK-privatelink/Structs/VpcEndpointServiceProps/)。
 - [服务发布与共享](https://help.aliyun.com/zh/privatelink/share-your-service/)（两侧同可用区优先开关与解析行为）、[工作原理](https://help.aliyun.com/zh/privatelink/working-principle)。
 - [CreateVpcEndpoint API](https://help.aliyun.com/zh/privatelink/developer-reference/api-privatelink-2020-04-15-createvpcendpoint)、[ALIYUN::PrivateLink::VpcEndpoint ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpoint)（核对终端节点侧属性支持情况）。
