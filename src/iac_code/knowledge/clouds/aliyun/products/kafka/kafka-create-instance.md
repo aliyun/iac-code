@@ -2,7 +2,7 @@
 
 返回[消息队列Kafka版产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)。
 
-何时采用：需要随栈新建实例、由 ROS 管理其生命周期时声明 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）。创建即产生费用，删除栈会释放实例；只是读取已有实例的配置或接入点时不要重复创建计费资源，改用数据源，见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。入口已给出常规新建的必填、类型、枚举与双填判定，本页只补充组合边界、更新限制与可选能力。
+何时采用：需要随栈新建实例、由 ROS 管理其生命周期时声明 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）。创建即产生费用，删除栈会释放实例；只是读取已有实例的配置或接入点时不要重复创建计费资源，改用数据源，见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)；既有实例是否适合复用，按该专题的复用适配核对逐项判定后再决定新建。入口已给出常规新建的必填、类型、枚举与双填判定，本页只补充组合边界、更新限制与可选能力。
 
 ## 选型顺序与关键约束
 
@@ -28,7 +28,7 @@
 
 - 等价关系由官方旧 Topic 售卖模型给出，资源定义未列出换算表；需要精确口径时查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)属性表及其指向的《计费概述》（[产品文档入口](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/)）。不要自行推导「1 个 Topic 等于 N 个分区」之类的映射或配额换算，不要把 `TopicQuota`（Topic 数量）当作分区数上限，也不要把某个规格示例的分区上限当作等价依据；无法确认等价时按入口的回退动作只保留 `PartitionNum`，不要猜一个「看起来匹配」的数值。
 - 与流量优先级规则不同：`IoMax`/`IoMaxSpec` 同填以 `IoMaxSpec` 为准；分区双填必须先过等价校验，不要把「以推荐字段为准」套到分区上。
-- 失败定位：双填不等价属于取值/售卖模型校验失败，不是模板语法错误。JSON 解析或模板校验通过不代表双填等价，也不代表库存、权限或部署可用；报错后改写为只填分区数，不要反复重试同一组合。
+- 失败定位：双填不等价属于取值/售卖模型校验失败，不是模板语法错误。JSON 解析或模板校验通过不代表双填等价，也不代表库存、权限或部署可用；报错后改写为只填分区数。
 - GetResourceType 摘要在分区规则处截断时，完整判定以官方资源页属性表为准，不据截断推断约束缺失。
 - 等价校验只解决「能否购买、按什么口径购买」，不放宽分区与 Topic 上限；上限随流量规格与版本变化，对照下节官方规格表。官方原文给出的是购买口径，栈更新路径是否执行同一等价校验资料未明确，更新前用[更改集](https://help.aliyun.com/zh/ros/user-guide/create-a-change-set)预览核对。创建后可用数据源输出 `TopicNumLimit` 核对实际 Topic 配额，见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
 
@@ -50,16 +50,11 @@
 - 启用 `DeployOption` 时依赖 VPC、交换机等网络资源先可用，系列差异见[部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)。
 - 输出经 `Fn::GetAtt` 获取，属性名逐字取自所属资源的输出列表：`OrderId`（订单 ID）仅在实例资源输出中，数据源侧没有；`OrderId`/`InstanceId` 的常用取法见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)「关键操作判断」。`Arn` 仅见于 GetResourceType 摘要，官方文档返回值表未列出，依赖前以 ROS/GetResourceType 确认。摘要未给出本资源 `Ref` 的返回值，不能假定 `Ref` 返回订单 ID。接入点与实例属性输出的完整列表及两类资源的命名差异见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
 
-## 参数绑定与取值约束的表达
+## 参数与引用边界
 
-绑定与类型结论见入口，这里只列边界与官方口径（[官方 Parameters 语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）：
-
-- 调用方显式绑定优先于推导命名（常用判定见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)）：把资源别名误读成输出名、或按类型名另造逻辑 ID，会让未命名参数带错前缀、下游 `Fn::GetAtt`/`Ref` 指向错误逻辑 ID，并多出调用方未要求的输出。要求由栈新建/配置时误选 `DATASOURCE::KAFKA::Instance` 不会创建实例；只读查询误选 `ALIYUN::KAFKA::Instance` 会新建计费资源。
-- 必填的官方口径：参数无默认值且未传值时 ROS 报错；`Required`「仅在前端体现效果，并不影响参数的验证」，不要为“保险”额外补上该字段。
-- `AllowedValues` 是 Parameters 语法字段（官方定义「包含参数允许取值的列表」），不是资源属性字段，适用于 `DeployType`、`PayType`、`SpecType`、`DiskType` 等枚举字段。
-- 不要用字面量常量替代参数绑定：字面量无法承载 `AllowedValues`，也会丢失外部输入与属性的绑定关系。
-- 「不另加元数据」含参数级字段，不只是顶层 `Metadata`；未要求的元数据会改变交付字段集合，复核逐项对照要求。
-- 参数名与资源属性名是两套标识：确需改名时同步更新全部 `Ref` 与下游引用，避免把属性名当参数名，或误用另一资源的输入。
+- 创建入参与数据源输出是两套命名：创建用 `PayType`/`TopicQuota`，数据源输出为 `PaymentType`/`TopicNumLimit`；不要把数据源输出名写进创建属性，也不要把创建入参写进数据源 `Properties`。
+- 外部输入经 `Ref` 绑定参数；必填参数不设 `Default`。业务限定取值写在参数的 `AllowedValues`，不是资源属性字段（[官方 Parameters 语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- 参数名与属性名是两套标识：`Ref` 目标须与 `Parameters` 键一致，`Fn::GetAtt` 指向同一资源逻辑 ID 与所属资源输出名；改名后同步全部下游引用。输出命名差异见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
 
 ## 易错边界
 

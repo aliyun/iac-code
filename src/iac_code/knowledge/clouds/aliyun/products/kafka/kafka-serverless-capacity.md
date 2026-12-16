@@ -25,13 +25,13 @@
 3. 跨语言冲突：[英文资源页（help.aliyun.com/en）](https://help.aliyun.com/en/ros/developer-reference/aliyun-kafka-instance)主表对象与子表两成员的 Update allowed 均标「Yes」，与中文页整段相反；部分官方摘录中文主表的「是」与此吻合。这是现行页面间的标注冲突，不只是历史快照问题；英文页的「Yes」与对象级「是」不作为发起栈更新的依据。
 4. 页面缺失：[国际站英文页（alibabacloud.com/help/en）](https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-kafka-instance)为旧版，整段缺失 `ServerlessConfig`，「页面没写」不代表属性不存在或可任意更新。
 5. 摘录截断：属性表摘录常在 `ServerlessConfig` 主表行处截断、未含子属性表；此时不得据对象级标注或字段名补全成员更新条件，先查完整资源页子表或 ROS/GetResourceType。
-6. ROS/GetResourceType 属性摘要只给出「可选、创建 Serverless 实例时必填」，不提供逐成员更新条件。若确需尝试栈更新，先经 ROS/GetResourceType 核对成员级更新标记，再用更改集预览并小规模验证；失败即改走控制台路径，不要反复重试。再遇主表/子表冲突、跨语言冲突或页面缺失该对象时，同样先复核再操作。
+6. ROS/GetResourceType 属性摘要只给出「可选、创建 Serverless 实例时必填」，不提供逐成员更新条件。若确需尝试栈更新，先经 ROS/GetResourceType 核对成员级更新标记，再用更改集预览并小规模验证；失败即改走控制台路径。再遇主表/子表冲突、跨语言冲突或页面缺失该对象时，同样先复核再操作。
 
 ## 栈更新路径的判定与失败处理
 
 - 不要用「替换更新」实现变配：ROS 对不支持修改更新的属性提供替换更新，本质是删除资源后重新创建、物理 ID 变化（[替换更新说明](https://help.aliyun.com/zh/ros/user-guide/perform-a-replacement-update-for-a-stack-resource)）。对 Kafka 实例意味着释放并新建实例、`InstanceId` 与接入点改变，属重建迁移而非容量调整。
 - 更新前预览：用[更改集](https://help.aliyun.com/zh/ros/user-guide/create-a-change-set)预览本次更新是否会删除或替换实例，确认实例不被替换后再执行。
-- 若栈更新因预留容量成员不支持更新而失败：不反复重试同一更新，也不开启替换更新绕过；把调整改由控制台升降配或定时弹性完成，再按下文对齐模板与实际规格。
+- 若栈更新因预留容量成员不支持更新而失败：不开启替换更新绕过；把调整改由控制台升降配或定时弹性完成，再按下文对齐模板与实际规格。
 - 关键区分：「ROS 栈更新不允许修改」不等于「必须重建迁移」。产品本身支持对预留发送/消费流量原地升降配，无需重建实例，见下。
 
 ## 控制台原地升降配（调整预留容量的正确路径）
