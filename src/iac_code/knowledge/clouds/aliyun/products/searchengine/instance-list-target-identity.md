@@ -21,7 +21,7 @@
 | 单项 | 该详情项 `InstanceId` 与调用方目标 ID 全等，且仅此一项命中，两个返回列表核对一致 | 单项不等于目标：ID 不一致即停止接入并核实输入（常见于只按资源组查询）。调用方未给目标 ID 时也停止接入并先确认目标 ID，不要因「只有一条」就放行。 |
 | 多项 | 按目标 ID 全等匹配后恰好命中一项，且 `InstanceIds` 也含该 ID | 命中零项，或多于一个详情项命中（含同一 ID 重复出现），都视为未唯一定位：停止接入，核实查询输入与范围。不默认取首项/末项，不按 `Description`、`UserName`、`Spec`、`CreateTime` 猜测目标。 |
 
-- 放行后只把已确认的那一个实例 ID 传给下游，并进入[复用适用性判断](knowledge://clouds/aliyun/products/searchengine/reuse-instance-check.md)；停止时不放行接入，不写指向未确认列表项的下游引用，也不把查询结果当既定目标。
+- 身份核对通过后仅进入[复用适用性判断](knowledge://clouds/aliyun/products/searchengine/reuse-instance-check.md)，完成全部复用核对后才把已确认的那一个实例 ID 传给下游；停止时不放行接入，不写指向未确认列表项的下游引用，也不把查询结果当既定目标。
 - `Description`、`UserName` 是可读标签，官方未赋予唯一性语义，不能作身份证据；`ResourceGroupId` 只说明归属，按资源组过滤返回的是列表，归属一致不等于目标身份。
 - 刷新不是消歧手段：`RefreshOptions` 不改变基数与身份判定（触发语义见入口「是否声明数据源」，排查见[查询模板报错排查](knowledge://clouds/aliyun/products/searchengine/query-instances.md)「实例已变更但输出未变」）；反复刷新或改刷新策略既不能把多项变唯一，也不能替代输入核实。
 - 数据源只读，不能借创建、变配或「修复」实例来凑出唯一目标；调用方明确要求「查不到就新建」时，那是调用方的显式决策，须其确认后走[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)，不得自行把空结果或身份不明当作允许新建。
