@@ -1,6 +1,6 @@
 # 管理 TSDB for InfluxDB 用户
 
-本文覆盖 `ALIYUN::TSDB::InfluxDBUser` 的账号类型选择、数据库授权、密码轮换、身份/归属迁移、敏感值与输出引用。返回 [时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
+本文覆盖 `ALIYUN::TSDB::InfluxDBUser` 的账号类型选择、场景化权限判定、数据库授权、模板输入、密码轮换、身份/归属迁移、敏感值与输出引用。返回 [时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
 
 ## 何时采用
 
@@ -8,13 +8,33 @@
 - 需要系统级管理能力时选择 `UserType: admin`；仅需访问指定数据库时选择 `UserType: normal`，并按最小权限授权。
 - 维护既有账号要轮换密码、调整普通账号授权、改名、换实例或变更账号类型时，先区分可原地调整的配置与需要新建账号并切换消费方的身份/归属迁移，不要一律只改模板后更新原栈。
 
+## 场景化账号与权限判定
+
+- 先按职责确定类型：确需系统级管理才选 `UserType: admin`；仅访问指定库的只写采集、只读看板、读写应用、任务或报表选 `UserType: normal`。不要因同一实例有多种访问形态，就把所有账号统一升级为管理员。
+- 普通账号按“目标库 + 实际操作”逐项选择权限：只写入的采集程序对应 `write`，只读的看板或报表对应 `read`，同一账号确需在同一数据库读写时才用 `all`。`all` 只表示该库读写权限，不是管理员权限或全库系统权限。
+- 多库访问不要合并成宽授权：在 `DatabasePermissions` 中逐库填写 `DBName`，并分别为该库选择 `read`、`write` 或 `all`；多职责混用同一账号时，优先按职责拆分账号。
+- `admin` 不叠加库级授权；`DatabasePermissions` 仅在 `UserType: normal` 时生效。系统管理和应用访问分别用管理员账号与普通账号，不要用管理员账号承载应用流量。
+- 授权不等于建库：先确认目标数据库在目标实例上实际存在，再为普通账号配置授权；账号创建成功不能证明数据库已创建。建库与实例依赖见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
+
+### 场景核对清单
+
+1. 明确该账号是否确需系统级管理；仅需访问指定数据库时选 `normal`。
+2. 列出该账号要访问的每个 `DBName`，并逐库确认实际操作是读、写还是读写。
+3. 只为实际需要的库配置 `DatabasePermissions`，每库分别选择 `read`、`write` 或 `all`；只有确需同库读写才选 `all`。
+4. 管理员账号不配置 `DatabasePermissions`；普通账号不借管理员身份绕过库级最小授权。
+5. 核对目标实例引擎、目标库存在性与账号权限边界；授权配置不能替代建库或运行时连通性验证。
+
+账号类型、库级授权生效条件与 `read`、`write`、`all` 取值以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)为准；不推断官方未列出的权限组合或校验规则。
+
 ## 账号输入与约束
 
 - 必填输入为 `InstanceId`、`UserName`、`Password`、`UserType`。
 - `InstanceId` 必须指向 TSDB for InfluxDB 实例。实例来自调用方时用 String 参数传入并确认引擎与环境；实例由同一栈创建时，也先确认引擎再建立用户依赖。实例别名、连接地址或订单 ID 不能替代实例 ID。
+- 用 ROS 参数承载外部输入时，核对语义绑定：`InstanceId`、`UserName`、`Password`、`UserType` 均为 String，分别绑定实例 ID、用户名、密码和账号类型；`DatabasePermissions` 是可选 List，需传入时用 Json 参数承载列表。契约要求外部输入时勿改为字面量，仍用 `Ref`。不要把实例 ID、用户名、密码、账号类型、授权列表、流程开关或建库输入交叉绑定，`DBName`、`Permission` 是列表项字段而非资源顶层属性。
+- 资源属性表“必须/可选”不等于参数元数据：必填输入用无 `Default` 参数表达，未传值时 ROS 才报错；`Required` 仅影响前端展示、不影响校验，不要把资源必填改写成 `Required: true`，也不要因 `DatabasePermissions` 可选而漏掉部署契约要求的授权列表（[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 - `UserName` 长度 1–16，以小写英文字母开头，以小写英文字母或数字结尾，可包含小写英文字母、数字和下划线 `_`。
-- `Password` 长度 8–32，可包含英文字母、数字和特殊字符；不要把“可包含”推断为必须同时包含每类字符。官方中英文摘录给出的常见特殊字符示例分别为 `!@#$%^*()_+-=` 和 `!@#$%^&*()_+-=`；完整定义和实际校验以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)为准，不要把任一示例当作唯一白名单，也不要写入明文默认值或输出。敏感密码宜由无默认值参数传入并设置 `NoEcho`。
-- `UserType` 是必填字符串属性，官方取值为 `normal`（普通用户）或 `admin`（管理员），权限边界不同，不要互相替代。创建时即确定账号类型，不能省略该属性；类型变更按“身份与归属迁移分流”处理。
+- `Password` 长度 8–32，可包含英文字母、数字和特殊字符；勿把“可包含”推断为必须同时包含每类字符。官方中英文摘录给出的常见特殊字符示例分别为 `!@#$%^*()_+-=` 和 `!@#$%^&*()_+-=`；完整定义和实际校验以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)为准，不要把任一示例当作唯一白名单，也不要写入明文默认值或输出。敏感密码宜由无默认值参数传入并设置 `NoEcho`。
+- `UserType` 是必填字符串属性，官方取值为 `normal`（普通用户）或 `admin`（管理员），权限边界不同，不要互相替代。创建时即确定类型，不能省略该属性；类型变更按“身份与归属迁移分流”处理。
 
 ## 数据库授权
 

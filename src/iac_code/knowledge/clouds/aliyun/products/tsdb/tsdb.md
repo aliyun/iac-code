@@ -8,7 +8,7 @@
 
 - [TSDB 实例选型与创建边界](knowledge://clouds/aliyun/products/tsdb/instance-provisioning.md)：停售分流、规格容量、网络与可选配置、输入绑定与参数类型、付费与时长故障排查、输出与更新边界。
 - [创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)：建库依赖、命名、授权分工、退市核对与常见故障。
-- [管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)：账号类型、密码轮换、库级授权、敏感值、返回值、原地更新与身份/归属迁移。
+- [管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)：账号类型、场景化权限判定、多库最小授权、模板输入边界、密码轮换、敏感值、返回值、原地更新与身份/归属迁移。
 - [组织 TSDB 实例、数据库与用户](knowledge://clouds/aliyun/products/tsdb/resource-relationships.md)：复用与同栈创建、依赖顺序和条件化输出。
 
 ## 核心选型
@@ -17,7 +17,8 @@
 - 停售条件下先分流需求：新增容量先核对最新停售通知与目标账号、地域的实际可创建安排，未确认前按官方提示评估 Lindorm；已有满足需求的实例复用实例 ID，不为建库或建账号重复建实例；维护存量按最新通知与实例实际状态决定；仅当确认当前仍允许新建且业务确需 TSDB 时才新建。停售不推断存量已停服，Lindorm 的兼容性、迁移与 ROS 部署能力需另行核实。详见[实例选型与创建边界](knowledge://clouds/aliyun/products/tsdb/instance-provisioning.md)。
 - 付费方式与购买时长在创建时确定：时长单位与购买时长仅在预付费（`PayType: PREPAY`）下生效，且付费方式、时长单位、购买时长均不可更新，改付费不能按原地更新设计，变更前仍核对停售与目标账号、地域的可创建安排。后付费误填时长、预付费时长越界的判定与处置见[实例选型与创建边界](knowledge://clouds/aliyun/products/tsdb/instance-provisioning.md)。
 - 在已确认引擎的 TSDB for InfluxDB 实例上为新应用创建独立数据库时选择 `ALIYUN::TSDB::InfluxDBDatabase`；已有满足需求的数据库则复用库名。`InstanceId` 与 `DBName` 均必填且不可更新，既有库改名或迁往另一实例不能按原地更新设计。官方资源页提示 InfluxDB® 版退市，新部署前核对最新通知；见[建库专题](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
-- 仅在目标实例确认为 TSDB for InfluxDB 时创建 `ALIYUN::TSDB::InfluxDBUser`。系统级管理选择 `admin`；仅访问指定数据库选择 `normal`，库级授权 `DatabasePermissions` 仅在普通账号生效，且授权不能代替建库。[官方资源属性表](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)将 `Password`、`DatabasePermissions` 标记为允许更新，将 `UserName`、`InstanceId`、`UserType` 标记为不可更新：密码轮换与普通账号授权调整可按栈更新规划；改名、换实例或改账号类型先核对官方替换语义、旧账号消费方、目标实例引擎与回退安排，再按迁移处理，不假定只改模板后原栈原地生效；见[用户专题](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)。
+- 仅在目标实例确认为 TSDB for InfluxDB 时创建 `ALIYUN::TSDB::InfluxDBUser`。同一实例接入多种访问形态时按业务边界分流：仅访问指定库的只写采集、只读看板或读写应用选择 `normal`，逐库用 `read`、`write` 或 `all` 匹配实际操作，只有同一账号在同一库确需读写时才选 `all`，多库混合访问按库分别配置；确需系统级管理才选 `admin`，且不叠加库级授权。`DatabasePermissions` 仅在普通账号生效，授权不能代替建库。[官方资源属性表](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)将 `Password`、`DatabasePermissions` 标记为允许更新，将 `UserName`、`InstanceId`、`UserType` 标记为不可更新：密码轮换与普通账号授权调整可按栈更新规划；改名、换实例或改账号类型先核对官方替换语义、旧账号消费方、目标实例引擎与回退安排，再按迁移处理，不假定只改模板后原栈原地生效；见[用户专题](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)。
+- 模板输入边界：必填输入用无 `Default` 的参数承载，未传值时 ROS 才报错；`Required` 仅影响前端展示、不影响校验，不要把资源属性必填性机械改写成参数元数据。绑定细节与 `DatabasePermissions` 的 `Json` 承载见[用户专题](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)，参数字段语义见[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
 - 网络与实例同栈创建适合环境隔离和统一生命周期；已有企业网络或既有实例适合传入 ID，但必须先核对账号、地域、VPC 归属和实例引擎。跨资源依赖与条件化输出见[资源关系专题](knowledge://clouds/aliyun/products/tsdb/resource-relationships.md)。
 - 属性细节与完整约束以官方 ROS 资源页或 `GetResourceType` 为准；售卖、可创建安排、规格库存与存量处置以最新官方通知和实际售卖信息为准，未确认项不默认新建可行。
 
