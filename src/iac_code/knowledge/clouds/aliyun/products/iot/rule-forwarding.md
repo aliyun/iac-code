@@ -15,7 +15,6 @@
 - **SQL 处理**：`Select` / `Where` 只填 SQL 语句中对应子句的内容，不含子句关键字（如语句为 `Select a,b,c` 则填 `a,b,c`，`Where a>10` 则填 `a>10`）；写法遵循官方 SQL 表达式说明。
 - **转发与启动**：`RuleAction` 为转发动作列表，长度 1–10；每项由 `Type`（动作类型）、`Configuration`（配置信息，JSON 字符串）与可选 `ErrorActionFlag`（是否为转发错误操作数据的动作）组成，`Type` 取值与 `Configuration` 内容按官方资源文档链接的 `CreateRuleAction` 说明核对，不得凭字段名推断 ROS 层级。`StartRule=true` 要求至少一个正常数据转发的 `RuleAction`，否则不要启动规则。
 - **实例选择**：`IotInstanceId` 公共实例省略、企业版实例必填，并与目标设备指向同一实例。
-- 区分「schema 必填」与「运行完整性」：必填齐备只保证能通过语法校验，真正处理/转发数据还需 SQL、Topic 与转发动作同真实设备数据和目标云服务匹配。
 
 ## 资源依赖：设备与规则
 
@@ -31,8 +30,8 @@
 - **复用已有设备**：ProductKey 与设备名由参数传入即可；仅编排规则时，不要为套用示例额外声明 Device 资源或输出。
 - `${deviceName}` 是 IoT Topic 语法占位符，不是 ROS 变量或伪参数：作为字面量保留时不要放进 `Fn::Sub`；在 `Fn::Sub` 中保留字面量写 `${!deviceName}`；拼接实际设备名时显式提供（`Fn::Join` 或带替换映射的 `Fn::Sub`）。
 
-## 输出与易错边界
+## 输出与校验边界
 
 - 可用输出属性（`Fn::GetAtt` 的合法目标）：`ActionId`、`RuleId`。
-- 常见出错点：`ShortTopic` 属性名、`TopicType` 整数类型、`Select`/`Where` 只填子句内容、规则与设备名称约束差异、`StartRule` 与 `RuleAction` 的联动、`BINARY` 与 `TopicType=0` 互斥，配置与排查时逐项核对。
-- 本页未覆盖的字段先查官方资源 schema（工具选择、查询顺序与重试见[查询资源 Schema 与校验模板](knowledge://clouds/aliyun/products/iot/schema-validation.md)）；模板校验通过不代表规则已在云端启动或数据已实际转发。
+- 必填齐备只保证语法校验通过；真正处理与转发数据还需 SQL、Topic 与转发动作同真实设备数据和目标云服务匹配，模板校验通过不代表规则已在云端启动或数据已实际转发。
+- 本页未覆盖的字段查官方资源 schema，边界见[核对资源定义与输出](knowledge://clouds/aliyun/products/iot/schema-validation.md)。
