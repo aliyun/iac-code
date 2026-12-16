@@ -8,10 +8,11 @@
 
 - 已确定单台实例、要读取它的镜像、磁盘、到期时间等完整字段时，改用[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)，不必从列表里再挑元素。
 - 依赖与前提：实例必须已在部署地域存在，传入的是 SWAS 实例 ID，不是 ECS 实例 ID；属性中没有地域字段，跨地域实例要分别在对应地域的栈中查询。
+- 改筛选条件或调整刷新策略只改变只读命中集合，不迁移、不改动也不纳管实例；把业务换到另一台实例、另一套餐或另一地域，或要重置、释放源实例时，迁移判断与动源前的保护见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/swas/config-migration.md)。
 
 ## 筛选条件与合法取值
 
-五个筛选属性与 `RefreshOptions` 共六个属性均可选、允许更新，可组合使用以缩小命中范围；组合与名称匹配语义以[资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)为准：
+五个筛选属性与 `RefreshOptions` 共六个属性均可选，可组合使用以缩小命中范围；各属性的允许更新标注、组合与名称匹配语义以[资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)为准：
 
 - `InstanceIds`：`List`，按实例 ID 列表精确限定查询范围，资源 schema 约束为 1 至 100 个 ID，可由调用方以 `Json` 类型参数传入并用 `Ref` 引用，不把示例中的实例 ID 当成当前可用值。超过 100 台时拆成多个数据源资源分别查询，或改用其他条件筛选。
 - `InstanceName`：`String`，按实例名称筛选；需要可复现的固定集合时优先用 `InstanceIds` 显式列出。
@@ -65,7 +66,7 @@ Outputs:
 
 ## 栈更新时的刷新策略
 
-`RefreshOptions` 控制资源栈更新时数据源是否重新查询，合法值为 `Never`（默认，更新栈时从不刷新，引用停留在上次查询快照）与 `Always`（更新栈时始终重新查询），语义与单实例数据源一致。实例可能在资源栈之外变化（新建或释放实例、启停导致 `Status` 命中集合改变、公网 IP 或到期时间变化、调整套餐或资源组），栈更新后的输出或下游配置依赖最新信息时必须显式设为 `Always`，否则拿到过期结果；只需固定引用时保持默认。代价是 `Always` 下同一模板多次更新可能得到不同集合，需要稳定引用时用 `InstanceIds` 显式限定范围，少依赖状态筛选。
+`RefreshOptions` 控制资源栈更新时数据源是否重新查询，`Never`/`Always` 的取值语义与单实例数据源一致，见[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)的“查询输入与刷新”。实例可能在资源栈之外变化（新建或释放实例、启停导致 `Status` 命中集合改变、公网 IP 或到期时间变化、调整套餐或资源组），栈更新后的输出或下游配置依赖最新信息时必须显式设为 `Always`，否则读到的是上次查询的结果；只需固定引用时保持默认。代价是 `Always` 下同一模板多次更新可能得到不同集合，需要稳定引用时用 `InstanceIds` 显式限定范围，少依赖状态筛选。
 
 刷新只发生在资源栈更新时，不是持续轮询，两次更新之间的实例变化不会自动反映。更新后结果与控制台不一致时，先确认 `RefreshOptions` 是否仍为默认 `Never`，再核对筛选条件与地域。需要在不更新栈的情况下拿最新信息时，重新触发查询，或用 `SWAS-OPEN` 的 [ListInstances](https://help.aliyun.com/zh/simple-application-server/developer-reference/api-swas-open-2020-06-01-listinstances) 核实；该接口支持以 JSON 数组传入最多 100 个实例 ID 限定范围。
 

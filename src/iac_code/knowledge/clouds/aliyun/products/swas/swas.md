@@ -8,7 +8,7 @@
 - 需要 GPU、复杂网络、弹性伸缩、更丰富实例规格或多块数据盘时，选择 ECS，不强行用 SWAS 组合实现。
 - 套餐内公网带宽是出、入方向的峰值上限，不等于公网质量保障；对公网质量或固定公网带宽计费有强诉求时，评估 ECS。参见[使用限制](https://help.aliyun.com/zh/simple-application-server/product-overview/limits)。
 - 复制已配置环境时，优先使用 SWAS 自定义镜像，减少手工部署差异；镜像选择见[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)。
-- 已有满足要求的实例且只需读取信息时，复用实例并用数据源查询；需要资源栈统一创建、变更和释放实例时，选择创建类资源，数据源不能替代创建资源。
+- 已有满足要求的实例且只需读取信息时，复用实例并用数据源查询；需要资源栈统一创建、变更和释放实例时，选择创建类资源，数据源不能替代创建资源。业务要换到另一台实例、另一套餐或另一地域承载时，先按[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/swas/config-migration.md)区分只读引用切换与重建目标配置。
 
 ## 套餐与资源边界概要
 
@@ -20,11 +20,18 @@
 
 ## ROS 资源：查询已有实例
 
-`DATASOURCE::SWAS::Instance` 是只读数据源，按必填的 `Properties.InstanceId` 读取部署地域中单台已有轻量应用服务器的详情，不创建或修改实例；已确定单台实例、需要引用其状态、IP、套餐、镜像或资源归属信息时选用。查询成功且实例状态为运行中不等于可服务：放行下游引用前，须分别核对服务器业务状态、DDoS 状态、禁用原因与到期时间这几个独立维度。输入约束、返回字段、按症状的可用性核对清单与常见配置故障、`RefreshOptions` 刷新选择与条件化写法见[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)。
+`DATASOURCE::SWAS::Instance` 是只读数据源，按必填的 `Properties.InstanceId` 读取部署地域中单台已有轻量应用服务器的详情，不创建或修改实例；没有地域输入，跨地域实例须在对应地域的栈中查询。已确定单台实例、需要引用其状态、IP、套餐、镜像或资源归属信息时选用。查询成功且实例状态为运行中不等于可服务：放行下游引用前，须分别核对服务器业务状态、DDoS 状态、禁用原因与到期时间这几个独立维度。输入约束、返回字段、按症状的可用性核对清单与常见配置故障、`RefreshOptions` 刷新选择与条件化写法见[查询已有轻量应用服务器实例](knowledge://clouds/aliyun/products/swas/query-existing-instance.md)。
+
+换绑 `Properties.InstanceId`（含改用调用方传入的实例 ID 参数）或调整 `RefreshOptions`（含设为 `Always`）都只是切换只读引用，不是「源实例已迁移/已被本栈纳管」的信号：查询成功只证明读到详情，不迁移数据、不改动也不纳管源实例，不能据此跳过目标地域套餐镜像复核或源实例备份。按目标是否已存在区分两条路径：
+
+- 只读引用切换：目标实例已存在且满足要求时仅切换查询目标，切换后仍须复核目标实例自身的配置，再放行下游引用。
+- 重建目标配置：目标实例或目标套餐、地域的配置尚不存在时，须另行创建实例并搬迁数据，不能只改查询目标。
+
+业务改由另一台实例、另一套餐或另一地域承载，或要重置、释放源实例时，才按迁移处理，顺序固定：先按目标地域复核套餐与镜像，动源实例前先备份，目标实例复核通过后再处置源实例。迁移方式选择、决策顺序与栈侧改动边界见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/swas/config-migration.md)。
 
 ## ROS 资源：批量筛选已有实例
 
-`DATASOURCE::SWAS::Instances` 用于批量读取部署地域中一台或多台已有实例并交给输出或下游引用，不创建或修改实例；查询不限本栈资源，交给下游批量操作前须显式圈定范围，筛选、命中范围、输出与刷新见[按条件批量查询已有实例](knowledge://clouds/aliyun/products/swas/batch-query-instances.md)。
+`DATASOURCE::SWAS::Instances` 用于批量读取部署地域中一台或多台已有实例并交给输出或下游引用，不创建或修改实例；查询不限本栈资源，交给下游批量操作前须显式圈定范围，筛选、命中范围、输出与刷新见[按条件批量查询已有实例](knowledge://clouds/aliyun/products/swas/batch-query-instances.md)。改筛选条件或刷新同样不迁移、不纳管实例，迁移判断见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/swas/config-migration.md)。
 
 ## 官方参考
 
