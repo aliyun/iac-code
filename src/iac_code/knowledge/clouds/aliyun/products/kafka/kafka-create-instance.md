@@ -2,39 +2,32 @@
 
 返回[消息队列Kafka版产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)。
 
-何时采用：需要随栈新建实例、由 ROS 管理其生命周期时声明 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）。创建即产生费用，删除栈会释放实例；只是读取已有实例的配置或接入点时不要重复创建计费资源，改用数据源，见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)；既有实例是否适合复用，按该专题的复用适配核对逐项判定后再决定新建。入口已给出常规新建的必填、类型、枚举与双填判定，本页只补充组合边界、更新限制与可选能力。
+何时采用：需要随栈新建实例、由 ROS 管理其生命周期时声明 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）。创建即产生费用，删除栈会释放实例；只是读取已有实例的配置或接入点时不要重复创建计费资源，改用数据源，见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)，复用判定见[复用 Kafka 实例还是转新建](knowledge://clouds/aliyun/products/kafka/kafka-reuse-instance.md)。类型、参数键名与引用规则见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)「关键操作判断」。
 
-## 选型顺序与关键约束
+## 选型查阅路径（按决策先后）
 
-“不允许更新”指栈更新时不能原地修改，须创建前规划。
+每一步先确认条件，再进入下一步：
 
-- 网络形态补充：Confluent 系列实例存在额外创建限制，资料截断，创建前查官方资源文档，不凭记忆补全。[升降配管理](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/user-guide/lifting-and-distribution-management)页另列升配支持将 VPC 实例变更为公网/VPC 实例（前提「服务中」），适用系列与入口以控制台为准；该变更不回写 ROS 模板，也不改变 `DeployType` 在栈更新中不允许修改的结论。
-- 流量规格：`IoMax`/`IoMaxSpec` 均允许更新。常见示例规格值如 `alikafka.hw.2xlarge`（官方资源文档示例取值，不是完整枚举）；完整规格取值查官方资源文档及[实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
-- 分区字段：`PartitionNum` 与 `TopicQuota` 均允许更新；`TopicQuota` 取值 50~79，属不推荐的旧售卖字段，新建模板改用 `PartitionNum`。
-- Serverless（V3 系列）：`ServerlessConfig` 成员 `ReservedPublishCapacity`（预留发送流量规格，整数，最低 60）与 `ReservedSubscribeCapacity`（预留消费流量规格，整数，最低 20）均必填，且均不允许经 ROS 栈更新原地修改；峰谷调整走控制台升降配或定时弹性，无需重建实例。逐字段更新结论、中英文资源页标注冲突的采信规则、替换更新风险及生效条件见[调整 Serverless 实例预留容量](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)。`PayType` 取值 `Serverless` 与该条件的对应关系以官方文档为准。
+| 步骤 | 判定条件与结论 | 唯一查阅位置 |
+| --- | --- | --- |
+| 1 是否复用已有实例 | 实例已存在且应用不要求栈管理生命周期→`DATASOURCE::KAFKA::Instance`；需随栈新建/配置或删栈释放→`ALIYUN::KAFKA::Instance` | 查询：[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)；复用判定：[复用专题](knowledge://clouds/aliyun/products/kafka/kafka-reuse-instance.md)；需新建时本页继续 |
+| 2 系列与付费形态 | 先定 `SpecType`，再定 `PayType`；V3（Serverless）必传 `ServerlessConfig` | 本页下方；V3 预留容量：[Serverless 专题](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)；Confluent 限制：[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048) |
+| 3 网络形态与是否需公网 | 仅内网收发选 `DeployType=5`；需公网选 `4` 并填 `EipMax` | 本页下方；部署网络层级：[部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md) |
+| 4 流量、磁盘与分区规格 | 流量与分区各至少填一项，推荐 `IoMaxSpec`/`PartitionNum`，磁盘按 `DiskType`/`DiskSize` | 本页下方；仅双填、改用 `TopicQuota` 或核对上限时：[分区规格专题](knowledge://clouds/aliyun/products/kafka/kafka-partition-topic-quota.md) |
+| 5 是否创建即部署 | 不立即部署不填 `DeployOption`；创建即部署必填部署模式与交换机配置 | [部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md) |
 
-## 分区数与 Topic 规格双填的边界
+## 关键约束（创建前规划）
 
-入口已给出常用判定与回退动作；以下是完整填写组合与边界，依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)中 `PartitionNum`、`TopicQuota` 的约束原文：
+“不允许更新”指栈更新时不能原地修改，须创建前规划。官方顶层属性表仅 `DeployType` 无条件必填，其余为条件必填或可选；约束依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)，资料截断项（如 Confluent 创建限制）仍查官方资源页。
 
-| 填写组合 | 生效结果 |
-| --- | --- |
-| 都不填 | 不满足“至少填一项”，创建请求失败 |
-| 只填 `PartitionNum` | 按分区数购买；官方推荐写法，新建模板一律用这种 |
-| 只填 `TopicQuota` | 官方允许的二选一写法，属不推荐的旧字段，取值须落在 50~79；新建模板改用 `PartitionNum` |
-| 两者同填（沿用旧模板常见） | 先按老的 Topic 售卖模型校验等价：**不等价返回失败；等价才按 `PartitionNum` 购买**，`TopicQuota` 不改变购买口径 |
-
-判定边界与失败处理：
-
-- 等价关系由官方旧 Topic 售卖模型给出，资源定义未列出换算表；需要精确口径时查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)属性表及其指向的《计费概述》（[产品文档入口](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/)）。不要自行推导「1 个 Topic 等于 N 个分区」之类的映射或配额换算，不要把 `TopicQuota`（Topic 数量）当作分区数上限，也不要把某个规格示例的分区上限当作等价依据；无法确认等价时按入口的回退动作只保留 `PartitionNum`，不要猜一个「看起来匹配」的数值。
-- 与流量优先级规则不同：`IoMax`/`IoMaxSpec` 同填以 `IoMaxSpec` 为准；分区双填必须先过等价校验，不要把「以推荐字段为准」套到分区上。
-- 失败定位：双填不等价属于取值/售卖模型校验失败，不是模板语法错误。JSON 解析或模板校验通过不代表双填等价，也不代表库存、权限或部署可用；报错后改写为只填分区数。
-- GetResourceType 摘要在分区规则处截断时，完整判定以官方资源页属性表为准，不据截断推断约束缺失。
-- 等价校验只解决「能否购买、按什么口径购买」，不放宽分区与 Topic 上限；上限随流量规格与版本变化，对照下节官方规格表。官方原文给出的是购买口径，栈更新路径是否执行同一等价校验资料未明确，更新前用[更改集](https://help.aliyun.com/zh/ros/user-guide/create-a-change-set)预览核对。创建后可用数据源输出 `TopicNumLimit` 核对实际 Topic 配额，见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
-
-## 规格与分区/Topic 上限的联动
-
-分区与 Topic 上限随流量规格和版本变化，选型时对照[官方实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。常见示例（非完整表）：`alikafka.hw.2xlarge` 在标准版（高写）规格表中分区数上限为 1000。完整上限与计费口径以官方规格表为准，不要把示例数值当作校验白名单。
+- 系列：`SpecType`（允许更新）常见取值 `normal` 标准版高写、`professional` 专业版高写、`professionalForHighRead` 专业版高读；schema 另含 `basic`（含义未给出），完整语义以[官方实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)为准。
+- 付费：`PayType` 不允许更新；官方属性表列 `Hour`/`Month`，schema 另含 `PrePaid`/`PostPaid`/`Serverless`，按枚举原文填写，不自行换算计费口径。
+- 网络：`DeployType`（integer）是唯一无条件必填且不允许更新；`DeployType=4` 时必填 `EipMax`（1~160，允许更新）。Confluent 系列存在额外创建限制，资料截断，创建前查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)，不凭记忆补全。
+- 公网形态变更：`DeployType` 在栈更新中不允许修改；[升降配管理](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/user-guide/lifting-and-distribution-management)页另列升配支持将 VPC 实例变更为公网/VPC 实例（前提「服务中」），适用系列与入口以控制台为准；该变更不回写 ROS 模板，也不改变栈内不可修改的结论。
+- 流量：`IoMax`/`IoMaxSpec` 均允许更新，至少填一项；同填以 `IoMaxSpec` 为准，推荐只填 `IoMaxSpec`。常见示例规格值如 `alikafka.hw.2xlarge`（官方资源文档示例取值，不是完整枚举），完整规格查[官方实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
+- 磁盘：`DiskType` 为字符串 `"0"`（高效云盘）/`"1"`（SSD），不是整数，不允许更新；`DiskSize` 允许更新，取值 500~96000 GB。磁盘与流量/分区规格的组合对照[官方实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
+- 分区：`PartitionNum` 与 `TopicQuota` 均允许更新，二选一；`TopicQuota` 取值 50~79，属不推荐的旧售卖字段，新建模板改用 `PartitionNum`。双填等价校验、上限联动与失败处理见[分区与Topic规格选择](knowledge://clouds/aliyun/products/kafka/kafka-partition-topic-quota.md)。
+- Serverless（V3）：创建必传 `ServerlessConfig`；两个预留容量成员必填、整数且最低值为发送 60、消费 20，均不允许经 ROS 栈更新原地修改。峰谷调整、更新冲突采信规则与替换风险见[调整 Serverless 实例预留容量](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)，无需重建实例。
 
 ## 按需启用的可选能力
 
@@ -43,21 +36,17 @@
 - `DeletionForce`（允许更新）：默认 false；true 表示删除实例前先删除该实例下所有 Topic 与消费组，属破坏性操作，需要连数据一起清理时才显式开启。
 - `OpenConnector`：是否开启 Kafka Connector，默认 false，不允许更新。
 - `Tags`：最多 20 项；`Key` 必填（1~128 字符），`Value` 可选（0~128 字符）；均不能以 `aliyun`、`acs:` 开头，不能包含 `http://` 或 `https://`。
-- 创建后立即部署与初始配置见[部署实例网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)。
 
-## 资源依赖与输出
+## 依赖、输出与引用边界
 
 - 启用 `DeployOption` 时依赖 VPC、交换机等网络资源先可用，系列差异见[部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)。
-- 输出经 `Fn::GetAtt` 获取，属性名逐字取自所属资源的输出列表：`OrderId`（订单 ID）仅在实例资源输出中，数据源侧没有；`OrderId`/`InstanceId` 的常用取法见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)「关键操作判断」。`Arn` 仅见于 GetResourceType 摘要，官方文档返回值表未列出，依赖前以 ROS/GetResourceType 确认。摘要未给出本资源 `Ref` 的返回值，不能假定 `Ref` 返回订单 ID。接入点与实例属性输出的完整列表及两类资源的命名差异见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
-
-## 参数与引用边界
-
+- 输出经 `Fn::GetAtt` 获取，属性名逐字取自所属资源的输出列表：`OrderId`（订单 ID）仅在实例资源输出中，数据源侧没有；摘要未给出本资源 `Ref` 的返回值，不能假定 `Ref` 返回订单 ID。`Arn` 仅见 GetResourceType 摘要、官方返回值表未列，依赖前以 ROS/GetResourceType 确认。完整输出列表与两类资源命名差异见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
 - 创建入参与数据源输出是两套命名：创建用 `PayType`/`TopicQuota`，数据源输出为 `PaymentType`/`TopicNumLimit`；不要把数据源输出名写进创建属性，也不要把创建入参写进数据源 `Properties`。
-- 外部输入经 `Ref` 绑定参数；必填参数不设 `Default`。业务限定取值写在参数的 `AllowedValues`，不是资源属性字段（[官方 Parameters 语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
-- 参数名与属性名是两套标识：`Ref` 目标须与 `Parameters` 键一致，`Fn::GetAtt` 指向同一资源逻辑 ID 与所属资源输出名；改名后同步全部下游引用。输出命名差异见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
+- 外部输入、参数命名、`Default`/`Required`、`AllowedValues` 与类型规则见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)「关键操作判断」；资源声明、启用条件与 `Fn::GetAtt` 引用须使用同一逻辑 ID，逻辑 ID 或参数名调整后同步全部下游引用。
 
 ## 易错边界
 
-- 层级陷阱：资源顶层无条件必填属性仅 `DeployType`，官方顶层属性表没有 `VSwitchId`、`VpcId`、`ZoneId` 行；`VSwitchId`/`VSwitchIds` 是 `DeployOption` 子字段，`VpcId`/`ZoneId` 见于数据源输出与 `DeployOption` 子表。数据源输出同名字段不代表可作创建输入，写属性前先确认它属于哪一层、哪类资源。
-- 不允许更新的属性（`DeployType`、`DiskType`、`PayType`、`OpenConnector`、`ServerlessConfig` 预留容量成员、`DeployOption` 整体）无法原地修改，创建前规划到位；“不允许更新”不代表调整预留容量必须重建实例，在线调整路径见[调整 Serverless 实例预留容量](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)。
+- 层级陷阱：官方顶层属性表把 `DiskSize`/`DiskType`/`IoMaxSpec`/`PartitionNum`/`PayType`/`SpecType` 均标可选，未触发条件的 `EipMax`/`ServerlessConfig`/`DeployOption` 也不必填，顶层无条件必填仅 `DeployType`；官方顶层属性表没有 `VSwitchId`、`VpcId`、`ZoneId` 行，`VSwitchId`/`VSwitchIds` 是 `DeployOption` 子字段，`VpcId`/`ZoneId` 见于数据源输出与 `DeployOption` 子表。数据源输出同名字段不代表可作创建输入，写属性前先确认它属于哪一层、哪类资源。
+- 不允许更新的属性（`DeployType`、`DiskType`、`PayType`、`OpenConnector`、`ServerlessConfig` 预留容量成员、`DeployOption` 整体）无法原地修改，创建前规划到位；“不允许更新”不代表调整预留容量必须重建实例，在线调整路径见[Serverless 专题](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)。
 - 示例规格值与部分列出的枚举不能当作完整校验白名单；未覆盖的约束查官方资源文档或 ROS/GetResourceType。
+- 分区双填的等价校验与流量同填的优先级规则不同，不要把「以推荐字段为准」套到分区上，详见[分区与Topic规格选择](knowledge://clouds/aliyun/products/kafka/kafka-partition-topic-quota.md)。
