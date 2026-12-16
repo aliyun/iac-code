@@ -7,6 +7,7 @@
 - **新建还是复用**：规则尚不存在、转发配置要随资源栈创建和更新维护时，用 `ALIYUN::PVTZ::Rule` 创建，见[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)；规则已存在、只需读取属性供输出或其他资源引用时，用 `DATASOURCE::PVTZ::Rule` 查询，见[查询与复用既有转发规则](knowledge://clouds/aliyun/products/pvtz/query-forward-rule.md)。数据源只读，不能补齐不存在的规则。
 - **端点复用与同栈创建**：转发规则依赖已存在的出站终端节点，优先复用既有端点；以参数传入既有端点 ID 时，其存在性由调用方保证，模板无法校验。同栈创建前置资源时，经 `Ref`/`Fn::GetAtt` 引用会由 ROS 自动推导创建顺序；无直接引用关系的先后顺序用 `DependsOn` 显式声明。
 - **条件化查询**：按环境或开关决定是否执行查询时，条件用法见[查询与复用既有转发规则](knowledge://clouds/aliyun/products/pvtz/query-forward-rule.md)。
+- **更新栈时要不要重查**：`DATASOURCE::PVTZ::Rule` 的 `RefreshOptions` 可选，省略时默认 `Never`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-pvtz-rule)），更新资源栈时不会重新查询，输出沿用旧值；旧输出不代表规则现状，不能据此让下游继续按旧值配置。下游要读取栈外变更后的最新 `ForwardIp`、`Vpcs` 等属性时，显式设为 `Always`。刷新只重新查询，不修改规则；刷新判定见[查询与复用既有转发规则](knowledge://clouds/aliyun/products/pvtz/query-forward-rule.md)。
 
 ## 关键约束
 
