@@ -15,7 +15,7 @@
 aliyun_api(product="SWAS-OPEN", action="ListPlans", region_id="<目标地域>")
 ```
 
-根据套餐字段筛选配置，保留对应的 `PlanId`、价格及币种。套餐列表描述规格和参考价格，不代表已经完成库存或创建可行性检查。
+根据套餐字段筛选配置，保留对应的 `PlanId`、价格及币种。套餐列表描述规格和参考价格，不代表已经完成库存或创建可行性检查。某类套餐（如多公网 IP 型、上一代）在目标地域是否提供，以本查询的实际返回和官方套餐说明为准；五类套餐类型的语义与选型条件见[套餐类型与公网 IP 选型](knowledge://clouds/aliyun/products/swas/plan-selection.md)。
 
 ### 查询目标地域的镜像
 

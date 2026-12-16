@@ -11,14 +11,14 @@
 - 外部输入用参数承接：`Properties` 的键用 schema 属性名；`Ref` 只绑定调用方明确声明或指名承接该输入的参数，要求传入某属性值不等于指定同名参数，未显式命名的按调用方命名约定确定，不换用其他参数或另一资源的输入；改绑输入后保留原参数声明，并同步核对输出等下游引用。参数类型随属性类型（`InstanceIds` 用 `Json`，`InstanceId` 用 `String`）。
 - 必填输入只靠不设 `Default` 表达，不要写 `Required` 字段：它默认 `false`、仅影响控制台必填展示、不参与校验，写 `Required: true` 也不构成必填；参数定义只保留调用方明确要求的字段与类型、取值约束所需字段，不添加未要求的字段或元数据；布尔开关（如 `NoEcho`）用 JSON 布尔值，不写字符串（[ROS 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 - 按环境决定是否查询时，在数据源资源与引用它的输出上设置同一个 `Condition`，同时启用或跳过。
-- 查询结果只能用 `Fn::GetAtt` 取数据源实际返回的属性，`Ref` 数据源自身或回显输入参数拿不到结果，也不用输入参数替代返回值；批量顶层仅返回 `InstanceIds` 与 `Instances` 详情列表，套餐、镜像、IP 等单机字段从列表元素取，不能对批量顶层直接 `Fn::GetAtt` 单机字段；单台直接返回平铺单机字段。
+- 查询结果只能用 `Fn::GetAtt` 取数据源实际返回的属性（两类数据源的返回属性与层级见入口），`Ref` 数据源自身或回显输入参数拿不到结果，也不用输入参数替代返回值；套餐、镜像、IP 等单机字段从批量的 `Instances` 列表元素取，不能对批量顶层直接 `Fn::GetAtt` 单机字段。
 - 单台数据源不接受批量的筛选属性，除必填 `InstanceId` 外仅可选 `RefreshOptions`；批量筛选见下节，刷新策略见入口。
 
 ## 迁移前建立配置基线
 
-1. 批量筛选属性共五个：`InstanceIds`、`ResourceGroupId`（圈定范围判断见入口）与 `InstanceName`、`PlanType`、`Status`，可组合使用，在圈定范围内叠加后三个筛选缩小目标（[DATASOURCE::SWAS::Instances](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)）；超过 100 台分批查询。`PlanType` 可能值为 `NORMAL`、`CAPACITY`、`PREVIOUS`、`MULTI_IP`、`INTERNATIONAL`；`Status` 可能值为 `Pending`、`Starting`、`Running`、`Stopping`、`Stopped`、`Resetting`、`Upgrading`、`Disabled`（均为资源 schema 的完整 AllowedValues）。
+1. 批量筛选属性共五个：`InstanceIds`、`ResourceGroupId`（圈定范围判断见入口）与 `InstanceName`、`PlanType`、`Status`，可组合使用，在圈定范围内叠加后三个筛选缩小目标（[DATASOURCE::SWAS::Instances](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances)）；超过 100 台分批查询。`Status` 可能值为 `Pending`、`Starting`、`Running`、`Stopping`、`Stopped`、`Resetting`、`Upgrading`、`Disabled`（资源 schema 的完整 AllowedValues）；`PlanType` 的五类取值、中文名与选型含义见[套餐类型与公网 IP 选型](knowledge://clouds/aliyun/products/swas/plan-selection.md)。
 2. 从返回的 `Instances` 详情整理配置基线：`PlanId`（套餐）与 `ResourceSpec`（CPU、内存、盘等资源规格）确定新建实例的计算、存储与网络能力组合；`Image`（镜像信息）确定操作系统与应用环境；`PublicIpAddress` 与 `InnerIpAddress`（公网/内网 IP）用于梳理依赖旧 IP 的域名解析、白名单与上游配置，形成切换清单。同时记录 `ResourceGroupId`、`ChargeType`、`Status`、`BusinessStatus`、`DisableReason`，核对归属、计费与当前可用性。
-3. 新建前按[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)确认基线中的套餐与镜像在目标地域仍可用；复制已配置的应用环境优先使用旧实例的自定义镜像，并自行验证数据完整性。
+3. 新建前按[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)确认基线中的套餐与镜像在目标地域仍可用；基线套餐类型为上一代（`PREVIOUS`）时，把类型与目标地域可购性一起核实，不默认原样新购（见[套餐类型与公网 IP 选型](knowledge://clouds/aliyun/products/swas/plan-selection.md)）；复制已配置的应用环境优先使用旧实例的自定义镜像，并自行验证数据完整性。
 
 ## 镜像与单机字段取值细则
 
