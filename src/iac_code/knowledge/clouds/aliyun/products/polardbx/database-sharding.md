@@ -13,7 +13,7 @@
 - **大表分库分表 → 水平拆分**：单表数据量或写入吞吐超出单库承载，需要把同一业务的数据横向切分到多个底层 RDS 实例，以扩展容量与吞吐。字段组合：`Type=HORIZONTAL` + `RdsInstance`（挂载的 RDS 实例 ID 列表，最多 5 个 RDS 实例）。`RdsInstance` 仅水平拆分使用；`InstDbName` 与 `AccountName` 是垂直拆分场景字段，此场景不填。
 - **汇聚多个既有 RDS 库 → 垂直拆分**：多个既有 RDS 实例上已按业务拆好库（如用户库、订单库），希望汇聚为一个 PolarDB-X 逻辑库统一访问。字段组合：`Type=VERTICAL` + `InstDbName`（描述各 RDS 实例及其待拆库列表，最多 5 个 RDS 实例）+ `AccountName`（仅垂直拆分使用）。此场景改用 `InstDbName`，不要再填 `RdsInstance`。
 
-两种场景都必须传入已存在的 `DrdsInstanceId`；底层存储类型与创建时序（`DbInstType`、`DbInstanceIsCreating`）等通用边界见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
+两种场景都必须传入已存在的 `DrdsInstanceId`；底层存储类型（`DbInstType`）等通用边界见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)，建库时序标志 `DbInstanceIsCreating` 按底层 RDS 创建状态分场景取值见[建库时序标志取值](knowledge://clouds/aliyun/products/polardbx/database-creation-timing.md)。
 
 ## 垂直拆分的 InstDbName 结构与账号前提
 

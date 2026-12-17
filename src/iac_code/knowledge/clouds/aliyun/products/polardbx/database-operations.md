@@ -18,7 +18,7 @@
 - **业务标识符即逻辑 ID**：调用方把某业务名称映射到 DrdsDB 且要求只读既有对象、不接管生命周期时，该名称是资源逻辑 ID，不是 ROS 资源导入/接管功能；只读查询用 `DATASOURCE::DRDS::DrdsDB`，不要据此改用 `ALIYUN::DRDS::DrdsDB` 或搜索“导入”类功能。
 - 查询侧必须已有已知库名：`DrdsDatabaseName` 是数据库名。同栈创建后查询时，应与创建侧 `DbName` 引用同一参数或同一可核实来源，避免两处手写漂移。
 - 同栈创建后查询必须显式 `DependsOn` 或使用等效引用依赖；库名相同本身不保证执行顺序。
-- 复用既有实例、账号或 RDS/PolarDB 存储时直接复用其 ID；需要同栈创建时，先选用对应前置资源并建立依赖。DrdsDB 不创建或授权这些对象；实例级账号的新建与库权限声明由 `ALIYUN::DRDS::Account` 承担，前提与逐项变更判定见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)。
+- 复用既有实例、账号或 RDS/PolarDB 存储时直接复用其 ID；需要同栈创建时，先选用对应前置资源并建立依赖。DrdsDB 不创建或授权这些对象；实例级账号的新建与库权限声明由 `ALIYUN::DRDS::Account` 承担，前提与逐项变更判定见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)。同栈新建底层 RDS 还是复用已就绪 RDS，决定建库时序标志 `DbInstanceIsCreating` 的取值，见[建库时序标志取值](knowledge://clouds/aliyun/products/polardbx/database-creation-timing.md)。
 - `Password` 等敏感值应经模板参数传入，不在模板、输出或文档中硬编码明文；是否启用 `NoEcho` 按调用方明确要求执行。
 
 ## 参数表达
@@ -28,6 +28,7 @@
 - 创建侧库名 `DbName` 与数据源查询条件 `DrdsDatabaseName` 是两个字段，同栈创建后查询时引用同一参数或同一可核实来源，不两处手写。
 - 调用方点名的属性一律按外部输入参数化，不因 schema 可选而省略，也不为“更完整”补齐未点名的可选默认值。
 - 调用方逐项指定的资源类型、逻辑 ID、字段绑定、输出表达式、条件与参数元数据原样保留，不新增未点名的元数据键。
+- **离线定稿，不重复查阅**：绑定与参数键语义已在能力页按官方语法核实，据此即可定稿；不必转读跨产品通用模板风格页复核同一结论，也不必全库检索模板骨架或同名资源页，边界见[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)。模板自身的 JSON 解析与逐项约束回读照常执行。
 
 ## 查询输出与刷新
 
