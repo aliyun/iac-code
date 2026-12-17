@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-同一模板服务多环境，调用方用 `String` 环境参数（可用 `AllowedValues` 限定）决定是否创建角色或执行资源组查询；条件不成立的资源不创建、不执行。调用方未要求条件时不声明 `Conditions`，无需按本页排查。
+同一模板服务多环境，调用方用 `String` 环境参数（可用 `AllowedValues` 限定）决定是否创建角色或执行资源组查询；条件不成立的资源不创建、不执行。调用方未要求条件时不声明 `Conditions`，无需按本页排查。管控策略的条件创建与引用处置见[按条件创建管控策略](knowledge://clouds/aliyun/products/resourcemanager/control-policy-conditional.md)。
 
 资源组场景先分清目的：只传已有资源组 ID 时无需声明数据源，调用方直接传 ID；需要账号、状态、标签等元数据才查询。选型与属性判断见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「只传组 ID 与查询元数据」，查询目标绑定与账号 ID 输出核对见同页「调用方绑定与输出核对」。
 
