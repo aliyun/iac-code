@@ -1,6 +1,6 @@
 # 存量实例迁移决策
 
-产品入口与常用判断（只读边界、圈定范围、刷新默认值、新建不等于认领旧实例）见[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。本页保留迁移专属的输入绑定与结果读取、查询复核顺序、筛选属性完整清单与取值、配置基线、镜像取值差异与切换处置，不重复入口结论。查询有返回但实例不可用或公网访问异常时的状态分流见[实例不可用与公网访问异常排查](knowledge://clouds/aliyun/products/swas/troubleshooting.md)。
+产品入口与常用判断（只读边界、圈定范围、刷新默认值、新建不等于认领旧实例）见[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。本页保留迁移专属的输入绑定与结果读取、查询复核顺序、筛选属性完整清单与取值、配置基线、镜像取值差异与切换处置，不重复入口结论。查询有返回但实例不可用或公网访问异常时的状态分流见[实例不可用与公网访问异常排查](knowledge://clouds/aliyun/products/swas/troubleshooting.md)。栈外处置后复查仍见旧状态时的刷新与恢复判断见[栈外处置后的复查与刷新恢复](knowledge://clouds/aliyun/products/swas/refresh-recovery.md)。
 
 ## 何时采用
 

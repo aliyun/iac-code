@@ -1,6 +1,6 @@
 # 实例不可用与公网访问异常排查
 
-产品入口与只读查询边界见[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。本页处理 `DATASOURCE::SWAS::Instances` 批量查询（单台 `DATASOURCE::SWAS::Instance` 同理）已经返回结果，但实例不可用或公网访问异常时的条件化判断与排查顺序。查询无结果、输入报错与筛选核对见[存量实例迁移决策](knowledge://clouds/aliyun/products/swas/migration.md)，本页不重复。
+产品入口与只读查询边界见[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。本页处理 `DATASOURCE::SWAS::Instances` 批量查询（单台 `DATASOURCE::SWAS::Instance` 同理）已经返回结果，但实例不可用或公网访问异常时的条件化判断与排查顺序。查询无结果、输入报错与筛选核对见[存量实例迁移决策](knowledge://clouds/aliyun/products/swas/migration.md)，本页不重复。栈外处置后复查仍见旧状态时的刷新与恢复判断见[栈外处置后的复查与刷新恢复](knowledge://clouds/aliyun/products/swas/refresh-recovery.md)。
 
 ## 何时采用
 
@@ -26,7 +26,7 @@
 - 时间窗口影响迁移方案：到期后第 16 天起实例释放、从控制台删除，快照与自定义镜像一并释放且无法恢复（同上官方说明）。已禁用且接近该窗口的旧实例，先保全数据与自定义镜像，再排迁移与切换顺序。剩余天数用返回的 `ExpiredTime`（到期时间）与当前时间比较得出，不要凭 `Status` 或 `DisableReason` 推断还剩几天。
 - 核实禁用原因时对照同一列表元素的返回字段：`DisableReason` 给出原因，`ExpiredTime`（到期时间）与 `ChargeType`（计费方式）可用于区分到期、欠费与其他情形；批量 `Instances` 元素与单台平铺返回都含这些明细字段，无需仅为读取到期时间改换数据源。完整字段与取值口径以官方 [DATASOURCE::SWAS::Instances](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instances) 与 [DATASOURCE::SWAS::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance) 为准。
 - 其他非 `Running` 状态（如 `Stopped`、`Resetting`、`Upgrading`，完整清单见迁移页）属停机或过渡态，同样不构成稳定运行基线；等状态稳定后复查再决策。
-- 处置在栈外完成：只读数据源不创建、不修改、不接管实例，也不能解除禁用；改筛选或设 `RefreshOptions: Always` 只改变查询范围与刷新时机。处置完成后重新查询，确认 `Status` 与 `DisableReason` 的变化再建立基线。
+- 处置在栈外完成：只读数据源不创建、不修改、不接管实例，也不能解除禁用；改筛选或刷新策略都不是修复。处置完成后按[复查与刷新恢复](knowledge://clouds/aliyun/products/swas/refresh-recovery.md)刷新复查，确认同一实例的 `Status` 与 `DisableReason` 再建立基线。
 - 需要进一步定位实例内部异常时用官方[实例健康诊断](https://help.aliyun.com/zh/simple-application-server/user-guide/instance-health-diagnostics)，其前提是实例处于运行中；`Disabled` 实例先在栈外恢复，再做诊断。
 
 ## 公网访问异常：先核对 DdosStatus，不先改套餐或镜像
@@ -52,6 +52,6 @@
 - 公网不通先升配或换镜像：既不改防护状态，也不解决防火墙来源限制与应用监听问题。
 - 对批量顶层取 `DisableReason` 等单机字段，或把单台平铺字段层级套到批量结果上。
 - 把 `DdosStatus`、`BusinessStatus`、`DisableReason` 当作创建类资源可写属性：它们是只读查询的返回字段，创建类资源支持的属性另按各自资源定义核对。
-- 按过期结果判断状态：`RefreshOptions` 默认 `Never`，栈更新不刷新查询结果，栈外处置后需显式刷新或重新查询。
+- 按过期结果判断状态：默认 `Never` 的旧返回不是未恢复证据，刷新触发与恢复判断见[复查与刷新恢复](knowledge://clouds/aliyun/products/swas/refresh-recovery.md)。
 - 把 `DisableReason` 当处置动作：它是原因字段，不是解禁操作；具体解禁、续费或工单口径以官方文档与控制台为准。
 - 按摘录推断官方未列出的取值，或把取值清单当校验白名单：`DdosStatus`、`BusinessStatus`、`DisableReason` 的取值与处置以官方文档为准。
