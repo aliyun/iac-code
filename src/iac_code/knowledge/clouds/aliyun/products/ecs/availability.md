@@ -2,8 +2,6 @@
 
 相关选型：[产品指南](knowledge://clouds/aliyun/products/ecs/ecs.md)。[实例规格与存储推荐](knowledge://clouds/aliyun/products/ecs/sizing.md)。
 
-## 可用性查询
-
 ### 1. 查询候选规格的实际 vCPU / 内存
 
 对每个拟采用的 `InstanceType` 调用：
@@ -28,7 +26,12 @@ aliyun_api(product="ecs", action="DescribeAvailableResource", params={
 
 > InstanceChargeType 也可传 "PrePaid"（包年包月）。
 
-返回结果按可用区分组，包含各可用区支持的实例规格列表。
+按目标地域、计费方式和购买策略查询，抢占式实例要匹配 `SpotStrategy`。在 [DescribeAvailableResource 返回结果](https://help.aliyun.com/en/ecs/developer-reference/api-ecs-2014-05-26-describeavailableresource) 中，可用区的 `Status=Available` 只表示区内有可用资源。逐区找到 `Type=InstanceType` 下 `Value` 等于候选规格的 `SupportedResource`，用该项的 `Status` 判断当前库存，用 `StatusCategory` 区分是否补货。
+
+- `Available` 配合 `WithStock` 或 `ClosedWithStock` 都表示当前有货。**ClosedWithStock 可售，售完不再补货**，保留该候选。
+- `SoldOut` 表示当前售罄。`WithoutStock` 后续补货，`ClosedWithoutStock` 不再补货。
+
+缺少匹配项或字段矛盾时先复查。库存只反映查询时点，不能保证下单成功。比较可售候选时，最小配置看实际 vCPU 和内存，最低单价看相同计费口径下的报价。两者可以是不同规格，价格记录本身不能证明有货。
 
 ### 3. 查询可用磁盘类型
 
@@ -52,3 +55,5 @@ aliyun_api(product="ecs", action="DescribeAvailableResource", params={
    - 仅当用户未明确 vCPU/内存时，整档位都不可用才可选同实例族中最接近的可用规格
    - 用户已明确 vCPU/内存时，不得选择最接近值、升级或降级；报告 `InstanceType` 参数冲突
 5. 云盘类型按「存储配置推荐」生成，并以可用磁盘类型查询结果做最终校验
+
+确定可用区和实例规格后，按业务需要核对[网络与安全访问](knowledge://clouds/aliyun/products/ecs/network-security.md)中的公网带宽和安全组规则。
