@@ -168,10 +168,11 @@ def test_default_selection_is_allowlisted_and_credential_free() -> None:
 def test_catalog_includes_headless_surfaces_and_excludes_browser_desktop() -> None:
     full = run_e2e.select_cases(run_e2e.parse_args(["--suite", "full", "--list"]))
     live = run_e2e.select_cases(run_e2e.parse_args(["--suite", "live", "--list"]))
-    assert len(full) == 87
+    assert len(full) == 88
+    assert any(case.name == "permission-cold-recovery-followup" for case in full)
     assert any(case.name == "ros-agent-handoff-reply-contract" for case in full)
-    assert len(live) == 166
-    assert len(run_e2e.CASES) == 253
+    assert len(live) == 167
+    assert len(run_e2e.CASES) == 255
     assert {case.name for case in full if case.name.startswith("output-limit-")} == {
         "output-limit-" + scenario for scenario in run_e2e.OUTPUT_LIMIT_SCENARIOS
     }
@@ -258,6 +259,15 @@ def test_ros_awareness_preserves_natural_and_explicit_billing_questions() -> Non
     assert scenarios["billing"].handoff and scenarios["billing-explicit"].handoff
     case_names = {case.name for case in run_e2e.LIVE_CASES}
     assert {"ros-awareness-billing", "ros-awareness-billing-explicit"} <= case_names
+
+
+def test_troubleshooting_routing_case_exercises_clarification_before_handoff() -> None:
+    scenario = run_e2e.ROS_AWARENESS_SCENARIOS["troubleshooting"]
+    assert scenario.prompt == "？"
+    assert scenario.clarification_reply and "现在不能访问" in scenario.clarification_reply
+    assert scenario.handoff and scenario.require_context and scenario.expected_context == "coze"
+    assert any(case.name == "ros-awareness-troubleshooting" for case in run_e2e.LIVE_CASES)
+    assert not any(case.name == "ecs-retention-route-troubleshooting" for case in run_e2e.RETENTION_CASES)
 
 
 def test_live_accepts_llm_only_source_with_cloud_helper(tmp_path: Path) -> None:

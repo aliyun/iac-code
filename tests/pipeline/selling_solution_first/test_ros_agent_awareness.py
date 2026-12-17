@@ -109,6 +109,9 @@ def test_enabled_awareness_uses_session_region(monkeypatch, value):
     assert "按主技能“先判断当前请求的动作”执行" in supplement
     assert "明确仅咨询后，再按下述渠道规则分流" in supplement
     assert "尚无购买方案且咨询意图明确时" in supplement
+    assert "已有资源的独立故障排查按下述链接规则分流" in supplement
+    assert "不追问重部署或执行诊断" in supplement
+    assert "本流程部署中的校验与修复仍留在当前流程" in supplement
 
 
 @pytest.mark.parametrize("region", ["", "../cn-beijing", "cn-beijing/chat?token=bad", "https://example.com"])
