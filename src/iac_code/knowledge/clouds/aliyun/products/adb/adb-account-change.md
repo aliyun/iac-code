@@ -1,6 +1,6 @@
 # 变更 AnalyticDB 账号配置与换集群迁移
 
-本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号变更专题，适用于 `ALIYUN::ADB::Account`（数仓版）与 `ALIYUN::ADBLake::Account`（湖仓版）在存量集群上的配置变更、账号类型调整与换集群迁移。集群和账号已承载业务时用本页：先按更新矩阵判断改动是否触发替换，再做最小差异更新（只改用户点名的属性，其余模板内容原样保留），然后选路径并保住旧账号上的授权与连接；首次建账号不需要本页。新建账号的命名、密码、引擎与配额规则见[创建数据库账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)；集群依赖写法、参数层校验、查证顺序与临时故障重试见[集群依赖与核对专题](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号变更专题，适用于 `ALIYUN::ADB::Account`（数仓版）与 `ALIYUN::ADBLake::Account`（湖仓版）在存量集群上的配置变更、账号类型调整与换集群迁移。集群和账号已承载业务时用本页：先按更新矩阵判断改动是否触发替换，再做最小差异更新（只改用户点名的属性，其余模板内容原样保留），然后选路径并保住旧账号上的授权与连接；首次建账号不需要本页。新建账号的命名、密码、引擎与配额规则见[创建数据库账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)；集群依赖与输入边界见[关联 AnalyticDB 集群与账号依赖](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
 
 ## 更新矩阵与替换语义
 
@@ -35,7 +35,7 @@
 ## 动手前易漏项
 
 - 栈内引用同步：其他资源或输出若 `Fn::GetAtt` 取该账号属性，替换或改逻辑 ID 后同步更新引用目标，避免下游断链；可用输出清单见[主入口](knowledge://clouds/aliyun/products/adb/adb.md)核心选型。
-- 更新场景的最小差异保留与逐项比对规则见上文；新建交付的其余边界（不增删未要求字段、密码参数 `NoEcho: true`）同[集群专题](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。集群专题「不主动补可选项」针对生成全新模板，修改既有模板时按本页规则保留原有可选项与未点名内容。
+- 更新场景的最小差异保留与逐项比对规则见上文；新建交付的其余边界（不增删未要求字段、密码参数 `NoEcho: true`）同[关联 AnalyticDB 集群与账号依赖](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。集群专题的输入边界针对生成全新模板，修改既有模板时按本页规则保留原有可选项与未点名内容。
 
 ## 未核实行为的查证口径
 
