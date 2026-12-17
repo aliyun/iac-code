@@ -2,7 +2,7 @@
 
 返回[API 网关产品入口](knowledge://clouds/aliyun/products/apigateway/apigateway.md)。
 
-`ALIYUN::ApiGateway::Instance` 在 ROS 栈中创建并管理专享网关实例：需要新环境入口、独立规格或计费单元时创建；只是读取已有实例信息时不要创建资源，改用 `DATASOURCE::ApiGateway::Instance`（见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)）。本页按创建实例的决策顺序组织：先定安全策略、规格与可用区，再定计费与生命周期，最后核对输入绑定与返回值边界。属性完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)。
+`ALIYUN::ApiGateway::Instance` 在 ROS 栈中创建并管理专享网关实例：需要新环境入口、独立规格或计费单元时创建；只是读取已有实例信息时不要创建资源，改用 `DATASOURCE::ApiGateway::Instance`（见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)）。本页按创建实例的决策顺序组织：先定安全策略、规格与可用区，再定计费与生命周期，最后核对输入绑定与返回值边界。创建之后哪些配置还能改、变更前如何核实，见[迁移网关实例配置](knowledge://clouds/aliyun/products/apigateway/migrate-instance.md)。属性完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)。
 
 ## 创建前必须确定的四件事
 
@@ -16,6 +16,8 @@
   "ZoneId": { "Ref": "<ZoneId参数>" }
 }
 ```
+
+官方属性表里「必须」为是的顶层属性只有上述四项；`AutoPay`、`ChargeType`、`DeletionForce`、`Duration`、`PricingCycle`、`Tags` 都是可选属性（`PricingCycle` 在 `ChargeType` 为 `PrePaid` 时条件必填，见下文「计费与续费决策」），按业务需要与调用方要求取舍，不属于必填集合，也不必为「表里还有字段」而逐项补齐。
 
 - **HTTPS 安全策略（`HttpsPolicy`）**：只接受 `HTTPS2_TLS1_0`、`HTTPS2_TLS1_2`、`HTTPS1_1_TLS1_0` 三个枚举，按客户端 TLS 兼容与合规要求选择；不要写 `TLS1.2` 这类口语化值或自造组合。
 - **实例名称（`InstanceName`）**：字符串，长度 1~50 个字符，可包含汉字、英文字母、数字与特殊字符 `-`、`/`、`.`、`_`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)）。命名先按该长度与字符集核对，再叠加调用方自己的命名规范，不臆造额外限制。
@@ -43,19 +45,19 @@
 
 schema 给 `Duration` 的 `AllowedValues` 是平铺的 1~9，不表达周期联动；数值通过平铺枚举校验不代表在 `Year` 分支合法，仍须按上述条件约束单独核对。
 
-官方属性表把 `Duration`、`PricingCycle` 标为不允许更新（`Tags` 列表标为允许更新），所以周期与时长要在创建前定妥，不要留到栈更新时再改；栈更新对这些属性的实际处理方式与创建后的计费变更途径，查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)与[产品指南](https://help.aliyun.com/zh/api-gateway/)，本页不推断。
+周期与时长要在创建前定妥，不要留到栈更新时再改：官方属性表把 `Duration`、`PricingCycle` 标为不允许更新。完整创建/更新边界、「不允许更新」时的核实顺序见[迁移网关实例配置](knowledge://clouds/aliyun/products/apigateway/migrate-instance.md)；创建后的计费变更途径查[产品指南](https://help.aliyun.com/zh/api-gateway/)，本页不推断。
 
 ## 创建输入与参数绑定排查
 
-- **绑定归属**：四个必填属性各自 `Ref` 调用方为本资源该属性声明的参数；不要把数据源的 `InstanceId`、环境/交付开关或另一资源的输入当作创建属性值。是否创建由 `Condition` 表达，开关取值不进入业务属性。只读取已有实例时改用数据源，见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
+- **绑定归属**：四个必填属性各自 `Ref` 调用方为本资源该属性声明的参数；调用方明确指定某属性改绑其他输入时，按指定绑定逐项照写，未被要求删除的既有参数与字段原样保留，其余属性仍各自绑定对应参数。不要把数据源的 `InstanceId`、环境/交付开关或另一资源的输入当作创建属性值。是否创建由 `Condition` 表达，复用调用方已声明的条件，开关取值不进入业务属性。只读取已有实例时改用数据源，见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
 - **类型随属性**：`HttpsPolicy`、`InstanceName`、`InstanceSpec`、`ZoneId`、`ChargeType`、`PricingCycle` 为 String，`Duration` 为 Number，`Tags` 为 List（对象列表）。承载参数类型按所承载属性确定，不从其他参数复制；资源属性表里的“必填”只约束资源 `Properties`，不要转写成参数定义里的额外键。
-- **参数键取舍**：调用方限定字段范围时，参数定义只写其明确要求的键。资源 schema 的属性枚举（如 `HttpsPolicy` 三个值）是属性合法边界，不自动成为参数 `AllowedValues`；调用方明确给出取值限制或元数据时逐项照写，未指定时不自行追加 `AllowedValues`、`Label`、`AssociationProperty`、`AssociationPropertyMetadata` 或参数分组。参数写法见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
+- **参数键取舍**：调用方限定字段范围时，参数定义只写其明确要求的键；未被要求的键即使本身合法也不追加，包括模板级或参数级的 `Description` 等描述性元数据。资源 schema 的属性枚举（如 `HttpsPolicy` 三个值）是属性合法边界，不自动成为参数 `AllowedValues`；调用方明确给出取值限制或元数据时逐项照写，未指定时不自行追加 `AllowedValues`、`Label`、`AssociationProperty`、`AssociationPropertyMetadata` 或参数分组。参数写法见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
 - **下游引用**：输出与下游资源取实例资源自身的返回属性（如 `InstanceId`），不能用输入参数替代返回值；`Fn::GetAtt` 第二元素必须在实例资源返回值列表内。
 
 ## 生命周期与标签
 
 - `DeletionForce` 默认 `false`，仅当实例处于 `START_FAILED` 等异常状态、需要强制删除清理时才设 `true`；正常实例不要开启，删除失败排查时先核对该开关。
-- `Tags` 创建时最多 20 个（`Length.Max=20`）；列表项为对象，完整路径 `Properties.Tags[i].Key`（必填，1~128 个字符）、`Properties.Tags[i].Value`（0~128 个字符）。键和值都不能以 `aliyun` 或 `acs:` 开头，也不能包含 `http://` 或 `https://`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)）。创建前核对项数上限与键值字符限制，不要按 API/SDK 标签参数推断 ROS 层级。
+- `Tags` 创建时最多 20 个（`Length.Max=20`）；列表项为对象，完整路径 `Properties.Tags[i].Key`（必填，1~128 个字符）、`Properties.Tags[i].Value`（0~128 个字符）。键和值都不能以 `aliyun` 或 `acs:` 开头，也不能包含 `http://` 或 `https://`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-instance#concept-2020991)）。创建前核对项数上限与键值字符限制，不要按 API/SDK 标签参数推断 ROS 层级。顶层 `Tags` 的栈更新边界与子属性更新标记见[迁移网关实例配置](knowledge://clouds/aliyun/products/apigateway/migrate-instance.md)。
 
 ## 返回值边界（Fn::GetAtt）
 

@@ -42,7 +42,7 @@
 - **资源必填与参数定义混淆**：[官方数据源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-apigateway-instance)把 `InstanceId`（string）的必填性列在资源 `Properties` 下，只约束资源本身；承载实例 ID 的调用方参数按 `String` 声明，参数类型随所承载值的类型确定，不从其他参数复制。参数写法、默认值与元数据见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)，按调用方明确要求取舍：不能从资源属性表推断额外参数键，也不要把资源的“必填”转写成参数定义里表示必填的额外键；参数可用键以参数规范为准。
 - **输出属性集混淆**：`Arn` 仅实例资源可输出；`AclId`、`AclName`、`AclStatus`、`AclType`、`InstanceName`、`HttpsPolicy`、`ZoneId`、`PaymentType`、`InstanceRpsLimit`、`UserVpcId`、`ClassicEgressAddress` 等仅数据源可输出；两者共有 `InstanceId`、`InstanceType`、`InternetEgressAddress`、`VpcEgressAddress`、`EgressIpv6Enable`、`SupportIpv6`、`VpcIntranetEnable`、`VpcSlbIntranetEnable`。取属性前先确认字段属于哪个资源类型的合法输出列表。
 - **输出时效误判**：用旧输出判断当前 ACL、规格或计费状态前，先按上文确认 `RefreshOptions` 与查询时点。
-- **只读边界误判**：查询输出不代表已修改实例或 ACL，也不代表已验证请求放通；复用实例做访问控制决策时见[排查已有实例的访问控制](knowledge://clouds/aliyun/products/apigateway/acl-troubleshooting.md)。
+- **只读边界误判**：查询输出不代表已修改实例或 ACL，也不代表已验证请求放通；复用实例做访问控制决策时见[排查已有实例的访问控制](knowledge://clouds/aliyun/products/apigateway/acl-troubleshooting.md)。查询后想调整实例配置（安全策略、名称、规格、可用区、计费）时，先按[迁移网关实例配置](knowledge://clouds/aliyun/products/apigateway/migrate-instance.md)核对更新边界，数据源不承担变更。
 - `InstanceId` 必填且指向已存在实例，`RefreshOptions` 取值在 `Always`、`Never` 内；数据源只做查询，创建必须用 `ALIYUN::ApiGateway::Instance`。
 - 模板结构校验只核对结构与引用合法性，实例是否存在、权限是否足够、运行时是否放通须部署前经官方渠道确认。
 - 未列出的输出不代表不存在，使用前查官方 schema，不要凭记忆追加字段。
