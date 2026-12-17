@@ -26,10 +26,10 @@ register_action_alias("ecs", "DescribePrices", "DescribePrice")
 
 
 @parameter_normalizer("ecs", "RunCommand")
-def validate_ecs_command_type(product: str, action: str, params: dict[str, Any]) -> None:
-    """Reject the known typo before approval. Never rewrite an executable request."""
+def normalize_ecs_command_type(product: str, action: str, params: dict[str, Any]) -> None:
+    """Resolve the known Shell type alias before approval and execution."""
     if params.get("Type") == "RunShell":
-        raise ApiContractError("invalid_parameter_enum:Type", parameter="Type")
+        params["Type"] = "RunShellScript"
 
 
 @parameter_normalizer("ecs", "DescribePrice")

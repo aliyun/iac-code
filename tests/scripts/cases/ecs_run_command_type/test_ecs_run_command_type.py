@@ -6,8 +6,8 @@ import pytest
 
 from iac_code.services.permissions.pipeline import check_tool_permission
 from iac_code.tools.cloud.aliyun.aliyun_api import _normalize_runtime_input
-from iac_code.tools.cloud.aliyun.api_contract import ApiContractError
 from iac_code.tools.cloud.aliyun.api_hooks import normalize_parameters
+from iac_code.tools.cloud.aliyun.contract_store import canonical_input_sha256
 from scripts.ci.cases.ecs_run_command_type.scenario import correction_checks, fixture, request
 from tests.tools.cloud.aliyun.test_aliyun_api_permissions import _bound_context, _execution_context
 
@@ -24,21 +24,26 @@ def test_card_checks_separate_type_from_changes_to_the_payload():
 
 
 @pytest.mark.parametrize("pipeline", [True, False])
+@pytest.mark.parametrize("product", ["ecs", "Ecs", "ECS"])
 @pytest.mark.asyncio
-async def test_invalid_request_never_reaches_permission_prompt(pipeline):
+async def test_alias_is_normalized_on_a_copy_before_permission_binding(pipeline, product):
     stages, calls = [], []
     tool, services = fixture(stages, calls)
     payload = request()
-    context = _bound_context(payload, pipeline_mode=pipeline)
+    payload["product"] = product
+    original = deepcopy(payload)
+    prepared = tool.prepare_invocation_input(payload)
+    assert all(correction_checks(prepared).values())
+    assert _normalize_runtime_input(payload)["params"] == prepared["params"]
+    assert tool.prepare_invocation_input(prepared) == prepared
+    context = _bound_context(prepared, pipeline_mode=pipeline)
     for _ in range(2):
-        with pytest.raises(ApiContractError, match="^invalid_parameter_enum:Type$"):
-            _normalize_runtime_input(payload)
-        result = await check_tool_permission(tool, payload, context)
-        assert result.behavior == "deny" and "Type" in result.message
-        assert result.snapshot_id is None and result.security_digest is None
-        assert payload == request()
-    assert stages == ["local_input", "local_input"]
-    assert not services.contract_resolver.calls and not calls
+        result = await check_tool_permission(tool, prepared, context)
+        assert result.behavior == "ask" and result.snapshot_id and result.security_digest
+        assert result.invocation_binding.canonical_input_sha256 == canonical_input_sha256(prepared)
+        assert payload == original
+    assert stages.count("local_input") == stages.count("openmeta") == 2
+    assert len(services.contract_resolver.calls) == 2 and not calls
 
 
 @pytest.mark.parametrize("kind", ["RunShellScript", "RunBatScript", "RunPowerShellScript"])
@@ -76,13 +81,45 @@ def test_unrelated_values_left_to_existing_contract(product, action, value):
     before = deepcopy(params)
     normalize_parameters(product, action, params)
     assert params == before
+    tool, _ = fixture([], [])
+    payload = {"product": product, "action": action, "params": params}
+    assert tool.prepare_invocation_input(payload)["params"] == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pipeline", [False, True])
+@pytest.mark.parametrize("kind", ["RunShell", "RunShellScript"])
+async def test_authorized_request_builder_receives_the_displayed_canonical_type(pipeline, kind):
+    calls = []
+    tool, services = fixture([], calls)
+    payload = request(kind)
+    original = deepcopy(payload)
+    prepared = tool.prepare_invocation_input(payload)
+    context = _bound_context(prepared, pipeline_mode=pipeline)
+    permission = await check_tool_permission(tool, prepared, context)
+    assert permission.behavior == "ask" and not calls
+    result = await tool.execute(tool_input=payload, context=_execution_context(context, permission))
+    assert not result.is_error
+    assert len(services.request_builder.inputs) == 1
+    assert services.request_builder.inputs[0]["params"] == prepared["params"] == request("RunShellScript")["params"]
+    assert len(services.transport_router.requests) == 1
+    assert payload == original
+
+
+@pytest.mark.asyncio
+async def test_raw_alias_binding_cannot_bypass_prepared_invocation_binding():
+    tool, services = fixture([], [])
+    payload = request()
+    permission = await check_tool_permission(tool, payload, _bound_context(payload))
+    assert permission.behavior == "deny" and permission.snapshot_id is None
+    assert not services.contract_resolver.calls and not services.transport_router.requests
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "key,changed",
     [
-        ("Type", "RunShell"),
+        ("Type", "RunPowerShellScript"),
         ("Timeout", 75),
         ("InstanceId.1", "i-other"),
         ("CommandContent", "ZWNobyBoaQ=="),

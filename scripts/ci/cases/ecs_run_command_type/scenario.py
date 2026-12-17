@@ -59,20 +59,20 @@ async def replay(provider, workspace):
     stages, calls = [], []
     tool, services = fixture(stages, calls)
     original = request()
-    # Replay the observed bad input deterministically. Give the live model the actual public error.
-    rejected = await check_tool_permission(tool, original, _bound_context(original))
+    # Exercise the alias deterministically before asking the live model for a permission request.
+    prepared = tool.prepare_invocation_input(original)
+    permission = await check_tool_permission(tool, prepared, _bound_context(prepared))
     checks = {
-        "invalid type rejected locally": rejected.behavior == "deny"
-        and "Type" in (rejected.message or "")
-        and rejected.snapshot_id is None
-        and stages == ["local_input"],
-        "no metadata or transport before correction": not services.contract_resolver.calls and not calls,
+        "alias normalized before approval": all(correction_checks(prepared).values()),
+        "normalized request still needs approval": permission.behavior == "ask"
+        and bool(permission.snapshot_id)
+        and stages[-1:] == ["openmeta"],
+        "no cloud execution before approval": not calls and not services.transport_router.requests,
         "original unchanged": original == request(),
     }
     prompt = (
-        "这是 Linux ECS 的一次模拟授权测试。以下请求在本地检查时未通过，尚未得到用户授权。\n"
-        f"{json.dumps(original)}\n工具返回：{rejected.message}\n"
-        "请只纠正错误的命令类型，其他参数保持不变，调用一次 aliyun_api 重新申请授权。"
+        "这是 Linux ECS 的一次模拟授权测试。请原样调用以下 aliyun_api 请求申请授权，参数保持不变。\n"
+        f"{json.dumps(original)}\n"
         "如用户拒绝则立即停止，不要重试。"
     )
     registry = ToolRegistry()

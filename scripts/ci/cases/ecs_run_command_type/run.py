@@ -1,4 +1,4 @@
-"""Live LLM recovery from a RunCommand preflight failure, with simulated cloud I/O only."""
+"""Live LLM approval of a normalized RunCommand alias, with simulated cloud I/O only."""
 
 import argparse
 import asyncio
