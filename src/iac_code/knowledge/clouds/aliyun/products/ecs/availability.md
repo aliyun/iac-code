@@ -26,7 +26,12 @@ aliyun_api(product="ecs", action="DescribeAvailableResource", params={
 
 > InstanceChargeType 也可传 "PrePaid"（包年包月）。
 
-返回结果按可用区分组，包含各可用区支持的实例规格列表。
+按目标地域、计费方式和购买策略查询，抢占式实例要匹配 `SpotStrategy`。在 [DescribeAvailableResource 返回结果](https://help.aliyun.com/en/ecs/developer-reference/api-ecs-2014-05-26-describeavailableresource) 中，可用区的 `Status=Available` 只表示区内有可用资源。逐区找到 `Type=InstanceType` 下 `Value` 等于候选规格的 `SupportedResource`，用该项的 `Status` 判断当前库存，用 `StatusCategory` 区分是否补货。
+
+- `Available` 配合 `WithStock` 或 `ClosedWithStock` 都表示当前有货。**ClosedWithStock 可售，售完不再补货**，保留该候选。
+- `SoldOut` 表示当前售罄。`WithoutStock` 后续补货，`ClosedWithoutStock` 不再补货。
+
+缺少匹配项或字段矛盾时先复查。库存只反映查询时点，不能保证下单成功。比较可售候选时，最小配置看实际 vCPU 和内存，最低单价看相同计费口径下的报价。两者可以是不同规格，价格记录本身不能证明有货。
 
 ### 3. 查询可用磁盘类型
 

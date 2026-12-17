@@ -11,6 +11,7 @@
 - [费用估算](knowledge://clouds/aliyun/products/ecs/describe-price.md)
 - [可用性查询](knowledge://clouds/aliyun/products/ecs/availability.md)
 - [CPU 与实例规格事实](knowledge://clouds/aliyun/products/ecs/hardware.md)
+- [Windows 代码完整性与驱动加载诊断](knowledge://common/windows-code-integrity.md)
 - [SGX/TDX 阿里云支持范围](knowledge://clouds/aliyun/products/ecs/confidential-computing.md)
 - [GPU 识别与可售范围](knowledge://clouds/aliyun/products/ecs/gpu-availability.md)
 - [SGX/TDX 通用原理](knowledge://common/hardware/confidential-computing.md)
@@ -54,6 +55,11 @@
 ## 登录凭证
 
 **默认不写入 Password 和 KeyPairName**——模板中保持二者均不设置，应用部署通过 RunCommand/Invocation 执行命令，无需登录凭证。
+
+用户要求为已有 Linux ECS [绑定 SSH 密钥对](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-attachkeypair)时，在绑定前的方案或变更说明中简短提示登录影响。
+
+- 生效后将禁用用户名和密码登录。仅当实例已绑定密钥对时，新密钥对才会替换原密钥对。首次绑定没有旧密钥对可替换。原绑定情况未知时用“若已绑定”说明条件。
+- 运行中的实例重启后生效，可安排在维护窗口。已停止的实例下次启动后生效。提醒用户在重启或启动前妥善保存新私钥，生效后用新私钥验证登录。不要假设切换后密码还能临时使用。
 
 ## 在实例中执行 Shell 命令
 

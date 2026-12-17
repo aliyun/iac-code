@@ -17,6 +17,8 @@ SCENARIOS = {
     "mixed-confirmation-followup": "test_permission_confirmation_continues_batch_and_accepts_next_prompt",
 }
 EXTRA_NODES = {
+    "cold-recovery-followup": "tests/a2a/test_permission_recovery_followup_e2e.py::"
+    "test_permission_followup_releases_request_before_second_reply[cold]",
     **{
         "pipeline-handoff-context-" + mode: "tests/a2a/test_permission_pipeline_engine_e2e.py::"
         "test_pipeline_handoff_folds_original_request_without_losing_history[{}]".format(mode)
