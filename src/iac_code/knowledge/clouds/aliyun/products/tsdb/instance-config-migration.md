@@ -6,7 +6,7 @@
 
 - 运维要在既有实例上改别名、调白名单、换可用区/专有网络/交换机、扩存储或改规格，并打算直接改模板更新原栈时，先用本文分流，不要一律“只改模板后更新原栈”。
 - 实例由当前栈声明并管理时，才谈得上通过更新原栈调整其配置；复用外部既有实例（ID 由调用方传入、未在本栈声明）时，本栈更新不管理其配置，变更要在实例的实际管理方执行，路径另查产品文档。
-- 只在既有实例上建库或建账号不需要改实例配置，见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)与[管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)。
+- 只在既有实例上建库或建账号不需要改实例配置，见[创建与变更 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)与[管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)。
 - 既有实例承载生产数据时，不可更新字段的变更可能牵涉实例替换与数据处置；未确认官方语义、数据迁移与回退安排前不执行栈更新。
 
 ## 按允许更新标记逐项分流

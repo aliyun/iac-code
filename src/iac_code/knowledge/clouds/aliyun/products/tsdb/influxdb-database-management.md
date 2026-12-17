@@ -1,6 +1,6 @@
-# 创建与排查 TSDB for InfluxDB 数据库
+# 创建与变更 TSDB for InfluxDB 数据库
 
-`ALIYUN::TSDB::InfluxDBDatabase` 用于在 TSDB for InfluxDB 实例上创建时间序列数据库。本页说明建库选择、实例与授权依赖，以及常见配置故障和变更排查。返回[时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
+`ALIYUN::TSDB::InfluxDBDatabase` 用于在 TSDB for InfluxDB 实例上创建时间序列数据库。本页说明建库选择、实例与授权依赖、既有库改名或换绑实例的条件化分流，以及常见配置故障。返回[时间序列数据库 TSDB 产品入口](knowledge://clouds/aliyun/products/tsdb/tsdb.md)。
 
 ## 何时采用
 
@@ -15,7 +15,30 @@
 - 建库与账号授权职责不同。`ALIYUN::TSDB::InfluxDBUser` 创建账号，普通账号的 `DatabasePermissions` 只配置库级访问授权，不会代替建库；模板中存在用户或授权项，不是数据库已经创建或仍存在的证据。普通账号需要访问同栈新建库时，先规划建库，再让授权项的 `DBName` 对应同一业务库名，并核对[用户专题](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)中的授权生效条件。
 - 排查“账号已配置但应用仍无库可用”时，分别确认实例与引擎、数据库是否实际存在、账号授权是否符合预期，不要只检查用户资源是否创建成功。复用、同栈依赖和条件化输出见[资源关系专题](knowledge://clouds/aliyun/products/tsdb/resource-relationships.md)；运行时权限与连通性仍需另行验证。
 
+## 既有库改名或换绑实例的变更分流
+
+[官方属性表](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbdatabase#concept-c89a11a)将 `InstanceId` 与 `DBName` 均标为必填且“允许更新：否”，本建库资源没有可原地更新的配置项。仅修改模板中的 `DBName` 应判定为非原地改名；仅修改 `InstanceId` 应判定为非原地换绑实例。不要把直接更新原栈当作既有库改名或迁库工具，也不要把授权调整混入建库资源变更。
+
+变更前先判断真实需求：
+
+- 仅调整某些普通账号对既有库的访问时，更新 `ALIYUN::TSDB::InfluxDBUser` 的 `DatabasePermissions`（该列表允许更新且仅普通账号生效），不要改动建库资源的 `DBName` 或 `InstanceId`；账号改名、换实例或类型变更另按[用户专题](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)迁移。
+- 模板差异属于误改时，先恢复原 `InstanceId` 与 `DBName`，不要把无意的不可更新差异带入栈更新。
+- 实例自身的别名、白名单、网络、规格或存储调整属实例级变更，按[存量 TSDB 实例配置变更与迁移核对](knowledge://clouds/aliyun/products/tsdb/instance-config-migration.md)分流。
+- 确需库名变更或实例归属变更时，按“目标确认→新建库→数据迁移→账号授权→下游切换→更新前预览→验证后再清理”规划，未确认前不更新原栈。
+
+规划改名或换实例时逐项核对：
+
+1. **目标确认**：核对变更确有必要。新库名仍满足本页命名规则；目标实例存在、属于目标账号与地域且引擎为 TSDB for InfluxDB。改名通常仍指向同一实例；换实例时还要按[资源关系专题](knowledge://clouds/aliyun/products/tsdb/resource-relationships.md)核对网络、白名单与容量安排。新建库仍受 InfluxDB® 退市提示和当前账号、地域创建安排约束，先核对最新官方通知。
+2. **新建库**：用目标 `DBName` 与目标 `InstanceId` 规划新库资源，或采用经确认的既有库；不要通过修改原建库资源的不可更新属性表达目标状态，也不要期待修改后自动生成目标库。
+3. **数据迁移**：官方 ROS 建库资源只声明创建数据库，不承诺搬移数据。迁移工具、备份、增量写入与回退路径需查官方产品文档或控制台确认；未确认前不假定数据自动保留、自动迁移或自动删除。规划迁移窗口、验证口径与回退触发条件，保留旧库直至新库验证通过。
+4. **账号授权**：同实例改名时，普通账号可在目标库存在后将 `DatabasePermissions` 切到新库名；换实例时因 `InfluxDBUser.InstanceId` 不可更新，按[用户专题](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)决定原地授权调整或新建账号并切换。管理员账号不使用库级授权，授权不能代替建库。
+5. **下游引用**：盘点应用连接串、采集与查询任务、报表、告警、脚本、栈内引用和 `Fn::GetAtt` 输出，逐项切换到目标实例 ID、新库名、连接地址或账号信息；只改栈内引用不足以覆盖栈外消费方，切换后按读写场景验证。
+6. **更新前预览**：更新原栈前创建并查看更改集，核对本栈本次提交的全部差异、目标资源和替换/删除动作；出现意外删除或替换时停止执行，回到迁移核对。预览结论与替换开启规则见[更新原栈前预览变更并保护存量实例](knowledge://clouds/aliyun/products/tsdb/stack-update-preview-and-protection.md)。
+7. **旧库处置与回退**：新库、数据、授权和消费方验证通过后，再按业务保留要求决定旧库清理或保留。官方属性表不承诺修改不可更新属性必然触发替换，官方替换更新文档也不承诺旧库或数据自动保留；执行前以更改集和当前官方文档核对。
+
 ## 常见配置故障排查
+
+排查顺序：先确认资源类型与 `InstanceId`、`DBName` 绑定，再核对库名规则与目标实例引擎，最后核对输出和下游引用；跨资源问题按本页链接进入对应专题。
 
 ### 必填输入或属性绑定异常
 
@@ -31,8 +54,7 @@
 
 ### 改名或更换实例未按预期生效
 
-- 官方属性表将 `InstanceId` 和 `DBName` 都标记为不允许更新。修改模板中的 `DBName` 不能视为对既有库原地改名，修改 `InstanceId` 也不能视为把既有库原地迁到另一实例。
-- 想给既有库改名或调整实例归属时，不要按原地更新设计。先查当前官方资源更新、替换与删除策略，再分别规划新库、数据迁移、应用连接切换和旧库清理；属性表本身不能证明替换一定发生，也不能证明旧库或数据会自动保留、迁移或删除。
+- 仅修改模板中的 `DBName` 或 `InstanceId` 后更新原栈，不会原地改名或迁库：两项属性均不可更新。判定依据与新建、数据迁移、账号授权、下游引用切换、更改集预览和旧库处置清单见上文“既有库改名或换绑实例的变更分流”。
 
 ### 输出或下游引用异常
 
@@ -49,3 +71,6 @@
 ## 官方资料
 
 - [ALIYUN::TSDB::InfluxDBDatabase ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbdatabase#concept-c89a11a)
+- [ALIYUN::TSDB::InfluxDBUser ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)
+- [什么是更改集](https://help.aliyun.com/zh/ros/user-guide/change-set-management/)
+- [如何替换更新资源](https://help.aliyun.com/zh/ros/user-guide/perform-a-replacement-update-for-a-stack-resource)

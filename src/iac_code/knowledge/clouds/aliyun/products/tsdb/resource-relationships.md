@@ -15,12 +15,14 @@
 - 需要统一生命周期或环境隔离时，可在同栈组织网络、实例、数据库和用户。普通账号需要访问同栈新建数据库时，按网络、实例、数据库、用户授权规划明确的先后依赖，不要让授权代替建库。
 - 同栈创建不会自动保证网络自洽；仍需显式核对 `VPCId`、`VSwitchId`、`ZoneId` 的归属与可用区匹配。
 - 确认 `ALIYUN::TSDB::HiTSDBInstance` 的 `EngineType` 为目标引擎后，才把其 `InstanceId` 传给 `InfluxDBDatabase` 或 `InfluxDBUser`。
-- 建库输入、命名与不可更新边界见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)；账号类型和授权条件见[管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)。
+- 建库输入、命名与不可更新边界见[创建与变更 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)；账号类型和授权条件见[管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)。
 
 ## 条件化输出
 
 - 实例、数据库或用户只在特定模式下创建时，资源、引用它的下游资源和对应输出使用一致的条件，避免输出引用未创建的资源。
 - 条件化创建不等于跳过依赖校验；被创建的资源仍需满足网络归属、地域、实例引擎及建库与授权顺序要求。
+- TSDB 模板中，`Resources` 的键是资源逻辑 ID，`Type` 才是 `ALIYUN::TSDB::...` 资源类型，`Outputs` 的键是输出名。调用方指定资源逻辑 ID 时，`Resources` 的键与 `Ref`、`Fn::GetAtt` 的目标保持同一逻辑 ID；不要把类型名或输出名当资源目标，也不要为导出语义在输出项内新增官方 Outputs 语法未定义的字段（[Resources 语法](https://help.aliyun.com/zh/ros/user-guide/resources)、[Outputs 语法](https://help.aliyun.com/zh/ros/user-guide/outputs)）。
+- 需要输出实例 ID、库名或用户属性时，读取对应 TSDB 资源的返回属性，例如 `ALIYUN::TSDB::InfluxDBDatabase` 的 `InstanceId`、`DBName`；不要用输入参数、资源逻辑 ID 或输出名替代返回属性（[Fn::GetAtt 语法](https://help.aliyun.com/zh/ros/user-guide/function-getatt)）。
 
 ## 易错边界
 
@@ -33,5 +35,8 @@
 ## 官方资料
 
 - [ALIYUN::TSDB::HiTSDBInstance ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-hitsdbinstance#concept-2021499)
+- [ROS Resources 语法](https://help.aliyun.com/zh/ros/user-guide/resources)
+- [ROS Outputs 语法](https://help.aliyun.com/zh/ros/user-guide/outputs)
+- [ROS Fn::GetAtt 语法](https://help.aliyun.com/zh/ros/user-guide/function-getatt)
 - [ALIYUN::TSDB::InfluxDBDatabase ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbdatabase#concept-c89a11a)
 - [ALIYUN::TSDB::InfluxDBUser ROS 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)

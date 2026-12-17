@@ -14,7 +14,7 @@
 - 普通账号按“目标库 + 实际操作”逐项选权限：只写采集用 `write`，只读看板或报表用 `read`，同一账号确需在同一库读写才用 `all`；`all` 只表示该库读写权限，不是管理员或全库系统权限。
 - 多库访问不合并成宽授权：在 `DatabasePermissions` 中逐库填写 `DBName`，分别选 `read`、`write` 或 `all`；多职责混用同一账号时优先按职责拆分账号。
 - `admin` 不叠加库级授权；`DatabasePermissions` 仅在 `UserType: normal` 时生效。系统管理和应用访问分别用管理员账号与普通账号，不要用管理员账号承载应用流量。
-- 授权不等于建库：先确认目标库在目标实例上实际存在，再为普通账号配置授权；账号创建成功不能证明数据库已创建，建库依赖见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
+- 授权不等于建库：先确认目标库在目标实例上实际存在，再为普通账号配置授权；账号创建成功不能证明数据库已创建，建库依赖见[创建与变更 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
 
 落地顺序：定账号类型→逐库列出 `DBName` 与实际操作→按库最小授权→核对实例引擎与库存在性。账号类型、授权生效条件与 `read`、`write`、`all` 取值以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)为准；不推断官方未列出的权限组合或校验规则。
 
@@ -41,11 +41,11 @@
 
 常见示例：`a`、`app_metrics` 合法；`app_` 尾字符不合规，`2app` 首字符不合规，`AppMetrics` 含大写字母不合规，`app-metrics` 含连字符不合规。示例不是白名单；完整定义以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-tsdb-influxdbuser#concept-2185ab3)为准。
 
-用户名格式问题不混同其他故障：`Password` 另有 8–32 长度与字符集约束；库级授权问题核对 `DBName`、`Permission` 与 `UserType: normal` 生效条件；实例问题核对 `InstanceId` 与引擎。先按报错定位字段再套对应约束；修正后仍失败，再核对 `Ref` 是否把库名、流程开关等业务值接到 `UserName`，库名规则见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
+用户名格式问题不混同其他故障：`Password` 另有 8–32 长度与字符集约束；库级授权问题核对 `DBName`、`Permission` 与 `UserType: normal` 生效条件；实例问题核对 `InstanceId` 与引擎。先按报错定位字段再套对应约束；修正后仍失败，再核对 `Ref` 是否把库名、流程开关等业务值接到 `UserName`，库名规则见[创建与变更 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
 
 ## 数据库授权
 
-- 本资源只建账号并可为普通账号配置授权，不建库；授权列表中的 `DBName` 不是建库成功证据，建库职责与命名排查见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
+- 本资源只建账号并可为普通账号配置授权，不建库；授权列表中的 `DBName` 不是建库成功证据，建库职责与命名排查见[创建与变更 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。
 - `DatabasePermissions` 为可选列表，仅 `UserType: normal` 时生效；`admin` 不要指定。
 - 每个列表项包含 `DBName` 与 `Permission`：`DBName` 长度 1–64，小写英文字母开头，小写英文字母或数字结尾，可含小写英文字母、数字和下划线 `_`；`Permission` 可取 `read`（读）、`write`（写）、`all`（读写）。
 - schema 中该属性为 List，`DBName`、`Permission` 是列表项字段；敏感授权同样避免明文默认值。
@@ -70,7 +70,7 @@
 3. 目标实例与授权：改名不改变实例归属；换实例前确认目标实例存在、属于目标账号与地域且引擎为 TSDB for InfluxDB，普通账号的目标授权库在目标实例上核对存在；网络、白名单与连通性另行验证，实例复用见[组织 TSDB 实例、数据库与用户](knowledge://clouds/aliyun/products/tsdb/resource-relationships.md)。
 4. 回退：记录旧账号引用、新账号授权范围、切换步骤与触发条件；保留旧账号与旧授权直至新账号验证通过，不在同一次变更中清理旧账号，不把回退寄托在“改回模板即自动恢复”。
 
-迁移路径：按新身份创建新账号（新 `UserName`、目标 `InstanceId` 与所需 `UserType`）；普通账号按目标实例上实际存在的数据库重新配置 `DatabasePermissions` 与新密码，不假定原实例库名在目标实例同名同状态，建库另见[创建与排查 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。类型变更同理：创建所需类型的新账号并调整连接与引用；`normal` 重新配置授权，`admin` 不叠加库级授权。
+迁移路径：按新身份创建新账号（新 `UserName`、目标 `InstanceId` 与所需 `UserType`）；普通账号按目标实例上实际存在的数据库重新配置 `DatabasePermissions` 与新密码，不假定原实例库名在目标实例同名同状态，建库另见[创建与变更 TSDB for InfluxDB 数据库](knowledge://clouds/aliyun/products/tsdb/influxdb-database-management.md)。类型变更同理：创建所需类型的新账号并调整连接与引用；`normal` 重新配置授权，`admin` 不叠加库级授权。
 
 改名或换实例与密码轮换、授权调整叠加时分开处理：密码可在既有账号原地更新，也可在新账号创建时设置；改名或换实例走迁移路径，授权按目标实例重新核对。旧账号停用或清理属账号治理决策；官方未说明账号替换、权限自动迁移或旧账号下线行为，不要在模板或更新计划中假定这些效果。
 
