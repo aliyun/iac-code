@@ -12,22 +12,21 @@ resolution-markers = [
 
 [[package]]
 name = "a2a-sdk"
-version = "1.1.0"
+version = "1.4.1"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
 dependencies = [
     { name = "culsans", marker = "python_full_version < '3.13'" },
     { name = "google-api-core" },
     { name = "googleapis-common-protos" },
     { name = "httpx" },
-    { name = "httpx-sse" },
     { name = "json-rpc" },
     { name = "packaging" },
     { name = "protobuf" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://mirrors.aliyun.com/pypi/packages/c7/7e/8ac10bbf8b15b16574355f39b17dbdf617a282c27b41c7ff2116e30336df/a2a_sdk-1.1.0.tar.gz", hash = "sha256:e8102dad1b36709dbdc3d19319e38e6dfa3b3a79c30416030eb2d482576be204" }
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/da/91/945751cf26550653fc500c20a04e1865c19a3ae5f84cd4bf3b5883004d15/a2a_sdk-1.4.1.tar.gz", hash = "sha256:46b43ed5610e6aa5b6a927404d88ab1c3d90a366a222f6bf98210351c6834fa6" }
 wheels = [
-    { url = "https://mirrors.aliyun.com/pypi/packages/d4/ea/3a5b160cfd51c67759b08748051094d9365ceff18127633d0021950c9860/a2a_sdk-1.1.0-py3-none-any.whl", hash = "sha256:d7f5846caf18033d8bf3108b11ec827dd8dd32f867c98848ede0e39474be93be" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/0a/e4/7fcc3799dec6c6543225e098cb4de9c925a07a817bbefd11fd9f1b2ae12c/a2a_sdk-1.4.1-py3-none-any.whl", hash = "sha256:8f08c76a6e2cab98c06aa3325f0f30a73f6c23eee7b7c573ad64083a4e912ff0" },
 ]
 
 [package.optional-dependencies]
@@ -1784,10 +1783,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "a2a-sdk", extras = ["http-server", "signing"], specifier = "==1.1.0" },
-    { name = "a2a-sdk", extras = ["http-server", "signing"], marker = "extra == 'a2a'", specifier = "==1.1.0" },
-    { name = "a2a-sdk", extras = ["http-server", "signing"], marker = "extra == 'agui'", specifier = "==1.1.0" },
-    { name = "a2a-sdk", extras = ["signing"], marker = "extra == 'a2a-signing'", specifier = "==1.1.0" },
+    { name = "a2a-sdk", extras = ["http-server", "signing"], specifier = "==1.4.1" },
+    { name = "a2a-sdk", extras = ["http-server", "signing"], marker = "extra == 'a2a'", specifier = "==1.4.1" },
+    { name = "a2a-sdk", extras = ["http-server", "signing"], marker = "extra == 'agui'", specifier = "==1.4.1" },
+    { name = "a2a-sdk", extras = ["signing"], marker = "extra == 'a2a-signing'", specifier = "==1.4.1" },
     { name = "ag-ui-protocol", marker = "extra == 'agui'", specifier = "==0.1.20" },
     { name = "agent-client-protocol", specifier = ">=0.9.0" },
     { name = "aiohttp", specifier = ">=3.10,<4" },
@@ -1843,7 +1842,7 @@ provides-extras = ["http", "a2a", "a2a-signing", "a2a-grpc", "a2a-redis", "agui"
 
 [package.metadata.requires-dev]
 desktop = [
-    { name = "a2a-sdk", extras = ["http-server", "signing"], specifier = "==1.1.0" },
+    { name = "a2a-sdk", extras = ["http-server", "signing"], specifier = "==1.4.1" },
     { name = "pyinstaller", specifier = "==6.21.0" },
     { name = "termaid", marker = "python_full_version >= '3.11'", specifier = ">=0.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30.0" },

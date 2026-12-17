@@ -40,7 +40,7 @@ def test_every_selectable_model_is_recognized_by_telemetry():
         ("anthropic", "claude-opus-5-5"),
         ("anthropic", "claude-sonnet-5-5"),
         ("anthropic", "claude-haiku-5-5"),
-        ("gemini", "gemini-4-argon"),
+        ("gemini", "gemini-4-carbon"),
         ("deepseek", "deepseek-flash"),
         ("kimi_cn", "kimi-k3.1-pro"),
         ("kimi_intl", "kimi-k3.1-pro-highspeed"),
@@ -79,10 +79,16 @@ def test_subscription_catalogs_do_not_inherit_unsupported_standard_models():
         "MiniMax-M2.5",
         "kimi-k2.5",
     }
-    assert "qwen3-max-2026-01-23" in PROVIDER_REGISTRY["aliyun_codingplan_intl"].model_ids
-    assert "qwen3-coder-plus" in PROVIDER_REGISTRY["aliyun_codingplan_intl"].model_ids
+    assert PROVIDER_REGISTRY["aliyun_codingplan_intl"].model_ids == PROVIDER_REGISTRY["aliyun_codingplan"].model_ids
+    assert "qwen3-max-2026-01-23" not in PROVIDER_REGISTRY["aliyun_codingplan_intl"].model_ids
+    assert "qwen3-coder-plus" not in PROVIDER_REGISTRY["aliyun_codingplan_intl"].model_ids
     for key in ("minimax_cn", "minimax_intl"):
-        assert PROVIDER_REGISTRY[key].model_ids == ["MiniMax-M3.1-Flash", "MiniMax-M3"]
+        assert PROVIDER_REGISTRY[key].model_ids == [
+            "MiniMax-M4",
+            "MiniMax-M4-Highspeed",
+            "MiniMax-M3.1-Flash",
+            "MiniMax-M3",
+        ]
     token_plan = PROVIDER_REGISTRY["dashscope_token_plan"].model_ids
     assert "deepseek-v4.1-flash-1017" in token_plan
     assert "glm-5.3" in token_plan
@@ -98,6 +104,7 @@ def test_volcengine_plan_uses_plan_aliases_and_standard_uses_versioned_ids():
         "doubao-seed-2.1-pro",
         "doubao-seed-2.1-lite",
         "doubao-seed-2.0-mini",
+        "glm-5.4",
         "glm-5.3",
         "glm-5.3-flash",
         "deepseek-v4.1-flash",
@@ -187,6 +194,10 @@ def test_argon_exposes_only_canonical_efforts_and_synchronous_output_limit():
     "model,key",
     [
         ("k3.1-pro", "kimi_code"),
+        ("kimi-k3.1-pro-prime", "dashscope"),
+        ("antdigital/Ling-3.1-flash", "dashscope"),
+        ("antdigital/ling-3.2-air", "dashscope"),
+        ("Xing/Xing4.1-Preview", "dashscope"),
         ("deepseek-flash", "deepseek"),
         ("deepseek-v4.1-flash-1017", "dashscope"),
         ("kimi/kimi-k3.1-pro", "dashscope"),
@@ -199,7 +210,9 @@ def test_new_model_names_resolve_to_their_own_endpoint(model, key):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("model", ["claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"])
+@pytest.mark.parametrize(
+    "model", ["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+)
 async def test_claude_bound_thinking_survives_tool_loop_but_not_prefix_changes(model):
     client = FakeAnthropicClient(
         create_response=ns(

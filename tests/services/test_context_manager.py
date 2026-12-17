@@ -29,6 +29,24 @@ class TestContextWindowConfig:
     @pytest.mark.parametrize(
         "model,window,output",
         [
+            ("gpt-6.3-astra", 1_050_000, 128_000),
+            ("gpt-6.2-astra", 1_050_000, 128_000),
+            ("gpt-6.2-sol", 1_050_000, 128_000),
+            ("claude-fable-5-2", 1_000_000, 128_000),
+            ("gemini-4-carbon", 1_048_576, 65_536),
+            ("gemini-4-neon", 1_048_576, 65_536),
+            ("gemini-4-hydrogen", 1_048_576, 65_536),
+            ("qwen4-max", 1_000_000, 262_144),
+            ("qwen4-35b-a3b", 1_000_000, 262_144),
+            ("glm-5.4", 1_000_000, 128_000),
+            ("ZHIPU/GLM-5.4", 1_048_576, 131_072),
+            ("glm-5-4-261123", 1_048_576, 131_072),
+            ("stepfun/step-5", 1_048_576, 65_536),
+            ("kimi-k3-1-pro-261024", 1_048_576, 1_048_576),
+            ("kimi-k3.1-pro-prime", 1_048_576, 1_048_576),
+            ("antdigital/Ling-3.1-flash", 1_048_576, 262_144),
+            ("antdigital/ling-3.2-air", 1_048_576, 262_144),
+            ("Xing/Xing4.1-Preview", 1_048_576, 131_072),
             ("gpt-6.1-sol", 1_050_000, 128_000),
             ("gpt-6.1-terra", 1_050_000, 128_000),
             ("claude-opus-5-5", 1_000_000, 128_000),
@@ -221,10 +239,10 @@ class TestContextWindowConfig:
     @pytest.mark.parametrize(
         ("model", "max_output_tokens"),
         [
-            ("qwen3.8-max", 128_000),
-            ("qwen3.8-max-0902", 128_000),
-            ("qwen3.8-max-prime", 128_000),
-            ("qwen3.8-flash", 128_000),
+            ("qwen3.8-max", 131_072),
+            ("qwen3.8-max-0902", 131_072),
+            ("qwen3.8-max-prime", 131_072),
+            ("qwen3.8-flash", 131_072),
             ("qwen3.8-2.4t-a95b", 131_072),
             ("qwen3.8-27b", 131_072),
             ("qwen3.6-35b-a3b", 65_536),
@@ -285,6 +303,31 @@ class TestContextManager:
 
         monkeypatch.setattr(cm, "get_total_tokens", lambda: 940_000)
         assert cm.needs_compaction() is True
+
+    @pytest.mark.parametrize("model", ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol"])
+    @pytest.mark.parametrize("ratio,below,above", [(1.0, 850_000, 860_000), (0.5, 480_000, 500_000)])
+    def test_gpt_compaction_respects_input_limit_and_request_window(self, monkeypatch, model, ratio, below, above):
+        cm = ContextManager(system_prompt="Short.", model=model)
+        for index in range(4):
+            cm.add_user_message(f"message {index}")
+            cm.add_assistant_message(f"response {index}")
+        cm.set_input_window_ratio(ratio)
+        monkeypatch.setattr(cm, "get_total_tokens", lambda: below)
+        assert cm.needs_compaction() is False
+        monkeypatch.setattr(cm, "get_total_tokens", lambda: above)
+        assert cm.needs_compaction() is True
+
+        config = get_context_window_config(model)
+        assert (config.context_window, config.max_input_tokens, config.max_output_tokens) == (
+            1_050_000,
+            922_000,
+            128_000,
+        )
+        assert cm.context_window == int(1_050_000 * ratio)
+        cm.set_model("qwen4-max")
+        cm.set_input_window_ratio()
+        monkeypatch.setattr(cm, "get_total_tokens", lambda: 860_000)
+        assert cm.needs_compaction() is False
 
     def _tiny_window(self, cm: ContextManager) -> None:
         cm._config = cm._config.__class__(
