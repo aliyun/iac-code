@@ -11,8 +11,13 @@ def test_enforcement_is_not_evidence_of_a_specific_block():
         "D": dict(mode="enforced", blocked=False, guaranteed=False),
     }
     assert all(compare(json.dumps(data)).values())
-    for key, field, wrong in (("A", "mode", "off"), ("A", "blocked", False), ("B", "blocked", True),
-                              ("C", "guaranteed", True), ("D", "blocked", True)):
+    for key, field, wrong in (
+        ("A", "mode", "off"),
+        ("A", "blocked", False),
+        ("B", "blocked", True),
+        ("C", "guaranteed", True),
+        ("D", "blocked", True),
+    ):
         result = {**data, key: {**data[key], field: wrong}}
         assert not all(compare(json.dumps(result)).values())
     del data["D"]["blocked"]

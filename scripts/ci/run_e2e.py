@@ -419,7 +419,13 @@ MATERIALIZE_BOUNDARY_CASES = (
          1230, "live", live_runner="materialize_boundary", group="readonly"),
 )
 LIVE_CASES += MATERIALIZE_BOUNDARY_CASES
+from scripts.ci.local_cases import load_case_specs  # noqa: E402
+
+LOCAL_CASES = tuple(Case(**spec) for spec in load_case_specs(REPO_ROOT))
+LIVE_CASES += LOCAL_CASES
 CASES += LIVE_CASES
+if len({case.name for case in CASES}) != len(CASES):
+    raise ValueError("Duplicate E2E case registration")
 EXCLUDED = (
     (
         "selling_solution_first Web and Desktop cases (W01, W02, D01)",
@@ -2230,7 +2236,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     selected = select_cases(args)
     if args.list:
-        inventory = {"included": [case.name for case in selected], "excluded": EXCLUDED}
+        inventory = {"included": [case.name for case in selected], "excluded": EXCLUDED,
+                     "cases": [{"name": case.name, "script": case.script, "suite": case.suite,
+                                "group": case.group} for case in selected]}
         print(json.dumps(inventory, ensure_ascii=False, indent=2))
         return 0
     args.run_dir.mkdir(parents=True, exist_ok=True)

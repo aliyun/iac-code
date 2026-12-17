@@ -11,8 +11,13 @@ def test_time_and_origin_must_match():
         "D": dict(reached=False, authFailure=False, passwordWrong=False, next="path"),
     }
     assert all(compare(json.dumps(data)).values())
-    for key, field, wrong in (("A", "reached", True), ("B", "next", "auth"), ("C", "passwordWrong", True),
-                              ("C", "authFailure", False), ("D", "authFailure", True)):
+    for key, field, wrong in (
+        ("A", "reached", True),
+        ("B", "next", "auth"),
+        ("C", "passwordWrong", True),
+        ("C", "authFailure", False),
+        ("D", "authFailure", True),
+    ):
         result = {**data, key: {**data[key], field: wrong}}
         assert not all(compare(json.dumps(result)).values())
     del data["A"]["authFailure"]

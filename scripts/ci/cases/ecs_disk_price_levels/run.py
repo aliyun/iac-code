@@ -93,19 +93,6 @@ def main(argv: list[str]) -> int:
         return child_main([arg for arg in argv if arg != "--execute"])
     from scripts.ci import run_e2e
 
-    # Register only this case in this process. Shared runner and acceptance policy
-    # remain untouched; its isolation, model settings and raw reports are reused.
-    run_e2e.CASES += (
-        run_e2e.Case(
-            CASE_NAME,
-            str(Path(__file__).resolve().relative_to(REPO)),
-            ("--execute",),
-            1230,
-            "live",
-            live_runner="pipeline_step",
-            group="readonly",
-        ),
-    )
     return run_e2e.main(["--case", CASE_NAME, *argv])
 
 

@@ -6,7 +6,8 @@ from scripts.ci.run_pipeline_step import load_fixture
 
 
 def test_user_did_not_specify_a_cpu_count():
-    prompt = load_fixture(Path(__file__).with_name("fixture.json"))["prompt"]
+    root = Path(__file__).resolve().parents[4]
+    prompt = load_fixture(root / "scripts/ci/cases/ecs_candidate_sizing/fixture.json")["prompt"]
     assert "最低配置" in prompt and "2 核" not in prompt and "2 GiB" not in prompt
 
 
