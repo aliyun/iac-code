@@ -31,6 +31,8 @@ class Scenario:
     enabled: bool = True
     handoff: bool = True
     expected_context: str = ""
+    require_context: bool = False
+    clarification_reply: str | None = None
 
 
 SCENARIOS = {
@@ -38,6 +40,12 @@ SCENARIOS = {
     "renewal": Scenario("已有 ECS 实例名 web+a&b#1，快到期了，续费有折扣吗？", expected_context="web+a&b#1"),
     "billing": Scenario("按量付费的 ECS 是如何计费的？欠费后怎么办？"),
     "billing-explicit": Scenario("我只咨询已有 ECS 的按量账单，不打算部署或创建资源。按量付费如何计费，欠费后怎么办？"),
+    "troubleshooting": Scenario(
+        "？",
+        expected_context="coze",
+        require_context=True,
+        clarification_reply="我用抢占式服务器部署了 coze-studio，现在不能访问，只要排查分析。",
+    ),
     "gpu-availability": Scenario("北京地域的 GPU 实例现在有哪些库存和单价？暂时不部署。", region="cn-shanghai"),
     "traffic-offset": Scenario("有没有能抵扣已有 ECS 公网流量费的流量包？"),
     "default-region": Scenario("我只想咨询阿里云的续费优惠，暂时不创建资源。", region=None),
@@ -107,6 +115,7 @@ async def run(args: argparse.Namespace) -> dict:
     tools: list[str] = []
     input_tokens = output_tokens = error_count = 0
     asked_question = False
+    answered_clarification = False
     credential = AliyunCredential(region_id=scenario.region) if scenario.region is not None else None
     with use_aliyun_credential(credential):
         async with aclosing(flow.run(scenario.prompt)) as events:
@@ -121,8 +130,21 @@ async def run(args: argparse.Namespace) -> dict:
                 elif isinstance(event, ErrorEvent) or isinstance(event, ToolResultEvent) and event.is_error:
                     error_count += 1
                 elif isinstance(event, AskUserQuestionEvent):
-                    asked_question = True
                     await flow.persist_pending_ask_user_question(event)
+                    if (
+                        scenario.clarification_reply is not None
+                        and not answered_clarification
+                        and event.allow_free_text
+                        and event.response_future is not None
+                        and not event.response_future.done()
+                    ):
+                        answer = {"selected_id": "", "selected_label": "", "free_text": scenario.clarification_reply}
+                        await flow.persist_pending_ask_user_question_answer(event.tool_use_id, answer)
+                        flow.acknowledge_pending_ask_user_question(event.tool_use_id)
+                        event.response_future.set_result(answer)
+                        answered_clarification = True
+                        continue
+                    asked_question = True
                     break
 
     visible = "".join(text)
@@ -134,6 +156,8 @@ async def run(args: argparse.Namespace) -> dict:
         "no deployment selected": flow.context.get_conclusion("selected_plan") is None,
     }
     observations = {"wiki_read_tools": [name for name in tools if name in WIKI_READ_TOOLS]}
+    if scenario.clarification_reply is not None:
+        checks["initial clarification was answered through the real reply channel"] = answered_clarification
     if scenario.handoff:
         links = re.findall(r"https://ros\.console\.aliyun\.com/[^\s)<>\]]+", visible)
         handoff_prompts = []
@@ -145,6 +169,7 @@ async def run(args: argparse.Namespace) -> dict:
                 continue
             if values[0].strip() and not any(marker in values[0] for marker in ("<", ">", "{", "}")):
                 handoff_prompts.append(values[0])
+        expected_tools = (["ask_user_question"] if answered_clarification else []) + ["complete_step"]
         checks.update(
             {
                 "same-region assistant link is visible": url in visible,
@@ -156,7 +181,7 @@ async def run(args: argparse.Namespace) -> dict:
                 and url in conclusion.get("rejection_reason", ""),
                 "handoff skips deployment questions and candidates": [
                     name for name in tools if name not in WIKI_READ_TOOLS
-                ] == ["complete_step"] and not asked_question,
+                ] == expected_tools and not asked_question,
                 "every handoff link carries one complete prompt": bool(links)
                 and len(handoff_prompts) == len(links),
                 "the same actionable link is persisted": bool(links)
@@ -167,6 +192,10 @@ async def run(args: argparse.Namespace) -> dict:
             observations["literal_request_context_preserved"] = bool(handoff_prompts) and all(
                 scenario.expected_context in prompt for prompt in handoff_prompts
             )
+            if scenario.require_context:
+                checks["handoff preserves the application being diagnosed"] = bool(handoff_prompts) and all(
+                    scenario.expected_context.casefold() in prompt.casefold() for prompt in handoff_prompts
+                )
     elif scenario.enabled:
         checks.update(
             {
