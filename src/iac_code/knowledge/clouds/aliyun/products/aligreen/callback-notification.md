@@ -1,6 +1,6 @@
 # 配置审核结果回调
 
-返回主入口：[内容安全 Aligreen](knowledge://clouds/aliyun/products/aligreen/aligreen.md)。本页覆盖 `ALIYUN::Aligreen::Callback` 的产品选型、必填字段、签名算法、配置迁移与既有回调保护、排障边界；完整字段、更新能力与官方示例见[官方资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback)。
+返回主入口：[内容安全 Aligreen](knowledge://clouds/aliyun/products/aligreen/aligreen.md)。本页覆盖 `ALIYUN::Aligreen::Callback` 的产品选型、必填字段、签名算法、配置迁移与既有回调保护、排障边界；完整字段、更新能力与官方示例见[官方资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback)。本页不适用于 `ALIYUN::Aligreen::AuditCallback`：审计回调五项属性必填，`CryptType` 为字符串 `SHA256`/`SM3` 且允许更新，边界见[创建与调整审计回调](knowledge://clouds/aliyun/products/aligreen/audit-callback.md)。
 
 ## 何时采用
 
