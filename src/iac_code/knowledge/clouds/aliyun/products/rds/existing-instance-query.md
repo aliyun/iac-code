@@ -73,7 +73,7 @@
 
 - 读取查询结果只能用 `{"Fn::GetAtt": ["<资源逻辑ID>", "<返回属性>"]}`：第一项是 `Resources` 下的资源逻辑 ID（如 `ExistingDB`），不是 RDS 实例 ID；第二项必须是该类型官方定义的返回属性（如 `DBInstanceId`、`Engine`、`Port`）。
 - `DBInstanceId` 返回云上实例 ID。输出 `Value` 只引用实际返回属性，不用输入参数、资源名或输出名替代。
-- 读取返回属性用 `Fn::GetAtt`，不推断 `Ref` 直接引用数据源的返回形态。只读查询与创建资源的返回集合不同：`ALIYUN::RDS::ADInfo` 官方仅返回 `DBInstanceId` 与 `ADDNS`，引用前按各类型官方返回值定义核对，不要借用创建型 `ALIYUN::RDS::DBInstance` 或其他 ROS 类型的属性名。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo)
+- 读取返回属性用 `Fn::GetAtt`，不推断 `Ref` 直接引用数据源的返回形态。只读查询与创建资源的返回集合不同：`ALIYUN::RDS::ADInfo` 官方仅返回 `DBInstanceId` 与 `ADDNS`，引用前按各类型官方返回值定义核对，不要借用创建型 `ALIYUN::RDS::DBInstance` 或其他 ROS 类型的属性名。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo) ADInfo 的首次配置与变更判定见 [AD 域配置与变更排查](knowledge://clouds/aliyun/products/rds/ad-domain-config.md)。
 
 下游资源需要实例信息时直接绑定返回属性。例如给 `ALIYUN::RDS::Account`、`ALIYUN::RDS::Database`、`ALIYUN::RDS::AccountPrivilege` 或 `ALIYUN::RDS::ADInfo` 的 `DBInstanceId` 传入：
 

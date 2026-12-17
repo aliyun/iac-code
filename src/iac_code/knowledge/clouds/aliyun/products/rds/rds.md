@@ -5,9 +5,8 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 ## 查证顺序与资源选择
 
 - 选型闭合在调用方点名的产品、对象与操作（创建/只读查询）内；「流水线、交付、发布、暂停」等流程词只描述调用方业务，不新增资源或输入，也不为这些流程词检索或阅读其他云产品页面。只读查询既有实例只声明 `DATASOURCE::RDS::DBInstance`；要创建并由资源栈管理生命周期才用 `ALIYUN::RDS::DBInstance`。
-- 输入、必填项与返回属性按各类型官方 ROS 定义（`GetResourceType` 或 schema 页）逐类型核对，不套用其他类型；动态可售、变配范围与运行态以产品 API 和购买页为准。
-- 资源逻辑 ID、参数名、条件名、输出名与条件分支以调用方明确给出的为准，未指定时按其命名规则声明，本库不定义通用命名或条件规则。调用方用「某名称对应某产品的某资源」指定对象时，该名称就是资源逻辑 ID，不是可忽略的流程词；声明资源以及设置 `Ref` 或 `Fn::GetAtt` 的引用目标时都沿用该 ID，不得改用资源类型短名。调用方要求按「逻辑 ID＋属性原名」命名参数时，前缀同样沿用该 ID。`Properties` 键用官方属性名，不用属性名或类型名改写调用方命名。
-- 按「主入口对应资源小节 → 该小节专题 → 官方定义」的顺序查证。本页与专题已明确所需类型、必填输入、参数类型及返回或引用方式时，停止扩展检索，不再读取通用模板页、其他产品或同类资源定义；官方链接用于溯源与未覆盖细节。
+- 输入、必填项、允许更新与返回属性以本页与专题已核实的官方结论为准，逐类型区分、不套用其他类型；只有未覆盖或存疑字段才查官方定义（`GetResourceType` 或 schema 页）。调用方要求「按官方定义」填写或核对时，已覆盖项直接满足该要求，无需再确认。动态可售、变配范围与运行态以产品 API 和购买页为准。
+- 按「主入口对应资源小节 → 该小节专题 → 官方定义」的顺序查证：先读本页判断覆盖情况，再只为未覆盖字段检索，不要在任何批次（含读完本页或专题之后）对已覆盖类型发起确认性检索。本页与专题已明确所需类型、必填输入、参数类型及返回或引用方式时，停止扩展检索，不再抓取已覆盖类型的 ROS 定义页、通用模板页、其他产品或同类资源定义；官方链接用于溯源与未覆盖细节。
 - 文档或元数据查询临时失败（含域名解析失败）时，已读资料足够则据其继续，未覆盖项标注未核实；不反复重查或重试，不改用其他产品的定义填补，也不据此判定类型或 API 不支持。
 
 ## 新建实例与规格、存储、IO 选型
@@ -34,7 +33,12 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 既有 RDS SQL Server 实例接入 AD 域
 
-`ALIYUN::RDS::ADInfo` 为实例配置 Active Directory 域信息。必填字符串 `DBInstanceId`、`ADAccountName`（域账号）、`ADDNS`（域名）、`ADPassword`（域密码）、`ADServerIpAddress`（域控 IP）；域控须与实例同 VPC，实例类型与连通性按 SQL Server 文档核对。域密码用无默认值 `String` 参数并设 `NoEcho: true`，输出只取所需信息；官方仅返回 `DBInstanceId`、`ADDNS`（`Fn::GetAtt`）。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo) · [RDS SQL Server 实例接入自建域](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/connect-an-apsaradb-rds-for-sql-server-instance-to-a-self-managed-domain)
+`ALIYUN::RDS::ADInfo` 由资源栈为实例配置 Active Directory 域信息，非只读查询。必填字符串 `DBInstanceId`、`ADAccountName`（域账号）、`ADDNS`（域名）、`ADPassword`（域密码）、`ADServerIpAddress`（域控 IP）；域控须与实例同 VPC，实例规格、计费方式与操作账号另有接入前提。返回值仅 `ADDNS`、`DBInstanceId`（实例 ID），用 `Fn::GetAtt` 读取，不用 `Ref`、输入参数或资源逻辑 ID 顶替；域密码参数设 `NoEcho: true`。
+
+- 首次配置：核对上述必填项与接入前提后，由本资源栈完成域信息配置。
+- 既有配置变更：官方定义这五项输入「允许更新」均为否，迁移域控、改域名、更换目标实例、换域账号或轮换域密码任一项，都不能把修改模板输入当作原地更新；须先核实当前域配置与 SQL Server 官方域变更路径，不推断替换、重建或停机。
+
+首次/既有变更判定、接入前提与故障排查见 [AD 域配置与变更排查](knowledge://clouds/aliyun/products/rds/ad-domain-config.md)。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo) · [RDS SQL Server 实例接入自建域](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/connect-an-apsaradb-rds-for-sql-server-instance-to-a-self-managed-domain)
 
 ## 通过 ROS 为数据库账号授权
 
