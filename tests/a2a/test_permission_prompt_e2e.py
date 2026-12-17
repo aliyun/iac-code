@@ -39,6 +39,7 @@ def _serve(
     observation_dir: str | None = None,
     resident_timeout: float = 300,
     tool_count: int = 3,
+    sequential_tools: bool = False,
     fault: str | None = None,
     host: str = "127.0.0.1",
     pipeline_dir: str | None = None,
@@ -108,12 +109,13 @@ def _serve(
                 output.write(json.dumps([asdict(message) for message in messages]) + "\n")
             yield MessageStartEvent(message_id="model-message")
             is_step = any(tool.name == "complete_step" for tool in tools or [])
-            has_results = any(
+            result_count = sum(
                 block.type == "tool_result"
                 for message in messages
                 if isinstance(message.content, list)
                 for block in message.content
             )
+            has_results = result_count > 0
             if parallel_candidates and "BUILD_CANDIDATES" in system:
                 yield ToolUseStartEvent(tool_use_id="complete-step", name="complete_step")
                 yield ToolUseEndEvent(
@@ -161,6 +163,15 @@ def _serve(
                 yield ToolUseEndEvent(
                     tool_use_id="complete-step", name="complete_step", input={"conclusion": {"status": "ready"}}
                 )
+                yield MessageEndEvent(stop_reason="tool_use", usage=Usage())
+            elif (
+                sequential_tools
+                and result_count < tool_count
+                and (messages[-1].content == "original" or not isinstance(messages[-1].content, str))
+            ):
+                tool_id = f"tool-{result_count + 1}"
+                yield ToolUseStartEvent(tool_use_id=tool_id, name="write_test")
+                yield ToolUseEndEvent(tool_use_id=tool_id, name="write_test", input={"value": tool_id})
                 yield MessageEndEvent(stop_reason="tool_use", usage=Usage())
             elif messages[-1].content == "original" or is_step:
                 for index in range(tool_count):
