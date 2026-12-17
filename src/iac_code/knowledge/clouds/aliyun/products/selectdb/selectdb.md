@@ -1,26 +1,20 @@
 # 云数据库 SelectDB 版
 
-云数据库 SelectDB 版是实时数据仓库 SelectDB 在阿里云上的全托管服务，用于满足海量数据分析需求。产品能力与控制台操作见[云数据库 SelectDB 版产品指南](https://help.aliyun.com/zh/selectdb/)。
+云数据库 SelectDB 版是实时数据仓库 SelectDB 在阿里云上的全托管服务，用于海量数据分析；产品能力与控制台操作见[产品指南](https://help.aliyun.com/zh/selectdb/)。
 
-需要通过 ROS 创建并管理单个实例时，使用 `ALIYUN::SELECTDB::DBInstance`。属性、条件约束和输出以 [ROS 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-selectdb-dbinstance)及当前 `GetResourceType` 为准，不要从其他数据库或 SelectDB 资源类型类推。
+需要由 ROS 新建并管理单个实例时使用 `ALIYUN::SELECTDB::DBInstance`（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-selectdb-dbinstance)）：它创建实例而非只读查询，依赖 VPC、交换机与可用区。本页只给选型判据；调用方已确定由栈新建时直接读[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)落模板，字段与绑定细则只在该专题维护，不必回本页复核。
 
-## 核心选型
+## 核心选型判据
 
-- **复用网络还是同栈创建**：已有 VPC 和交换机由其他栈或流程管理时，直接提供 `VpcId`、`VSwitchId`、`ZoneId`；需要统一编排时，可在同栈声明网络资源并引用其标识。两种方式都要确认交换机属于目标 VPC，且交换机所在可用区与 `ZoneId` 一致，详见[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)。
-- **按量付费还是包年包月**：`ChargeType` 支持 `Postpaid` 和 `Prepaid`。预付费还需核对 `Period` 与 `UsedTime` 的配套条件；按量付费不配置这两项。具体模板可将计费参数收窄为单一取值，但这只是场景约束，详见[计费与购买时长](knowledge://clouds/aliyun/products/selectdb/create-instance.md)。
-- **规格、版本与缓存**：`DBInstanceClass` 应通过 SelectDB API `DescribeAllDBInstanceClass` 查询最新规格，再确认目标地域、可用区和版本组合是否可售。`EngineVersion` 必须显式提供；`CacheSize` 是范围 100–4000 的必填整数，现有资料未注明其单位。来源差异和查询边界见[规格、缓存与引擎版本](knowledge://clouds/aliyun/products/selectdb/create-instance.md)。
-- **初始访问与结果引用**：密码、白名单和连接地址按需配置；实例 ID 与 VPC 连接地址通过输出属性获取。具体规则见[配置 SelectDB 访问与连接](knowledge://clouds/aliyun/products/selectdb/configure-access.md)。
+- **复用还是新建**：仅连接或管理既有实例，或既有实例已够用（如短期分析验证）时复用不新建；需要由栈新建或配置实例时才声明该资源。
+- **付费方式**：不能承诺固定购买时长（如短期分析验证）选按量付费 `Postpaid`，不填 `Period` 与 `UsedTime`；能承诺则选包年包月 `Prepaid`，两项必填并按创建专题的组合表核对合法组合。判据只来自字段条件，不代表价格或性能差异。
+- **规格与版本**：先查证目标地域、可用区与引擎版本下规格可售，再定 `DBInstanceClass` 与 `EngineVersion`。
+- **网络**：已有 VPC/交换机由其他流程管理时复用，需统一编排时同栈创建；归属与可用区核对见创建专题。
+- **变更既有实例**：已核实属性不支持原地栈更新，改配置走产品侧途径或新建实例加迁移，见[迁移 SelectDB 实例配置并保护既有实例](knowledge://clouds/aliyun/products/selectdb/migrate-configuration.md)。
 
-## 关键约束与验证边界
+## 按需专题与查阅边界
 
-`Properties` 下的 `CacheSize`、`ChargeType`、`DBInstanceClass`、`EngineVersion`、`VpcId`、`VSwitchId`、`ZoneId` 均为创建必填项。`Engine` 是可选数据库类型，不要与必填的 `EngineVersion` 混淆；访问属性和治理字段也不应为补齐配置而随意赋值。
-
-已核实的 `Fn::GetAtt` 输出为 `DBInstanceId` 和 `VpcConnectionString`。输入属性 `ConnectionString` 不是输出，资源 `Ref` 的返回值也不能在未经当前 schema 确认时假定为实例 ID。
-
-本地 JSON 解析、字段及引用检查只支持语法和静态结构结论，不等同于 ROS `ValidateTemplate`，也不能证明网络关系、规格库存、权限、配额、部署结果或运行时连接正常。需要云端结论时，应依据实际查询或校验结果，不把文档阅读当作云端验证。
-
-## 相关导航
-
-- [ROS 原生模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)：通用模板结构与条件写法。
-- [ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)：参数关联、标签、分组及敏感参数规则。
-- [阿里云产品知识导航](knowledge://clouds/aliyun/products/index.md)
+- **查阅边界**：已核实字段与输出以创建专题为准；常规新建不为“保险/稳妥”重复调用文档搜索、`GetResourceType` 或官方页，调用方特有名称与取值不全库检索。缺失、冲突、动态可售等例外见排查专题。
+- 创建、连接或引用报错，或需确认版本、预付费时长来源差异时，读[SelectDB 实例常见故障与配置排查](knowledge://clouds/aliyun/products/selectdb/troubleshooting.md)按症状分诊；无报错且取值已定不读，不改既有实例不读迁移专题。
+- 需要初始密码、白名单或连接地址输入时读[配置 SelectDB 访问与连接](knowledge://clouds/aliyun/products/selectdb/configure-access.md)。
+- 条件创建、输出、命名与类型映射见创建专题；其他通用写法见[ROS 原生模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)与[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)，产品间导航见[阿里云产品知识导航](knowledge://clouds/aliyun/products/index.md)。
