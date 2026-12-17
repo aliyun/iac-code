@@ -29,8 +29,13 @@
 
 ## CLB 配置要点
 
+选型和估价先区分新购与存量。按规格计费的 CLB 已于 2026 年 1 月 1 日[停止新购](https://help.aliyun.com/zh/slb/product-overview/end-of-sale-for-pay-by-specification-clb-instances)。查到旧规格报价不能证明仍可购买。
+
+- 新建 CLB 按使用量计费，不选固定规格。公网实例估算实例费、公网 IP 保有费、LCU 费和公网流量费。缺少用量时分列待估项，不用旧规格费代替 LCU 费。
+- 存量按规格计费实例可继续使用和查询原规格。核算时计规格费，不叠加 LCU 费。实例费按适用优惠核对，公网另计 IP 保有费及流量费或带宽费，详见[CLB 计费项](https://help.aliyun.com/zh/slb/classic-load-balancer/product-overview/pay-as-you-go)。
+
 涉及 3 个资源类型：
-- `ALIYUN::SLB::LoadBalancer`：创建实例，关键属性 `AddressType`（internet/intranet）、`LoadBalancerSpec`
+- `ALIYUN::SLB::LoadBalancer`：创建实例，`AddressType` 选择 internet 或 intranet。新建按使用量计费实例时，显式设置 `InstanceChargeType: PayByCLCU`，不设置 `LoadBalancerSpec`。省略规格不等于选择按使用量计费，`InstanceChargeType` 的默认值仍为 `PayBySpec`。参见 [ROS 属性说明](https://help.aliyun.com/zh/ros/developer-reference/aliyun-slb-loadbalancer)。
 - `ALIYUN::SLB::Listener`：配置监听，关键属性 `Protocol`、`ListenerPort`、`BackendServerPort`、`HealthCheck`
 - `ALIYUN::SLB::BackendServerAttachment`：绑定后端服务器
 

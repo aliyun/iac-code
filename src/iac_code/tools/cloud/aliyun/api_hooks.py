@@ -88,7 +88,7 @@ def normalize_parameters(
     *,
     contract: CanonicalWireContract | None = None,
 ) -> None:
-    """Normalize copied params before permission shapes and again before encoding.
+    """Normalize copied params before binding/permission shapes and again before encoding.
 
     Adapters must be deterministic and idempotent, with no external operations.
     Structural normalization must not depend on metadata. Contract-dependent changes
@@ -100,6 +100,32 @@ def normalize_parameters(
             normalizer(product, action, params, contract=contract)
         else:
             normalizer(product, action, params)
+
+
+def normalize_invocation_input(tool_input: dict[str, Any]) -> dict[str, Any]:
+    """Apply pure aliases before display and binding, without mutating the input.
+
+    Keep rejected input intact for the normal permission preflight to report its
+    validation error. A failed adapter must not escape into AgentLoop preparation
+    or leave a partially normalized request eligible for approval.
+    """
+    from iac_code.tools.cloud.aliyun.api_contract import ApiContractError
+
+    product, action = tool_input.get("product"), tool_input.get("action")
+    if not isinstance(product, str) or not isinstance(action, str):
+        return tool_input
+    normalized_action = normalize_action(product, action)
+    if normalized_action == action and not _parameter_normalizers.get((product.casefold(), normalized_action)):
+        return tool_input
+    normalized = copy.deepcopy(tool_input)
+    try:
+        normalized["action"] = normalized_action
+        params = normalized.get("params")
+        if isinstance(params, dict):
+            normalize_parameters(product, normalized["action"], params)
+    except ApiContractError:
+        return tool_input
+    return normalized
 
 
 def run_hooks(
