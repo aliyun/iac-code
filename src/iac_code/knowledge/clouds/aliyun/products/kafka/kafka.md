@@ -1,148 +1,28 @@
-# 消息队列Kafka版 ROS 参考
+# 消息队列Kafka版（ApsaraMQ for Kafka）
 
-本页地址：`knowledge://clouds/aliyun/products/kafka/kafka.md`。适用于在阿里云 ROS 原生模板中声明与查询消息队列Kafka版（ApsaraMQ for Kafka）资源，覆盖两个资源类型：`ALIYUN::KAFKA::Instance`（创建并管理实例）与 `DATASOURCE::KAFKA::Instance`（按实例 ID 只读查询已有实例信息，不创建或修改实例）。字段与约束依据官方 ROS 资源文档及离线 GetResourceType 属性摘要逐项核对；标注“摘要截断/未给出”的条目在依赖其做决策前必须查询目标官方 schema。本页资源约束仅针对上述两类资源，不据此限制或删除模板中的其他既有资源。本页仅支撑模板生成与离线校验，不宣称库存、权限、部署或运行时健康已验证。
+消息队列Kafka版是阿里云托管的 Apache Kafka 消息队列服务，用于消息收发、日志收集、流式数据管道与异步解耦。模板设计按决策先后：先区分只读查询、复用核对、配置迁移与随栈新建；确认新建后，再依次落定系列与付费、网络与公网、流量/磁盘/分区、是否创建即部署。
 
-## 导航与查询顺序
+## 工具选择
 
-| 资源类型 | 用途 | 必填输入 | 官方文档 |
-| --- | --- | --- | --- |
-| ALIYUN::KAFKA::Instance | 创建 Kafka 实例 | DeployType | https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048 |
-| DATASOURCE::KAFKA::Instance | 查询已有 Kafka 实例 | InstanceId | https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance |
+- `ALIYUN::KAFKA::Instance`（[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）：随栈新建并管理计费实例，删除栈释放实例；`DeletionForce` 控制是否连带删除 Topic/消费组。新建前判定 Connector 需求：需求已明确要使用时显式设 `OpenConnector: true`，未声明则保持默认；默认值、更新限制、漏开边界及创建路径、字段组合见[创建专题](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)；外部输入与固定取值参数化见[外部输入专题](knowledge://clouds/aliyun/products/kafka/kafka-external-input-binding.md)；分区/Topic 二选一、双填与上限见[分区规格专题](knowledge://clouds/aliyun/products/kafka/kafka-partition-topic-quota.md)；创建即部署见[部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)；V3 预留容量与升降配见[Serverless 专题](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)；从既有实例迁入配置的快照核对与原实例只读边界见[配置迁移专题](knowledge://clouds/aliyun/products/kafka/kafka-config-migration.md)；磁盘容量吃紧或需更换介质时，先核对当前容量与介质并区分容量不足与介质不符，再按[磁盘排查专题](knowledge://clouds/aliyun/products/kafka/kafka-disk-troubleshooting.md)分流：仅容量不足才栈内更新 `DiskSize`，`DiskType` 不允许更新、不能当扩容或换盘手段。
+- `DATASOURCE::KAFKA::Instance`（[资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）：按 `InstanceId`（String，必填，允许更新）只读查询单个已有实例，不创建、修改或接管生命周期；另一个输入只有可选的 `RefreshOptions`（默认 `Never`，栈更新不刷新）。换查询目标改 `InstanceId`、重读同一目标看 `RefreshOptions`；改标识又保留默认 `Never` 时不得承诺输出已切换或最新。网络位置（`VpcId`/`VSwitchId`/`ZoneId`）、当前配置 `AllConfig` 与当前磁盘配置 `DiskSize`/`DiskType` 只能从数据源读取，实例资源没有这些输出；迁入新建栈时「查到当前配置 ≠ 可直接写入并接管」，输出只是核对快照，须逐项换算键名、层级与格式，见[配置迁移专题](knowledge://clouds/aliyun/products/kafka/kafka-config-migration.md)。刷新语义、两类变更判定、完整输出与命名对照见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)，是否适合复用见[复用专题](knowledge://clouds/aliyun/products/kafka/kafka-reuse-instance.md)。
+- 查阅顺序：本页选型结论 → 对应专题的条件与输出清单 → 官方资源页或 ROS/GetResourceType；未覆盖的精确 schema、完整枚举与冲突以其为准。
+- 属性语义、层级与更新标记以 ROS 资源文档为准，不凭字段名或 Kafka OpenAPI/SDK 参数推断，不把 `DeployOption` 子字段/数据源输出升格为实例顶层属性。
 
-1. 先读本页已核实的字段、枚举与条件规则；已覆盖且无疑问的字段直接采用，避免重复 API 查询。
-2. 本页未覆盖、标注截断或需要精确 schema 时，用 `aliyun_api_doc` 查询 ROS/GetResourceType 对应资源类型；概念与用法问题再查官方帮助文档。
-3. 工具瞬时错误（如元数据 temporarily unavailable、DNS 解析失败）：短暂等待后原样重试同一调用一次；仍失败则如实报告临时故障并降级为本地核对，不得把临时不可用改判为 API 不支持，也不得凭记忆杜撰字段语义。
-4. 云端模板校验用 ROS/ValidateTemplate；不可用时按“校验与边界”一节本地兜底。
+## 核心选型（按决策先后）
 
-## 资源关系与依赖
+| 步骤 | 条件与结论 | 唯一查阅位置 |
+| --- | --- | --- |
+| 1 只读查询、复用、迁移或新建 | 只读查询已有实例且不接管生命周期→`DATASOURCE::KAFKA::Instance`；要求随栈新建/配置或删栈释放→`ALIYUN::KAFKA::Instance`；把既有实例配置迁到新建栈管实例→先核对查询快照与创建属性，查询成功不代表可接管原实例；复用前硬冲突且无变更路径、上限不足且无法升配、到期早于运行周期且无法续费→转新建；需求未声明或输出未覆盖→先核实 | 只读：本页；换查询目标/重读同一目标的更新判定：[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)；复用核对：[复用专题](knowledge://clouds/aliyun/products/kafka/kafka-reuse-instance.md)；新建：[创建专题](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)；配置迁移：[配置迁移专题](knowledge://clouds/aliyun/products/kafka/kafka-config-migration.md) |
+| 2 系列与付费 | 先定 `SpecType`，再定 `PayType`；V3（Serverless）必传 `ServerlessConfig` 并规划预留容量；Confluent 限制查官方资源定义 | [创建专题](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)；V3 预留容量：[Serverless 专题](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md) |
+| 3 网络与公网 | 仅内网收发选 `DeployType=5`；需公网选 `4` 并填 `EipMax` | [创建专题](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md) |
+| 4 流量、磁盘与分区 | 流量与分区各至少填一项，推荐 `IoMaxSpec` 与 `PartitionNum`，磁盘按 `DiskType`/`DiskSize`；双填、旧字段与上限另读专题 | [创建专题](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)；双填/旧字段/上限：[分区规格专题](knowledge://clouds/aliyun/products/kafka/kafka-partition-topic-quota.md)；磁盘容量/介质：[磁盘排查专题](knowledge://clouds/aliyun/products/kafka/kafka-disk-troubleshooting.md)；完整规格：[官方实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions) |
+| 5 创建即部署 | 不立即部署不填 `DeployOption`；创建即部署必填部署模式与交换机配置 | [部署专题](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md) |
 
-- 数据源以 `Properties.InstanceId` 定位实例：查询本栈实例时，用 `{"Fn::GetAtt": ["<实例逻辑ID>", "InstanceId"]}` 取已声明 `ALIYUN::KAFKA::Instance` 的 `InstanceId`，ROS 据此建立“先实例、后查询”的依赖；查询栈外已有实例时，`InstanceId` 可由已声明参数经 `{"Ref": "<参数名>"}` 传入，此时数据源不依赖模板内的实例资源。
-- `ALIYUN::KAFKA::Instance` 启用 `DeployOption`（创建后立即部署）时依赖网络配置：`DeployOption.VSwitchId` 或 `DeployOption.VSwitchIds` 引用的交换机须已存在，或在模板中声明并先于实例可用。
-- `VpcId`、`VSwitchId`、`ZoneId` 等网络与位置信息仅在数据源输出列表中，不在实例资源输出列表中；获取这些值必须经由数据源的 `Fn::GetAtt`。
+## 关键操作判断
 
-## 引用与命名通用规则
-
-- 用户明确指定的资源逻辑 ID、参数名与输出名必须逐字保留；`Ref` / `Fn::GetAtt` 必须使用这些 ID，不得自行改名、添加后缀或用文档示例名称替代；本规则优先于本页任何示例。
-- `Ref` 的合法目标：已声明资源、已声明参数、支持的 ROS 伪参数。
-- `Fn::GetAtt` 的合法目标：形如 `["<资源逻辑ID>", "<属性名>"]`，仅已声明资源的合法输出属性（见各资源输出列表）；参数与伪参数不能作为被取属性的资源。
-- 两个运算符的合法目标集合不同，必须分别表述，不得混用或合并为同一组规则。
-- ROS 属性语义与层级以 ROS 资源文档为准，不得凭字段名或 Kafka OpenAPI/SDK 参数推断；schema 不可用时不得凭记忆杜撰。
-- 用户指定保留的内容与未授权改动的部分必须原样保留（资源适用范围见页首说明）。
-
-## ALIYUN::KAFKA::Instance 属性
-
-| 属性 | 类型 | 必填性 | 约束与说明 |
-| --- | --- | --- | --- |
-| DeployType | integer | 必填 | 枚举 [4, 5]：4=公网/VPC 实例，5=VPC 实例；Confluent 系列存在额外创建限制（摘要截断，创建前查官方文档） |
-| DeletionForce | boolean | 可选 | 删除实例前是否先删除其全部 Topic 与消费组；默认 false |
-| DeployOption | map | 可选 | 创建后立即部署；按实例系列声明部署模式与交换机，见条件规则 |
-| DiskSize | integer | 可选 | 磁盘容量；取值范围未在摘要中给出，需要时查官方 schema |
-| DiskType | string | 可选 | 字符串枚举 "0"（高效云盘）、"1"（SSD），不是整数 |
-| EipMax | integer | 条件必填 | 公网流量；`DeployType=4` 时必填，范围 1–160 |
-| IoMax | integer | 可选（二选一，不推荐） | 流量峰值；与 IoMaxSpec 至少指定其一，见条件规则 |
-| IoMaxSpec | string | 可选（二选一，推荐） | 流量规格；与 IoMax 至少指定其一，见条件规则 |
-| OpenConnector | boolean | 可选 | 是否开启 Kafka Connector |
-| PartitionNum | integer | 可选（推荐） | 分区数量；与 TopicQuota 的组合规则摘要截断，同时配置前查官方文档 |
-| PayType | string | 可选 | 枚举 Hour、Month、PrePaid、PostPaid、Serverless；同时包含两种命名写法，按枚举原文填写，不要自行换算或改写 |
-| ServerlessConfig | map | 条件必填 | 创建 Serverless 实例时必填；成员字段摘要未列出，见条件规则 |
-| SpecType | string | 可选 | 枚举 normal、professional、professionalForHighRead、basic；normal=标准版，professional=专业版，其余取值含义摘要截断，以官方文档为准 |
-| Tags | list | 可选 | 最多 20 项；每项含 Key（必填）与 Value 两个属性 |
-| TopicQuota | integer | 可选（不推荐） | Topic 数量；与 PartitionNum 的组合规则摘要截断，需要时查官方文档 |
-
-以上为离线官方摘要的属性覆盖，并非完整 schema；未列出的属性在生成前必须查询官方资源文档或 ROS/GetResourceType 确认必填项与层级。
-
-### 条件必填与组合规则
-
-- IoMax 与 IoMaxSpec：schema 均标为可选，但官方描述要求至少指定其一；同时指定时以 IoMaxSpec 为准。推荐 IoMaxSpec（流量规格），不推荐 IoMax（流量峰值）。IoMaxSpec 可取规格值未在摘要中给出，填写前必须查询官方 schema，不得臆造。
-- `DeployOption`：常规实例按网络类型配置 `DeployModule`（`vpc` 或 `eip`）及 `VSwitchId`。V2 和 V3 系列须填写 `VSwitchIds`，Serverless 使用 `VSwitchIds`。Confluent 实例至少填写 `VSwitchIds` 和 `VSwitchId` 其中一项，两者都填写时直接使用 `VSwitchIds`。
-- ServerlessConfig：创建 Serverless 实例时必填（摘要原文）；内部子字段未被摘要覆盖，需要时查询官方 schema。PayType 枚举含 Serverless，但摘要未确认其取值与 ServerlessConfig 触发条件的对应关系，创建前以官方文档为准。
-- `DeployType=4` 表示公网和 VPC 实例，须同时填写 `EipMax`（1–160）。`DeployType=5` 表示 VPC 实例。
-- 其余截断/未给出条目：DeployType 的 Confluent 系列限制、PartitionNum 与 TopicQuota 的组合规则、DiskSize 取值范围，依赖前查官方文档确认，不假定取值。
-
-### 常用嵌套字段完整路径
-
-- `Properties.DeployOption.VSwitchId`、`Properties.DeployOption.VSwitchIds`、`Properties.DeployOption.DeployModule`（map 成员）。
-- `Properties.Tags[].Key`（必填）、`Properties.Tags[].Value`（list 项）。
-- `Properties.ServerlessConfig` 为 map，成员未在摘要中给出，需查官方 schema。
-- 区分 Properties、配置对象与列表项；未列出属性以 ROS/GetResourceType 或官方文档为准，不得凭字段名或 API/SDK 参数推断 ROS 层级。
-
-### 输出属性（Fn::GetAtt 合法属性）
-
-`Arn`、`DomainEndpoint`、`Endpoint`、`InstanceId`、`Name`、`OrderId`、`SaslDomainEndpoint`、`SslDomainEndpoint`、`SslEndpoint`。
-
-- 该列表不含 `VpcId`、`VSwitchId`、`ZoneId`；获取网络位置信息应使用 `DATASOURCE::KAFKA::Instance`。
-- `OrderId`（订单 ID）、`Arn` 仅在本资源输出列表，数据源侧没有。
-- 摘要未给出该资源 `Ref` 的返回值，需要时查官方文档。
-
-## DATASOURCE::KAFKA::Instance 属性
-
-### 查询条件（Properties）
-
-| 属性 | 类型 | 必填性 | 约束与说明 |
-| --- | --- | --- | --- |
-| InstanceId | string | 必填 | 待查询实例的 ID |
-| RefreshOptions | string | 可选 | 枚举 Always、Never；栈更新时数据源的刷新策略，Never 表示栈更新时不刷新；各取值完整语义与默认值摘要截断，不要假定默认值，以官方文档为准 |
-
-### 输出属性（Fn::GetAtt 合法属性）
-
-`AllConfig`、`AllowedList`、`CreateTime`、`DeployType`、`DiskSize`、`DiskType`、`DomainEndpoint`、`EipMax`、`EndPoint`、`ExpiredTime`、`InstanceId`、`InstanceName`、`IoMax`、`IoMaxSpec`、`MsgRetain`、`PaymentType`、`ResourceGroupId`、`SaslDomainEndpoint`、`ServiceVersion`、`SpecType`、`SslDomainEndpoint`、`SslEndPoint`、`Tags`、`TopicNumLimit`、`VSwitchId`、`VpcId`、`ZoneId`。
-
-## 易错差异
-
-- 接入点拼写：实例资源输出 `Endpoint`、`SslEndpoint`；数据源输出 `EndPoint`、`SslEndPoint`（P 大写）。`Fn::GetAtt` 属性名必须与对应资源类型的输出列表逐字一致，不可混用。
-- 对实例资源取 `VpcId`、`VSwitchId`、`ZoneId` 无效；这些字段仅在数据源输出列表中。
-- 实例名称：实例资源输出 `Name`；数据源输出 `InstanceName`。
-- 付费类型：实例资源入参 `PayType`；数据源输出 `PaymentType`。Topic 配额：实例资源入参 `TopicQuota`；数据源输出 `TopicNumLimit`。取值时按对应资源的字段名逐字书写。
-- 类型陷阱：`DeployType` 是 integer（4/5），`DiskType` 是 string（"0"/"1"），类型与枚举值形式勿混淆。
-- `IoMax` 与 `IoMaxSpec` 是二选一关系，不是两个互相独立的必填项；同填时以 `IoMaxSpec` 为准。分区数量优先使用推荐的 `PartitionNum`；`TopicQuota` 与 `IoMax` 为官方不推荐字段。
-
-## 模板编写通用规则
-
-- 生成或修改业务模板时，仅补充用户明确要求、必填或条件必填的属性，不主动补齐可选属性及其默认值（如 DeletionForce 默认 false，无用户要求时不必显式写入）；常用可选能力（如 Tags、OpenConnector、公网流量、立即部署）仅在用户要求或满足启用条件时写入。
-- 用户以文字指定的模式、版本或规格要落实到对应 ROS 属性，即使等于服务默认值也显式写入。
-- 参数元数据（如 AssociationProperty、AssociationPropertyMetadata）位于 Parameters 下对应参数的定义内，仅按用户明确指定的字段与值填写，不主动添加未指定的元数据。
-- 环境或分支选择的通用模式：String 参数 + AllowedValues + Conditions；每个条件用 Fn::Equals，第一操作数为 `{"Ref": "<参数名>"}`，第二操作数为对应枚举值；资源与输出通过 Condition 字段绑定对应条件。
-- 任务必需但未确认的字段：查询目标官方 schema（ROS/GetResourceType 或官方文档）；无法确认则在交付中明确说明，不假定取值。
-
-## 典型场景：创建实例并用数据源查询
-
-结构占位示例（最短局部示意，非完整交付模板；完整模板需含 `"ROSTemplateFormatVersion": "2015-09-01"`；占位符须替换为用户指定的逻辑 ID 与参数名，不是固定命名）：
-
-```json
-{
-  "Resources": {
-    "<实例逻辑ID>": {
-      "Type": "ALIYUN::KAFKA::Instance",
-      "Properties": {
-        "DeployType": 5,
-        "IoMaxSpec": "<经官方schema确认的流量规格值>"
-      }
-    },
-    "<数据源逻辑ID>": {
-      "Type": "DATASOURCE::KAFKA::Instance",
-      "Properties": {
-        "InstanceId": {"Fn::GetAtt": ["<实例逻辑ID>", "InstanceId"]}
-      }
-    }
-  },
-  "Outputs": {
-    "<输出名>": {"Value": {"Fn::GetAtt": ["<数据源逻辑ID>", "VpcId"]}}
-  }
-}
-```
-
-- DeployType 必填，取值 4 或 5，也可由已声明 Number 参数经 Ref 传入；其余属性仅在用户要求或触发条件必填时补充，示例中未确认的规格值以占位符标明。
-- 查询栈外已有实例时，将数据源 InstanceId 改为 `{"Ref": "<参数名>"}`。
-- 输出订单 ID 用实例侧 `{"Fn::GetAtt": ["<实例逻辑ID>", "OrderId"]}`；VpcId 等网络信息必须经数据源输出获取。
-
-## 校验与边界
-
-- 离线校验顺序：JSON 可解析 → `ROSTemplateFormatVersion` 为 "2015-09-01" → 必填/条件必填、枚举、类型与嵌套路径逐项核对 → `Ref`/`Fn::GetAtt` 目标逐项核对（参数与资源已声明、属性在对应资源输出列表内）→ 用户指定的逻辑 ID、参数名与引用表达式逐字保留。
-- 云端校验：可用时用 ROS/ValidateTemplate 做语法校验、GetResourceType 核对目标资源 schema；瞬时不可用时短暂等待后原样重试一次，仍失败则如实报告临时故障，以本地解析与结构核对兜底，并明确说明未做云端校验，不得据此判定 API 不受支持。
-- 数据源输出字段须可追溯到官方输出列表；上述校验仅覆盖模板与字段层面，不宣称库存、权限、部署或运行时健康等云端结果已验证。
-- 摘要截断处（Confluent 其他部署限制、IoMaxSpec 规格值、ServerlessConfig 与 DeployOption 子字段、RefreshOptions 语义与默认值、PartitionNum/TopicQuota 联动、DiskSize 范围等）以官方文档完整内容为准。
-
-## 官方来源
-
-- ALIYUN::KAFKA::Instance：https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048
-- DATASOURCE::KAFKA::Instance：https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance
+- 类型名逐字照抄：`Resources` 的 `Type` 使用官方类型名与大小写——随栈新建写 `ALIYUN::KAFKA::Instance`，只读查询写 `DATASOURCE::KAFKA::Instance`（官方定义见上方资源条目）；不要把短名 `Instance` 改写成全大写或其他变体，也不要凭产品名改拼类型段。
+- 逻辑 ID 与依赖：资源逻辑 ID 由调用方指定，`Instance` 只是类型短名而非逻辑 ID；同栈既新建又查询时，`ALIYUN::KAFKA::Instance` 与 `DATASOURCE::KAFKA::Instance` 各用独立逻辑 ID，数据源以 `Fn::GetAtt` 引用实例输出即建立「先实例、后查询」的依赖。`Outputs` 键取调用方指定的输出名，`Description` 等输出元数据仅在明确要求时写入；未被单独命名的属性参数以资源逻辑 ID 为前缀，命名与类型映射细则见[外部输入专题](knowledge://clouds/aliyun/products/kafka/kafka-external-input-binding.md)。
+- 当前官方顶层无条件必填仅 `DeployType`；条件必填仅三处：`DeployType=4` 的 `EipMax`、V3 系列的 `ServerlessConfig`、启用 `DeployOption` 时的部署模式与交换机；流量与分区各有一组「至少填一项」。不能把数据源输出名当创建入参，两类资源的输出命名差异见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
+- 外部输入经 `Ref` 绑定无默认值参数；命名、`Required`、`AllowedValues`、固定取值与类型映射见[外部输入专题](knowledge://clouds/aliyun/products/kafka/kafka-external-input-binding.md)。
+- 输出属性名逐字对照所属资源返回值表：订单 ID 用实例资源 `Fn::GetAtt` 取 `OrderId`，实例 ID 取 `InstanceId`（[官方返回值表](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)），不用 `Ref` 引用资源自身替代订单 ID；数据源输出用其自身输出名（如 `VpcId`），同样经 `Fn::GetAtt` 读取，不用 `Ref` 数据源或输入参数值替代属性值。接入点与网络位置输出的命名差异及取值边界见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
