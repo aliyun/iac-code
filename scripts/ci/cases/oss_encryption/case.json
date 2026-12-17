@@ -1,0 +1,5 @@
+{
+  "name": "ssf-step2-oss-encryption",
+  "timeout": 1230,
+  "live_runner": "pipeline_step"
+}

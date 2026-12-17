@@ -53,7 +53,7 @@ class KimiProvider(OpenAIProvider):
                     return {}
                 effort = spec.default_effort.value
             return {"reasoning_effort": effort}
-        if self._model in {"kimi-k2.7-code", "kimi-k2.7-code-highspeed", "kimi-for-coding-highspeed"}:
+        if self._model in {"kimi-k2.7-code", "kimi-k2.7-code-highspeed"}:
             # K2.7 thinking is always on. Sending type=disabled is rejected;
             # omit the switch and let the model keep all reasoning history.
             return {}
