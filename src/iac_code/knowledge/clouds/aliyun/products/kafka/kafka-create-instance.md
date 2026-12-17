@@ -26,7 +26,7 @@
 - 网络：`DeployType`（integer）是唯一无条件必填且不允许更新；`DeployType=4` 时必填 `EipMax`（1~160，允许更新）。Confluent 系列存在额外创建限制，资料截断，创建前查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)，不凭记忆补全。
 - 公网形态变更：`DeployType` 在栈更新中不允许修改；[升降配管理](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/user-guide/lifting-and-distribution-management)页另列升配支持将 VPC 实例变更为公网/VPC 实例（前提「服务中」），适用系列与入口以控制台为准；该变更不回写 ROS 模板，也不改变栈内不可修改的结论。
 - 流量：`IoMax`/`IoMaxSpec` 均允许更新，至少填一项；同填以 `IoMaxSpec` 为准，推荐只填 `IoMaxSpec`。常见示例规格值如 `alikafka.hw.2xlarge`（官方资源文档示例取值，不是完整枚举），完整规格查[官方实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
-- 磁盘：`DiskType` 为字符串 `"0"`（高效云盘）/`"1"`（SSD），不是整数，不允许更新；`DiskSize` 允许更新，取值 500~96000 GB。磁盘与流量/分区规格的组合对照[官方实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
+- 磁盘：`DiskType` 为字符串 `"0"`（高效云盘）/`"1"`（SSD），不是整数，不允许更新；`DiskSize` 允许更新，取值 500~96000 GB；创建后容量吃紧或介质不符的分流见[排查 Kafka 实例磁盘容量不足与介质不符](knowledge://clouds/aliyun/products/kafka/kafka-disk-troubleshooting.md)。磁盘与流量/分区规格的组合对照[官方实例规格表](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
 - 分区：`PartitionNum` 与 `TopicQuota` 均允许更新，二选一；`TopicQuota` 取值 50~79，属不推荐的旧售卖字段，新建模板改用 `PartitionNum`。双填等价校验、上限联动与失败处理见[分区与Topic规格选择](knowledge://clouds/aliyun/products/kafka/kafka-partition-topic-quota.md)。
 - Serverless（V3）：创建必传 `ServerlessConfig`；两个预留容量成员必填、整数且最低值为发送 60、消费 20，均不允许经 ROS 栈更新原地修改。峰谷调整、更新冲突采信规则与替换风险见[调整 Serverless 实例预留容量](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)，无需重建实例。
 

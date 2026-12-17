@@ -29,7 +29,7 @@
 
 输出未覆盖的项查控制台实例详情、云监控，或 alikafka [GetInstanceList](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/developer-reference/api-alikafka-2019-09-16-getinstancelist)（版本 `2019-09-16`），其余接口查[官方 API 门户](https://api.aliyun.com/product/alikafka)。调用 Kafka OpenAPI 时显式指定该版本；缺省版本会报「No valid Alibaba Cloud API version」，这不是实例查询失败，不要改用创建资源修复。下列 API 字段不是数据源输出，不能对数据源 `Fn::GetAtt` 取。
 
-- 容量余量：`UsedTopicCount`/`UsedPartitionCount`/`UsedGroupCount`（已用 Topic/分区/Group 数）对照 `TopicNumLimit` 与规格表分区上限评估余量，读写峰值看 `IoMaxRead`/`IoMaxWrite`（单位 MB/s）；磁盘水位与实时吞吐查云监控（水位触发提前删除消息见部署专题）。
+- 容量余量：`UsedTopicCount`/`UsedPartitionCount`/`UsedGroupCount`（已用 Topic/分区/Group 数）对照 `TopicNumLimit` 与规格表分区上限评估余量，读写峰值看 `IoMaxRead`/`IoMaxWrite`（单位 MB/s）；磁盘水位与实时吞吐查云监控（水位触发提前删除消息见部署专题）。确认容量吃紧或介质不符后的处理分流见[排查 Kafka 实例磁盘容量不足与介质不符](knowledge://clouds/aliyun/products/kafka/kafka-disk-troubleshooting.md)。
 - 运行状态：数据源无状态字段，查询成功不等于「服务中」或已部署；状态用 GetInstanceList 的 `ViewInstanceStatusCode`（新版，与控制台同步；`ServiceStatus` 已过时），状态码含义查该 API 文档，不凭数字断言可用。
 - 实例系列：数据源无系列字段；GetInstanceList 的 `Series` 返回 `v2`/`v3`/`confluent`，决定可在线调整项与 `DeployOption` 交换机规则（见创建、部署、Serverless 专题），据此评估升配可行性。
 - 生命周期：`ExpiredTime`/`CreateTime` 在 GetInstanceList 为毫秒时间戳，比对运行周期前先确认单位；`ScheduledRetirement`（是否即将下线）不在数据源输出中，长周期应用复用前核实。按量付费 `ExpiredTime` 语义资料未给出，不据此判断「永不过期」或「即将到期」；到期/下线后的续费、停服、释放策略以控制台计费信息或[产品文档](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/)核实，不推断释放行为。
