@@ -1,0 +1,295 @@
+{
+  "candidate": {
+    "candidate_id": "candidate-0",
+    "cons": [
+      "无跨可用区容灾"
+    ],
+    "hard_constraints": [
+      {
+        "id": "ecs-vcpu-min",
+        "operator": "gte",
+        "property": "vcpu",
+        "source": "user",
+        "source_text": "2核4G起",
+        "target": "ECS",
+        "unit": "count",
+        "value": 2,
+        "verification_mode": "tool"
+      },
+      {
+        "id": "ecs-memory-min",
+        "operator": "gte",
+        "property": "memory",
+        "source": "user",
+        "source_text": "2核4G起",
+        "target": "ECS",
+        "unit": "GiB",
+        "value": 4,
+        "verification_mode": "tool"
+      },
+      {
+        "id": "region-beijing",
+        "operator": "eq",
+        "property": "region",
+        "source": "user",
+        "source_text": "阿里云北京",
+        "target": "Region",
+        "value": "cn-beijing",
+        "verification_mode": "direct"
+      },
+      {
+        "id": "rds-engine-mysql",
+        "operator": "eq",
+        "property": "engine",
+        "source": "user",
+        "source_text": "MySQL数据库",
+        "target": "RDS",
+        "value": "MySQL",
+        "verification_mode": "direct"
+      }
+    ],
+    "name": "单机经济型：1×ECS + RDS MySQL 基础版 + OSS",
+    "output_path": "templates/0-ecs-mysql-oss.yml",
+    "problems_solved": [
+      "计算、托管 MySQL 与私有对象存储"
+    ],
+    "products": [
+      "VPC",
+      "VSwitch",
+      "SecurityGroup",
+      "ECS",
+      "EIP",
+      "RDS",
+      "OSS",
+      "Internet"
+    ],
+    "pros": [
+      "单可用区成本较低"
+    ],
+    "resource_intents": [
+      {
+        "action": "create",
+        "notes": "2 核 4 GiB 起，北京地域",
+        "product": "ECS",
+        "role": "应用计算",
+        "source": "user"
+      },
+      {
+        "action": "create",
+        "notes": "基础版单可用区，100 GB ESSD",
+        "product": "RDS",
+        "role": "MySQL 8.0 业务数据库",
+        "source": "user"
+      },
+      {
+        "action": "create",
+        "notes": "标准存储、私有读写",
+        "product": "OSS",
+        "role": "对象存储",
+        "source": "user"
+      },
+      {
+        "action": "create",
+        "product": "VPC",
+        "role": "隔离网络",
+        "source": "inferred"
+      },
+      {
+        "action": "create",
+        "product": "VSwitch",
+        "role": "单可用区子网",
+        "source": "inferred"
+      },
+      {
+        "action": "create",
+        "product": "SecurityGroup",
+        "role": "实例与数据库访问控制",
+        "source": "inferred"
+      },
+      {
+        "action": "create",
+        "product": "EIP",
+        "role": "ECS 公网入口",
+        "source": "inferred"
+      }
+    ],
+    "resource_inventory": [
+      {
+        "billing_method": "免费",
+        "lifecycle": "create",
+        "product": "VPC",
+        "purpose": "隔离业务网络",
+        "quantity": 1,
+        "recommended_spec": "192.168.0.0/16",
+        "resource_id": "app-vpc",
+        "resource_type": "ALIYUN::ECS::VPC"
+      },
+      {
+        "billing_method": "免费",
+        "lifecycle": "create",
+        "product": "VSwitch",
+        "purpose": "承载 ECS 与 RDS",
+        "quantity": 1,
+        "recommended_spec": "192.168.1.0/24，cn-beijing 单可用区",
+        "resource_id": "app-vswitch",
+        "resource_type": "ALIYUN::ECS::VSwitch"
+      },
+      {
+        "billing_method": "免费",
+        "lifecycle": "create",
+        "product": "SecurityGroup",
+        "purpose": "仅放通业务端口，数据库只允许应用安全组访问",
+        "quantity": 1,
+        "recommended_spec": "入方向 Web 端口 + 同组互通，不开放 22/3389",
+        "resource_id": "app-sg",
+        "resource_type": "ALIYUN::ECS::SecurityGroup"
+      },
+      {
+        "billing_method": "按量付费",
+        "lifecycle": "create",
+        "product": "ECS",
+        "purpose": "运行应用与网站服务",
+        "quantity": 1,
+        "recommended_spec": "2 vCPU / 4 GiB 起，40 GiB ESSD，Ubuntu 24.04",
+        "resource_id": "web-ecs",
+        "resource_type": "ALIYUN::ECS::Instance"
+      },
+      {
+        "billing_method": "按流量计费",
+        "lifecycle": "create",
+        "product": "EIP",
+        "purpose": "ECS 公网访问入口",
+        "quantity": 1,
+        "recommended_spec": "按流量计费，带宽峰值 10 Mbps",
+        "resource_id": "web-eip",
+        "resource_type": "ALIYUN::VPC::Eip"
+      },
+      {
+        "billing_method": "按量付费",
+        "lifecycle": "create",
+        "product": "RDS",
+        "purpose": "承载业务数据的 MySQL 数据库",
+        "quantity": 1,
+        "recommended_spec": "MySQL 8.0 基础版，2 vCPU / 4 GiB，100 GiB ESSD PL1，仅内网访问",
+        "resource_id": "app-rds",
+        "resource_type": "ALIYUN::RDS::DBInstance"
+      },
+      {
+        "billing_method": "按量付费",
+        "lifecycle": "create",
+        "product": "OSS",
+        "purpose": "存储图片、附件与备份文件",
+        "quantity": 1,
+        "recommended_spec": "标准存储，私有读写，开启版本控制与 AES256 加密",
+        "resource_id": "app-oss",
+        "resource_type": "ALIYUN::OSS::Bucket"
+      }
+    ],
+    "rough_cost": {
+      "cost_range": "按量计费，以询价为准",
+      "currency": "CNY",
+      "confidence": "low",
+      "assumptions": [
+        "北京，单可用区"
+      ],
+      "exclusions": [
+        "公网出流量"
+      ]
+    },
+    "summary": "北京地域单可用区部署：1 台 2 核 4 GiB ECS 承载应用，挂 EIP 提供公网入口；RDS MySQL 8.0 基础版 2 核 4 GiB / 100 GB ESSD 存业务数据；OSS 标准存储 Bucket 存图片与文件。VPC、交换机、安全组按最小必要创建。",
+    "topology": "公网用户 → 业务 VPC → 单可用区交换机 → 弹性公网 IP → 应用 ECS 2 核 4 GiB → RDS MySQL 基础版 → OSS 标准存储",
+    "topology_graph": {
+      "edges": [
+        {
+          "label": "HTTP/HTTPS",
+          "relation": "traffic",
+          "source": "public-user",
+          "target": "eip"
+        },
+        {
+          "label": "绑定",
+          "relation": "attach",
+          "source": "eip",
+          "target": "web-ecs"
+        },
+        {
+          "label": "3306",
+          "relation": "traffic",
+          "source": "web-ecs",
+          "target": "rds"
+        },
+        {
+          "label": "HTTPS API",
+          "relation": "traffic",
+          "source": "web-ecs",
+          "target": "oss"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "public-user",
+          "label": "公网用户",
+          "product": "Internet",
+          "role": "访问入口"
+        },
+        {
+          "id": "vpc",
+          "label": "业务 VPC",
+          "product": "VPC",
+          "role": "192.168.0.0/16"
+        },
+        {
+          "group": "vpc",
+          "id": "vswitch",
+          "label": "单可用区交换机",
+          "product": "VSwitch",
+          "role": "cn-beijing-h"
+        },
+        {
+          "group": "vpc",
+          "id": "eip",
+          "label": "弹性公网 IP",
+          "product": "EIP",
+          "role": "公网出入"
+        },
+        {
+          "group": "vswitch",
+          "id": "web-ecs",
+          "label": "应用 ECS 2 核 4 GiB",
+          "product": "ECS",
+          "role": "运行应用"
+        },
+        {
+          "group": "vswitch",
+          "id": "rds",
+          "label": "RDS MySQL 基础版",
+          "product": "RDS",
+          "role": "2 核 4 GiB / 100 GB"
+        },
+        {
+          "id": "oss",
+          "label": "OSS 标准存储",
+          "product": "OSS",
+          "role": "图片与文件"
+        }
+      ]
+    },
+    "why_recommended": [
+      "满足最低规格并减少固定成本"
+    ]
+  },
+  "intent": {
+    "business_type": "应用托管",
+    "cloud_platform": "aliyun",
+    "core_requirements": [
+      "ECS",
+      "RDS MySQL",
+      "OSS"
+    ],
+    "non_functional": {
+      "deployment_region": "cn-beijing"
+    },
+    "is_infra_intent": true
+  },
+  "user_input": "在北京创建 2 核 4 GiB 起的 ECS、MySQL 数据库和 OSS 存储。"
+}
