@@ -45,6 +45,8 @@
 
 这些详情字段仅属于数据源输出；对 `ALIYUN::SAE::Namespace` 使用它们无效。调用方按业务语义（网络、应用个数、发布单状态等）指定要读取的详情时，在本列表内按语义定位官方属性名后用 `Fn::GetAtt` 取值；列表外的属性不臆造，也不用 `Ref` 资源本身或输入参数替代返回值。
 
+发布单三个输出（`LastChangeOrderRunning`、`LastChangeOrderStatus`、`LastChangeOrderId`）的判读顺序与易错点见[SAE 命名空间常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。
+
 ## 按环境条件化查询
 
 需要按环境控制是否执行查询时：
@@ -72,4 +74,5 @@
 - 期望数据源“顺手创建”或纳管已有命名空间：它只读；存量命名空间改由栈管理须先按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)核实导入支持并配置删除保护，不要用创建资源接管已有 ID。
 - 目标命名空间不存在时查询无法命中，先确认标识与地域归属（可用输出 `BelongRegion` 核对）。
 - 栈更新后读到旧详情：检查 `RefreshOptions` 是否让数据源在更新时重新查询。
+- 把查询成功或「没有运行中发布单」当作最近一次发布成功：运行中与最近结果分开判读，见[SAE 命名空间常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。
 - 参数名与属性名混淆、约束加错输入、重复默认参数或输出引用越界：按[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)逐项检查。
