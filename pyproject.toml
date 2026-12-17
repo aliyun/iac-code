@@ -53,7 +53,7 @@ dependencies = [
     "tablestore>=6.4.8,<7",
     "markdownify>=1.2.3,<2",
     "beautifulsoup4>=4.15,<5",
-    "a2a-sdk[http-server,signing]==1.1.0",
+    "a2a-sdk[http-server,signing]==1.4.1",
     "starlette>=0.39.0",
     "uvicorn[standard]>=0.30.0",
 ]
@@ -62,13 +62,13 @@ dependencies = [
 # Compatibility alias: HTTP support is included in the default installation.
 http = []
 a2a = [
-    "a2a-sdk[http-server,signing]==1.1.0",
+    "a2a-sdk[http-server,signing]==1.4.1",
     "cryptography>=42.0",
     "starlette>=0.39.0",
     "uvicorn[standard]>=0.30.0",
 ]
 a2a-signing = [
-    "a2a-sdk[signing]==1.1.0",
+    "a2a-sdk[signing]==1.4.1",
 ]
 a2a-grpc = [
     "grpcio>=1.60.0",
@@ -79,7 +79,7 @@ a2a-redis = [
 ]
 agui = [
     "ag-ui-protocol==0.1.20",
-    "a2a-sdk[http-server,signing]==1.1.0",
+    "a2a-sdk[http-server,signing]==1.4.1",
     "starlette>=0.39.0",
     "uvicorn[standard]>=0.30.0",
 ]
@@ -102,7 +102,7 @@ dev = [
     "pexpect>=4.9.0",
 ]
 desktop = [
-    "a2a-sdk[http-server,signing]==1.1.0",
+    "a2a-sdk[http-server,signing]==1.4.1",
     "pyinstaller==6.21.0",
     "termaid>=0.1; python_version >= '3.11'",
     "uvicorn[standard]>=0.30.0",
