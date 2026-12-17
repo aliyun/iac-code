@@ -1,5 +1,6 @@
 import asyncio
 import sys
+from contextvars import ContextVar
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,46 @@ async def test_a2a_active_task_private_fields_used_by_dispatcher() -> None:
         await active_task._event_queue_subscribers.close(immediate=True)
 
 
+@pytest.mark.asyncio
+async def test_request_scoped_runtime_executes_in_senders_context() -> None:
+    from a2a.server.agent_execution import RequestContext
+    from a2a.server.context import ServerCallContext
+    from a2a.types import Message, Part, Role, SendMessageRequest
+
+    from iac_code.a2a.request_scoped_active_task import RequestScopedActiveTaskRegistry
+    from iac_code.a2a.task_store import A2ATaskStore
+
+    marker = ContextVar("sdk_request_context", default="outside")
+    observed: list[str] = []
+
+    class EchoExecutor:
+        async def execute(self, _request_context, event_queue) -> None:
+            observed.append(marker.get())
+            await event_queue.enqueue_event(Message(message_id="reply", role=Role.ROLE_AGENT, parts=[Part(text="ok")]))
+
+        async def cancel(self, _request_context, _event_queue) -> None:
+            pass
+
+    registry = RequestScopedActiveTaskRegistry(agent_executor=EchoExecutor(), task_store=A2ATaskStore())
+    token = marker.set("lifecycle-starter")
+    try:
+        context = ServerCallContext()
+        message = Message(message_id="request", role=Role.ROLE_USER, parts=[Part(text="hello")])
+        active = await registry.get_or_create(
+            "task-1", context, context_id="ctx-1", create_task_if_missing=True, initial_message=message
+        )
+        marker.set("message-sender")
+        request = RequestContext(
+            call_context=context, task_id="task-1", context_id="ctx-1", request=SendMessageRequest(message=message)
+        )
+        events = [event async for event in active.subscribe(request=request)]
+        assert observed == ["message-sender"]
+        assert any(isinstance(event, Message) and event.parts[0].text == "ok" for event in events)
+    finally:
+        marker.reset(token)
+        await registry.aclose()
+
+
 def test_a2a_extra_includes_server_runner_dependency() -> None:
     pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
 
@@ -96,3 +137,102 @@ def test_runtime_transport_extras_match_dependency_errors() -> None:
     assert any("signing" in dependency for dependency in optional_dependencies["a2a-signing"])
     assert any(dependency.startswith("grpcio") for dependency in optional_dependencies["a2a-grpc"])
     assert any(dependency.startswith("redis") for dependency in optional_dependencies["a2a-redis"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("terminal_state", ["COMPLETED", "CANCELED", "FAILED", "REJECTED"])
+async def test_cached_sdk_lifecycle_rejects_durably_terminal_task(terminal_state: str) -> None:
+    from a2a.server.agent_execution import RequestContext
+    from a2a.server.context import ServerCallContext
+    from a2a.types import Message, Part, Role, Task, TaskState, TaskStatus
+    from a2a.utils.errors import UnsupportedOperationError
+
+    from iac_code.a2a.request_scoped_active_task import RequestScopedActiveTaskRegistry
+    from iac_code.a2a.task_store import A2ATaskStore
+
+    executed: list[str] = []
+
+    class Executor:
+        async def execute(self, request_context, event_queue) -> None:
+            executed.append(request_context.task_id)
+            await event_queue.enqueue_event(Message(message_id="reply", role=Role.ROLE_AGENT, parts=[Part(text="ok")]))
+
+        async def cancel(self, _request_context, _event_queue) -> None:
+            pass
+
+    context = ServerCallContext()
+    store = A2ATaskStore()
+    await store.save(
+        Task(id="task-1", context_id="ctx-1", status=TaskStatus(state=TaskState.TASK_STATE_WORKING)), context
+    )
+    registry = RequestScopedActiveTaskRegistry(agent_executor=Executor(), task_store=store)
+    try:
+        active = await registry.get_or_create("task-1", context, context_id="ctx-1", create_task_if_missing=True)
+        # Pipeline finalization can durably complete the task before the SDK's
+        # cached lifecycle observes its final event and retires.
+        await store.save(
+            Task(
+                id="task-1",
+                context_id="ctx-1",
+                status=TaskStatus(state=TaskState.Value("TASK_STATE_" + terminal_state)),
+            ),
+            context,
+        )
+        assert not active.is_finished
+        with pytest.raises(UnsupportedOperationError, match="Task task-1 is in terminal state:"):
+            await registry.get_or_create("task-1", context, context_id="ctx-1", create_task_if_missing=True)
+        assert not active.has_unsettled_requests()
+        replacement = await registry.get_or_create("task-2", context, context_id="ctx-1", create_task_if_missing=True)
+        request = RequestContext(call_context=context, task_id="task-2", context_id="ctx-1")
+        events = [event async for event in replacement.subscribe(request=request)]
+        assert executed == ["task-2"]
+        assert len(events) == 1 and isinstance(events[0], Message)
+        assert events[0].parts[0].text == "ok"
+    finally:
+        await registry.aclose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("with_artifact", [False, True])
+async def test_sdk_delivers_terminal_event_after_executor_persists_completion(with_artifact: bool) -> None:
+    from a2a.server.agent_execution import RequestContext
+    from a2a.server.context import ServerCallContext
+    from a2a.types import Artifact, Part, Task, TaskArtifactUpdateEvent, TaskState, TaskStatus, TaskStatusUpdateEvent
+
+    from iac_code.a2a.request_scoped_active_task import RequestScopedActiveTaskRegistry
+    from iac_code.a2a.task_store import A2ATaskStore
+
+    context = ServerCallContext()
+    store = A2ATaskStore()
+
+    class Executor:
+        async def execute(self, _request_context, event_queue) -> None:
+            status = TaskStatus(state=TaskState.TASK_STATE_COMPLETED)
+            await store.save(Task(id="task-1", context_id="ctx-1", status=status), context)
+            if with_artifact:
+                await event_queue.enqueue_event(
+                    TaskArtifactUpdateEvent(
+                        task_id="task-1",
+                        context_id="ctx-1",
+                        artifact=Artifact(artifact_id="result", parts=[Part(text="final result")]),
+                    )
+                )
+            await event_queue.enqueue_event(TaskStatusUpdateEvent(task_id="task-1", context_id="ctx-1", status=status))
+
+        async def cancel(self, _request_context, _event_queue) -> None:
+            pass
+
+    registry = RequestScopedActiveTaskRegistry(agent_executor=Executor(), task_store=store)
+    try:
+        active = await registry.get_or_create("task-1", context, context_id="ctx-1", create_task_if_missing=True)
+        request = RequestContext(call_context=context, task_id="task-1", context_id="ctx-1")
+        events = [event async for event in active.subscribe(request=request)]
+        assert len(events) == (2 if with_artifact else 1)
+        if with_artifact:
+            assert isinstance(events[0], TaskArtifactUpdateEvent)
+            assert events[0].artifact.parts[0].text == "final result"
+        assert isinstance(events[-1], TaskStatusUpdateEvent)
+        assert events[-1].status.state == TaskState.TASK_STATE_COMPLETED
+        assert active.is_finished
+    finally:
+        await registry.aclose()

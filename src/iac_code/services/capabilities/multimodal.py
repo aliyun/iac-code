@@ -31,14 +31,16 @@ _DEFAULT_VL = MultiModalSpec(support_multimodal=True)
 
 
 def _builtin_multimodal_models() -> set[str]:
-    """Collect every model id flagged as multimodal in the provider registry.
+    """Collect registry image models and callable legacy image aliases.
 
     Imported lazily to avoid an import cycle with ``providers.registry`` at
     module load time, and to keep the lookup live across hot-reloads.
     """
     from iac_code.providers.registry import PROVIDER_REGISTRY
 
-    out: set[str] = set()
+    # Saved IDs remain callable after leaving the picker; Gemini routes these
+    # to active image models, so existing sessions must retain image support.
+    out: set[str] = {"gemini-2.5-pro", "gemini-2.5-flash", "gemini-4-argon"}
     for desc in PROVIDER_REGISTRY.values():
         for m in desc.models:
             if m.support_multimodal:
