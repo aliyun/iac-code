@@ -73,7 +73,7 @@ def _warmup_public_resources() -> None:
     from iac_code.pipeline import discover_pipelines
     from iac_code.providers import manager  # noqa: F401
     from iac_code.skills.bundled import init_bundled_skills
-    from iac_code.tools.cloud.aliyun import endpoint_resolver, openmeta
+    from iac_code.tools.cloud.aliyun import api_hooks, endpoint_resolver, openmeta
     from iac_code.utils.bundled_data import load_bundled_data
 
     for package in _PUBLIC_RUNTIME_PACKAGES:
@@ -81,6 +81,8 @@ def _warmup_public_resources() -> None:
     for module in _PUBLIC_RUNTIME_MODULES:
         import_module(module)
 
+    # Complete public hook registration before the first API invocation, too.
+    api_hooks._ensure_loaded()
     init_bundled_skills()
     openmeta.load_openmeta_exclusions()
     for path in (endpoint_resolver._CATALOG_PATH, endpoint_resolver._UNAVAILABLE_PATH):
