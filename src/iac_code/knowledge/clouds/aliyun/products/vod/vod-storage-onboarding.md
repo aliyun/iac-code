@@ -1,5 +1,7 @@
 # 接入自有 OSS Bucket 作为点播存储（ALIYUN::VOD::Storage）
 
+产品入口与核心选型见[视频点播 VOD](knowledge://clouds/aliyun/products/vod/vod.md)。
+
 ## 何时采用
 
 - 媒资已存放在 OSS Bucket，或需要 OSS 高级功能，希望由点播统一处理与分发：把该 Bucket 添加到视频点播。添加不会移动或修改 Bucket 中的现有文件；解除关联也只解除点播与 Bucket 的关系，不删除 Bucket 或其中文件（[存储管理](https://help.aliyun.com/zh/vod/user-guide/manage-vod-storage-media/)）。

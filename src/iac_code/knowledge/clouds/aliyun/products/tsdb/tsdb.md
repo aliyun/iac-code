@@ -7,15 +7,13 @@
 ## 按需阅读
 
 - [创建 TSDB 实例](knowledge://clouds/aliyun/products/tsdb/instance-provisioning.md)：规格、容量、网络归属、付费周期、磁盘类型、白名单、输出与更新边界。
-- [管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)：账号类型、数据库授权、敏感值、返回值与更新边界。
+- [管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)：账号类型选择与变更路径、数据库授权生效条件、敏感值、返回值与更新边界。
 - [组织 TSDB 实例与用户](knowledge://clouds/aliyun/products/tsdb/resource-relationships.md)：复用已有资源与同栈创建的选择、依赖顺序和条件化输出。
-- [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)：条件部署、资源依赖与常用函数。
-- [ROS 参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)：参数类型、`AssociationProperty`、`NoEcho` 与分组。
 
 ## 核心选型
 
 - 需要由 ROS 管理实例生命周期时创建 `HiTSDBInstance`；已有满足需求的实例则复用实例 ID，不要为了创建账号重复建实例。
-- 仅在目标实例确认为 TSDB for InfluxDB 时创建 `InfluxDBUser`。系统级管理选择 `admin`；仅访问指定数据库选择 `normal` 并按最小权限授权。
+- 仅在目标实例确认为 TSDB for InfluxDB 时创建 `InfluxDBUser`。系统级管理选择 `admin`；仅访问指定数据库选择 `normal`，库级授权 `DatabasePermissions` 仅在普通账号生效。账号类型创建后不可原地变更，确需调整时新建所需类型账号并调整应用引用；新账号为普通账号时再按最小权限配置库级授权（[管理 TSDB for InfluxDB 用户](knowledge://clouds/aliyun/products/tsdb/influxdb-user-management.md)）。
 - 网络与实例同栈创建适合环境隔离和统一生命周期；已有企业网络或既有实例适合用参数传入 ID，但必须先核对账号、地域、VPC 归属和实例引擎。
 - 未在本页和专题中核实的字段与取值，先查官方资源文档或 ROS `GetResourceType`；无法确认时不要凭字段名或记忆补写。
 
