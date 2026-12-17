@@ -117,13 +117,33 @@ with patch.object(config, 'get_config_dir', forbidden), \
             pass
         else:
             raise AssertionError('unexpected subprocess was allowed')
-    warmup_runtime()
-    warmup_runtime()
+    from iac_code.tools.cloud.aliyun import api_hooks
+    with patch.object(api_hooks, 'run_hooks', forbidden), \
+         patch.object(api_hooks, 'normalize_invocation_input', forbidden), \
+         patch.object(api_hooks, 'normalize_parameters', forbidden):
+        warmup_runtime()
+        counts = {key: len(value) for key, value in api_hooks._parameter_normalizers.items()}
+        warmup_runtime()
+        assert counts == {key: len(value) for key, value in api_hooks._parameter_normalizers.items()}
+
+    assert api_hooks._loaded
+    with patch.object(api_hooks.pkgutil, 'iter_modules', forbidden), \
+         patch.object(api_hooks.importlib, 'import_module', forbidden):
+        modules = set(sys.modules)
+        original = {'product': 'ecs', 'action': 'RunCommand', 'params': {'Type': 'RunShell'}}
+        prepared = api_hooks.normalize_invocation_input(original)
+        assert prepared['params']['Type'] == 'RunShellScript'
+        assert original['params']['Type'] == 'RunShell'
+        assert api_hooks.normalize_action('ecs', 'DescribePrices') == 'DescribePrice'
+        assert set(sys.modules) == modules
 
 for name in (
     'iac_code.tools.web_fetch', 'bs4', 'markdownify',
     'iac_code.tools.bash.command_parser',
     'iac_code.tools.cloud.aliyun.aliyun_api',
+    'iac_code.tools.cloud.aliyun.api_contract',
+    'iac_code.tools.cloud.aliyun.api_hooks',
+    'iac_code.tools.cloud.aliyun.hooks.ecs_parameters',
     'iac_code.tools.cloud.aliyun.ros_lifecycle',
     'iac_code.resource_selector.tools',
     'iac_code.ui.wiki_search',

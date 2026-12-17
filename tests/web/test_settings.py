@@ -250,11 +250,19 @@ def test_current_models_and_thinking_defaults_are_available_through_web_api(monk
     assert response.status_code == 200
     providers = {p["key"]: p for p in response.json()["providers"]}
     for key, model, effort in (
+        ("dashscope", "qwen4-max", "high"),
+        ("openai", "gpt-6.2-sol", "medium"),
+        ("openai", "gpt-6.3-astra", "medium"),
+        ("anthropic", "claude-fable-5-2", "high"),
         ("openai", "gpt-6.1-sol", "medium"),
         ("anthropic", "claude-haiku-5-5", "medium"),
-        ("gemini", "gemini-4-argon", "medium"),
+        ("gemini", "gemini-4-carbon", "medium"),
+        ("gemini", "gemini-4-neon", "high"),
+        ("gemini", "gemini-4-hydrogen", "high"),
         ("kimi_cn", "kimi-k3.1-pro", "max"),
-        ("minimax_cn", "MiniMax-M3.1-Flash", "max"),
+        ("minimax_cn", "MiniMax-M4", "max"),
+        ("zhipu_cn", "glm-5.4", "max"),
+        ("volcengine_cn", "glm-5-4-261123", "max"),
         ("volcengine_cn", "doubao-seed-evolving", "high"),
     ):
         entry = next(m for m in providers[key]["models"] if m["id"] == model)
@@ -262,7 +270,14 @@ def test_current_models_and_thinking_defaults_are_available_through_web_api(monk
         assert entry["defaultEffort"] == effort
         assert entry["thinkingDefault"] is True
         assert "ultra" not in entry["efforts"]
-    assert providers["openai"]["defaultModel"] == "gpt-6.1-sol"
+    assert providers["openai"]["defaultModel"] == "gpt-6.3-astra"
+    assert providers["gemini"]["defaultModel"] == "gemini-4-carbon"
+    hosted_models = {model["id"]: model for model in providers["dashscope"]["models"]}
+    for model in ("antdigital/Ling-3.1-flash", "antdigital/ling-3.2-air", "Xing/Xing4.1-Preview"):
+        assert hosted_models[model]["efforts"] == []
+        assert hosted_models[model]["thinkingDefault"] is True
+        assert hosted_models[model]["supportsMultimodal"] == (model == "antdigital/ling-3.2-air")
+    assert hosted_models["kimi-k3.1-pro-prime"]["efforts"] == ["low", "medium", "high", "max"]
     assert providers["deepseek"]["defaultModel"] == "deepseek-flash"
     assert providers["aliyun_codingplan"]["defaultModel"] == "qwen3.7-plus"
     assert "glm-5.3-flashx" not in [m["id"] for m in providers["zhipu_intl_codingplan"]["models"]]
@@ -1050,14 +1065,48 @@ def test_deepseek_v41_payload_and_validation_use_documented_efforts(_isolate_con
     dashscope = next(provider for provider in payload["providers"] if provider["key"] == "dashscope")
     model = next(model for model in dashscope["models"] if model["id"] == "deepseek-v4.1-flash")
 
-    assert model["efforts"] == ["minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
-    assert model["defaultEffort"] is None
-    web_settings._validate_effort("dashscope", "deepseek-v4.1-flash", "minimal")
-    web_settings._validate_effort("dashscope", "deepseek-v4.1-flash", "ultra")
+    assert model["efforts"] == ["low", "high", "max"]
+    assert model["defaultEffort"] == "high"
+    web_settings._validate_effort("dashscope", "deepseek-v4.1-flash", "low")
+    web_settings._validate_effort("dashscope", "deepseek-v4.1-flash", "max")
+    with pytest.raises(ValueError):
+        web_settings._validate_effort("dashscope", "deepseek-v4.1-flash", "ultra")
     with pytest.raises(ValueError):
         web_settings._validate_effort("dashscope", "deepseek-v4.1-flash", "1")
     with pytest.raises(ValueError):
         web_settings._validate_effort("dashscope", "deepseek-v4.1-flash", "100")
+
+
+@pytest.mark.parametrize(
+    "model,mode,alias,expected",
+    [
+        ("deepseek-v4-pro-0813", "chat_completions", "xhigh", "high"),
+        ("deepseek-v4-pro-0813", "responses", "xhigh", "max"),
+        ("deepseek-v4.1-flash", "chat_completions", "ultra", "max"),
+        ("deepseek-v4.1-flash", "responses", "ultra", None),
+        ("qwen3.8-max", "chat_completions", "minimal", "low"),
+        ("qwen3.8-max", "responses", "minimal", "low"),
+    ],
+)
+def test_model_payload_exposes_effort_aliases_for_the_configured_protocol(
+    _isolate_config, model, mode, alias, expected
+):
+    entry = next(entry for entry in web_settings.PROVIDER_REGISTRY["dashscope"].models if entry.id == model)
+    payload = web_settings._model_payload("dashscope", entry, {"models": {model: {"apiMode": mode}}})
+    assert payload["effortAliases"].get(alias) == expected
+
+
+@pytest.mark.parametrize("model", ["qwen4-max", "qwen3.8-max", "qwen3.6-35b-a3b", "kimi-k2.7-code"])
+@pytest.mark.parametrize("mode", ["chat_completions", "responses"])
+def test_model_payload_only_exposes_budgets_supported_by_the_configured_protocol(_isolate_config, model, mode):
+    entry = next(entry for entry in web_settings.PROVIDER_REGISTRY["dashscope"].models if entry.id == model)
+    config = {"models": {model: {"apiMode": mode, "thinkingBudget": 4096}}}
+    payload = web_settings._model_payload("dashscope", entry, config)
+    assert payload["supportsThinkingBudget"] is (mode == "chat_completions")
+    if mode == "responses":
+        assert payload["defaultThinkingBudget"] is None
+    assert payload["savedThinkingBudget"] == 4096
+    assert config["models"][model]["thinkingBudget"] == 4096
 
 
 def test_kimi_code_payload_exposes_k28_models_and_exact_efforts(_isolate_config):

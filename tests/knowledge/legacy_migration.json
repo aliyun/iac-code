@@ -40,7 +40,7 @@
     {
       "product": "ecs",
       "heading": "登录凭证",
-      "sha256": "6235fa682e233853d924e294e39d9dcf09d8b0bd3f0e846009eade67b6c504e3",
+      "sha256": "1d74dc702a37515f5746408a32016857bc4dd93fed8f79819f1e1df2c35c4d99",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
@@ -250,7 +250,7 @@
     {
       "product": "slb",
       "heading": "CLB 配置要点",
-      "sha256": "cd436d5f7708b887b77f0ef5dbd10ab7f2a99a080c5e3a67711cd3c5f981d856",
+      "sha256": "68c6ad02ef9e24e9a586f850bc54e9903cf143cb7ae00d83d9b3fc774e7806f7",
       "target": "clouds/aliyun/products/slb/slb.md"
     },
     {
@@ -286,7 +286,7 @@
     {
       "product": "vpc",
       "heading": "VSwitch 规划",
-      "sha256": "47eb8131e357add59149eb0305c68bb89f5687277745c703f721ed0f213fc4e3",
+      "sha256": "4eadc47354433613826dff8b25c8b416e027714a50d34fbd401ae4b1c3856c75",
       "target": "clouds/aliyun/products/vpc/vpc.md"
     },
     {
@@ -328,7 +328,7 @@
     {
       "product": "oss",
       "heading": "Bucket 配置要点",
-      "sha256": "e43a1c9ca505fba9e227512385a176f9b4243836eb24340d0bb93c449773c6de",
+      "sha256": "ab4dfbfbbe86ed511294a777909267c6b5932fc9e87c324e0c8eba9ed4486cf5",
       "target": "clouds/aliyun/products/oss/oss.md"
     },
     {
@@ -423,7 +423,47 @@
     }
   ],
   "verified_sources": {
+    "clouds/aliyun/products/oss/resource-plans.md": [
+      {
+        "url": "https://help.aliyun.com/zh/oss/resource-plan/",
+        "verified_at": "2026-12-15"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/user-center/developer-reference/api-bssopenapi-2017-12-14-getresourcepackageprice",
+        "verified_at": "2026-12-15"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/user-center/developer-reference/api-bssopenapi-2017-12-14-describeresourcepackageproduct",
+        "verified_at": "2026-12-15"
+      }
+    ],
+    "clouds/aliyun/products/ecs/ecs.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-attachkeypair",
+        "verified_at": "2026-12-15"
+      }
+    ],
+    "common/windows-code-integrity.md": [
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity",
+        "verified_at": "2026-12-15"
+      },
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/event-id-explanations",
+        "verified_at": "2026-12-15"
+      }
+    ],
+    "clouds/aliyun/products/ecs/network-security.md": [
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
+        "verified_at": "2026-12-15"
+      }
+    ],
     "clouds/aliyun/products/ecs/hardware.md": [
+      {
+        "url": "https://help.aliyun.com/en/ecs/user-guide/memory-optimized-instance-families-1",
+        "verified_at": "2026-12-15"
+      },
       {
         "url": "https://help.aliyun.com/zh/ecs/intel-instance-specifications-and-operating-system-compatibility",
         "verified_at": "2026-11-02"
@@ -434,7 +474,13 @@
       },
       {
         "url": "https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-describeinstancetypes",
-        "verified_at": "2026-11-02"
+        "verified_at": "2026-12-15"
+      }
+    ],
+    "clouds/aliyun/products/ecs/availability.md": [
+      {
+        "url": "https://help.aliyun.com/en/ecs/developer-reference/api-ecs-2014-05-26-describeavailableresource",
+        "verified_at": "2026-12-15"
       }
     ],
     "clouds/aliyun/products/ecs/gpu-availability.md": [
@@ -487,6 +533,18 @@
       {
         "url": "https://help.aliyun.com/zh/ecs/user-guide/build-an-sgx-encrypted-computing-environment/",
         "verified_at": "2026-11-02"
+      }
+    ],
+    "clouds/aliyun/products/oss/data-protection-lifecycle.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket",
+        "verified_at": "2026-12-15"
+      }
+    ],
+    "clouds/aliyun/products/oss/oss.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket",
+        "verified_at": "2026-12-15"
       }
     ],
     "clouds/aliyun/products/oss/application-integration.md": [
@@ -676,6 +734,38 @@
         "url": "https://help.aliyun.com/zh/ecs/user-guide/security-group-rules",
         "verified_at": "2026-12-10"
       }
+    ],
+    "clouds/aliyun/products/vpc/vpc.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-vswitch",
+        "verified_at": "2026-12-14"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/vpc/frequently-asked-questions",
+        "verified_at": "2026-12-14"
+      }
+    ],
+    "clouds/aliyun/products/slb/slb.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-slb-loadbalancer",
+        "verified_at": "2026-12-17"
+      }
+    ],
+    "clouds/aliyun/products/bss/balance-withdrawal.md": [
+      {
+        "url": "https://help.aliyun.com/zh/user-center/balance-withdrawal",
+        "verified_at": "2026-12-16"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/user-center/support/find-the-bank-branch-of-an-account-for-fund-withdrawal",
+        "verified_at": "2026-12-16"
+      }
+    ],
+    "clouds/aliyun/products/ecs/sizing.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-describeinstancetypes",
+        "verified_at": "2026-12-17"
+      }
     ]
   },
   "reorganized_topics": {
@@ -695,6 +785,14 @@
       "availability.md": ["DescribeAvailableResource", "可用区"],
       "connection-address.md": ["IP 白名单", "TLS", "代理模式", "直连模式", "同一 Slot"],
       "persistence-and-recovery.md": ["RDB", "AOF", "恢复"]
+    },
+    "oss": {
+      "oss.md": ["ROS 资源导入", "公共访问阻断", "静态网站托管与内容分发"],
+      "data-protection-lifecycle.md": ["Standard", "IA", "Archive", "ColdArchive", "最低存储时长", "ServerSideEncryptionConfiguration", "AES256", "VersioningConfiguration", "LifecycleConfiguration.Rule", "Transition", "Expiration.Days", "跨区域复制", "版本控制状态必须一致", "日志 Bucket 与业务 Bucket 分离"],
+      "bucket-access-control.md": ["private", "public-read", "public-read-write", "BlockPublicAccess", "最小权限", "oss:PutObject", "oss:GetObject", "STS", "AllowEmptyReferer: false", "定期审计"],
+      "bucket-configuration-migration-and-data-protection.md": ["原地导入与偏差检测", "DeletionPolicy: Retain", "导入更改集"],
+      "static-website-cdn.md": ["WebsiteConfigurationV2", "默认首页与错误页", "HTTPS", "回源鉴权", "TTL"],
+      "application-integration.md": ["分片上传（Multipart Upload）"]
     },
     "ga": {
       "instance-routing.md": ["BandwidthBillingType", "Anycast", "智能路由", "自定义路由", "场景复核"],

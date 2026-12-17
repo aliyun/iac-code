@@ -17,11 +17,12 @@ from iac_code.providers.manager import ProviderManager, create_provider
 from iac_code.providers.model_family import is_qwen_model
 from iac_code.providers.openai_provider import OpenAIProvider
 from iac_code.providers.qwen_provider import QwenProvider
+from iac_code.providers.registry import PROVIDER_REGISTRY
 from iac_code.providers.request_policy import ProviderRequestPolicy
 from iac_code.providers.retry import RetryConfig
 from iac_code.providers.schema_compat import relax_qwen_tool_schema
 from iac_code.providers.streaming import CumulativeDeltaNormalizer, UnsafeStreamProtocolError
-from iac_code.providers.thinking import EffortLevel, get_thinking_spec
+from iac_code.providers.thinking import get_thinking_spec
 from iac_code.services.session_usage import SessionUsageStore
 from iac_code.services.telemetry.names import Events, GenAiAttr, IacCodeAttr, Metrics
 from iac_code.types.stream_events import (
@@ -402,24 +403,24 @@ class TestQwenRequestAdaptation:
         assert "additionalProperties" not in relaxed["properties"]["optional"]
         assert relaxed["enum"] == [{"$schema": "literal", "uniqueItems": True}]
 
-    def test_qwen38_efforts_and_token_plan_mandatory(self):
+    def test_qwen38_efforts_and_token_plan_disable(self):
         default = QwenProvider(model="qwen3.8-max", api_key="fake")
         assert default._build_thinking_kwargs() == {
             "reasoning_effort": "xhigh",
             "extra_body": {"preserve_thinking": True},
         }
         provider = QwenProvider(model="qwen3.8-max-latest", api_key="fake", effort="high")
-        assert provider._build_thinking_kwargs()["reasoning_effort"] == "high"
+        assert provider._build_thinking_kwargs()["reasoning_effort"] == "xhigh"
         provider = QwenProvider(model="qwen3.8-max-2026-08-01", api_key="fake", effort="max")
         assert provider._build_thinking_kwargs()["reasoning_effort"] == "xhigh"
-        mandatory = QwenProvider(
+        token_plan = QwenProvider(
             model="qwen3.8-max",
             api_key="fake",
             provider_key="dashscope_token_plan",
             thinking_enabled=False,
         )
-        assert mandatory._build_thinking_kwargs()["extra_body"]["enable_thinking"] is True
-        assert EffortLevel.HIGH in get_thinking_spec("dashscope", "qwen3.8-max-latest").allowed_efforts
+        assert token_plan._build_thinking_kwargs()["reasoning_effort"] == "none"
+        assert dict(get_thinking_spec("dashscope", "qwen3.8-max-latest").effort_aliases)["high"] == "xhigh"
 
     def test_qwen38_standard_disable_and_cross_source_precedence(self):
         standard = QwenProvider(model="qwen3.8-max", api_key="fake", thinking_enabled=False)
@@ -432,7 +433,7 @@ class TestQwenRequestAdaptation:
             provider_config_override={"thinkingEnabled": False},
             request_policy_override=ProviderRequestPolicy(effort="high"),
         )
-        assert request_effort._build_thinking_kwargs()["reasoning_effort"] == "high"
+        assert request_effort._build_thinking_kwargs()["reasoning_effort"] == "xhigh"
 
         request_disable = create_provider(
             "qwen3.8-max",
@@ -467,7 +468,7 @@ class TestQwenRequestAdaptation:
             request_policy_override=ProviderRequestPolicy(effort="high"),
         )
         assert request_effort._build_thinking_kwargs() == {
-            "reasoning_effort": "high",
+            "reasoning_effort": "xhigh",
             "extra_body": {"preserve_thinking": True},
         }
 
@@ -937,13 +938,16 @@ class TestQwenResponses:
         )
 
     @pytest.mark.parametrize("streaming", [False, True])
-    async def test_required_thinking_error_rebuilds_once_and_is_learned(self, streaming):
+    @pytest.mark.parametrize("provider_key", ["dashscope", "dashscope_token_plan"])
+    async def test_required_thinking_error_rebuilds_once_and_is_learned(self, streaming, provider_key):
         error = _RequiredThinkingError("The value of the enable_thinking parameter is restricted to True.")
         success = [_chunk(content="ok"), _chunk(finish_reason="stop")] if streaming else _response(content="ok")
         client, completions = _sequential_client(error, success, success)
         provider = QwenProvider(
             model="qwen3.8-max",
             client=client,
+            provider_key=provider_key,
+            base_url=PROVIDER_REGISTRY[provider_key].base_url,
             thinking_enabled=False,
         )
         provider._extra_request_kwargs = {"tool_choice": "required"}
