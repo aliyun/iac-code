@@ -1,5 +1,9 @@
 # 实例规格推荐策略
 
+核数和内存以 `DescribeInstanceTypes` 返回中对应完整 `InstanceTypeId` 的同一条记录为准：`CpuCoreCount` 是 vCPU 数，`MemorySize` 的单位为 GiB。候选名称、清单和确认信息须与实际规格一致。处理器等字段说明见[实例规格核对方法](knowledge://clouds/aliyun/products/ecs/hardware.md)。
+
+若结果截断或数值无法对应，用 `InstanceTypes` 参数定向查询目标规格。仍无法核实时标为待确认，不从型号名称或相邻记录推断。
+
 ### 规格族选择
 
 个人场景：

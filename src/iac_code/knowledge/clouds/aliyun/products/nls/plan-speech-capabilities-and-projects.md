@@ -1,5 +1,7 @@
 # 规划语音能力与 NLS 项目
 
+产品入口：[智能语音交互 NLS](knowledge://clouds/aliyun/products/nls/nls.md)。
+
 ## 何时采用
 
 - 需要把音频转成文本、把文本转成语音，或分析声音事件、说话人特征与语种时，先按业务输入形态选择能力组合，而不是直接创建项目。完整服务对比见[智能语音交互功能特性](https://help.aliyun.com/zh/isi/getting-started/features/)。
