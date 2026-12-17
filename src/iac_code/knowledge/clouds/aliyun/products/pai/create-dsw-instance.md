@@ -6,7 +6,7 @@
 
 ## 必填输入与取值来源
 
-以下输入均位于 `Properties` 下（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）：
+以下输入均位于 `Properties` 下。必填集合已对照[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)核实：官方属性表中只有 `EcsSpec`、`ImageUrl`、`InstanceName` 标注必填，其余属性均为可选，判断“是否还有别的必填属性”无需再在线抓取该页或全库检索；其他部署模式若出现条件必选项，仍按官方资源定义核对：
 
 - `EcsSpec`：必填字符串，表示 DSW 实例使用的 ECS 规格。可用规格受账号、地域和工作空间等运行时条件影响；取值由调用方提供，或在[PAI 官方文档](https://help.aliyun.com/zh/pai/)与官方资源页中确认，不要凭常见规格推断白名单。
 - `ImageUrl`：必填字符串，表示镜像地址。取值由调用方提供，或按官方镜像说明确认；不要把任意镜像 URL 当作可用镜像。
@@ -20,22 +20,31 @@
 
 ## 工作空间、网络与数据
 
-- `WorkspaceId`：实例需要归属指定 PAI 工作空间时提供，关联 `ALIYUN::PAI::Workspace`。未指定时的归属行为以官方资源定义与服务行为为准，不要虚构默认工作空间。
+- `WorkspaceId`：实例需要归属指定 PAI 工作空间时提供，关联 `ALIYUN::PAI::Workspace`。工作空间是 PAI 的协作单元，也是 `Accessibility` 可见范围的边界；官方资源页标注其不允许更新，归属须在创建前确定。复用已有工作空间时传入已核实 ID；需要随栈新建时使用 `ALIYUN::PAI::Workspace` 并引用其 `WorkspaceId` 输出（[工作空间资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-workspace)）。该资源的 `WorkspaceName` 与 `EnvTypes` 必填且不允许更新，命名与环境划分须在创建前定稿；`Description` 必填、不超过 80 字符但允许更新，`DisplayName` 可选且允许更新，官方说明其未配置时默认取工作空间名称。未指定时的归属行为以官方资源定义与服务行为为准，不要虚构默认工作空间。
 - `UserVpc`：实例需要访问用户 VPC 内资源时提供。已核实子字段为 `Properties.UserVpc.VpcId` 与 `Properties.UserVpc.SecurityGroupId`，分别关联 `ALIYUN::ECS::VPC` 与 `ALIYUN::ECS::SecurityGroup`；其他子字段以官方 schema 为准。复用时确认 VPC 与安全组匹配。
 - `Datasets`：需要挂载数据集时提供。列表项已核实字段为 `Properties.Datasets[*].DatasetId` 与 `Properties.Datasets[*].MountPath`；写入前确认数据集与挂载路径指向预期对象，本页不推断数据集资源结构。
 
 ## 运行环境、协作与保存行为
 
 - `EnvironmentVariables`：环境变量键值对。只放非敏感配置；密钥、令牌等凭据应由应用的密钥管理方案提供，不在模板正文或栈输出中暴露。
-- `Labels`：用户自定义标签，列表项字段为 `Properties.Labels[*].Key` 与 `Properties.Labels[*].Value`；未核实的键值约束以官方资源页为准。
-- `Accessibility`：工作空间内可见性，已核实取值为 `PUBLIC` 与 `PRIVATE`。完整语义与版本差异以官方资源页为准；业务未明确要求共享或私有可见性时不主动添加。
-- `SaveImage`：布尔值，表示保存环境后是否关闭实例。仅在明确要求该运维语义时配置。
+- `Labels`：用户自定义标签，列表项字段为 `Properties.Labels[*].Key` 与 `Properties.Labels[*].Value`。已核实键值约束：`Key` 长度 1–128 个字符，`Value` 长度 0–128 个字符；两者均不能以 `aliyun` 或 `acs:` 开头，不能包含 `http://` 或 `https://`。用标签做归属或成本分摊标记时先按该约束校验取值，不要沿用其他产品宽松的标签习惯写入 `acs:` 前缀或 URL 形式的键值。
+- `Accessibility`：工作空间内可见性，可选且允许更新，已核实取值为 `PUBLIC` 与 `PRIVATE`。两值协作范围、误选后果与默认值边界见[选择 PAI-DSW 工作空间内可见性](knowledge://clouds/aliyun/products/pai/choose-dsw-visibility.md)；业务未明确要求共享或私有可见性时不主动添加。
+- `SaveImage`：布尔值，`true` 表示保存环境后关闭实例，`false` 表示保存环境后不关闭实例。希望保存环境后继续用同一台开发机时选 `false`，希望保存即停机时选 `true`；仅在业务明确要求该运维语义时配置。官方摘录未给出默认值，保持未知。
+
+## 创建前定稿与后续可改
+
+官方属性表逐项标注是否允许更新，这决定哪些配置必须在创建前定稿（[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)）：
+
+- 允许更新：`InstanceName`、`EcsSpec`、`ImageUrl`、`Accessibility`，以及 `Datasets` 及其 `DatasetId`、`MountPath` 子字段。换规格、换镜像、调整挂载数据集或调整工作空间内可见性，可经栈更新安排；可见性的协作范围影响见[选择 PAI-DSW 工作空间内可见性](knowledge://clouds/aliyun/products/pai/choose-dsw-visibility.md)。
+- 不允许更新：`WorkspaceId`、`UserVpc`、`EnvironmentVariables`、`Labels`、`SaveImage`。工作空间归属、用户 VPC 接入、环境变量、标签与保存行为须在创建前定稿，不要按“先建后改”设计；环境变量承载的配置也不能指望后续原地轮换。
+- `UserVpc` 的子字段表把 `VpcId`、`SecurityGroupId` 标为允许更新，父属性 `UserVpc` 却标为不允许更新。两处口径不一致时按更严格的父属性做设计假设，不要据此承诺可原地切换 VPC 或安全组。嵌套子字段有各自的更新标注，以官方资源页为准，不要用父属性的标注推断子字段。
+- “不允许更新”只说明该属性不支持更新；具体表现为报错还是替换资源、是否中断实例，官方摘录未给出，需要变更时先核对官方资源定义与服务行为，不要推断实例一定被保留或一定被重建。更新标注也不代表规格库存或账号权限已满足。
 
 ## 输出
 
-创建资源可通过 `Fn::GetAtt` 输出：`Accessibility`、`Datasets`、`EcsSpec`、`EnvironmentVariables`、`ImageUrl`、`InstanceId`、`InstanceName`、`InstanceUrl`、`JupyterlabUrl`、`Labels`、`PaymentType`、`TerminalUrl`、`UserVpc`、`WebIDEUrl`、`WorkspaceId`。
+创建资源可通过 `Fn::GetAtt` 输出（集合已对照官方资源页核实，无需在线复核）：`Accessibility`、`Datasets`、`EcsSpec`、`EnvironmentVariables`、`ImageUrl`、`InstanceId`、`InstanceName`、`InstanceUrl`、`JupyterlabUrl`、`Labels`、`PaymentType`、`TerminalUrl`、`UserVpc`、`WebIDEUrl`、`WorkspaceId`。
 
-`Ref` 该资源返回实例 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源。`InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl` 是访问入口类输出；`PaymentType` 只能读取，不能写入 `Properties` 配置支付方式。
+`Ref` 该资源返回实例 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源；需要显式读取“实例 ID”这一返回属性时，`Fn::GetAtt` 的属性名就是 `InstanceId`，可直接引用，不必为确认该属性名再抓取官方页。`InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl` 是访问入口类输出；`PaymentType` 只能读取，不能写入 `Properties` 配置支付方式。
 
 ## 容易踩的坑
 
