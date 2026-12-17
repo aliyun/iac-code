@@ -8,6 +8,7 @@
 - 现有说明标注取值、描述或更新处置不完整。
 - 不同官方文档、工具口径或资源版本出现冲突。
 - 已上线变更涉及不可更新属性，需要确认 ROS 更新资源栈的实际处置。
+- 需要确认多个配置来源组合使用的生效行为（如同时导入旧场景配置并引入行业模板）。
 
 核实结果只采用与目标 ROS 资源对应的官方定义；不要用 Terraform、API 或 SDK 的参数口径替代 ROS schema，也不要把某个部署工具的行为推广为产品约束。
 
@@ -24,6 +25,7 @@
 - `IndustryInfo` 的完整行业分类枚举：以 [CreateBizType API 文档](https://help.aliyun.com/document_detail/210982.html) 为准，摘录未给出完整取值，不得当作校验白名单。
 - `Description` 的长度上限：以 BizType 官方资源 schema 或 `GetResourceType` 为准。
 - `CryptType` 的完整描述与未显式配置时的默认算法：官方摘录仅确认取值 `0`、`1` 且不可更新；以 [Callback 资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-callback) 或 `GetResourceType` 为准，不推断默认值。
+- `BizTypeImport` 与 `CiteTemplate: true`（连同 `IndustryInfo`）同时设置时的叠加顺序或覆盖关系：官方摘录仅分别定义两类来源，未说明组合语义；以 [BizType 资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-biztype)、[CreateBizType API](https://help.aliyun.com/document_detail/210982.html) 与 ROS `GetResourceType` 核对，仍未说明时经阿里云官方支持渠道确认后再部署，不宣称组合必然成功或某一方覆盖另一方；组合输入核对见[创建与导入审核业务场景](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)。
 - ROS 更新资源栈对不可更新属性的实际处置：以 UpdateStack 官方文档为准；业务上的新建切换保护顺序见对应变更专题。
 
 ## 判断边界

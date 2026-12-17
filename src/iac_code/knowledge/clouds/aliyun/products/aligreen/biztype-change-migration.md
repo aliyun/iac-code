@@ -74,7 +74,7 @@
 
 ## 栈更新处置未确认
 
-ROS 栈更新对不可更新属性的处置按[资源 schema 核实与结构校验](knowledge://clouds/aliyun/products/aligreen/schema-verification.md)查询官方口径，核实前不宣称云端自动替换或删除旧场景。不要把“改不可更新属性、让栈更新自动替换”当作默认路径：本页按“新建场景＋切换引用”设计，无论处置如何都先保护旧场景。
+ROS 栈更新对不可更新属性的处置按[资源 schema 核实与版本差异](knowledge://clouds/aliyun/products/aligreen/schema-verification.md)查询官方口径，核实前不宣称云端自动替换或删除旧场景。不要把“改不可更新属性、让栈更新自动替换”当作默认路径：本页按“新建场景＋切换引用”设计，无论处置如何都先保护旧场景。
 
 ## 易错边界
 

@@ -9,9 +9,10 @@
 `ALIYUN::Aligreen::BizType` 创建客户自定义的内容审核业务场景，让审核策略按业务场景区分（[官方资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-aligreen-biztype)）。
 
 - 需要按业务场景区分审核策略时才创建；复用云端已有场景时直接沿用其场景名称，不在模板中重复声明本资源。
-- 想新建场景但沿用已有场景配置，用 `BizTypeImport` 导入（仍会新建场景）；想导入行业模板配置则设 `CiteTemplate: true`，并连带必填行业分类。
+- 想新建场景但沿用已有场景配置，用 `BizTypeImport` 导入（仍会新建场景）；想引入行业模板配置则设 `CiteTemplate: true`，并连带必填行业分类 `IndustryInfo`。
+- 同时要求导入已有场景配置并引入行业模板：`BizTypeImport` 不替代显式布尔开关，`CiteTemplate: true` 时 `IndustryInfo` 仍必填；两类配置叠加的生效顺序官方资料未证实，不预设谁覆盖谁，部署前按[资源 schema 核实与版本差异](knowledge://clouds/aliyun/products/aligreen/schema-verification.md)查证，逐项输入核对见[创建与导入审核业务场景](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)。
 - 变更场景或修改既有模板（含尚未创建的草稿）：仅 `Description` 可原地更新，其余属性取值变化须新建场景并切换调用方引用，未请求的既有配置逐项原样保留；判定与旧场景保护顺序见[变更审核业务场景与既有场景保护](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)。
-- 命名规则、字段联动、输入清单与同栈导入依赖见[创建与导入审核业务场景](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)。
+- 命名规则、字段联动、输入清单、必填生效条件与同栈导入依赖见[创建与导入审核业务场景](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)。
 
 ### ALIYUN::Aligreen::Callback：审核结果回调
 
