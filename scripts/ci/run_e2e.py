@@ -1923,7 +1923,7 @@ def _rerun_configuration(case: Case, assignment: ModelAssignment | None) -> dict
     params: dict[str, Any] = {"suite": case.suite, "case": case.name, "jobs": 1, "retries": 0}
     command = ["uv", "run", "--no-sync", "python", "scripts/ci/run_e2e.py",
                "--suite", case.suite, "--case", case.name, "--jobs", "1", "--retries", "0"]
-    if case.live_runner == "pipeline_step":
+    if case.live_runner == "pipeline_step" and case.name == "pipeline-step":
         params = {"jobs": 1, "retries": 0}
         command = ["uv", "run", "--no-sync", "python", "scripts/ci/run_e2e.py", "--jobs", "1", "--retries", "0"]
         for source, target in (("--pipeline", "--pipeline"), ("--step", "--step"),

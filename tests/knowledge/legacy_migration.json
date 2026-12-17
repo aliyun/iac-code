@@ -535,6 +535,12 @@
         "verified_at": "2026-11-02"
       }
     ],
+    "clouds/aliyun/products/oss/data-protection-lifecycle.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket",
+        "verified_at": "2026-12-15"
+      }
+    ],
     "clouds/aliyun/products/oss/oss.md": [
       {
         "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket",

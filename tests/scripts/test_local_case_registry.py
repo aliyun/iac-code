@@ -1,6 +1,7 @@
 """Local regressions are selectable by CI and keep offline tests in its collection tree."""
 
 import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,15 @@ def test_local_cases_have_offline_tests_under_tests_and_not_next_to_runners():
         directory = Path(spec["script"]).parent
         assert not list((run_e2e.REPO_ROOT / directory).rglob("test_*.py"))
         assert list((run_e2e.REPO_ROOT / "tests/scripts/cases" / directory.name).glob("test_*.py"))
+
+
+@pytest.mark.parametrize("case", run_e2e.LOCAL_CASES, ids=lambda case: case.name)
+def test_reproduction_command_selects_only_the_original_registered_case(case):
+    reproduction = run_e2e._rerun_configuration(case, None)
+    assert reproduction["parameters"]["case"] == case.name
+    command = shlex.split(reproduction["localCommand"])
+    arguments = command[command.index("scripts/ci/run_e2e.py") + 1 :]
+    assert run_e2e.select_cases(run_e2e.parse_args([*arguments, "--list"])) == [case]
 
 
 @pytest.mark.parametrize(

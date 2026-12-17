@@ -12,8 +12,9 @@ def test_guide_uses_ros_property_and_required_algorithm():
     bucket = next(t for t in types if t["ResourceType"].get("ROS") == "ALIYUN::OSS::Bucket")
     prop = next(p for p in bucket["Properties"] if p.get("Terraform") == "server_side_encryption_rule")
     assert any(p["ROS"] == "SSEAlgorithm" and p["Required"] for p in prop["Properties"])
-    guide = (source / "knowledge/clouds/aliyun/products/oss/oss.md").read_text(encoding="utf-8")
-    assert f"{prop['ROS']}.SSEAlgorithm: AES256" in guide
+    guide = (source / "knowledge/clouds/aliyun/products/oss/data-protection-lifecycle.md").read_text(encoding="utf-8")
+    assert f"{prop['ROS']}.SSEAlgorithm" in guide
+    assert "`AES256`" in guide
     assert "ServerSideEncryptionRule.SSEAlgorithm" not in guide
 
 

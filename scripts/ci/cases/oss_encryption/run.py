@@ -32,7 +32,7 @@ from scripts.ci.cases.oss_encryption.checks import stack_checks  # noqa: E402
 
 CASE = "ssf-step2-oss-encryption"
 STEP = "materialize_selected_candidate"
-GUIDE = "clouds/aliyun/products/oss/oss.md"
+GUIDE = "clouds/aliyun/products/oss/data-protection-lifecycle.md"
 
 
 def fixture():
