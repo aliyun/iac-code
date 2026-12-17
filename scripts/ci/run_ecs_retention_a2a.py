@@ -94,7 +94,12 @@ SCENARIOS = {
         "只查询、不购买：阿里云杭州 ecs.e-c1m2.large、40GiB cloud_essd_entry 系统盘，"
         "分别查询按量小时价和包月1个月的价格，说明实付价、原价和周期。", mode="normal", product="ecs"),
     "api-aliases": Scenario(_api_aliases_prompt(), mode="normal", product="ecs"),
-    **{f"route-{name}": Scenario(spec.prompt, awareness=spec.enabled) for name, spec in ROUTES.items()},
+    # Multi-turn routing cases use the LLM-only driver that owns their replies.
+    **{
+        f"route-{name}": Scenario(spec.prompt, awareness=spec.enabled)
+        for name, spec in ROUTES.items()
+        if spec.clarification_reply is None
+    },
 }
 
 
