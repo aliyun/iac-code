@@ -1,10 +1,10 @@
 # 规划并创建 SelectDB 实例
 
-把单个 SelectDB 实例及其网络、计费和输出纳入 ROS 生命周期时，使用 `ALIYUN::SELECTDB::DBInstance`；只连接或管理既有实例时复用现有实例信息，按[产品操作文档](https://help.aliyun.com/zh/selectdb/)处理，不要重复创建。产品入口与症状分诊见[云数据库 SelectDB 版](knowledge://clouds/aliyun/products/selectdb/selectdb.md)。
+把单个 SelectDB 实例及其网络、付费方式和输出纳入 ROS 生命周期时，使用 `ALIYUN::SELECTDB::DBInstance`；只连接或管理既有实例时复用现有实例信息，按[产品操作文档](https://help.aliyun.com/zh/selectdb/)处理，不要重复创建。产品入口与症状分诊见[云数据库 SelectDB 版](knowledge://clouds/aliyun/products/selectdb/selectdb.md)。
 
 ## 资源逻辑 ID 与必填属性
 
-`Type` 固定写 `ALIYUN::SELECTDB::DBInstance`。调用方用业务对象名指代该实例且未另行指定逻辑 ID 时，该名称就是 `Resources` 键使用的资源逻辑 ID；按该逻辑 ID 拼接的参数名、属性参数引用和 `Fn::GetAtt` 第一元素保持同一名称，不要把资源类型名、产品名词、属性名或另一资源的逻辑 ID 当作本实例逻辑 ID，也不要把另一资源的输入当作本实例属性输入。逻辑 ID 未指定时可自选，但必须全栈一致。
+`Type` 固定写 `ALIYUN::SELECTDB::DBInstance`。识别逻辑 ID 先找调用方的资源声明句：「〈名称〉对应／为／使用某 ROS 资源类型（由栈创建或配置）」这类句子中，主语〈名称〉就是 `Resources` 键下必须原样使用的资源逻辑 ID；即使主语是普通英文词（含导出、交付、部署语义）也仍是逻辑 ID，不能降格为动作描述，不要改用资源类型名派生的名称，也不要把它挪作输出名或跨栈导出名并据此添加调用方未要求的输出导出字段。句右「〈产品〉的〈资源〉」只是类型指代，用于确定 `Type`，不是资源名、参数前缀或逻辑 ID。按「逻辑 ID 拼接属性原名」为未单独命名的参数命名时，前缀取该调用方给定的逻辑 ID；参数名、属性参数引用和 `Fn::GetAtt` 第一元素保持同一名称，不要把资源类型名、产品名词、属性名或另一资源的逻辑 ID 当作本实例逻辑 ID，也不要把另一资源的输入当作本实例属性输入。调用方完全没有给出名称时可自选逻辑 ID，但必须全栈一致；按 [ROS 资源（Resources）语法](https://help.aliyun.com/zh/ros/user-guide/resources)，资源 Name 在模板内唯一，模板其他部分通过它引用资源。
 
 由该资源派生的外部参数按调用方要求逐项构造：`Type` 按属性类型映射（integer 用 `Number`，string 用 `String`，对象或列表用 `Json`），调用方明确给出的取值限制写入 `AllowedValues`；未要求的展示或前端字段（如 `Description`、`Label`、`Required`）不添加，必填以不定义 `Default` 表达。按 [ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，创建资源栈时未传值且无 `Default` 会报错；`Required` 仅在前端展示必填效果，不影响参数校验。
 
@@ -17,9 +17,15 @@
 
 网络匹配不保证规格可售；创建失败先按[产品入口](knowledge://clouds/aliyun/products/selectdb/selectdb.md)分诊。
 
-## 计费与购买时长
+## 付费方式条件选型与购买时长
 
-`ChargeType` 取 `Postpaid` 或 `Prepaid`。官方资源定义明确 `Period` 与 `UsedTime` 仅当 `ChargeType` 为 `Prepaid` 时生效且必填；按量付费不把它们当作必填项。`Period` 取 `Year` 或 `Month`，为 string；`UsedTime` 为 integer，不要交换类型。
+`ChargeType` 取 `Postpaid` 或 `Prepaid`，先按能否承诺固定购买时长选型：
+
+- **不能确定或不愿承诺固定购买时长时**：例如时长不确定的短期分析验证，选择 `Postpaid`（后付费，按量付费），不填写 `Period` 与 `UsedTime`，不要为通过校验虚构周期或时长。
+- **能承诺固定购买时长时**：选择 `Prepaid`（预付费，包年包月），同时提供 `Period` 与 `UsedTime`，并核对下方合法组合。
+- **易错边界**：[ROS 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-selectdb-dbinstance)明确 `Period` 与 `UsedTime` 仅当 `ChargeType` 为 `Prepaid` 时生效且必填；未确定时长就默认选 `Prepaid`，会被要求补齐周期与购买时长；反之，为 `Postpaid` 填写它们也不会使其生效。该判据只来自字段条件，不要据此推断或宣称两种付费方式的价格、性能差异。
+
+`Period` 取 `Year` 或 `Month`，为 string；`UsedTime` 为 integer，不要交换类型；按量付费不把这两个属性当作必填项。
 
 | `Period` | 含义 | 合法 `UsedTime` |
 | --- | --- | --- |
