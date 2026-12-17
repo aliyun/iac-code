@@ -8,8 +8,8 @@
 
 ## 依赖与关联顺序
 
-- Zone 与 VPC 的关联是独立资源 `ALIYUN::PVTZ::ZoneVpcBinder`：`ZoneId`（String）必填、不允许更新，`Vpcs`（List）必填、允许更新，每项含 `VpcId`、`RegionId`（均必填）；绑定列表最多支持 10 个 VPC，关联后该 Zone 才在对应 VPC 内生效（[ZoneVpcBinder 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pvtz-zonevpcbinder)）。
-- 同栈创建时，绑定资源用 `Ref` 引用 Zone 取 `ZoneId`（官方示例即此写法），由 ROS 推导创建顺序；换 Zone 需改 `ZoneId`，属不可更新字段，按替换对待。
+- Zone 与 VPC 的关联是独立资源 `ALIYUN::PVTZ::ZoneVpcBinder`，关联后该 Zone 才在对应 VPC 内生效；同栈创建时，绑定资源用 `Ref` 引用 Zone 取 `ZoneId`（官方示例即此写法），由 ROS 推导创建顺序。换 Zone 会触及绑定资源不允许更新的 `ZoneId`，按替换对待。
+- 绑定输入与“允许更新”边界（含项内 `VpcId`/`RegionId`）、10 个 VPC 上限、留空即解绑全部，以及按环境/条件在两套绑定集合间切换的更新路径判定，见[绑定与按条件切换 Zone 的 VPC 集合](knowledge://clouds/aliyun/products/pvtz/bind-zone-vpcs.md)（[ZoneVpcBinder 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pvtz-zonevpcbinder)）。
 
 ## 配置与更新边界
 
