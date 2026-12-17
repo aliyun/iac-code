@@ -26,10 +26,11 @@
 
 ### 一、创建期输入错误
 
-按 [创建专题](knowledge://clouds/aliyun/products/hdr/create-site-pair.md) 的「必需输入与依赖」「模板参数与绑定」「易错边界」逐项核对（成对必填、绑定、命名/类型/字段最小化、VPC 与可用区条件），规则以创建专题为准，本页只给排查顺序：
+按 [创建专题](knowledge://clouds/aliyun/products/hdr/create-site-pair.md) 的「必需输入与依赖」「模板参数与绑定」「易错边界」逐项核对（成对必填、绑定、命名/类型/字段最小化、VPC 依赖），配对类型与可用区条件按[配对拓扑选型](knowledge://clouds/aliyun/products/hdr/choose-site-pair-topology.md)核对；规则以专题为准，本页只给排查顺序：
 
 - 输入参数、资源标识与输出引用三类问题同时报出时，先查 `Resources` 键名是否误用类型短名（如 `SitePair`）替代调用方指定的逻辑 ID——这会让参数名、`Ref` 与输出目标整体错位；指定方式（含业务名等间接指代）见创建专题「模板参数与绑定」。
 - 修正顺序：先定逻辑 ID，再按约定派生参数名，再逐属性核对 `Ref`，最后核对输出引用目标；只改其中一层会留下悬空引用。
+- 拓扑误配：只填可用区而未确认配对类型、或非跨可用区配对填了可用区，按[配对拓扑选型](knowledge://clouds/aliyun/products/hdr/choose-site-pair-topology.md)的场景条件核对；此类误配不能靠更新修正（全部属性不可更新），按上文处置顺序新建站点对并切换下游 ID 引用，不改值重试。
 
 ### 二、修改了不可更新属性
 

@@ -32,13 +32,13 @@
 
 - 逻辑 ID：`Resources` 下的资源键名用调用方在需求中指代该资源的名称，类型名只出现在 `Type` 字段。业务名、交付环节名等间接指代同样算指定——需求说「某名称对应某产品的某资源类型」时，该名称就是指定的逻辑 ID，不要因为它不像资源名、或没有单独给出逻辑 ID 字段就当作未指定；调用方给出的输出名通常由同一名称派生，可交叉核对词根。资源类型短名（如 `SitePair`）绝不是默认逻辑 ID；仅当需求未以任何名称指代资源时才自拟。取错的连带影响与修正顺序见[排查专题](knowledge://clouds/aliyun/products/hdr/troubleshoot-site-pair.md)。
 - 命名：调用方明确指定的参数名照用；未单独指定的按调用方给出的命名约定派生，常见约定是「资源逻辑 ID 拼接属性原名」，逻辑 ID 用资源键名而非类型名。属性键始终用 ROS 原名，不改写、不翻译。
-- 类型与必填：参数类型按上文资源定义声明；必填输入不设 `Default`，无默认值的参数即为必填输入。
-- 字段最小化：参数定义只保留调用方明确要求的字段，资源级 `Metadata` 与参数内未被要求的 `Description`、`AllowedValues`、`NoEcho`、`AssociationProperty` 等都不自行添加，仅当调用方明确要求时才写入（如指定取值限制用 `AllowedValues`）。该资源通常无需补充任何参数字段；仅多出未要求的 `Description` 也会改变交付的参数集合，可能导致输入参数类复核失败，交付前逐参数对照调用方要求复核。
+- 类型与必填：参数类型按上文资源定义声明；必填输入不设 `Default`，无默认值的参数即为必填输入。必填性只由「无 `Default`」表达，ROS 模板参数不用 `Required` 字段标记必填，不要为表达「必填」而额外添加 `Required: true`。
+- 字段最小化：参数定义只保留调用方明确要求的字段，资源级 `Metadata` 与参数内未被要求的 `Description`、`AllowedValues`、`NoEcho`、`AssociationProperty`、`Required` 等都不自行添加，仅当调用方明确要求时才写入（如指定取值限制用 `AllowedValues`）。该资源通常无需补充任何参数字段；仅多出未要求的 `Description` 或 `Required` 也会改变交付的参数集合，可能导致输入参数类复核失败，交付前逐参数对照调用方要求复核。
 - 绑定与引用：每个属性 `Ref` 为它自己准备的参数，不挪用其他资源的输入；下游 `Outputs` 用 `Fn::GetAtt` 读取资源实际返回属性，不用输入参数替代资源返回值。
 
 ## 条件与输出
 
-- `SitePairType` 是配对类型，官方属性表列出取值 `cloud2cloud`、`zone2zone`（语义与完整定义以官方资源定义为准）。先确认配对类型表示跨可用区容灾，再写入可选的 `PrimarySiteZoneId` / `SecondarySiteZoneId`；非该场景不写这两个字段，也不为「完整性」补可选默认值。`PrimarySiteRegionId` / `SecondarySiteRegionId` 是两侧地域 ID，不能替代可用区字段。
+- 可选的 `SitePairType`、`PrimarySiteZoneId`、`SecondarySiteZoneId` 按配对拓扑成组取舍：先判定跨可用区与否，再定配对类型取值与可用区字段填/省略，不为「完整性」补可选默认值；场景核对、澄清规则与误填后果见[配对拓扑选型](knowledge://clouds/aliyun/products/hdr/choose-site-pair-topology.md)。
 - 创建成功后可用 `Fn::GetAtt` 获取 `SitePairId`（站点配对 ID）、`PrimarySiteId`（主站点 ID）或 `SecondarySiteId`（备站点 ID），例如 `{"Fn::GetAtt": ["<资源逻辑ID>", "SitePairId"]}`；这些 ID 只在资源创建成功后可取。
 - 输出名与引用目标分别核对：输出名符合调用方要求，不代表 `Fn::GetAtt` 的第一个操作数正确；它必须指向调用方指定的那个已声明资源，第二个操作数才是该资源支持的返回属性。其他资源引用这些 ID 时同样引用声明该 SitePair 的资源，不要引用参数或未声明资源。
 

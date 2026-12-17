@@ -37,7 +37,7 @@
 
 - 需要沙箱演练时优先考虑 CDR；要求无客户端侵入、ESSD 云盘或更高单盘复制吞吐时优先考虑云盘异步复制型容灾。
 - 前提冲突时回到官方兼容性说明选择，不强行套用单一技术。
-- 复制技术选择影响的是容灾方案，不直接映射为 `ALIYUN::HDR::SitePair` 的属性。若模板只负责创建站点配对，资源配置判断见 [创建与核对 HDR 站点配对](knowledge://clouds/aliyun/products/hdr/create-site-pair.md)。
+- 复制技术选择影响的是容灾方案，不直接映射为 `ALIYUN::HDR::SitePair` 的属性。若模板只负责创建站点配对，资源配置判断见 [创建与核对 HDR 站点配对](knowledge://clouds/aliyun/products/hdr/create-site-pair.md)；它也不是配对类型 `SitePairType` 的取值来源，跨可用区与否的拓扑决策见 [选择 HDR 站点配对拓扑与配对类型](knowledge://clouds/aliyun/products/hdr/choose-site-pair-topology.md)。
 
 ## 来源
 
