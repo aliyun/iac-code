@@ -22,6 +22,10 @@
 
 ## VSwitch 规划
 
+交换机的 IPv4 网段必须落在所属 VPC 的主网段或已关联的附加网段内，且不能与该 VPC 中其他交换机的网段重叠。先确定父网段再划分子网，候选清单与模板中的网络关系应保持一致，不能混用不同示例的网段。复用已有网络时，以查询到的 VPC 归属和实际主/附加网段为准。
+
+约束参考：[交换机网段](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-vswitch)、[VPC 附加网段](https://help.aliyun.com/zh/vpc/frequently-asked-questions)。
+
 每个可用区建议创建独立 VSwitch，按用途分层：
 
 ```
