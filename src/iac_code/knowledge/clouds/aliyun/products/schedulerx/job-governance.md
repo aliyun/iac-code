@@ -5,6 +5,7 @@
 ## 何时采用
 
 - 任务失败后需要自动重试，或需要控制同一任务的并发实例数。
+- 需要按症状定位故障（未触发、失败后没有自动重试、创建报错、输出取不到）时，检查顺序见[排查任务故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)。
 - 长任务需要超时阈值，并决定超时后仅告警还是终止任务。
 - 需要配置失败、无 worker、成功等通知，或调整任务优先级。
 - `parallel`/`grid` 类任务需要细化子任务队列、分发、消费和子任务重试。
@@ -18,9 +19,10 @@
 
 ## 重试与并发
 
-- `MaxAttempt`：任务失败后的最大重试次数，默认 `0`；`AttemptInterval`：任务失败重试间隔（秒），默认 `30`。开启重试前先确认任务幂等，避免重复消费外部数据或重复调用付费接口。
+- `FailEnable`：中文属性表为「任务是否启用失败重试」，英文摘要写失败告警开关；`FailTimes`：中文为「任务的失败次数」，英文为触发告警的连续失败次数。两种口径下 `FailTimes` 都是失败计数，不是重试次数。需要失败重试时按属性表口径显式启用 `FailEnable`，再配套 `MaxAttempt`/`AttemptInterval`；官方未给 `FailEnable` 默认值，未传值不能推断已启用或已禁用，需核实实际配置。不要凭字段存在或单一描述推断重试或告警已生效，实际作用以控制台任务配置核实（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
+- `MaxAttempt`：任务失败后的最大重试次数，默认 `0`；`AttemptInterval`：任务失败重试间隔（秒），默认 `30`。开关启用后仍需显式给出业务可接受的重试次数；开启重试前先确认任务幂等，避免重复消费外部数据或重复调用付费接口。只调次数或间隔仍不重试时的逐项检查见[排查任务故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)。
 - `TaskMaxAttempt`、`TaskAttemptInterval`：子任务层面的重试次数与间隔，默认均为 `0`；官方描述面向 `parallel`/`grid` 任务。任务级与子任务级重试不是同一层级，不要互相替代。
-- `MaxConcurrency`：最大并发实例数，默认 `1`，范围 `1`–`200`。已有实例仍在运行时不触发新实例，这是调度语义，不是模板错误；它是实例并发，不是 worker 数、线程数或子任务数。
+- `MaxConcurrency`：最大并发实例数，默认 `1`，范围 `1`–`200`。它是实例并发，不是 worker 数、线程数或子任务数；已有实例仍在运行时的触发/跳过行为以官方完整定义为准，排查「未触发」时结合上一实例状态与该上限核对，不把调度语义误判为模板错误。
 - `ConsumerSize`、`DispatcherSize`、`PageSize`、`QueueSize` 分别控制子任务的单机消费线程、分发线程、每次拉取数与队列容量，官方摘要给出 `DispatcherSize` 默认 `5`、`PageSize` 默认 `100`、`QueueSize` 默认 `10000`，`ConsumerSize` 默认值摘录不完整，使用前核对资源文档。只在确有吞吐或队列压力时调整并保留可回滚取值；这些字段面向 `parallel`/`grid`，`grid` 未出现在当前 `ExecuteMode` 枚举中，使用前核对 schema。
 
 ## 超时
@@ -31,20 +33,12 @@
 
 ## 告警与通知
 
-- `FailEnable`：是否启用失败告警；`FailTimes`：触发告警的连续失败次数。
+- 失败告警与失败重试不要混用：`FailEnable`/`FailTimes` 的中英文口径差异、重试判断与核实方式见上文「重试与并发」。配置失败通知时仍需核对应用分组通知渠道与任务级 `SendChannel`，不能凭字段存在推断告警已生效。
 - `MissWorkerEnable`：无可用 worker 时是否告警；`SuccessNoticeEnable`：是否启用成功通知。告警配置应与业务重要性匹配，不能替代 worker 健康和应用分组检查。
 - `SendChannel`：告警发送渠道，`default` 表示应用分组默认渠道；其他渠道取值在本文依据中被截断，不要把局部示例当完整枚举，取值前查[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)。
 - 应用侧的通知渠道与联系人在应用管理中配置，支持短信、邮件、Webhook 和电话；Job 级渠道取值仍以 Job 资源文档为准。告警启用与通知渠道是两个独立决策，启用告警后仍需确认渠道有效。
 - `ContactInfo` 已被官方标记废弃，新配置不要主动使用；需要联系人或通知配置时以当前官方产品文档为准。
 - `Priority`：任务优先级，官方允许值为 `1`、`5`、`10`、`15`，对应低、中、高、非常高。优先级只用于资源争用时表达业务重要性，不要用于修正调度错误。
-
-## 排查顺序
-
-1. 核对 `Namespace` 与 `GroupId` 是否属于同一命名空间，应用分组是否有可用 worker。客户端机器有健康/繁忙状态，默认不向繁忙机器下发任务；所有机器繁忙会导致任务下发失败，无 worker 优先处理接入和健康问题（[应用管理文档](https://help.aliyun.com/zh/schedulerx/schedulerx-serverless/user-guide/application-management)）。
-2. 核对 `JobType`、`ExecuteMode`、`TimeType`、`TimeExpression` 及条件必填字段；类型或时间表达式不匹配时先修正配置，再考虑重试。
-3. 对「未触发」检查 `MaxConcurrency`、上一实例状态和时间表达式；对「重复执行」检查重试配置与任务幂等性。
-4. 对超时和失败告警，结合 `Timeout`、`TimeoutEnable`、`TimeoutKillEnable`、`FailEnable`、`FailTimes` 判断是业务慢、任务卡死还是调度配置问题。
-5. 遇到枚举冲突、截断描述或未覆盖字段，查询[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)或 ROS `GetResourceType`；无法确认时保留调用方取值并如实说明，不要臆造。
 
 ## 官方资料
 
