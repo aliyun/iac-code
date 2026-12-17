@@ -171,8 +171,8 @@ def test_catalog_includes_headless_surfaces_and_excludes_browser_desktop() -> No
     assert len(full) == 88
     assert any(case.name == "permission-cold-recovery-followup" for case in full)
     assert any(case.name == "ros-agent-handoff-reply-contract" for case in full)
-    assert len(live) == 167
-    assert len(run_e2e.CASES) == 255
+    assert len(live) == 167 + len(run_e2e.LOCAL_CASES)
+    assert len(run_e2e.CASES) == 255 + len(run_e2e.LOCAL_CASES)
     assert {case.name for case in full if case.name.startswith("output-limit-")} == {
         "output-limit-" + scenario for scenario in run_e2e.OUTPUT_LIMIT_SCENARIOS
     }
