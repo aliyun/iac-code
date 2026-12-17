@@ -141,17 +141,6 @@ def main(argv):
     if "--execute" not in argv:
         from scripts.ci import run_e2e
 
-        run_e2e.CASES += (
-            run_e2e.Case(
-                CASE,
-                str(Path(__file__).resolve().relative_to(REPO)),
-                ("--execute",),
-                690,
-                "live",
-                live_runner="knowledge_wiki_normal",
-                group="readonly",
-            ),
-        )
         return run_e2e.main(["--case", CASE, *argv])
     parser = argparse.ArgumentParser()
     parser.add_argument("--execute", action="store_true")

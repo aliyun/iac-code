@@ -352,3 +352,18 @@ Wiki 真实 runner 按实际节点验收：购买首轮可以进入候选选择�
 自动召回使用带关联性系数的关键词，完整厂商泛词在检索前过滤；大小写及中英文边界空格变体共享一次计分。全局最多 10 行匹配原文置于既有 XML 块内，按文件显示 `knowledge://` 路径、行号、高亮和截断标记，其余只列行号；不命中不注入。仍受 1200 token／6144 字节预算控制，不注入整页。CLI／Web 的关键词列表保持字符串格式。恢复只复用已完成快照，不因文档或提词版本变化重查、不回写历史；未完成查询可丢弃。新输入仍采用首轮串行、后续异步及迟到隔离规则。
 
 共享 Wiki 使用 `knowledge://` 逻辑路径，可直接传给 `read_file`、`grep`、`glob`；普通物理路径保持兼容。逻辑路径只读，并受知识根目录和现有权限约束。安装位置变化不改变逻辑地址，旧快照继续使用相对文件路径恢复。
+
+## Case-local regression registration
+
+Keep each regression runner, checks and fixtures in `scripts/ci/cases/<scenario>/`.
+Register it with a `case.json` containing `name`, `timeout` (seconds), and
+`live_runner` (`knowledge_wiki_normal` for LLM-only checks, `pipeline_step` for
+read-only pipeline checks). The shared runner loads these into `live`,
+`live-readonly`, `all`, and `--case`; standalone runners delegate to the same
+registration without appending a duplicate. Existing built-in cases are unchanged.
+
+Put offline validator tests in `tests/scripts/cases/<scenario>/test_*.py`, with
+an `__init__.py` in that scenario's test directory so repeated filenames do not
+collide. CI runs them with its normal `pytest tests/` invocation. Verify both
+`run_e2e.py --list --suite live-readonly` and the scenario's offline tests before
+accepting a repair. Registry loading does not start a model or cloud request.
