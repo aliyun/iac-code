@@ -30,6 +30,7 @@
 
 - **有策略 ID/名称不等于已开启访问控制**：只核对 `AclId`、`AclName` 就认定访问控制已生效，会跳过状态与类型检查，进而错误决定是否调整下游访问配置。
 - **查询不等于变更，也不等于请求已放通**：这些字段描述实例侧配置，不代表 ACL 已被改动，也不代表某条真实请求已被允许或拒绝。
+- **ACL 不等于 VPC 授权**：这四个字段不描述 VPC 授权；为专有网络内 ECS/SLB 后端配置授权是 `ALIYUN::ApiGateway::VpcAccessConfig` 的职责，见[排查 VPC 授权配置](knowledge://clouds/aliyun/products/apigateway/vpc-access-troubleshooting.md)，不要把 ACL 查询当作授权已完成。
 - **结果是查询时刻的快照**：对时效敏感的访问决策，先按[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)确认 `RefreshOptions` 与查询时点，避免把旧查询当作当前状态。
 - **四个字段不给出策略条目内容或运行时拦截根因**：策略是否覆盖调用方、匹配顺序与下游链路问题须另查官方资料与运行时诊断，不能从这四个字段推断。
 
