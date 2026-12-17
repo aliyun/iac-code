@@ -35,7 +35,7 @@
 - **组合边界（改标识＋保留默认 `Never`，需核实）**：官方属性表只分别给出「`InstanceId` 允许更新」与「`Never` 栈更新不刷新」，未说明二者叠加后是否按新标识重读。此组合不得承诺输出已切换到新目标或为最新配置，也不反向断言必留旧快照。落地前这样核实：
   - 用[更改集](https://help.aliyun.com/zh/ros/user-guide/create-a-change-set)预览本次更新对该数据源的动作，执行后先看 ROS 栈事件，再比对数据源输出 `InstanceId` 是否等于预期的新标识（数据源返回该字段，是切换最直接的证据），随后用 `VpcId`、`AllConfig` 等 `Fn::GetAtt` 实际返回值与新目标在控制台的配置比对，确认读到的是新目标而非旧快照；`AllConfig` 官方描述为「当前配置」，是否最新仍取决于实际重读结果。
   - 若本次更新必须读到新目标或最新配置，显式设 `RefreshOptions: Always`（官方：栈更新始终刷新）触发重读，不依赖默认 `Never`。`InstanceId` 与 `RefreshOptions` 都标注允许更新，可在同一次栈更新里一并改（标识指向新目标、策略设为 `Always`），避开保留默认 `Never` 的未证实组合；但官方未说明同一次更新中新改的刷新策略是否即刻生效，「已改成 `Always`」也不等于「本次输出必然已切换或最新」，仍按上一条以实际返回值核实，不以「参数已改」代替「输出已切换」。
-  - 所在环境访问不到更改集、控制台或官方页时，该组合只能停在「需核实」：列出待核实项与上述核实方式，不据「字段允许更新」推断叠加结果，也不反复重试抓取。
+  - 核实前，该组合只能停在「需核实」：列出待核实项与上述核实方式，不据「字段允许更新」推断叠加结果。
 - **换目标后的下游对齐（需核实）**：官方属性表对 `InstanceId` 的约束列为「无」，未给出取值校验；新标识是否指向同地域、同账号且可读的实例须先自行确认，查询失败先核对标识、地域与查询权限（见[复用专题](knowledge://clouds/aliyun/products/kafka/kafka-reuse-instance.md)）。数据源输出来自被查询的那一个实例，换目标后 `VpcId`/`VSwitchId`/`ZoneId`、接入点与配额上限可能整体变化；下游表达式写法不变（仍引同一数据源逻辑 ID），取值来源却已换成另一套实例，能否原地吸收新值按各自资源属性表的「允许更新」逐字段判定，不套用数据源的更新标记；不支持修改更新的属性可能触发替换更新（删除后重建、物理 ID 变化，见[替换更新说明](https://help.aliyun.com/zh/ros/user-guide/perform-a-replacement-update-for-a-stack-resource)），执行前用更改集预览下游动作，不能只改查询标识就认为下游已对齐。
 - 两类变更都只作用于查询本身：数据源不创建、不修改、不接管实例，换目标也不迁移、不释放原实例。
 
@@ -59,7 +59,7 @@
 | Topic 配额 | 入参 `TopicQuota` | 输出 `TopicNumLimit` |
 
 - 域名接入点两类资源同名：默认 `DomainEndpoint`、SASL `SaslDomainEndpoint`、SSL `SslDomainEndpoint`。SASL 的 IP 接入点与 VPC 网络 SASL 接入点不在数据源输出列表内（alikafka [GetInstanceList](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/developer-reference/api-alikafka-2019-09-16-getinstancelist) 有 `SaslEndPoint`、`VpcSaslDomainEndpoint`/`VpcSaslEndPoint`），需要时经 API 或控制台读取，不要对数据源取这些属性。
-- `ServiceVersion` 为已部署 Kafka 版本，官方返回值说明列 `0.10.2`、`2.2.0`（非完整枚举）；`AllConfig` 为当前实例配置、`MsgRetain` 为消息保留时长（单位小时，见上方 GetInstanceList 文档），用于核对[部署实例网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)的初始配置是否生效；控制台升降配或定时弹性后也用 `AllConfig` 核对实际预留容量，见[调整 Serverless 实例预留容量](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)。
+- `ServiceVersion` 为已部署 Kafka 版本，官方返回值说明列 `0.10.2`、`2.2.0`（非完整枚举）；`AllConfig` 为当前实例配置、`MsgRetain` 为消息保留时长（单位小时，见上方 GetInstanceList 文档），用于核对[部署实例网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)的初始配置是否生效，迁到新建实例时的逐项核对见[迁移既有实例配置到新建栈管实例](knowledge://clouds/aliyun/products/kafka/kafka-config-migration.md)；控制台升降配或定时弹性后也用 `AllConfig` 核对实际预留容量，见[调整 Serverless 实例预留容量](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)。
 - `VpcId`/`VSwitchId`/`ZoneId` 仅在数据源输出中，对实例资源取这些属性无效，也不是实例顶层创建输入（网络配置在 `DeployOption` 子对象内，见部署专题）。把实例所在网络传给其他资源时这样取值：
 
   ```json

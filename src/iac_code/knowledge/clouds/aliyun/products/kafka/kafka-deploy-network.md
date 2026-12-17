@@ -2,7 +2,7 @@
 
 返回[消息队列Kafka版产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)。
 
-何时采用：希望 `ALIYUN::KAFKA::Instance` 创建后立即完成部署时，在创建属性中填写 `DeployOption`（map），此时部署模式与交换机配置必填。`DeployOption` 在官方属性表中标记为不允许更新，初始部署配置须创建前规划。字段定义以[官方资源定义的 DeployOption 属性](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)为准。
+何时采用：希望 `ALIYUN::KAFKA::Instance` 创建后立即完成部署时，在创建属性中填写 `DeployOption`（map），此时部署模式与交换机配置必填。以既有实例 `AllConfig` 为来源写初始配置时，先按[迁移既有实例配置到新建栈管实例](knowledge://clouds/aliyun/products/kafka/kafka-config-migration.md)逐项核对键名、层级与格式。`DeployOption` 在官方属性表中标记为不允许更新，初始部署配置须创建前规划。字段定义以[官方资源定义的 DeployOption 属性](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)为准。
 
 ## 部署模式与网络依赖
 

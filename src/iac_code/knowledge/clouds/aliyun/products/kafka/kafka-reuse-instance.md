@@ -22,7 +22,7 @@
 
 - **复用**：硬项满足（网络位置一致或互通已核实）、配额达标、生命周期覆盖，且连通/鉴权/余量已另行核实 → 只声明数据源，`InstanceId` 由参数传入，不再声明 `ALIYUN::KAFKA::Instance`；扩容、续费、释放仍由实例所有者负责，删栈不释放栈外实例。
 - **换复用对象（仍属复用）**：把下游核对对象从一套既有实例换到另一套时，生命周期归属不变，只改数据源 `InstanceId`（改参数值或改引用目标），属「更换查询目标」而非「重读同一目标」；`RefreshOptions` 不参与选目标，改标识又保留默认 `Never` 时的输出边界与核实方式见[查询专题](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)「栈更新」一节，新对象仍按上表逐项核对。
-- **转新建**：`DeployType`、`DiskType`、创建入参 `PayType` 栈更新不允许修改（见[创建专题](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)），与应用声明硬冲突时改数据源或参数都无效；或规格/配额上限低于声明下限且升配不可行；或到期早于运行周期且无法续费 → 改用 `ALIYUN::KAFKA::Instance` 同栈新建，下游引用改指新实例资源输出，字段名按查询专题「输出与命名对照」逐字核对；需读回网络位置时数据源 `InstanceId` 改引用新实例输出。可在线调整项（流量规格、分区数、Serverless 预留容量）先核实系列再评估升配路径（见创建、[Serverless 专题](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)）；控制台升配不回写 ROS 模板。
+- **转新建**：`DeployType`、`DiskType`、创建入参 `PayType` 栈更新不允许修改（见[创建专题](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)），与应用声明硬冲突时改数据源或参数都无效；或规格/配额上限低于声明下限且升配不可行；或到期早于运行周期且无法续费 → 改用 `ALIYUN::KAFKA::Instance` 同栈新建，下游引用改指新实例资源输出，字段名按查询专题「输出与命名对照」逐字核对；把既有配置迁到新实例时，快照与创建属性的逐项核对及原实例只读边界见[配置迁移专题](knowledge://clouds/aliyun/products/kafka/kafka-config-migration.md)；需读回网络位置时数据源 `InstanceId` 改引用新实例输出。可在线调整项（流量规格、分区数、Serverless 预留容量）先核实系列再评估升配路径（见创建、[Serverless 专题](knowledge://clouds/aliyun/products/kafka/kafka-serverless-capacity.md)）；控制台升配不回写 ROS 模板。
 - **需额外核实**：需求未声明、输出未覆盖或语义不确定的项，先核实再落到复用或转新建，不默认复用也不默认新建。
 
 ## 需额外核实项与查询入口

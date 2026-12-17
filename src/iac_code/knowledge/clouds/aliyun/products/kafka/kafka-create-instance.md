@@ -2,7 +2,7 @@
 
 返回[消息队列Kafka版产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)。
 
-何时采用：需要随栈新建实例、由 ROS 管理其生命周期时声明 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）。创建即产生费用，删除栈会释放实例；只是读取已有实例的配置或接入点时不要重复创建计费资源，改用数据源，见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)，复用判定见[复用 Kafka 实例还是转新建](knowledge://clouds/aliyun/products/kafka/kafka-reuse-instance.md)。类型与引用规则见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)「关键操作判断」，参数键名与固定取值见[外部输入专题](knowledge://clouds/aliyun/products/kafka/kafka-external-input-binding.md)。
+何时采用：需要随栈新建实例、由 ROS 管理其生命周期时声明 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）。创建即产生费用，删除栈会释放实例；只是读取已有实例的配置或接入点时不要重复创建计费资源，改用数据源，见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)，复用判定见[复用 Kafka 实例还是转新建](knowledge://clouds/aliyun/products/kafka/kafka-reuse-instance.md)，从既有实例迁入配置的快照核对见[迁移既有实例配置到新建栈管实例](knowledge://clouds/aliyun/products/kafka/kafka-config-migration.md)。类型与引用规则见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)「关键操作判断」，参数键名与固定取值见[外部输入专题](knowledge://clouds/aliyun/products/kafka/kafka-external-input-binding.md)。
 
 ## 选型查阅路径（按决策先后）
 
