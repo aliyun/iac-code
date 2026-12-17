@@ -1388,6 +1388,22 @@ class _ActiveModelStopCase:
         queue.put((safety.safe, safety.reason))
 
 
+async def _wait_for_model_event(event: asyncio.Event, active: asyncio.Task) -> None:
+    # Startup commits real checkpoints and backups. Wait for the boundary, not
+    # a three-second disk budget; still surface an early runner failure at once.
+    ready = asyncio.create_task(event.wait())
+    try:
+        done, _ = await asyncio.wait((active, ready), timeout=15, return_when=asyncio.FIRST_COMPLETED)
+        if active in done:
+            active.result()
+        assert ready in done, (
+            "Runner exited before the model boundary" if active in done else "Model boundary timed out"
+        )
+    finally:
+        ready.cancel()
+        await asyncio.gather(ready, return_exceptions=True)
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "standard_provider,fault",
@@ -1619,7 +1635,7 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
     resumed = None
     control_service = None
     try:
-        await asyncio.wait_for(model.entered.wait(), timeout=3)
+        await _wait_for_model_event(model.entered, active)
         if upstream_wiki and not inline_wiki:
             assert offer_keywords(
                 {**keyword_identity, "contextId": "ctx-1", "keywords": [{"text": "Offline", "relevance": 1.0}]}
@@ -1629,7 +1645,7 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
             "model-publish-interrupted",
             "partial-tool-publish-interrupted",
         ):
-            await asyncio.wait_for(model.publication_entered.wait(), timeout=3)
+            await _wait_for_model_event(model.publication_entered, active)
         if wiki_fault == "wiki":
             assert len(model.wiki_requests) == 1
             work = runner._step_executor.current_agent_loop._wiki_work
