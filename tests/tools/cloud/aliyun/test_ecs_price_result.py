@@ -19,6 +19,8 @@ def test_step_price_keeps_actual_total_and_each_component_without_mutating_input
         "PriceUnit": "Month",
         "Period": 1,
         "TradePrice": 152.75,
+        "OriginalPrice": 596.96,
+        "PriceNote": "OriginalPrice 为参考原价，仅 TradePrice 计入应付合计。",
         "DetailInfos": {
             "DetailInfo": [
                 {"Resource": "instanceType", "TradePrice": 134.78},
@@ -58,6 +60,36 @@ def test_missing_actual_price_is_not_replaced_with_list_price_or_savings(ecs_pri
     assert result["DetailInfos"]["DetailInfo"][1]["TradePrice"] is None
     assert "OriginalPrice" not in str(result)
     assert "DiscountPrice" not in str(result)
+
+
+@pytest.mark.parametrize("action", ["DescribePrice", "DescribePrices"])
+@pytest.mark.parametrize(("trade", "original"), [(0, 0), ("0", "20.00"), (0.1, "0.25")])
+def test_reference_uses_the_same_quote_and_preserves_zero(ecs_price_body, action, trade, original) -> None:
+    price = ecs_price_body["PriceInfo"]["Price"]
+    price.update(TradePrice=trade, OriginalPrice=original)
+    result = project_step_result("ecs", action, {}, ecs_price_body)
+    assert result["TradePrice"] == trade
+    assert result["OriginalPrice"] == original
+    assert "DiscountPrice" not in result
+
+
+@pytest.mark.parametrize("field", ["TradePrice", "OriginalPrice"])
+@pytest.mark.parametrize("bad", [None, True, False, "", "unknown", "-1", -1, "NaN", float("inf"), [], {}])
+def test_invalid_amount_cannot_enable_reference_or_fallback(ecs_price_body, field, bad) -> None:
+    ecs_price_body["PriceInfo"]["Price"][field] = bad
+    result = project_step_result("ecs", "DescribePrices", {}, ecs_price_body)
+    assert result["TradePrice"] == (152.75 if field == "OriginalPrice" else None)
+    assert "OriginalPrice" not in result
+    assert "PriceNote" not in result
+    assert "DiscountPrice" not in result
+
+
+def test_missing_original_is_not_reconstructed_from_savings_or_components(ecs_price_body) -> None:
+    ecs_price_body["PriceInfo"]["Price"].pop("OriginalPrice")
+    result = project_step_result("ecs", "DescribePrice", {}, ecs_price_body)
+    assert result["TradePrice"] == 152.75
+    assert "OriginalPrice" not in result
+    assert "PriceNote" not in result
 
 
 @pytest.mark.parametrize("amount", [0, "0.00000001", None])
