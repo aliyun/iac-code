@@ -1,6 +1,7 @@
 """The Web HTTP turn rejects ROS stack roles before reaching Alibaba Cloud."""
 
 import asyncio
+from contextlib import aclosing
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -92,13 +93,16 @@ async def test_web_turn_rejects_ros_ram_role_before_cloud_client(tmp_path, monke
             session.pending_llm_title = False
             sent = await http.post(f"/api/sessions/{session_id}/messages", json={"text": "delete fake stack"})
             assert sent.status_code == 202
-            for _ in range(200):
-                events = session.events.replay_after(0)
-                if any(event["type"] == "turn.done" for event in events):
-                    break
-                await asyncio.sleep(0.01)
-            else:
-                pytest.fail("Web turn did not finish")
+
+            async def completed_events():
+                async with aclosing(session.events.stream_after(0)) as stream:
+                    async for event in stream:
+                        if event["type"] == "turn.done":
+                            return session.events.replay_after(0)
+                pytest.fail("Web event stream ended before turn.done")
+
+            # This checks rejection semantics, not disk/Windows scheduling speed.
+            events = await asyncio.wait_for(completed_events(), timeout=15)
 
     results = [event["payload"] for event in events if event["type"] == "tool.result"]
     assert len(results) == 1
