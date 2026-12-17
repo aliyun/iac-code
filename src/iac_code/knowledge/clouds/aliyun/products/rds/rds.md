@@ -6,8 +6,9 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 - 选型闭合在调用方点名的产品、对象与操作（创建/只读查询）内；「流水线、交付、发布、暂停」等流程词只描述调用方业务，不新增资源或输入，也不为这些流程词检索或阅读其他云产品页面。只读查询既有实例只声明 `DATASOURCE::RDS::DBInstance`；要创建并由资源栈管理生命周期才用 `ALIYUN::RDS::DBInstance`。
 - 输入、必填项与返回属性按各类型官方 ROS 定义（`GetResourceType` 或 schema 页）逐类型核对，不套用其他类型；动态可售、变配范围与运行态以产品 API 和购买页为准。
-- 资源逻辑 ID、参数名、条件名、输出名与条件分支以调用方明确给出的为准，未指定时按其命名规则声明，本库不定义通用命名或条件规则；`Properties` 键用官方属性名，不用属性名或类型名改写调用方命名。
-- 本页与专题已标注核实的输入、返回属性可直接采用，无需再联网复核；官方链接用于溯源与未覆盖细节。文档或元数据查询临时失败（含域名解析失败）按临时故障处理，标注未核实，不反复重查或重试，不据此判定类型或 API 不支持。
+- 资源逻辑 ID、参数名、条件名、输出名与条件分支以调用方明确给出的为准，未指定时按其命名规则声明，本库不定义通用命名或条件规则。调用方用「某名称对应某产品的某资源」指定对象时，该名称就是资源逻辑 ID，不是可忽略的流程词；声明资源以及设置 `Ref` 或 `Fn::GetAtt` 的引用目标时都沿用该 ID，不得改用资源类型短名。调用方要求按「逻辑 ID＋属性原名」命名参数时，前缀同样沿用该 ID。`Properties` 键用官方属性名，不用属性名或类型名改写调用方命名。
+- 按「主入口对应资源小节 → 该小节专题 → 官方定义」的顺序查证。本页与专题已明确所需类型、必填输入、参数类型及返回或引用方式时，停止扩展检索，不再读取通用模板页、其他产品或同类资源定义；官方链接用于溯源与未覆盖细节。
+- 文档或元数据查询临时失败（含域名解析失败）时，已读资料足够则据其继续，未覆盖项标注未核实；不反复重查或重试，不改用其他产品的定义填补，也不据此判定类型或 API 不支持。
 
 ## 新建实例与规格、存储、IO 选型
 
@@ -37,4 +38,4 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 通过 ROS 为数据库账号授权
 
-`ALIYUN::RDS::AccountPrivilege` 为账号授予数据库访问权限，必填 `DBInstanceId`、`AccountName`、`DBName`、`AccountPrivilege`（均字符串），账号与数据库须先就绪。多库授权配对、权限取值与引擎支持、同栈 `DependsOn` 顺序见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
+`ALIYUN::RDS::AccountPrivilege` 为普通账号逐库授权，必填 `DBInstanceId`、`AccountName`、`DBName`、`AccountPrivilege`（均字符串），账号与数据库须先就绪。权限值须按目标实例引擎选择，PostgreSQL 还须核对存储形态；组合不匹配时改选该分支允许值，支持范围不明时先核实，不能跨引擎套用。多库配对、选值条件与不匹配排查、同栈 `DependsOn` 顺序见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
