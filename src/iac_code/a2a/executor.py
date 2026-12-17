@@ -4535,11 +4535,51 @@ class IacCodeA2AExecutor(AgentExecutor):
                             task_id=response.task_id,
                             context_id=response.context_id,
                         )
-                        async for event in runtime.agent_loop.resume_permission_boundary(record):
+                        recovery_stream = runtime.agent_loop.resume_permission_boundary(record)
+                        recovered_permission = None
+
+                        async def persist_recovered_permission(pending: Any) -> None:
+                            # This request owns a restored runtime, not the live
+                            # Normal continuation. Seal consumed results and the
+                            # next wait before its backup/card become visible.
+                            resolve_restored_boundary()
+                            pending.checkpoint_store.mark_suspended(pending.boundary_id)
+                            await _persist_normal_permission_snapshot_request(
+                                cwd=context_record.cwd,
+                                session_id=context_record.session_id,
+                                pending=pending,
+                                handoff_proven=self._normal_handoff_has_state_proof(
+                                    cwd=context_record.cwd, session_id=context_record.session_id
+                                ),
+                            )
+
+                        async for event in recovery_stream:
                             assistant_final.observe(event)
                             if assistant_final.failed:
                                 normal_stream_failed = True
                                 continue
+                            if (
+                                isinstance(event, PermissionRequestEvent)
+                                and self._permission_resolver is None
+                                and not self._auto_approve_permissions
+                            ):
+                                recovered_permission = await publish_interactive_permission_boundary(
+                                    event_queue,
+                                    permission_event=event,
+                                    permission_input_registry=self._permission_input_registry,
+                                    task_id=response.task_id,
+                                    context_id=response.context_id,
+                                    iac_code_session_id=context_record.session_id,
+                                    permission_wait_cwd=context_record.cwd,
+                                    permission_wait_backup_service=self._backup_service,
+                                    permission_wait_metrics=self._metrics,
+                                    before_permission_backup=persist_recovered_permission,
+                                    record_expected_backup_generation=(
+                                        self._task_store.record_expected_permission_backup_generation
+                                    ),
+                                    wait_for_response=False,
+                                )
+                                break
                             text_chunk = await publish_stream_event(
                                 event_queue,
                                 task_id=response.task_id,
@@ -4559,7 +4599,12 @@ class IacCodeA2AExecutor(AgentExecutor):
                                 task.output_text.append(text_chunk)
                             normal_stream_failed = assistant_final.failed
                         normal_stream_failed = assistant_final.failed
-                        if not normal_stream_failed:
+                        if recovered_permission is not None:
+                            try:
+                                await recovery_stream.aclose()
+                            finally:
+                                await self._permission_input_registry.complete(recovered_permission)
+                        elif not normal_stream_failed:
                             normal_final_assistant_text = assistant_final.text
                             normal_turn_finished = True
                 finally:

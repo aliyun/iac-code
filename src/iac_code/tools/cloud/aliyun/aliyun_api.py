@@ -1219,7 +1219,7 @@ class AliyunApi(BaseCloudApi):
         return cred.region_id if cred else ""
 
     def prepare_invocation_input(self, tool_input: Mapping[str, Any]) -> dict[str, Any]:
-        """Bind the configured local region before invocation hashing and permission resolution."""
+        """Apply local defaults and pure API adapters before invocation hashing and approval."""
 
         try:
             prepared = copy.deepcopy(dict(tool_input))
@@ -1231,7 +1231,9 @@ class AliyunApi(BaseCloudApi):
             except Exception:
                 region = DEFAULT_REGION
             prepared["region_id"] = region if isinstance(region, str) and region else DEFAULT_REGION
-        return prepared
+        from iac_code.tools.cloud.aliyun.api_hooks import normalize_invocation_input
+
+        return normalize_invocation_input(prepared)
 
     def is_read_only(self, input: dict | None = None) -> bool:
         if input is None:
