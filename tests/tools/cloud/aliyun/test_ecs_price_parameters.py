@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from iac_code.tools.cloud.aliyun.aliyun_api import _normalize_runtime_input, _with_canonical_runtime_product
+from iac_code.tools.cloud.aliyun.aliyun_api import AliyunApi, _normalize_runtime_input, _with_canonical_runtime_product
 from iac_code.tools.cloud.aliyun.api_contract import ApiContractError
 from iac_code.tools.cloud.aliyun.api_hooks import normalize_parameters, run_hooks
 
@@ -146,6 +146,8 @@ def test_price_action_alias_normalizes_with_parameters_on_a_copy(product: str) -
     assert normalized["action"] == "DescribePrice"
     assert normalized["params"] == {"SystemDisk.Size": 60, "PriceUnit": "Month", "Period": 1}
     assert _normalize_runtime_input(normalized) == normalized
+    prepared = AliyunApi().prepare_invocation_input(tool_input)
+    assert prepared["action"] == normalized["action"] and prepared["params"] == normalized["params"]
     assert tool_input == original
 
 
