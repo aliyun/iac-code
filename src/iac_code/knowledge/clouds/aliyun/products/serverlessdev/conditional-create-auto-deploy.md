@@ -14,11 +14,11 @@
 
 ### 前置：先定资源选择
 
-项目创建与自动部署都由 `ALIYUN::ServerlessDev::Project` 这一种资源承担；默认环境与部署记录是非空 `Spec.TemplateConfig` 触发的平台侧动作。现有官方资料未提供独立的「环境」或「部署」ROS 资源类型，不要寻找或虚构这类声明来解释部署，也不要改用其他资源类型。选型总览见[入口「核心选型」](knowledge://clouds/aliyun/products/serverlessdev/serverlessdev.md)。
+项目创建与自动部署都由 `ALIYUN::ServerlessDev::Project` 这一种资源承担；默认环境与部署记录是非空 `Spec.TemplateConfig` 触发的平台侧动作。现有官方资源目录摘录只列出该类型，未见独立的「环境」或「部署」ROS 资源类型；不要寻找或虚构这类声明来解释部署，也不要改用其他资源类型，存疑时查 ROS `GetResourceType`。选型总览见[入口「核心选型」](knowledge://clouds/aliyun/products/serverlessdev/serverlessdev.md)。
 
 ### ① 条件实际结果与本次生效的声明
 
-核对本次栈使用的模板、输入参数与资源事件，确认条件的实际结果和已创建项目的逻辑 ID：预期环境不等于实际传入值。拆成多个项目声明时还要检查条件是否重叠——另一个条件成立的声明可能才带有模板配置。资源 `Condition` 只决定项目是否创建，不是部署开关。仅当需要 `Conditions` 与 `Fn::Equals` 的基础写法时，读[输出项目信息与按条件创建](knowledge://clouds/aliyun/products/serverlessdev/outputs-and-conditions.md)的「按条件创建项目」。
+核对本次栈使用的模板、输入参数与资源事件，确认条件的实际结果和已创建项目的逻辑 ID：预期环境不等于实际传入值。拆成多个项目声明时还要检查条件是否重叠——另一个条件成立的声明可能才带有模板配置；重叠也让同名声明同时进入创建，若多个声明共用同一 `Name`，名称冲突按[输出项目信息与按条件创建](knowledge://clouds/aliyun/products/serverlessdev/outputs-and-conditions.md)「同名多声明的取舍」处理。资源 `Condition` 只决定项目是否创建，不是部署开关。仅当需要 `Conditions` 与 `Fn::Equals` 的基础写法时，读[输出项目信息与按条件创建](knowledge://clouds/aliyun/products/serverlessdev/outputs-and-conditions.md)的「按条件创建项目」。
 
 ### ② 该声明的模板配置是否非空、`TemplateName` 是否填写
 
@@ -54,9 +54,9 @@
 - **所有会创建的环境都只建项目**：保留一个带创建条件的声明，省略 `Spec.TemplateConfig`。
 - **两种模式按环境并存**：一种可直接采用的设计是用两个互斥创建条件，分别声明不带模板配置和带有效模板配置的项目。创建开关仍由资源级 `Condition` 表达，部署开关由对应声明是否包含非空 `Spec.TemplateConfig` 表达；这是基于已证实机制的设计选择，不是官方要求的唯一写法。
 
-拆分的代价是不同模式使用不同资源逻辑 ID，下游引用和输出必须随之调整，不能假定始终存在一个固定项目资源。两个条件必须严格互斥，并检查未命中任何条件的环境是否符合预期。`Name` 的唯一性约束仍然有效；只有两个声明每次至多创建一个时，才可复用同一名称输入。若通过修改环境参数切换模式，变化的是参与创建的逻辑资源，不应理解为在原项目上无损切换部署开关，存量项目与环境的去留须另行评估。
+拆分的代价是不同模式使用不同资源逻辑 ID，下游引用和输出必须随之调整，不能假定始终存在一个固定项目资源。两个条件必须严格互斥，并检查未命中任何条件的环境是否符合预期。`Name` 的唯一性约束仍然有效：条件只决定是否创建、不豁免唯一性（[创建项目与命名规划](knowledge://clouds/aliyun/products/serverlessdev/create-project.md)「命名约束」）；只有能证明两个声明每次至多创建一个时，才可复用同一名称输入，否则各取不同合法名称，完整判据见[输出项目信息与按条件创建](knowledge://clouds/aliyun/products/serverlessdev/outputs-and-conditions.md)「同名多声明的取舍」。若通过修改环境参数切换模式，变化的是参与创建的逻辑资源，不应理解为在原项目上无损切换部署开关，存量项目与环境的去留须另行评估。
 
-以下为局部片段，不是完整模板。`development`、`production` 只是常见示例值，不是完整环境枚举；其他取值会使两个示例条件都不成立：
+以下为局部片段，不是完整模板。`development`、`production` 只是常见示例值，不是完整环境枚举；其他取值会使两个示例条件都不成立。片段中两个声明共用 `ProjectName`，只有上述互斥证明成立时才可这样复用名称输入，否则各取不同合法名称：
 
 ```json
 "Conditions": {
