@@ -31,7 +31,7 @@
 
 ## 服务端加密
 
-- 通过 `ServerSideEncryptionConfiguration` 为 Bucket 配置默认服务端加密规则；常见方式包括 SSE-OSS（如 AES256）与依赖 KMS 的 SSE-KMS，具体字段和取值以[数据加密](https://help.aliyun.com/zh/oss/user-guide/data-encryption/)与[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket) 为准。
+- 通过 `ServerSideEncryptionConfiguration.SSEAlgorithm` 为 Bucket 配置默认服务端加密规则；SSE-OSS 使用 `AES256`，SSE-KMS 依赖 KMS，具体字段和取值以[数据加密](https://help.aliyun.com/zh/oss/user-guide/data-encryption/)与[资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-oss-bucket) 为准。
 - 选择 KMS 方式前确认 KMS 服务与密钥已就绪，避免部署后才暴露依赖。
 
 ## 跨区域复制
