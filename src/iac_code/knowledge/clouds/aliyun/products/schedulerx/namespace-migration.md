@@ -7,6 +7,7 @@
 - 调用方请求修改既有命名空间的描述（`Description`），或把描述改绑到另一个输入参数。
 - 调用方要求修改名称（`Name`）或 UID（`Uid`），需要判断这属于迁移而非原地更新。
 - 调用方要求既有命名空间资源或其输出按某个既有条件启用，或改造既有模板中的命名空间部分。
+- 条件切换新建与复用时见[按环境复用或条件创建命名空间](knowledge://clouds/aliyun/products/schedulerx/namespace-environment-reuse.md)。
 - 修改后出现创建/更新报错、资源未创建或输出异常时，先按[排查命名空间创建与任务归属](knowledge://clouds/aliyun/products/schedulerx/namespace-troubleshooting.md)定位，再决定是否继续最小差异修改。
 
 ## 依赖与准备

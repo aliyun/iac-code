@@ -6,7 +6,7 @@
 
 先看 ROS 栈事件中实际失败的资源，再核对任务与应用分组的实际归属；栈最终成功不能证明归属正确。`ALIYUN::SchedulerX::Namespace` 自身失败时先查名称与显式 UID，不先改任务；命名空间已存在或已创建而任务失败、归属不符时，再查任务绑定与分组归属。复用栈外命名空间时，无论栈内引用是否完整，都要先确认外部资源存在及其实际 UID。
 
-若栈成功但 Namespace 或 Job 根本未创建，先核对资源 `Condition` 的实际定义，以及依赖该资源的输出是否按同一业务条件启用。条件为 `false` 时不创建资源，不能按 UID 冲突或归属错误处理；条件与输出的通用排查见[排查任务故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)，语义依据[资源（Resources）](https://help.aliyun.com/zh/ros/user-guide/resources)与[条件（Conditions）](https://help.aliyun.com/zh/ros/user-guide/conditions)。确认资源确实进入创建流程后，再使用下表。
+若栈成功但 Namespace 或 Job 根本未创建，先核对资源 `Condition` 的实际定义，以及依赖该资源的输出是否按同一业务条件启用；复用与新建按条件切换时，还要核对 AppGroup/Job 绑定是否随同一条件切换，见[按环境复用或条件创建命名空间](knowledge://clouds/aliyun/products/schedulerx/namespace-environment-reuse.md)。条件为 `false` 时不创建资源，不能按 UID 冲突或归属错误处理；条件与输出的通用排查见[排查任务故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)，语义依据[资源（Resources）](https://help.aliyun.com/zh/ros/user-guide/resources)与[条件（Conditions）](https://help.aliyun.com/zh/ros/user-guide/conditions)。确认资源确实进入创建流程后，再使用下表。
 
 ## 症状到检查与处置的分支
 

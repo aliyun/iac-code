@@ -12,7 +12,7 @@
 ## 依赖与准备
 
 - 修改对象是调用方模板中已声明的 `ALIYUN::SchedulerX::Job`，以调用方提供的原始模板为唯一基线；缺少基线时先向调用方索取当前模板，不凭记忆重建。
-- 任务归属（`Namespace`、`GroupId`）与 worker 可用性不因本次编辑改变，归属依赖与复用选择见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)。
+- 任务归属（`Namespace`、`GroupId`）与 worker 可用性不因本次编辑改变，归属依赖与复用选择见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)；同一模板按环境切换命名空间来源时，先读[按环境复用或条件创建命名空间](knowledge://clouds/aliyun/products/schedulerx/namespace-environment-reuse.md)。
 
 ## 允许更新不等于应当修改
 
