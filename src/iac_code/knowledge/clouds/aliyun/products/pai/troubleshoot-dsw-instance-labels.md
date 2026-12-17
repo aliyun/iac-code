@@ -48,4 +48,4 @@
 5. 修正后回读整组标签并重新校验，不要只修正第一个违规项。
 6. 所有标签均满足已列条件但仍失败时，停止把标签当作唯一原因，转查必填字段、取值来源、账号权限与运行时条件，见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)与[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)。
 
-`Labels` 同时出现在创建资源与数据源输出集合中，可用于回读已配置标签，但输出查询不能绕过创建时输入校验；只读查询边界见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。
+`Labels` 同时出现在创建资源与数据源输出集合中，可用于回读已配置标签，但输出查询不能绕过创建时输入校验；只读查询边界见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。栈外改过标签后本栈更新仍读到旧 `Labels`，先按该专题的刷新判别核对 `RefreshOptions`（缺省 `Never` 不随栈更新重查），不要据此判定标签写入失败或重建实例。

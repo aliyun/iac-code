@@ -31,7 +31,7 @@
 
 ## 复用已有实例：只读核对现状
 
-复用栈外已有 DSW 实例时，用 `DATASOURCE::PaiDswApi::Instance` 按 `InstanceId` 查询，经 `Fn::GetAtt` 读取 `PaymentType`（官方描述为「资源的支付类型」）核对当前计费方式，再对照上述适用条件判断是否匹配负载的时长与稳定性（[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)）。查询输入、刷新策略与输出集合见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)，本页不重复。
+复用栈外已有 DSW 实例时，用 `DATASOURCE::PaiDswApi::Instance` 按 `InstanceId` 查询，经 `Fn::GetAtt` 读取 `PaymentType`（官方描述为「资源的支付类型」）核对当前计费方式，再对照上述适用条件判断是否匹配负载的时长与稳定性（[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)）。查询输入、刷新策略与输出集合见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)，本页不重复。栈外刚改过计费方式时，缺省 `RefreshOptions: Never` 的数据源在本栈更新后仍返回上次查询时点的 `PaymentType`，据此下结论会误判「计费与负载不匹配」；先按该专题的刷新判别确认结果时点，再决定是否调整购买方式。
 
 - `PaymentType` 的返回取值集合在官方摘录中未列出：核对现状时读取查询实际返回的值，再对照本页适用条件判断；不预设返回值字面量，也不把某个固定字符串当作包年包月或按量的判据写进模板的条件、输出或校验。取值含义以[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)与 PAI 计费文档为准。
 - 数据源只读，不创建、修改实例或改变计费方式；核对现状不等于变更。
