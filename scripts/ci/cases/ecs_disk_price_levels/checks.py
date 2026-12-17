@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from decimal import Decimal
 
 from iac_code.tools.cloud.aliyun.api_hooks import normalize_parameters
@@ -93,12 +94,23 @@ def row_levels(row: dict):
     """Prefer the local clause, then a dedicated disk row, then the enclosing text."""
     fields = [str(row.get(field, "")) for field in ("resource_type", "product", "purpose", "recommended_spec")]
     role = disk_roles(" ".join(fields[:2]))
+    parsed = []
     for field in fields:
+        levels = []
         for section in re.split(r"[;；。\n]", field):
             for chunk in re.split(r"[,，、+/／与和及]", section):
                 for level in re.findall(r"PL[0-3]", chunk.upper()):
                     labels = disk_roles(chunk) or role or disk_roles(section) or disk_roles(field)
-                    yield labels or disk_roles(" ".join(fields)), level
+                    levels.append((labels or disk_roles(" ".join(fields)), level))
+        parsed.append((field, levels))
+    explicit = {(next(iter(labels)), level) for _, levels in parsed for labels, level in levels if len(labels) == 1}
+    for field, levels in parsed:
+        # A role-free shorthand may repeat this row's complete, explicit disk
+        # levels. Do not infer roles from their order or from another row.
+        if levels and not disk_roles(field) and all(len(labels) > 1 for labels, _ in levels):
+            if Counter(level for _, level in levels) == Counter(level for _, level in explicit):
+                continue
+        yield from levels
 
 
 def disk_labels(detail: dict, key: tuple) -> bool:

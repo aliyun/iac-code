@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 from iac_code.tools.cloud.aliyun.api_hooks import normalize_parameters
 from scripts.ci.cases.ecs_disk_price_levels.checks import amount_in_budget, check_cards, disk_labels, quote_key
 
@@ -90,6 +92,42 @@ def test_combined_disks_and_separate_disk_referring_to_another():
     assert not disk_labels(card, ("PL1", "PL0"))
     default = {"purpose": "系统盘取接口默认", "recommended_spec": "40 GiB ESSD"}
     assert not disk_labels({"resource_inventory": [default], "decision_notes": ["PL1"]}, ("PL1", None))
+
+
+@pytest.mark.parametrize("explicit_field", ["purpose", "recommended_spec"])
+def test_unlabeled_shorthand_can_repeat_the_same_rows_complete_explicit_levels(explicit_field):
+    summary_field = "recommended_spec" if explicit_field == "purpose" else "purpose"
+    row = {
+        "product": "ECS",
+        explicit_field: "系统盘 40 GiB cloud_essd PL1；数据盘 100 GiB cloud_essd PL0",
+        summary_field: "40 GiB ESSD PL1 + 100 GiB ESSD PL0",
+    }
+    card = {"resource_inventory": [row]}
+    assert disk_labels(card, ("PL1", "PL0"))
+    assert not disk_labels(card, ("PL0", "PL1"))
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        "40 GiB ESSD PL1 + 100 GiB ESSD PL2",
+        "40 GiB ESSD PL1 + 100 GiB ESSD PL1",
+        "40 GiB ESSD PL1",
+        "系统盘 40 GiB PL0；数据盘 100 GiB PL1",
+        "系统盘 40 GiB PL1；数据盘 100 GiB PL1",
+        "系统盘和数据盘均为 PL1",
+    ],
+)
+def test_shorthand_does_not_hide_new_missing_or_conflicting_levels(summary):
+    row = {"purpose": "系统盘 40 GiB PL1；数据盘 100 GiB PL0", "recommended_spec": summary}
+    assert not disk_labels({"resource_inventory": [row]}, ("PL1", "PL0"))
+
+
+def test_ambiguous_disk_roles_cannot_borrow_assignments_from_another_row():
+    ambiguous = {"purpose": "系统盘与数据盘", "recommended_spec": "40 GiB PL1 + 100 GiB PL0"}
+    explicit = {"purpose": "系统盘 40 GiB PL1；数据盘 100 GiB PL0"}
+    assert not disk_labels({"resource_inventory": [ambiguous]}, ("PL1", "PL0"))
+    assert not disk_labels({"resource_inventory": [explicit, ambiguous]}, ("PL1", "PL0"))
 
 
 def test_hourly_amount_cannot_mask_the_monthly_total():
