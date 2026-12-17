@@ -56,6 +56,52 @@ def test_matched_row_must_precede_the_card():
     assert not evidence([card, query], [target])
 
 
+def test_auto_wiki_and_file_reads_are_equivalent_without_case_keywords():
+    fields = "DescribeInstanceTypes InstanceTypeId CpuCoreCount MemorySize"
+    guide = "clouds/aliyun/products/ecs/sizing.md"
+    block = f'<knowledge_search_results source="runtime">knowledge://{guide}\n- 3: {fields}</knowledge_search_results>'
+    record = {
+        "attributes": {
+            "gen_ai.span.kind": "LLM",
+            "gen_ai.input.messages": json.dumps([{"role": "user", "parts": [{"type": "text", "content": block}]}]),
+        }
+    }
+    assert lookup_evidence([], {}, [record])["instance sizing guidance reached planning"]
+    call = {"id": "read", "name": "read_file", "input": {"path": "knowledge://" + guide}}
+    results = {"read": {"is_error": False, "content": fields}}
+    assert lookup_evidence([call], results)["instance sizing guidance reached planning"]
+    assert not lookup_evidence([], {}, [record])["target row verified"]
+
+
+def test_missing_failed_or_late_guidance_cannot_pass_delivery_check():
+    fields = "DescribeInstanceTypes InstanceTypeId CpuCoreCount MemorySize"
+    guide = "clouds/aliyun/products/ecs/sizing.md"
+    block = f'<knowledge_search_results source="runtime">knowledge://{guide}\n{fields}</knowledge_search_results>'
+    call = {"id": "read", "name": "read_file", "input": {"path": "knowledge://" + guide}}
+    card = {"id": "card", "name": "show_candidate_detail"}
+    results = {"read": {"is_error": False, "content": fields}}
+    assert not lookup_evidence([card, call], results)["instance sizing guidance reached planning"]
+    assert not lookup_evidence([call], {"read": {"is_error": True, "content": fields}})[
+        "instance sizing guidance reached planning"
+    ]
+    for helper, content, late in [
+        (True, block, False),
+        (False, f"knowledge://{guide}\n{fields}", False),
+        (False, block, True),
+    ]:
+        parts = [{"type": "text", "content": content}]
+        if late:
+            parts.insert(0, {"type": "tool_call", "name": "show_candidate_detail"})
+        record = {
+            "attributes": {
+                "gen_ai.span.kind": "LLM",
+                "gen_ai.system_instructions": "Wiki keyword extraction" if helper else "",
+                "gen_ai.input.messages": json.dumps([{"parts": parts}]),
+            }
+        }
+        assert not lookup_evidence([], {}, [record])["instance sizing guidance reached planning"]
+
+
 def test_effective_override_wins_over_default():
     resource = {"Type": "ALIYUN::ECS::Instance", "Properties": {"InstanceType": {"Ref": "Spec"}}}
     template = {"Parameters": {"Spec": {"Default": TARGET}}, "Resources": {"Server": resource}}

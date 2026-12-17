@@ -8,4 +8,4 @@
 
 预留解冻和申请后的到账是两个时间。充值款通常原路退回，支付宝或网银一般在 1 小时内到账，银行卡一般在 2 个工作日内到账。指定收款账户或触发审核可能更久。
 
-2026-12-16 核对 [余额提现](https://help.aliyun.com/zh/user-center/balance-withdrawal) 和 [提现常见问题](https://help.aliyun.com/zh/user-center/support/find-the-bank-branch-of-an-account-for-fund-withdrawal)。
+参考：[余额提现](https://help.aliyun.com/zh/user-center/balance-withdrawal)、[提现常见问题](https://help.aliyun.com/zh/user-center/support/find-the-bank-branch-of-an-account-for-fund-withdrawal)。

@@ -35,7 +35,7 @@
 - 存量按规格计费实例可继续使用和查询原规格。核算时计规格费，不叠加 LCU 费。实例费按适用优惠核对，公网另计 IP 保有费及流量费或带宽费，详见[CLB 计费项](https://help.aliyun.com/zh/slb/classic-load-balancer/product-overview/pay-as-you-go)。
 
 涉及 3 个资源类型：
-- `ALIYUN::SLB::LoadBalancer`：创建实例，`AddressType` 选择 internet 或 intranet。不要为新实例指定已停售的固定 `LoadBalancerSpec` 档位。
+- `ALIYUN::SLB::LoadBalancer`：创建实例，`AddressType` 选择 internet 或 intranet。新建按使用量计费实例时，显式设置 `InstanceChargeType: PayByCLCU`，不设置 `LoadBalancerSpec`。省略规格不等于选择按使用量计费，`InstanceChargeType` 的默认值仍为 `PayBySpec`。参见 [ROS 属性说明](https://help.aliyun.com/zh/ros/developer-reference/aliyun-slb-loadbalancer)。
 - `ALIYUN::SLB::Listener`：配置监听，关键属性 `Protocol`、`ListenerPort`、`BackendServerPort`、`HealthCheck`
 - `ALIYUN::SLB::BackendServerAttachment`：绑定后端服务器
 

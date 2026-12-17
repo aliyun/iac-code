@@ -2,7 +2,7 @@
 
 ## 判断策略状态
 
-在 Windows ECS 上读取 `Win32_DeviceGuard` 时，`CodeIntegrityPolicyEnforcementStatus` 的 0 表示关闭，1 表示审计，2 表示强制执行。VBS 未运行不能推翻强制执行状态。
+在 Windows 上读取 `Win32_DeviceGuard` 时，`CodeIntegrityPolicyEnforcementStatus` 的 0 表示关闭，1 表示审计，2 表示强制执行。VBS 未运行不能推翻强制执行状态。
 
 `VirtualizationBasedSecurityStatus` 只描述 VBS，0 为未启用，1 为已启用但未运行，2 为正在运行。分别记录策略模式和服务状态。字段缺失时保留未知。
 

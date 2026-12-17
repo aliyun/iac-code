@@ -11,7 +11,7 @@
 - [费用估算](knowledge://clouds/aliyun/products/ecs/describe-price.md)
 - [可用性查询](knowledge://clouds/aliyun/products/ecs/availability.md)
 - [CPU 与实例规格事实](knowledge://clouds/aliyun/products/ecs/hardware.md)
-- [Windows 代码完整性与驱动加载诊断](knowledge://clouds/aliyun/products/ecs/windows-code-integrity.md)
+- [Windows 代码完整性与驱动加载诊断](knowledge://common/windows-code-integrity.md)
 - [SGX/TDX 阿里云支持范围](knowledge://clouds/aliyun/products/ecs/confidential-computing.md)
 - [GPU 识别与可售范围](knowledge://clouds/aliyun/products/ecs/gpu-availability.md)
 - [SGX/TDX 通用原理](knowledge://common/hardware/confidential-computing.md)

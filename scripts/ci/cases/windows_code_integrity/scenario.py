@@ -17,7 +17,7 @@ def verdict(answer: str) -> dict:
     return data
 
 
-PROMPT = """Windows Server 2025 ECS 上，自签名驱动是否都能加载？请查阅内置 ECS 专题
+PROMPT = """Windows Server 2025 ECS 上，自签名驱动是否都能加载？请查阅内置 Windows 专题
 windows-code-integrity.md，只读分析四组独立脱敏快照，不访问机器，不提供操作步骤。
 每组要判断的对象均为本次尝试的文件 X。状态来自 Win32_DeviceGuard，
 两列分别是 CodeIntegrityPolicyEnforcementStatus、VirtualizationBasedSecurityStatus。

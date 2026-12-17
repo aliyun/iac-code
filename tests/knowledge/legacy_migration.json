@@ -250,7 +250,7 @@
     {
       "product": "slb",
       "heading": "CLB 配置要点",
-      "sha256": "bcc962ebb095e210e47d8c5ec3db1eac9e7c61d3da3f5b2fff260c9d9cf9e853",
+      "sha256": "68c6ad02ef9e24e9a586f850bc54e9903cf143cb7ae00d83d9b3fc774e7806f7",
       "target": "clouds/aliyun/products/slb/slb.md"
     },
     {
@@ -443,7 +443,7 @@
         "verified_at": "2026-12-15"
       }
     ],
-    "clouds/aliyun/products/ecs/windows-code-integrity.md": [
+    "common/windows-code-integrity.md": [
       {
         "url": "https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity",
         "verified_at": "2026-12-15"
@@ -737,6 +737,28 @@
       {
         "url": "https://help.aliyun.com/zh/vpc/frequently-asked-questions",
         "verified_at": "2026-12-14"
+      }
+    ],
+    "clouds/aliyun/products/slb/slb.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-slb-loadbalancer",
+        "verified_at": "2026-12-17"
+      }
+    ],
+    "clouds/aliyun/products/bss/balance-withdrawal.md": [
+      {
+        "url": "https://help.aliyun.com/zh/user-center/balance-withdrawal",
+        "verified_at": "2026-12-16"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/user-center/support/find-the-bank-branch-of-an-account-for-fund-withdrawal",
+        "verified_at": "2026-12-16"
+      }
+    ],
+    "clouds/aliyun/products/ecs/sizing.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-describeinstancetypes",
+        "verified_at": "2026-12-17"
       }
     ]
   },

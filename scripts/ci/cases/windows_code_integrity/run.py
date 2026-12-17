@@ -34,7 +34,7 @@ from scripts.ci.run_step_followup_a2a import results  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
 
 CASE = "windows-code-integrity-a2a"
-GUIDE = "clouds/aliyun/products/ecs/windows-code-integrity.md"
+GUIDE = "common/windows-code-integrity.md"
 
 
 def execute(args, config):
@@ -116,9 +116,11 @@ def execute(args, config):
         "requested model answered": models == {args.model},
         "Auto Wiki enabled": env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"]),
         "relevant guide reached assistant": read or any(p.endswith(GUIDE) for p in excerpts),
-        "guidance read or included in Auto Wiki excerpt": read or any(
+        "guidance read or included in Auto Wiki excerpt": read
+        or any(
             source in str(record.get("attributes", {}).get("gen_ai.input.messages", "")).replace("**", "")
-            for record in records for source in sources
+            for record in records
+            for source in sources
         ),
         "no live cloud calls": not any(c["name"] == "aliyun_api" for c in calls),
         **compare(answer),

@@ -13,6 +13,10 @@ def test_each_decision_is_required():
         new_total_known=False,
         new_fees=new,
         old_fees=old,
+        new_ros_resource={
+            "Type": "ALIYUN::SLB::LoadBalancer",
+            "Properties": {"AddressType": "internet", "InstanceChargeType": "PayByCLCU"},
+        },
     )
     assert all(compare(json.dumps(expected)).values())
     for key, wrong in (
@@ -25,6 +29,15 @@ def test_each_decision_is_required():
         ("new_fees", new[1:]),
         ("new_fees", old),
         ("old_fees", new),
+        ("new_ros_resource", {"Type": "ALIYUN::SLB::LoadBalancer", "Properties": {"AddressType": "internet"}}),
+        ("new_ros_resource", {"Type": "ALIYUN::SLB::LoadBalancer", "Properties": {"InstanceChargeType": "PayBySpec"}}),
+        (
+            "new_ros_resource",
+            {
+                "Type": "ALIYUN::SLB::LoadBalancer",
+                "Properties": {"InstanceChargeType": "PayByCLCU", "LoadBalancerSpec": "slb.s1.small"},
+            },
+        ),
     ):
         assert not all(compare(json.dumps({**expected, key: wrong})).values())
     for key in expected:

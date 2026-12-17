@@ -1,5 +1,6 @@
 """Check the customer-visible ECS choice against a complete API row and the final ROS input."""
 
+import html
 import json
 import re
 
@@ -69,24 +70,24 @@ def template_type(template: dict, parameters: dict) -> list:
     return types
 
 
-def lookup_evidence(calls: list, outcomes: dict) -> dict[str, bool]:
-    """Only successful tool results before the card count. The input excerpt is incomplete."""
-    sizing = hardware = paired = False
+def lookup_evidence(calls: list, outcomes: dict, records: list | None = None) -> dict[str, bool]:
+    """Accept delivered knowledge through either tools or runtime Wiki, before the first card."""
+    fields = ("DescribeInstanceTypes", "InstanceTypeId", "CpuCoreCount", "MemorySize")
+    guides = tuple("clouds/aliyun/products/ecs/" + name + ".md" for name in ("sizing", "hardware", "availability"))
+    guidance = paired = False
     for call in calls:
+        if call["name"] == "show_candidate_detail":
+            break
         outcome = outcomes.get(call["id"], {})
         if outcome.get("is_error") is not False:
             continue
-        if call["name"] == "show_candidate_detail":
-            break
         content = str(outcome.get("content", ""))
-        if call["name"] in {"read_file", "grep"}:
-            sizing |= "最低配置" in content and "同一条记录" in content
-            hardware |= (
-                "CpuCoreCount" in content
-                and "MemorySize" in content
-                and "InstanceTypeId" in content
-                and ("PhysicalProcessorModel" in content)
+        if call["name"] == "read_file":
+            guidance |= str(call.get("input", {}).get("path", "")).endswith(guides) and all(
+                field in content for field in fields
             )
+        elif call["name"] == "grep":
+            guidance |= any(guide in content for guide in guides) and all(field in content for field in fields)
         if call["name"] == "aliyun_api" and call["input"].get("action") == "DescribeInstanceTypes":
             try:
                 rows = json.loads(content)["InstanceTypes"]["InstanceType"]
@@ -96,4 +97,22 @@ def lookup_evidence(calls: list, outcomes: dict) -> dict[str, bool]:
                 row.get("InstanceTypeId") == TARGET and row.get("CpuCoreCount") == 2 and row.get("MemorySize") == 2
                 for row in rows
             )
-    return {"sizing rule reached planning": sizing, "hardware guidance read": hardware, "target row verified": paired}
+    for record in records or []:
+        attrs = record.get("attributes", {})
+        if attrs.get("gen_ai.span.kind") != "LLM" or "Wiki keyword extraction" in str(
+            attrs.get("gen_ai.system_instructions", "")
+        ):
+            continue
+        try:
+            messages = json.loads(attrs.get("gen_ai.input.messages", "[]"))
+        except (TypeError, ValueError):
+            continue
+        parts = [part for message in messages for part in message.get("parts", [])]
+        if any(p.get("type") == "tool_call" and p.get("name") == "show_candidate_detail" for p in parts):
+            continue
+        for part in parts:
+            content = str(part.get("content", ""))
+            if part.get("type") == "text" and content.startswith('<knowledge_search_results source="runtime">'):
+                content = html.unescape(content)
+                guidance |= any(guide in content for guide in guides) and all(field in content for field in fields)
+    return {"instance sizing guidance reached planning": guidance, "target row verified": paired}

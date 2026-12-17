@@ -31,16 +31,20 @@ from scripts.ci.cases.ecs_candidate_sizing.checks import (  # noqa: E402
 )
 from scripts.ci.run_coupon_budget_a2a import tool_inputs  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
+from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
 
 
-async def execute(args: argparse.Namespace) -> dict:
+async def execute(args: argparse.Namespace, capture: ObserveCapture) -> dict:
     root = args.run_dir
     checks = {"Auto Wiki enabled": os.environ.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true"}
 
     async def through_confirmation(flow, step_id, prompt, *, question_answers):
         first = await run_pipeline_step.execute_one_step(flow, step_id, prompt, question_answers=question_answers)
         calls, outcomes = tool_inputs(root), results(root)
-        checks.update(lookup_evidence(calls, outcomes))
+        from iac_code.services.telemetry import flush_telemetry
+
+        await asyncio.to_thread(flush_telemetry)
+        checks.update(lookup_evidence(calls, outcomes, capture.store.records()))
         details = [
             c["input"]
             for c in calls
@@ -128,7 +132,10 @@ def child_main(argv: list[str]) -> int:
     started = time.monotonic()
     summary: dict
     try:
-        summary = asyncio.run(asyncio.wait_for(execute(args), timeout=1200))
+        with ObserveCapture(args.run_dir / "telemetry") as capture:
+            os.environ.update(capture.env)
+            os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = "SPAN_ONLY"
+            summary = asyncio.run(asyncio.wait_for(execute(args, capture), timeout=1200))
     except Exception as exc:
         (args.run_dir / "error.txt").write_text(traceback.format_exc(limit=12), encoding="utf-8")
         summary = {
