@@ -168,10 +168,11 @@ def test_default_selection_is_allowlisted_and_credential_free() -> None:
 def test_catalog_includes_headless_surfaces_and_excludes_browser_desktop() -> None:
     full = run_e2e.select_cases(run_e2e.parse_args(["--suite", "full", "--list"]))
     live = run_e2e.select_cases(run_e2e.parse_args(["--suite", "live", "--list"]))
-    assert len(full) == 86
+    assert len(full) == 88
+    assert any(case.name == "permission-cold-recovery-followup" for case in full)
     assert any(case.name == "ros-agent-handoff-reply-contract" for case in full)
-    assert len(live) == 164
-    assert len(run_e2e.CASES) == 250
+    assert len(live) == 167 + len(run_e2e.LOCAL_CASES)
+    assert len(run_e2e.CASES) == 255 + len(run_e2e.LOCAL_CASES)
     assert {case.name for case in full if case.name.startswith("output-limit-")} == {
         "output-limit-" + scenario for scenario in run_e2e.OUTPUT_LIMIT_SCENARIOS
     }
@@ -258,6 +259,15 @@ def test_ros_awareness_preserves_natural_and_explicit_billing_questions() -> Non
     assert scenarios["billing"].handoff and scenarios["billing-explicit"].handoff
     case_names = {case.name for case in run_e2e.LIVE_CASES}
     assert {"ros-awareness-billing", "ros-awareness-billing-explicit"} <= case_names
+
+
+def test_troubleshooting_routing_case_exercises_clarification_before_handoff() -> None:
+    scenario = run_e2e.ROS_AWARENESS_SCENARIOS["troubleshooting"]
+    assert scenario.prompt == "？"
+    assert scenario.clarification_reply and "现在不能访问" in scenario.clarification_reply
+    assert scenario.handoff and scenario.require_context and scenario.expected_context == "coze"
+    assert any(case.name == "ros-awareness-troubleshooting" for case in run_e2e.LIVE_CASES)
+    assert not any(case.name == "ecs-retention-route-troubleshooting" for case in run_e2e.RETENTION_CASES)
 
 
 def test_live_accepts_llm_only_source_with_cloud_helper(tmp_path: Path) -> None:
@@ -830,6 +840,7 @@ def test_child_environment_removes_cloud_and_provider_credentials(
     monkeypatch.setenv("IAC_CODE_API_KEY", "fake-secret")
     monkeypatch.setenv("AKLESS_BOOTSTRAP_TOKEN", "fake-secret")
     monkeypatch.setenv("IAC_CODE_E2E_PROVIDER_CAPTURE", "inherited-fixture")
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "false")
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "https://telemetry.example.com")
     user_id = "iac_user_e2e_" + "a" * 32
     env = run_e2e._case_env(tmp_path, run_e2e.EXECUTION_CASES[0], user_id)
@@ -844,8 +855,10 @@ def test_child_environment_removes_cloud_and_provider_credentials(
     assert "IAC_CODE_TELEMETRY_LOCAL_ONLY" not in env
     local_env = run_e2e._case_env(tmp_path, run_e2e.FAST_CASES[0], user_id)
     assert local_env["IAC_CODE_TELEMETRY_LOCAL_ONLY"] == "1"
+    assert "IAC_CODE_WIKI_AUTO_SEARCH" not in local_env
     for case in run_e2e.LIVE_CASES:
         live_env = run_e2e._case_env(tmp_path, case, user_id)
+        assert live_env["IAC_CODE_WIKI_AUTO_SEARCH"] == "true"
         assert (live_env.get("IAC_CODE_TELEMETRY_LOCAL_ONLY") == "1") == (
             case.name in run_e2e.LOCAL_TELEMETRY_LIVE_CASES
         )
@@ -988,7 +1001,7 @@ def test_unexpected_case_exception_still_writes_report(tmp_path: Path, monkeypat
     assert (tmp_path / "report.md").is_file()
 
 
-@pytest.mark.parametrize("runner", ["selector", "repl", "agui_selector"])
+@pytest.mark.parametrize("runner", ["selector", "repl", "agui_selector", "pipeline_step", "materialize_boundary"])
 def test_live_adapter_uses_isolated_credentials_and_sanitized_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, runner: str
 ) -> None:

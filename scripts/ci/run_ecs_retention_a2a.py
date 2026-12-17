@@ -51,6 +51,30 @@ class Scenario:
     product: str = ""
 
 
+def _api_aliases_prompt() -> str:
+    # The raw spelling is what this scenario exercises, before the tool normalizes the inputs.
+    common = {"RegionId": "cn-hangzhou", "InstanceType": "ecs.e-c1m2.large", "ResourceType": "instance", "Period": 1}
+    disk = {"SystemDisk.Category": "cloud_essd_entry", "SystemDisk.Size": 40}
+    alias_disk = {"SystemDisk.1.Category": "cloud_essd_entry", "SystemDisk.Capacity": 40}
+    quotes = [
+        ("DescribePrice", disk | {"PriceUnit": "Hour"}),
+        ("DescribePrices", alias_disk | {"PriceUnit": "Hour"}),
+        ("DescribePrice", disk | {"PriceUnit": "Month"}),
+        ("DescribePrice", disk | {"PriceUnit": "Monthly"}),
+        ("DescribePrice", disk | {"PeriodType": "Monthly"}),
+    ]
+    return (
+        "请验证杭州 ECS 询价 API 的参数别名兼容性。仅做只读询价，不购买、不部署。\n"
+        "请用 aliyun_api 分别执行下面五条请求，每行是一次调用的完整 JSON 输入。"
+        "请原样传递 action 和 params，包括字段名中的点、别名和数值类型，不要自行改写或合并请求。\n"
+        + "\n".join(
+            json.dumps({"product": "ecs", "region_id": "cn-hangzhou", "action": action, "params": common | params})
+            for action, params in quotes
+        )
+        + "\n请根据实际返回结果，分别比较前两次按小时询价和后三次按月询价的组内实付价是否一致。"
+    )
+
+
 SCENARIOS = {
     "n29-swas": Scenario(
         "部署 Next.js、PostgreSQL、Redis 和定时任务，优先轻量应用服务器，2核4GiB、60GB、4–5Mbps，"
@@ -69,13 +93,13 @@ SCENARIOS = {
     "pricing-normal": Scenario(
         "只查询、不购买：阿里云杭州 ecs.e-c1m2.large、40GiB cloud_essd_entry 系统盘，"
         "分别查询按量小时价和包月1个月的价格，说明实付价、原价和周期。", mode="normal", product="ecs"),
-    "api-aliases": Scenario(
-        "只做只读API兼容性验证，不购买：杭州 ecs.e-c1m2.large，分别调用 ECS DescribePrice 和 DescribePrices，"
-        "资源类型instance，Period=1，PriceUnit=Hour，系统盘cloud_essd_entry、40GiB。"
-        "第二次用SystemDisk.1.Category和SystemDisk.Capacity传相同系统盘。"
-        "再分别用PriceUnit=Month、PriceUnit=Monthly和PeriodType=Monthly查询同一配置1个月，比较各组实付价是否一致。",
-        mode="normal", product="ecs"),
-    **{f"route-{name}": Scenario(spec.prompt, awareness=spec.enabled) for name, spec in ROUTES.items()},
+    "api-aliases": Scenario(_api_aliases_prompt(), mode="normal", product="ecs"),
+    # Multi-turn routing cases use the LLM-only driver that owns their replies.
+    **{
+        f"route-{name}": Scenario(spec.prompt, awareness=spec.enabled)
+        for name, spec in ROUTES.items()
+        if spec.clarification_reply is None
+    },
 }
 
 

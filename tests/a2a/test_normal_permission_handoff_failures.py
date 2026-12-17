@@ -703,18 +703,30 @@ async def test_disabled_backup_keeps_cold_takeover_closed_but_local_permission_r
 
 
 @pytest.mark.asyncio
-async def test_second_resident_permission_after_cold_recovery_does_not_inherit_durable_handoff(tmp_path, monkeypatch):
+async def test_second_permission_after_cold_recovery_commits_its_own_drained_handoff(tmp_path, monkeypatch):
     fixture = _FailureHandoff(tmp_path, monkeypatch)
     fresh = ExecutionControlService(persistence_root=tmp_path / "a2a", backup_service=fixture.backup)
     executor = None
-    second = None
     execution = None
+    close_started = asyncio.Event()
+    close_release = asyncio.Event()
+
+    async def close_runtime():
+        close_started.set()
+        await close_release.wait()
+
     try:
         await fixture.start()
         await fixture.suspend()
         fixture.record_decision_audit()
         recovery = _SecondPermissionLoop(fixture)
-        monkeypatch.setattr("iac_code.a2a.executor.create_agent_runtime", recovery.runtime)
+
+        def runtime(options):
+            value = recovery.runtime(options)
+            value.aclose = close_runtime
+            return value
+
+        monkeypatch.setattr("iac_code.a2a.executor.create_agent_runtime", runtime)
         executor = IacCodeA2AExecutor(
             task_store=fixture.store,
             model="test",
@@ -725,12 +737,10 @@ async def test_second_resident_permission_after_cold_recovery_does_not_inherit_d
         execution = asyncio.create_task(
             executor.execute(permission_reply(tmp_path, input_id=fixture.pending.input_id), FakeEventQueue())
         )
-        await wait_until(lambda: bool(executor._permission_input_registry._pending))
-
-        second = next(iter(executor._permission_input_registry._pending.values()))
-        assert second.request.tool_use_id == "tool-2"
-        assert second.request.response_future is not None
-        assert not second.request.response_future.done()
+        await asyncio.wait_for(close_started.wait(), timeout=5)
+        records = fixture.pending.checkpoint_store.list_active()
+        second = next(record for record in records if record["toolUseId"] == "tool-2")
+        assert second["phase"] == "SUSPENDED"
         control = fixture.recovering.get_for_context("ctx-1")
         assert control is not None
         assert control.execution_id != fixture.control.execution_id
@@ -740,12 +750,25 @@ async def test_second_resident_permission_after_cold_recovery_does_not_inherit_d
         )
         assert not result.admitted
         assert fixture.document()["inputHandoffReady"] is False
+        assert not execution.done(), "Runtime cleanup must finish before the request can release"
+        close_release.set()
+        await asyncio.wait_for(execution, timeout=5)
+        await wait_until(control.input_handoff_ready)
+        proof = fixture.document()["inputHandoff"]
+        assert proof["boundaryId"] == second["boundaryId"]
+        assert proof["executionId"] == control.execution_id
+        assert proof["phase"] == "COMMITTED"
+        assert proof["backupReceipt"]["sharedCommitted"] is True
+        result = await fresh.reserve_recoverable_input_continuation_result(
+            context_id="ctx-1", task_id="task-1", owner=""
+        )
+        assert result.admitted
+        await fresh.release_recoverable_input_continuation(result.token)
     finally:
+        close_release.set()
         if execution is not None:
             execution.cancel()
             await asyncio.gather(execution, return_exceptions=True)
-        if second is not None and executor is not None:
-            await executor._permission_input_registry.complete(second)
         await fresh.close()
         await fixture.close()
 

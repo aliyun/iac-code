@@ -2,7 +2,7 @@
 
 按问题查阅，不全量加载正文。
 
-- [通用技术](knowledge://common/index.md)：硬件与机密计算等跨云知识。
+- [通用技术](knowledge://common/index.md)：硬件、机密计算与应用部署等跨云知识。
 - [云厂商](knowledge://clouds/index.md)：产品、支持范围和 API。
 - [来源与核验](knowledge://sources/index.md)
 - [维护约定](knowledge://conventions.md)

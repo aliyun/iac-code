@@ -3,6 +3,7 @@
 ## 相关知识
 
 - [EIP 费用估算](knowledge://clouds/aliyun/products/vpc/public-network-billing.md)
+- [VPN 与私网访问](knowledge://clouds/aliyun/products/vpc/vpn.md)：安全组按已确认的实际访问来源放行，已有来源不明时先查证或询问，不能用目标 VPC 网段或推荐私网范围代替。
 
 ## CIDR 规划原则
 
@@ -20,6 +21,10 @@
 | 个人/小项目 | 192.168.0.0/24 | 254 个地址，够用即可 |
 
 ## VSwitch 规划
+
+交换机的 IPv4 网段必须落在所属 VPC 的主网段或已关联的附加网段内，且不能与该 VPC 中其他交换机的网段重叠。先确定父网段再划分子网，候选清单与模板中的网络关系应保持一致，不能混用不同示例的网段。复用已有网络时，以查询到的 VPC 归属和实际主/附加网段为准。
+
+约束参考：[交换机网段](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-vswitch)、[VPC 附加网段](https://help.aliyun.com/zh/vpc/frequently-asked-questions)。
 
 每个可用区建议创建独立 VSwitch，按用途分层：
 
