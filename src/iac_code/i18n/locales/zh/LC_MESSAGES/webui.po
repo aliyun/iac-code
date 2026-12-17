@@ -4491,3 +4491,95 @@ msgstr "命中 {count} 个文件"
 #: src/iac_code/web/static/js/app.js
 msgid "Duration: {seconds}s"
 msgstr "耗时 {seconds}s"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "External command"
+msgstr "外部命令"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Validate and fetch credentials"
+msgstr "校验并获取凭证"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Not validated"
+msgstr "未校验"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Command that returns AK or StsToken credentials as JSON."
+msgstr "执行后以 JSON 返回 AK 或 StsToken 凭证的命令。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cache TTL (seconds)"
+msgstr "缓存 TTL（秒）"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Credentials stay in memory; expiry limits the cache lifetime."
+msgstr "凭证仅保存在内存中；缓存时长不超过凭证有效期。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Credential expiry"
+msgstr "凭证到期时间"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Not provided"
+msgstr "未提供"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cached until"
+msgstr "缓存到期时间"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "External credentials validated."
+msgstr "外部凭证校验成功。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Cache TTL must be a positive number of seconds."
+msgstr "缓存 TTL 必须为正整数秒数。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Validating external credentials…"
+msgstr "正在校验外部凭证…"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Custom TTL; limited by credential expiry."
+msgstr "手动设置的 TTL；实际缓存时长不超过凭证有效期。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Filled after validation; you can edit it."
+msgstr "校验后自动填入，可直接修改。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "Detected from credential expiry (with a 60-second margin)."
+msgstr "根据凭证有效期自动填入，已预留 60 秒。"
+
+#: src/iac_code/web/static/js/components/workspace.js
+msgid "No expiry provided; defaults to 3600 seconds."
+msgstr "凭证未提供到期时间，默认缓存 3600 秒。"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Chained RAM role"
+msgstr "链式 RAM 角色"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validate credential chain"
+msgstr "校验凭证链"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Source credentials"
+msgstr "源凭证"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential type"
+msgstr "凭证类型"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Target role"
+msgstr "目标角色"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Validating credential chain…"
+msgstr "正在校验凭证链…"
+
+#: src/iac_code/web/static/js/components/role-chain.js
+msgid "Credential chain validated."
+msgstr "凭证链校验成功。"

@@ -1207,11 +1207,17 @@ def _aliyun_credential_mode_label(mode: str) -> str:
         return _("ECS RAM Role")
     if mode == "OAuth":
         return _("OAuth Login (Browser)")
+    if mode == "External":
+        return _("External command")
+    if mode == "ChainableRamRoleArn":
+        return _("Chained RAM role")
     return mode
 
 
 def _aliyun_credential_field_label(label: str) -> str:
     translations = {
+        "External command": _("External command"),
+        "Cache TTL (seconds)": _("Cache TTL (seconds)"),
         "AccessKey ID": _("AccessKey ID"),
         "AccessKey Secret": _("AccessKey Secret"),
         "STS Token": _("STS Token"),
@@ -1435,6 +1441,7 @@ def _aliyun_credential_flow() -> str | None | _BackSentinel:
     )
 
     title = _("Configure Alibaba Cloud credentials")
+    credential_modes = [mode for mode in CREDENTIAL_MODES if mode not in {"External", "ChainableRamRoleArn"}]
 
     # Load existing credentials from both sources
     iac_code_cred = AliyunCredentials._load_from_iac_code_config()
@@ -1455,10 +1462,10 @@ def _aliyun_credential_flow() -> str | None | _BackSentinel:
             # action_idx == 0: continue to reconfigure
 
         # Select credential mode
-        mode_options = [_aliyun_credential_mode_label(mode) for mode in CREDENTIAL_MODES]
+        mode_options = [_aliyun_credential_mode_label(mode) for mode in credential_modes]
         default_mode_idx = 0
-        if existing_cred and existing_cred.mode in CREDENTIAL_MODES:
-            default_mode_idx = CREDENTIAL_MODES.index(existing_cred.mode)
+        if existing_cred and existing_cred.mode in credential_modes:
+            default_mode_idx = credential_modes.index(existing_cred.mode)
 
         mode_idx = _select(_("Select credential type"), mode_options, default_index=default_mode_idx)
         if mode_idx is None:
@@ -1466,7 +1473,7 @@ def _aliyun_credential_flow() -> str | None | _BackSentinel:
                 continue  # Go back to showing current config
             return _BACK
 
-        selected_mode = CREDENTIAL_MODES[mode_idx]
+        selected_mode = credential_modes[mode_idx]
         if selected_mode == "OAuth":
             result = _aliyun_oauth_login_flow(existing_cred)
             if result is _BACK:
