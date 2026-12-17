@@ -1,5 +1,7 @@
 # 查询 GA 运行时可用性
 
+返回[阿里云全球加速 GA 选型指南](knowledge://clouds/aliyun/products/ga/ga.md)。
+
 IaC 调用与临时故障边界见[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)。
 
 ## 查询入口
@@ -11,8 +13,10 @@ GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDom
 | 标准型加速地域 | `ListAvailableAccelerateAreas` | 可选 `AcceleratorId`；查询 Anycast 时按当前 API 传 `AccessMode` |
 | 终端节点可用地域 | `ListAvailableBusiRegions` | 已有实例时传 `AcceleratorId` |
 | 公网线路类型 | `ListIspTypes` | `BusinessRegionId`、实例类型和可选实例 ID |
-| CNAME 域名现状 | 从当前 GA API 文档选择域名查询 API | 核对已有域名及其实例关联；接入判断见[域名接入专题](knowledge://clouds/aliyun/products/ga/domain-access.md) |
+| CNAME 域名现状 | 从当前 GA API 文档选择域名查询 API | 核对已有域名及其实例关联；接入判断见[主入口的 Domain 说明](knowledge://clouds/aliyun/products/ga/ga.md) |
 | 源站验证 | ECS、VPC、SLB、OSS 等对应产品 API | 资源 ID、地域、VPC/VSwitch、地址 |
+
+`ALIYUN::GA::IpSets` 的数量、带宽和不可更新字段排查见[加速地域配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)。
 
 ## 筛选顺序
 

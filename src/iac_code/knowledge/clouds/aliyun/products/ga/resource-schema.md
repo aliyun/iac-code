@@ -1,8 +1,10 @@
 # 定位并校验 GA 的 IaC 资源
 
+返回[阿里云全球加速 GA 选型指南](knowledge://clouds/aliyun/products/ga/ga.md)。
+
 地域、线路和已有资源查询见[运行时可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
 
-查询资源链前先确定[实例、付费和路由类型](knowledge://clouds/aliyun/products/ga/instance-routing.md)。配置终端节点组时查阅[终端节点与访问安全](knowledge://clouds/aliyun/products/ga/endpoint-operations.md)。
+查询资源链前先在[GA 产品入口](knowledge://clouds/aliyun/products/ga/ga.md)确定实例、付费和路由类型，并查阅终端节点组与访问安全说明。
 
 ## 工具选择与查询顺序
 
@@ -29,9 +31,9 @@ Terraform 路径参数通过 `params.resourceType` 传入，由 API 元数据决
 |------|--------------|--------------------|
 | 标准型实例 | `ALIYUN::GA::Accelerator` | `alicloud_ga_accelerator` |
 | 监听 | `ALIYUN::GA::Listener` | `alicloud_ga_listener` |
-| EIP 加速地域 | `ALIYUN::GA::IpSets` | `alicloud_ga_ip_set` |
+| EIP 加速地域 | `ALIYUN::GA::IpSets`（[配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)） | `alicloud_ga_ip_set` |
 | 智能路由终端节点组 | `ALIYUN::GA::EndpointGroup`、`ALIYUN::GA::EndpointGroups` | `alicloud_ga_endpoint_group` |
-| CNAME 加速域名 | [`ALIYUN::GA::Domain`](knowledge://clouds/aliyun/products/ga/domain-access.md) | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
+| CNAME 加速域名 | [`ALIYUN::GA::Domain`](knowledge://clouds/aliyun/products/ga/ga.md) | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
 | 转发规则与 ACL | `ALIYUN::GA::ForwardingRules`、`ALIYUN::GA::Acl`、`ALIYUN::GA::AclsListenerAssociation` | 查询 `alicloud_ga_*` 当前对应资源 |
 | 基础带宽包及绑定 | `ALIYUN::GA::BandwidthPackage`、`ALIYUN::GA::BandwidthPackageAcceleratorAddition` | `alicloud_ga_bandwidth_package`、`alicloud_ga_bandwidth_package_attachment` |
 | 基础型 | 查询当前 `ALIYUN::GA::Basic*` | 查询当前 `alicloud_ga_basic_*` |
