@@ -11,7 +11,7 @@
 ## 资料分工与查询顺序
 
 1. 先读产品入口完成模块选型与创建/只读判定：是否需要交互式开发调试等模块判别在入口与[选择 PAI 建模与部署能力](knowledge://clouds/aliyun/products/pai/pai-capabilities.md)解决，不靠资源字段核对；判定走 DLC 等非 DSW 场景时不进入 DSW 创建/查询专题与本页。入口已判定创建或只读查询后，直接读对应资源专题并确认已有结论的适用范围；只有该专题未覆盖或存在冲突时才进入本页。外部查询在读完专题后单独决定，不与专题读取同批预发。不要为确认同一个字段同时展开创建与查询专题，除非要比较输出边界、资源语义或资料冲突。已有结论没有覆盖时再向外查询。
-2. 专题未覆盖的 ROS 字段必填性、嵌套路径、`AllowedValues`、`AllowedPattern` 和输出属性，以目标资源官方页或 `ROS/GetResourceType` 元数据为准；已知官方页 URL 时先取该页，不为同一字段并行发起检索与抓取：[ALIYUN::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)、[DATASOURCE::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)、[ALIYUN::PAI::Workspace](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-workspace)。
+2. 专题未覆盖的 ROS 字段必填性、嵌套路径、`AllowedValues`、`AllowedPattern` 和输出属性，以目标资源官方页或 `ROS/GetResourceType` 元数据为准；已知官方页 URL 时先取该页，不为同一字段并行发起检索与抓取：[ALIYUN::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)、[DATASOURCE::PaiDswApi::Instance](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)、[ALIYUN::PAI::Workspace](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-workspace)、[ALIYUN::PAI::Member](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-member)。
 3. 产品模块选择和工作流语义，查[什么是人工智能平台 PAI](https://help.aliyun.com/zh/pai/product-overview/what-is-machine-learning-platform-for-ai)或[PAI 官方文档](https://help.aliyun.com/zh/pai/)中的对应操作文档。
 4. `EcsSpec`、`ImageUrl`、`WorkspaceId`、`DatasetId` 这类运行时取值，先由调用方提供；未提供时在官方资料中查询入口，并按实际账号、地域和工作空间确认。本组页面不把这些取值扩展成枚举或校验白名单。
 
