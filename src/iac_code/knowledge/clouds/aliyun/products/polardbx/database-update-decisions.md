@@ -13,6 +13,8 @@
 
 官方资源属性表的“允许更新”列对全部 10 个属性均标注为“否”：`DbInstType`、`Type`、`DrdsInstanceId`、`RdsInstance`、`DbInstanceIsCreating`、`InstDbName`、`DbName`、`Encode`、`AccountName`、`Password`；`InstDbName` 的子属性 `ShardDbName`、`DbInstanceId` 同为“否”。修改模板中这些属性再提交栈更新，不构成本资源的原地属性更新路径。
 
+本页只判定建库资源，其中“账号或密码不可原地更新”指 `DrdsDB` 自身的 `AccountName`/`Password` 字段。实例级账号由 `ALIYUN::DRDS::Account` 管理，是另一套属性：官方把其 `Password`、`Description` 标为允许更新，账号名、实例与授权库列表不可原地更新。不要把本页结论套到账号资源，逐项判定与权限子项/列表标注不一致的边界见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)。
+
 ## 按变更诉求逐项判定
 
 | 变更诉求 | 涉及属性 | 可否原地更新 | 官方依据 |
