@@ -3186,7 +3186,7 @@ async def test_expired_serial_snapshot_rejects_forged_concurrent_execution_class
 @pytest.mark.parametrize(
     "params", [{"SystemDisk.1.Size": "40"}, {"SystemDiskSize": "40"}, {"SystemDisk": {"Size": "40"}}]
 )
-async def test_ecs_price_aliases_execute_with_original_permission_binding(product: str, params) -> None:
+async def test_ecs_price_aliases_execute_with_prepared_permission_binding(product: str, params) -> None:
     contract = _canonical_contract(
         action="DescribePrice",
         parameters=(
@@ -3205,13 +3205,14 @@ async def test_ecs_price_aliases_execute_with_original_permission_binding(produc
         "params": {**params, "DataDisk.1.Size": 100},
     }
     original = copy.deepcopy(tool_input)
-    _, context = await _approved_execution_context(tool, tool_input)
+    prepared = tool.prepare_invocation_input(tool_input)
+    _, context = await _approved_execution_context(tool, prepared)
 
     result = await tool.execute(tool_input=tool_input, context=context)
 
     assert not result.is_error
     assert tool_input == original
-    assert context.invocation_binding.canonical_input_sha256 == canonical_input_sha256(original)
+    assert context.invocation_binding.canonical_input_sha256 == canonical_input_sha256(prepared)
     assert dict(runtime.transport_router.requests[0].canonical_query) == {
         "SystemDisk.Size": "40",
         "DataDisk.1.Size": "100",
@@ -3220,7 +3221,7 @@ async def test_ecs_price_aliases_execute_with_original_permission_binding(produc
 
 
 @pytest.mark.asyncio
-async def test_ecs_price_alias_cannot_rewrite_an_already_approved_invocation() -> None:
+async def test_ecs_price_alias_cannot_change_an_already_approved_value() -> None:
     tool, runtime = _execution_runtime(_canonical_contract(action="DescribePrice"))
     tool_input = {
         "product": "ecs",
@@ -3228,9 +3229,9 @@ async def test_ecs_price_alias_cannot_rewrite_an_already_approved_invocation() -
         "region_id": "cn-hangzhou",
         "params": {"SystemDisk.1.Size": 40},
     }
-    _, context = await _approved_execution_context(tool, tool_input)
+    _, context = await _approved_execution_context(tool, tool.prepare_invocation_input(tool_input))
 
-    result = await tool.execute(tool_input={**tool_input, "params": {"SystemDisk.Size": 40}}, context=context)
+    result = await tool.execute(tool_input={**tool_input, "params": {"SystemDisk.Size": 80}}, context=context)
 
     assert result.is_error
     assert result.content == _expected_public_error("aliyun_invocation_binding_mismatch", tool_input)

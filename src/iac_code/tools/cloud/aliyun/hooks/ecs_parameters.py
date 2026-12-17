@@ -1,4 +1,4 @@
-"""Narrow compatibility adapters for ECS price queries."""
+"""Narrow ECS request checks and parameter adapters."""
 
 from __future__ import annotations
 
@@ -23,6 +23,13 @@ _SYSTEM_DISK_ALIASES = {
 _SYSTEM_DISK_FIELDS = {"Category", "Size", "PerformanceLevel"}
 
 register_action_alias("ecs", "DescribePrices", "DescribePrice")
+
+
+@parameter_normalizer("ecs", "RunCommand")
+def normalize_ecs_command_type(product: str, action: str, params: dict[str, Any]) -> None:
+    """Resolve the known Shell type alias before approval and execution."""
+    if params.get("Type") == "RunShell":
+        params["Type"] = "RunShellScript"
 
 
 @parameter_normalizer("ecs", "DescribePrice")
