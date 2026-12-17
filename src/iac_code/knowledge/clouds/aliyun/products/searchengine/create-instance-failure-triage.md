@@ -30,7 +30,7 @@
 - **口令格式被拒**：`Password` 仅小写字母和数字、长度 6–8 位。含大写字母、特殊字符或长度越界即取值违例：把经 `NoEcho` 参数传入的口令值修正为仅小写字母加数字、6–8 位后重试创建；不放宽规则、不套用其他产品的密码复杂度，也不把明文写进模板或输出。
 - **用户名格式被拒**：`UserName` 字母开头，可含大小写字母、数字、下划线，长度 1–30。数字/下划线开头、含其他字符或超过 30 位才违例，修正参数值后重试；用户名允许大写而口令不允许，两者规则不可互套。
 - **节点数被拒**：`QrsNum`/`SearcherNum` 为整数，schema 最小值 1。0、负数或非整数写法违例，按业务负载改到不小于 1 的整数后重试；查询侧与数据侧字段不互换，归位见[创建前容量配置归位与定稿](knowledge://clouds/aliyun/products/searchengine/create-capacity-finalization.md)。
-- **计费取值被拒**：`ChargeType` 仅后付费，属性表列 `Postpay`；schema 给出的后付费写法见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)「计费方式」。先核对当前资源类型允许的写法，不臆造预付费取值，改为已核实的后付费取值后重试，不逐值试错。
+- **计费取值被拒**：`ChargeType` 仅后付费，属性表列 `Postpay`；schema 给出的后付费写法见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)「计费方式」。先核对当前资源类型允许的写法，不臆造预付费取值，改为已核实的后付费取值后重试，不逐值试错。调用方坚持非按量付费则是计费前提未满足、不是可修正的取值违例：按[非按量付费新建闸门](knowledge://clouds/aliyun/products/searchengine/new-instance-billing-gate.md)暂停新建并核实，不适用「改后付费重试」。
 
 ## 第三步：网络归属
 
@@ -44,7 +44,7 @@
 - 归入未核实项：`QrsSpec`/`SearcherSpec` 的规格枚举、`SearcherDocSize` 的单位/取值范围/最小值，以及属性表写「约束：无」而 schema 未给约束的字段——「约束：无」不等于无约束。
 - 查证链：先按字段名查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)，再用 ROS `GetResourceType` 精确指定 `ALIYUN::SearchEngine::Instance` 复核，仍不完整再查 [OpenSearch 产品文档](https://help.aliyun.com/zh/open-search/)；顺序与停止边界见[资源资料核对与未核实项处理](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)。
 - 规格或存储取值被拒时先查证枚举与单位再改值，不靠反复提交探测合法值；查证得到可信取值后修正参数再重试创建。
-- 官方页面不可达、域名解析失败、「API 元数据暂时不可用」属查证通道故障，不据此断言字段无约束或不受支持；域名解析失败时不逐个换官方 URL、文档搜索或 API 元数据工具遍历，最多按细则用本类型另一官方入口复核一次，已核实项照用、未核实项按下条暂停，细则见[资源资料核对与未核实项处理](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)。
+- 官方页面不可达、域名解析失败、「API 元数据暂时不可用」属查证通道故障，不据此断言字段无约束或不受支持；按[资源资料核对与未核实项处理](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)「通道故障分流」一次定性：域名解析失败即本次离线，不再发起联网调用，也不换入口/工具遍历；已核实项照用、未核实项按下条暂停。
 - 仍无法核实即标记「未核实」并**暂停重试与提交**，把报错与已核对证据交回调用方或产品侧确认；不编造规格名、单位换算或推荐容量，不循环试错。
 
 ## 修正后重试与云侧原因
