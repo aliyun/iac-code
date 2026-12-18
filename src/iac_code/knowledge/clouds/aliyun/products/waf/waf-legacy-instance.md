@@ -28,13 +28,33 @@
 
 - 必填属性为 10 个 string 型套餐/规格参数，均位于 `Properties` 顶层：`BigScreen`、`ExclusiveIpPackage`、`ExtBandwidth`、`ExtDomainPackage`、`LogStorage`、`LogTime`、`PackageCode`、`PrefessionalService`、`SubscriptionType`、`WafLog`。
 - `PrefessionalService` 是官方原文拼写（不是 `ProfessionalService`），属性名必须逐字与 schema 一致，不得自行「更正」。
-- 可选属性为 string 型的 `Period`、`RenewPeriod`、`RenewalStatus`。官方属性表将上述属性均标为不允许更新，维护既有栈时不要假设可以原地修改。
-- `LogStorage` 的取值为 `3`、`5`、`10`、`20`、`50`、`100`，单位 TiB；`LogTime` 取 `180` 或 `360`，单位天。其他规格的范围按官方资源文档核对，不用套餐代码反推。
-- 官方旧版资源文档注明支持地域为华东 1（杭州）`cn-hangzhou`。这是服务支持范围，不是给该资源添加 `Region` 属性；不得套用 WAF3 的地域分组属性。
+- 可选属性为 string 型的 `Period`、`RenewPeriod`、`RenewalStatus`。官方属性表将本资源全部属性（含必填与可选）均标为不允许更新，维护既有栈时不要假设可以原地修改。
+- `LogStorage` 的取值为 `3`、`5`、`10`、`20`、`50`、`100`，单位 TiB；`LogTime` 取 `180` 或 `360`，单位天。其余未列出的规格细节按官方资源文档核对。
+- 扩展类输入是数量或带宽，不是开关：`ExtDomainPackage` 为域名扩展包数量（官方取值范围 0~1000）、`ExclusiveIpPackage` 为域名独享资源包数量（0~100）、`ExtBandwidth` 为带宽扩展包（0~20,000，单位 Mbps），三者均为必填 string。排查存量模板时不要写成 `true`/`false` 或布尔类型，也不要按 `PackageCode` 档位反推扩展额度；范围与单位以官方资源文档为准。
+- 取值易错点：`BigScreen` 取 `0`（不开启）、`1`（单屏）、`all`（多屏），是三态字符串开关而非布尔；`WafLog`、`PrefessionalService` 取字符串 `true`/`false`，不是 ROS 布尔类型。
+
+## 存量模板的地域核对与不匹配决策
+
+维护或核对存量 `ALIYUN::WAF::Instance` 模板，尤其准备按业务或源站所在地选择实例栈地域时，先做地域核对。[旧版实例官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf-instance)正文明确：支持的地域为华东1（杭州）`cn-hangzhou`。这是该资源类型的服务支持地域，不是源站所在地；官方未列出的地域不能据现有资料承诺可部署。
+
+核对顺序：
+
+1. 以资源 `Type` 确认为 `ALIYUN::WAF::Instance`（旧版 WAF 2.0），而非 `ALIYUN::WAF3::Instance`。
+2. 核对该资源所在栈的目标地域是否为 `cn-hangzhou`，并确认模板没有把地域当作本资源属性传入。本资源没有 `Region` 属性，官方支持地域仅 `cn-hangzhou`，不能通过新增 `Region`、`RegionId` 之类属性或改地域参数把支持地域扩展到其他地域。
+3. 区分资源支持地域与源站所在地：前者是 WAF 实例资源可创建的地域，后者是被防护业务服务器的位置。该支持地域不要求源站在杭州；源站在其他地域不构成把旧版实例栈部署到其他地域的理由，也不能从实例地域反推源站位置或可接入范围。WAF3 的 `Region` 取 `ChineseMainland` / `OutsideChineseMainland` 分组并按源站位置选择，那是 WAF3 的规则，不能照搬到旧版（见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)）。
+4. 地域一致时继续按本页其他小节核对套餐、预付费与续费输入；不一致时按下列边界处置，不要直接改地域重新部署，也不要把地域不匹配当作套餐或参数取值问题排查。
+
+地域不匹配时的决策边界：
+
+- 不能照搬 WAF3 的地域选项或分组枚举，也不能给本资源添加 `Region` 属性来「修复」地域。
+- 不能假定创建后可改地域：上文属性体系已说明官方属性表将全部属性标为不允许更新，且本资源无地域属性；官方资源文档与停止新购公告均未给出创建后修改地域或跨地域迁移的能力，不得据此承诺。
+- 先核对存量实例实际所在地域与可用维护方案：以 WAF 控制台实例信息或对应版本的实例查询接口核实实例地域、归属与状态，查询接口支持的返回项按其自身文档核对，不能当作本资源的 `Fn::GetAtt` 输出。停止新购公告给出的存量路径是继续使用、续费、升级规格或自助升级到 3.0（见上文「与 WAF 3.0 的关系」）；自助升级是版本升级，不是地域迁移依据。
+- 业务确需其他地域的防护时属于新版选型问题：先处理同账号 2.0 与 3.0 不能共存的限制，再按购买专题规划 WAF3 栈，不在旧版模板层臆造地域能力。
+- 实例实际地域与可用维护方案以官方资源文档、停止新购公告或官方支持确认为准；仍有跨地域诉求时先向官方支持核实，无法确认则标为未核实，不推断其他地域可部署或可迁移。
 
 ## 存量模板的输入核对
 
-- 外部输入先遵循调用方对 `ALIYUN::WAF::Instance` 的显式绑定：已指定资源逻辑 ID 时，按“逻辑 ID + 属性原名”派生的参数名、`Properties` 中的 `Ref` 和下游 `Fn::GetAtt` 都必须以这个实际逻辑 ID 为基准；不要按产品名或类型短名自造另一个 ID，也不要只改 `Resources` 键而遗漏参数或输出引用。未显式指定参数名时，再按调用方命名规则从本资源属性原名派生。逐项核对参数类型和下游引用均对应该资源的属性，不得复用 `ALIYUN::WAF3::Instance` 的输入。无法确认的取值、默认值或更新行为，以官方资源文档或 ROS `GetResourceType`（`ResourceType` 传完整类型名）为准，不猜测。
+- 外部输入先遵循调用方对 `ALIYUN::WAF::Instance` 的显式绑定：已指定资源逻辑 ID 时，按“逻辑 ID + 属性原名”派生的参数名、`Properties` 中的 `Ref` 和下游 `Fn::GetAtt` 都必须以这个实际逻辑 ID 为基准；不要按产品名或类型短名自造另一个 ID，也不要只改 `Resources` 键而遗漏参数或输出引用。未显式指定参数名时，再按调用方命名规则从本资源属性原名派生。逐项核对参数类型和下游引用均对应该资源的属性，不得复用 `ALIYUN::WAF3::Instance` 的输入。仅供 `Conditions` 使用的条件/交付开关参数不是业务属性输入，业务属性的 `Ref` 不得指向这类开关；取值是否合法按该属性自身约束判断。无法确认的取值、默认值或更新行为，以官方资源文档或 ROS `GetResourceType`（`ResourceType` 传完整类型名）为准，不猜测。
 - 上述套餐对照和取值说明用于存量识别与产品输入核对，不自动构成模板 `Parameters` 中的 `AllowedValues`。仅当调用方明确要求声明该项离散约束时才添加，值应来自其明确要求或所选资源 schema 的实际定义；例如明确要求限制 `PackageCode` 时，使用上述五个完整代码，而不是中文档位或 WAF3 的 `WafVersion`。调用方要求仅使用指定字段时，不得以文档存在取值说明为由自行增加 `AllowedValues`；范围、单位和默认值也不能转换为离散枚举。
 - “无默认值的必填参数”通过不声明 `Default` 实现：调用方未传值且无默认值时，ROS 会报错。`Required` 仅控制前端是否显示必填，不参与参数验证（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），不能用它代替无 `Default` 的约束。调用方要求仅使用指定字段时，不额外添加 `Required` 等界面提示字段；逐参数核对 `Type`、命名以及明确要求的 `AllowedValues`、`NoEcho`，避免把界面效果误当作输入校验。
 

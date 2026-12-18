@@ -23,7 +23,7 @@
 ## 地域分组：Region（string，必填）
 
 - AllowedValues：`ChineseMainland`（中国内地）、`OutsideChineseMainland`（非中国内地）。官方判断规则：源站部署在中国内地选 `ChineseMainland`，源站在非中国内地选 `OutsideChineseMainland`；支持智能地域选择。官方描述列举中国内地各地域及中国（香港）、新加坡、马来西亚（吉隆坡）、美国（硅谷）、德国（法兰克福）等可用区域，完整列表以官方资源文档为准。
-- 该属性取分组枚举值，不是具体部署地域 ID；不得填入 `cn-hangzhou` 这类地域 ID，也不得假定地域 ID 类参数的候选值满足该枚举。服务地域分组独立于资源栈部署地域，两者不要互相替代。
+- 该属性取分组枚举值，不是具体部署地域 ID；不得填入 `cn-hangzhou` 这类地域 ID，也不得假定地域 ID 类参数的候选值满足该枚举。服务地域分组独立于资源栈部署地域，两者不要互相替代。该分组规则只适用 `ALIYUN::WAF3::Instance`，不能套用到旧版 `ALIYUN::WAF::Instance`；旧版支持地域与存量模板地域核对步骤见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)。
 
 ## 复用已有实例还是同栈新建：IgnoreExisting（boolean，可选）
 
