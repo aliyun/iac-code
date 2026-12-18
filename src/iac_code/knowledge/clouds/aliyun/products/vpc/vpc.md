@@ -36,6 +36,12 @@ VPC: 10.0.0.0/16
     └── 数据层 VSwitch:  10.0.13.0/24
 ```
 
+## VPC 安全组入站规则的网卡类型
+
+VPC 安全组入站规则优先省略 `NicType`，显式设置只能用 `intranet`，公网 ALB 也一样。
+
+判断依据是安全组所属网络。ROS `ALIYUN::ECS::SecurityGroup` 指定 `VpcId` 时，内联 `SecurityGroupIngress` 适用上述约束。经典网络按实际网卡类型选择。公网 ALB 保持 `AddressType: Internet`，保留监听和后端转发，按所需来源及端口放行流量。详见 [ECS 入站规则的 NicType 约束](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-authorizesecuritygroup)。
+
 ## 安全组设计
 
 ### 分层安全组策略
