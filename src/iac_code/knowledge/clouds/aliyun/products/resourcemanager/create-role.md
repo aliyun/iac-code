@@ -12,7 +12,7 @@
 
 参数取舍：只写必填与调用方明确要求的属性、参数/输出字段、条件与依赖，指定值即使等于默认也显式写入；参数定义内只写被要求字段（`NoEcho`、`AllowedValues`、`MinValue`/`MaxValue` 等），不自行补范围、描述或元数据，写法见[ROS 模板结构（Parameters）官方文档](https://help.aliyun.com/zh/ros/user-guide/overview-10)。「无默认值的必填参数」即不设 `Default`（未传值且无默认值时 ROS 报错）；`Required` 仅影响控制台必填展示、不参与校验，未要求时不补写。敏感策略参数可设 `NoEcho: true` 防回显，敏感参数与策略全文不作栈输出。
 
-依据：[ALIYUN::ResourceManager::Role 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-role)。本页四属性、取值范围与返回清单已按该定义核对，离线编写直接采用；链接供溯源与跨版本复核，不必先抓取，网络不可用时不重试抓取、不另搜 schema 文件，摘录未覆盖的字段标「未核实，需查询官方 schema」。
+依据：[ALIYUN::ResourceManager::Role 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-role)的属性表、取值范围与返回值清单；该定义未覆盖的字段标「未核实，需查询官方 schema」，不据摘录推断。
 
 ## 可用输出
 
