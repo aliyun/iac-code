@@ -43,12 +43,12 @@
 
 ## 按环境开关查询
 
-数据源资源与引用它的输出都可以挂 `Condition`，条件为假时不查询、输出不生效。`Condition` 取值必须是 `Conditions` 中已声明的条件名；条件名、开关参数与枚举值由模板设计决定，不是产品固定约束。模板已有条件时直接沿用已声明的条件名，无需新写条件函数或另读通用模板页；仅在需要新写条件函数时见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+数据源资源与引用它的输出都可以挂 `Condition`，条件为假时不查询、输出不生效。`Condition` 取值必须是 `Conditions` 中已声明的条件名；条件名、开关参数与枚举值由模板设计决定，不是产品固定约束。模板已有条件时直接沿用已声明的条件名，无需新写条件函数或另读通用模板页；仅在需要新写条件函数时见[条件（Conditions）](https://help.aliyun.com/zh/ros/user-guide/conditions)。
 
 ## 核对与易错边界
 
 - **输出属性集混淆**是最常见失败：取属性前先按上文「按用途选择输出」的归属对比确认字段属于哪个资源类型，不要对实例资源取数据源独有字段，反之亦然。
-- **类型名段与属性名不是命名依据**：`DATASOURCE::ApiGateway::Instance` 与 `ALIYUN::ApiGateway::Instance` 中的 `Instance` 是资源类型名段，`InstanceId` 是数据源的必填输入属性名（同时也是输出属性名），两者都不是资源逻辑 ID，也不是外部输入参数名。调用方以「某逻辑 ID 对应 ApiGateway 产品的 Instance 类型」描述目标资源时，逻辑 ID 以调用方明确给出的为准，不要据此把资源逻辑 ID 改名为 `Instance`，也不要把输入参数直接命名为 `InstanceId`。逻辑 ID 识别、「逻辑 ID 拼接属性原名」的参数命名约定与下游 `Ref`/`Fn::GetAtt` 同步的完整核对见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)；这类改名会让模板结构仍然合法、离线 JSON 解析查不出来。出现输入参数或输出引用问题时，先按该页逐个资源核对调用方的明确绑定、其余参数的命名与下游引用，并确认没有误用另一资源所需的输入，不要先归咎于产品字段错误。
+- **类型名段与属性名不是命名依据**：`DATASOURCE::ApiGateway::Instance` 与 `ALIYUN::ApiGateway::Instance` 中的 `Instance` 是资源类型名段，`InstanceId` 是数据源的必填输入属性名（同时也是输出属性名），两者都不是资源逻辑 ID，也不是外部输入参数名。调用方以「A 对应 ApiGateway 产品的 Instance 类型」描述目标资源时，「对应」前的 A 才是逻辑 ID；不要据此把资源逻辑 ID 改名为 `Instance`，也不要把输入参数直接命名为 `InstanceId`。逻辑 ID 识别、「逻辑 ID 拼接属性原名」的参数命名约定与下游 `Ref`/`Fn::GetAtt` 同步的完整核对见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)；这类改名会让模板结构仍然合法、离线 JSON 解析查不出来。出现输入参数或输出引用问题时，先按该页逐个资源核对调用方的明确绑定、其余参数的命名与下游引用，并确认没有误用另一资源所需的输入，不要先归咎于产品字段错误。
 - **刷新默认值误解**：未写 `RefreshOptions` 不等于栈更新时自动重新查询；按上文「栈更新时是否刷新」核对取舍，并确认 `InstanceId` 指向已存在实例、没有无依据地添加可选属性。
 - 离线校验只核对结构与引用合法性；实例是否存在、权限是否足够需部署前确认。未列出的输出不代表不存在，使用前查官方 schema，不要凭记忆追加字段。
 - **交付核验**：写入后用 Python `json` 解析确认模板结构，再按本页输出归属、刷新取舍与条件声明逐项核对；只改目标资源及调用方明确指定的绑定，保留模板其余字段和值，不自行给输出添加 `Label` 等元数据。工具失败处置与未覆盖、被截断字段的核对按需见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)。

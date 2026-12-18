@@ -6,7 +6,7 @@
 
 ## 创建前必须确定的四件事
 
-`HttpsPolicy`、`InstanceName`、`InstanceSpec`、`ZoneId` 均为必填，缺一项模板即不合法；值逐项引用调用方提供的 String 入参，`Default` 等字段按调用方约束取舍。资源逻辑 ID 与参数名以调用方明确约束为准：调用方文字描述「某逻辑 ID 对应 ApiGateway 产品的 Instance 类型」时，该逻辑 ID 即为已给出，不要改用类型名段 `Instance`；调用方要求「未单独指定的参数按逻辑 ID 拼接属性原名命名」时，参数名为逻辑 ID 与属性原名相连（下例 `<逻辑ID>` 为占位符，按实际逻辑 ID 替换），不是裸属性名 `HttpsPolicy` 等。命名与绑定的交付核对见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)：
+`HttpsPolicy`、`InstanceName`、`InstanceSpec`、`ZoneId` 均为必填，缺一项模板即不合法；值逐项引用调用方提供的 String 入参，`Default` 等字段按调用方约束取舍。资源逻辑 ID 与参数名以调用方明确约束为准：调用方文字描述「A 对应 ApiGateway 产品的 Instance 类型」时，「对应」前的 A 即为已给出的逻辑 ID，`Instance` 是类型名段，既不能当逻辑 ID，也不能当参数名前缀；调用方要求「未单独指定的参数按逻辑 ID 拼接属性原名命名」时，参数名为逻辑 ID 与属性原名相连（下例 `<逻辑ID>` 为占位符，按实际逻辑 ID 替换），不是裸属性名 `HttpsPolicy` 等。命名与绑定的交付核对见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)：
 
 ```json
 "Properties": {
