@@ -19,9 +19,9 @@
 - `ServiceResourceType`：服务级可选属性，常见示例 `slb`/`alb`/`nlb`/`gwlb`，创建后不可更新；与 `Resource[].ResourceType` 层级不同，不能替代或平铺。只指定后端实例类型时用列表项字段；服务级类型仅在业务明确要求时设置。
 - `ConnectBandwidth`：Integer，默认连接带宽，取值范围 100~1024 Mbit/s；范围约束不是枚举。
 - `ServiceDescription`：String，2~256 字符且以英文字母或汉字开头，允许更新。
-- `DeletionForce`：Boolean；`true` 表示存在终端节点连接时仍删除服务，默认 `false`。删除服务前先确认连接影响。
+- `DeletionForce`：Boolean，允许更新；`true` 强制删除，`false` 不强制删除。英文资源摘要说明即使存在终端节点连接也删除终端节点服务并标注 `False` 为默认值，中文属性表未标注默认值；删除连带范围不在本页推断，删除服务前先核对连接影响与官方删除语义。仅调整该开关的迁移与既有资源保护见[终端节点服务配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint-service.md)。
 - `ZoneAffinityEnabled`：Boolean，默认 `false`；开启后服务域名按可用区就近解析。排查解析不就近见[排查可用区就近解析](knowledge://clouds/aliyun/products/privatelink/diagnose-zone-affinity.md)。
-- Boolean、Integer、List/String 的 ROS 参数类型映射以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointservice)和[ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)为准。
+- **参数类型与允许值字面量**：`Parameters.Type` 与 `AllowedValues` 元素保持同一 JSON 字面量类型；`Boolean` 参数的允许值写不带引号的 `true`/`false`，写成带引号的 `"true"` 后元素是字符串，与 `Type: Boolean` 不匹配，应按输入参数错误处理，不能当作仍有效的布尔约束。业务约束限定唯一取值时逐项写入对应参数，不因统一格式而加引号。Boolean、Integer、List/String 的参数类型映射以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointservice)和[ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)为准。
 
 ## 返回属性与下游引用
 
@@ -39,6 +39,8 @@
 - 把服务级 `ServiceResourceType` 与 `Resource[].ResourceType` 混用，或把服务、挂载、终端节点的同名字段互相照搬。
 - 把 `ConnectBandwidth` 的连续范围当作枚举，或把 `User` 写成单个账号字符串。
 - 开启 `AutoAcceptEnabled` 后仍不核对 `User` 白名单，把连接审批与访问授权混为一个条件。
+- 把 `DeletionForce` 的 `true` 当保护开关，或把默认值与完整删除语义写成跨版本结论。
+- 把 `Type: Boolean` 参数的 `AllowedValues` 写成 `["true"]`；引号会把允许值变成字符串，破坏与参数类型的一致性。
 
 ## 来源
 

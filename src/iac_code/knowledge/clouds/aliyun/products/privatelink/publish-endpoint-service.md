@@ -23,7 +23,7 @@
 - `Payer` 取 `Endpoint`（费用由使用方承担）或 `EndpointService`（费用由提供方承担），创建后不可更新，创建前确认计费方。
 - `ServiceResourceType` 业务明确要求服务级类型时才设置，创建前确认（创建后不可更新）；字段层级与常见示例见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)。
 - `ZoneAffinityEnabled` 控制可用区就近解析，允许原地更新；解析不符预期时按[排查可用区就近解析](knowledge://clouds/aliyun/products/privatelink/diagnose-zone-affinity.md)的顺序处理，不必替换服务或重挂后端。
-- `DeletionForce` 控制仍有连接时是否强制删除服务；`ResourceGroupId` 与 `Tags` 按治理需要设置，均不必默认补齐。
+- `DeletionForce` 允许更新，只控制删除服务时的行为，不是保留既有后端、挂载或消费侧连接的保护项；已发布服务仅调整该开关的迁移判断见[终端节点服务配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint-service.md)，属性取值与层级见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)。`ResourceGroupId` 与 `Tags` 按治理需要设置，均不必默认补齐。
 
 ## 容易踩什么坑
 
