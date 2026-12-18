@@ -3,6 +3,7 @@
 - [机密计算 SGX/TDX](knowledge://common/hardware/confidential-computing.md)
 - [Intel Arc Pro B70](knowledge://common/hardware/intel-arc-pro-b70.md)
 - [WordPress 部署与媒体存储](knowledge://common/applications/wordpress.md)
+- [BEpusdt 部署与数据持久化（SQLite / PostgreSQL）](knowledge://common/applications/bepusdt.md)
 - [DeepSeek Harness（dsh）部署](knowledge://common/applications/deepseek-harness.md)
 - [幸福工厂（Satisfactory）专用服务器与多人联机端口](knowledge://common/applications/satisfactory.md)
 
