@@ -10,7 +10,7 @@
 
 - 参数缺值校验由「未传参且无 `Default`」触发；`Required` 只是前端展示元数据，并不影响参数验证（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。资源属性必填不自动转化为参数级 `Required`：把外部输入称为「必填参数」是要求以无 `Default` 的参数供值，必填性由缺省即报错保证，不是写 `Required: true` 的理由。`Required`、`Description`、`AssociationProperty`/`AssociationPropertyMetadata` 等参数元数据均为可选，按模板输入设计决定是否写入，不因资源属性必填而默认添加。
 - **调用方点名的元数据优先于本页默认建议**：调用方逐项指定的参数元数据（`NoEcho`、`AllowedValues`、`AssociationProperty`/`AssociationPropertyMetadata`、`Description` 等）照写并逐项回读，不因本页「可选」「非敏感参数不必加」而省略；点名只覆盖被点名的参数与字段，未点名的参数仍按模板输入设计决定，不默认添加。
-- **取值限制只写已核实值**：调用方要求限定某参数取值时，在该参数定义内用 `AllowedValues` 表达（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。本产品已核实可写的是 `ChargeType` 的后付费写法（见下「计费方式」）与数据源 `RefreshOptions` 的 `Always`/`Never`（见[查询模板报错排查](knowledge://clouds/aliyun/products/searchengine/query-instances.md)）；`QrsSpec`/`SearcherSpec` 的规格枚举、`SearcherDocSize` 的单位与范围未核实，不得自造白名单，先按[资源资料核对与未核实项处理](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)查证。调用方未要求限制时不自行添加 `AllowedValues`。
+- **取值限制只写已核实值**：调用方要求限定某参数取值时，在该参数定义内用 `AllowedValues` 表达（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。本产品已核实可写的是 `ChargeType` 的后付费写法（见下「计费方式」）与数据源 `RefreshOptions` 的 `Always`/`Never`（见[查询模板报错排查](knowledge://clouds/aliyun/products/searchengine/query-instances.md)）；`QrsSpec`/`SearcherSpec` 的规格枚举、`SearcherDocSize` 的单位与范围未核实，不得自造白名单，先按[资源资料核对与未核实项处理](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)查证。调用方未要求限制时不自行添加 `AllowedValues`：「已核实可写」只回答限定取值时能写哪些值，不是添加限制的理由；资源属性仅有单一已核实取值（如 `ChargeType` 属性表仅列 `Postpay`）同样不构成限制输入的理由，把该单值抄成参数白名单既加了未点名的元数据，也会误拒「计费方式」所列 schema 同义写法。
 - 专用参数已供给某属性时，`Ref` 只指向该参数，不再为同一属性另设参数；不要把其他资源的同名输入或输出当成绑定来源。
 - 参数类型按资源定义映射：integer 属性用 `Type: Number` 并保证传入整数，不要按参数名猜测类型。
 - 回读时同时核对资源声明键、属性键、`Ref` 目标、参数名与参数类型；`Qrs*` 与 `Searcher*` 字段名同形，容易交叉错绑，不要按出现顺序信任绑定，也不要把资源类型名或输出属性名当作绑定目标。
@@ -33,7 +33,7 @@
 
 ## 计费方式
 
-入口已给创建期简判：常规创建取值用 `Postpay`，无需为该字段联网复核；本页只在该写法被拒、调用方指定其他后付费写法或需核对同义写法时展开 schema 取值。[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)属性表仅列 `Postpay`（后付费/按量付费），schema 描述写作 `POSTPAY`；ROS `GetResourceType` 的 `AllowedValues` 给出：`PayAsYouGo`、`PostPaid`、`PayOnDemand`、`Postpaid`、`PostPay`、`Postpay`、`POSTPAY`、`POST`。这些写法均为同一后付费模式，不是其他计费模式。取值被拒时先按官方文档与 `GetResourceType` 核对当前资源类型允许的写法，不逐值试错；`PREPAY` 等预付费写法不在官方取值中，不要按其他产品补值。
+入口已给创建期简判：常规创建取值用 `Postpay`，无需为该字段联网复核；本页只在该写法被拒、调用方指定其他后付费写法或需核对同义写法时展开 schema 取值。[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)属性表仅列 `Postpay`（后付费/按量付费），schema 描述写作 `POSTPAY`；ROS `GetResourceType` 的 `AllowedValues` 给出：`PayAsYouGo`、`PostPaid`、`PayOnDemand`、`Postpaid`、`PostPay`、`Postpay`、`POSTPAY`、`POST`。这些写法均为同一后付费模式，不是其他计费模式。取值被拒时先按官方文档与 `GetResourceType` 核对当前资源类型允许的写法，不逐值试错；`PREPAY` 等预付费写法不在官方取值中，不要按其他产品补值。调用方采购/预算要求非按量付费时属新建适用性冲突，不是写法问题：按[非按量付费新建闸门](knowledge://clouds/aliyun/products/searchengine/new-instance-billing-gate.md)在创建前暂停并核实产品侧购买方式，不擅自改用后付费交付，也不在上述写法中找预付费值。
 
 既有实例改计费的处理路径与双实例并行成本见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)。
 

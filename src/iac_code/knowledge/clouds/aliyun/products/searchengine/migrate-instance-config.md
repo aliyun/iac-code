@@ -4,7 +4,7 @@
 
 ## 第一步：核对目标属性是否不可更新
 
-[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)把[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)列出的十项创建属性全部标为「允许更新：否」，该资源没有可原地修改的属性；必填清单以入口为准，本页不重复。把这些属性改成新值再更新栈不会原地生效，容量与规格应在创建期定稿。目标属性不在清单内时，先用 ROS `GetResourceType` 复核「允许更新」标记。改计费（含想改预付费）同样走本页两条路径；数据源只读，不能完成变配。
+[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)把[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)列出的十项创建属性全部标为「允许更新：否」，该资源没有可原地修改的属性；必填清单以入口为准，本页不重复。把这些属性改成新值再更新栈不会原地生效，容量与规格应在创建期定稿。目标属性不在清单内时，先用 ROS `GetResourceType` 复核「允许更新」标记。改计费（含想改预付费）同样走本页两条路径，且路径 A 新建实例仍只有 `Postpay`，迁移得不到预付费实例；新建前即要求非按量付费的适用性判断见[非按量付费新建闸门](knowledge://clouds/aliyun/products/searchengine/new-instance-billing-gate.md)。数据源只读，不能完成变配。
 
 ## 第二步：核实变更对栈和既有实例的实际后果
 

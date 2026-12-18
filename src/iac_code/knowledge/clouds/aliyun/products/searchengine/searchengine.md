@@ -4,10 +4,15 @@
 
 ## 资源选型
 
-- 新建并由栈管理实例：`ALIYUN::SearchEngine::Instance`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)）。用于创建实例；标准创建的十项属性均必填且不允许更新：`ChargeType`、`Password`、`QrsNum`、`QrsSpec`、`SearcherDocSize`、`SearcherNum`、`SearcherSpec`、`UserName`、`VpcId`、`VSwitchId`；仅涉及其他部署模式时再按官方定义核对条件必选项。`QrsNum`/`SearcherNum`/`SearcherDocSize` 为整数（参数 `Type: Number`，`QrsNum`/`SearcherNum` 的 schema 最小值为 1），其余 String。交换机须属于 `VpcId` 指定 VPC，本资源不建网。输出只有 `InstanceId`、`Endpoint`。创建前准备见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)，容量定稿见[容量归位与定稿](knowledge://clouds/aliyun/products/searchengine/create-capacity-finalization.md)。创建请求已发出并失败（提交即被取值校验拒绝，或创建后回滚）按[实例创建失败分诊](knowledge://clouds/aliyun/products/searchengine/create-instance-failure-triage.md)：先回读绑定，再逐类核对口令/用户名格式、节点数下限、交换机与 VPC 归属；规格枚举、存储单位等未核实项先查官方文档与 `GetResourceType`、不试错，仍不明即暂停；不适用既有实例迁移与替换更新，修正创建期输入后重试创建。
+- 新建并由栈管理实例：`ALIYUN::SearchEngine::Instance`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)）。官方属性表共列这十项，全部必填且不允许更新：`ChargeType`、`Password`、`QrsNum`、`QrsSpec`、`SearcherDocSize`、`SearcherNum`、`SearcherSpec`、`UserName`、`VpcId`、`VSwitchId`；调用方未点名其他部署模式时这就是完整必填清单，没有待查的额外必填项，其他部署模式的条件必选项按官方定义核对。`QrsNum`/`SearcherNum`/`SearcherDocSize` 为整数（参数 `Type: Number`，`QrsNum`/`SearcherNum` 的 schema 最小值为 1），其余 String。交换机须属于 `VpcId` 指定 VPC，本资源不建网。输出只有 `InstanceId`、`Endpoint`。计费前提：属性表仅列 `Postpay`（后付费/按量付费），接受按量付费或未提计费偏好即按此定稿；采购/预算要求非按量付费（预付费/包年包月等）则该新建路径前提未满足，创建定稿前按[非按量付费新建闸门](knowledge://clouds/aliyun/products/searchengine/new-instance-billing-gate.md)暂停新建、核实产品侧受支持的购买方式，不臆造预付费取值。创建期口令、网络接入或计费写法问题才读[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)；创建请求已发出并失败按[实例创建失败分诊](knowledge://clouds/aliyun/products/searchengine/create-instance-failure-triage.md)处理。
 - 只读查询已有实例、不接管生命周期：`DATASOURCE::SearchEngine::Instances`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)）。声明在 `Resources` 段（ROS 无独立 `DataSources` 段，[数据源资源](https://help.aliyun.com/zh/ros/user-guide/data-source-resources)），可挂 `Condition`。无必填属性；可选输入 `InstanceId`、`ResourceGroupId`、`RefreshOptions` 均为 String；`InstanceId` 是输入不是输出。只读返回 `InstanceIds`、`Instances` 两个列表，不返回 `Endpoint`，不能变配。跨栈复用先按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)唯一定位，再按[复用适用性判断](knowledge://clouds/aliyun/products/searchengine/reuse-instance-check.md)核对资源组等条件；查询报错见[查询模板报错排查](knowledge://clouds/aliyun/products/searchengine/query-instances.md)。
 
-读取顺序：标准新建的十项必填属性、类型与输出引用本页信息已足够，不必先读专题；口令 `NoEcho`、网络接入方式、计费写法被拒或自行定容量时再读对应专题。两类资源的输出均经 `Fn::GetAtt` 读取，不用 `Ref` 自身。已列的已核实字段可直接引用，不必为它们再发起联网复核或全库检索（调用方点名要求复核时除外），也不用其他产品同名字段补值；缺项、截断、冲突或需完整枚举/单位时按[资源资料核对](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)查证。查证通道域名解析失败或官方入口不可达时，按该页停止换入口、换工具遍历：已核实项照用，未核实项标记并暂停。
+## 读取与查证顺序
+
+- 标准新建只读本页即可定稿：十项必填属性原名、类型与输出属性名已对照官方属性表与 `GetResourceType` schema 核实、清单完整。「按资源定义补齐必填属性」这类措辞是要求按本清单落值，不算点名复核；只有调用方明确要求核对官方文档/schema 或指定资料来源时才复核。
+- 已核实字段不为「是否还有别的必填项或可选项」重复查证，也不用其他产品同名字段或历史样例补值。两类资源输出均经 `Fn::GetAtt` 读取，不用 `Ref` 自身。
+- 口令 `NoEcho`、网络接入、明确要求非按量付费、计费写法被拒、自行定容量、创建已失败或跨栈复用/查询报错时才读对应专题。
+- 缺项、截断、冲突或需完整枚举/单位时按[资源资料核对](knowledge://clouds/aliyun/products/searchengine/verify-resource-evidence.md)查证：先选对来源，通道故障按该页分流一次判定，域名解析失败即本次离线，不换入口/工具遍历；已核实项照用，未核实项标记并暂停。
 
 ## 是否声明数据源
 
@@ -19,7 +24,7 @@
 
 ## 参数绑定与条件化
 
-参数条目名与属性键分开确定，点名属性或取值约束不等于指定参数名。逐资源核对调用方明确绑定、参数条目名、属性键、`Ref` 目标与下游引用；未明确绑定时按模板既有命名约定回读，不把资源类型名当资源声明键。业务属性不得误绑交付开关、其他资源输入/输出或类型名；数据源输入不能当创建属性，列表输出不当单个 ID 传下游。外部输入未要求默认值时，用无 `Default` 的参数显式供值；资源属性必填不自动转成参数级 `Required`，外部输入的必填性由无 `Default` 保证，不靠 `Required: true`。条件化交付复用已给条件，资源与引用其输出的输出项挂同一 `Condition`。输出取本类型返回属性，创建与只读属性不可互换。调用方点名的参数元数据（`NoEcho`、`AllowedValues`、`AssociationProperty` 等）逐项照写并回读，优先于专题默认建议；取值限制只写已核实值。缺值校验、元数据与绑定细节见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)和[查询模板报错排查](knowledge://clouds/aliyun/products/searchengine/query-instances.md)。
+参数条目名与属性键分开确定，点名属性或取值约束不等于指定参数名。逐资源核对调用方明确绑定、参数条目名、属性键、`Ref` 目标与下游引用；未明确绑定时按模板既有命名约定回读，不把资源类型名当资源声明键。业务属性不得误绑交付开关、其他资源输入/输出或类型名；数据源输入不能当创建属性，列表输出不当单个 ID 传下游。外部输入未要求默认值时，用无 `Default` 的参数显式供值；必填性由无 `Default` 保证，资源属性必填不转成参数级 `Required: true`。条件化交付复用已给条件，资源与引用其输出的输出项挂同一 `Condition`。输出取本类型返回属性，创建与只读属性不可互换。调用方点名的参数元数据（`NoEcho`、`AllowedValues`、`AssociationProperty` 等）逐项照写并回读，优先于专题默认建议；取值限制只写已核实值，仅在调用方点名限制时添加；属性表仅列单一取值（如 `ChargeType`）不构成加白名单的理由。缺值校验、元数据与绑定细节见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)和[查询模板报错排查](knowledge://clouds/aliyun/products/searchengine/query-instances.md)。
 
 ## 查询异常分诊
 
@@ -30,6 +35,6 @@
 
 ## 关键约束
 
-- 计费与变配：创建 `ChargeType` 取值用属性表所列 `Postpay`（后付费/按量付费），无需为该字段另行联网复核；仅该写法被拒或调用方指定其他后付费写法时，按[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)「计费方式」核对 schema 同义写法，不逐值试错。既有实例改计费/创建属性不承诺原地生效，先按[配置迁移](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)核实替换/删除后果；该路径只针对已建成实例，创建失败不适用，回到创建期条件核对。
+- 计费与变配：`Postpay` 写法被拒或调用方指定其他后付费写法时，按[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)「计费方式」核对 schema 同义写法，不逐值试错。既有实例改计费/创建属性不承诺原地生效，先按[配置迁移](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)核实替换/删除后果；该路径只针对已建成实例，创建失败回到创建期分诊。
 - 容量：调用方已给定取值或要求外部供值时直接绑定回读、不读专题；自行决定数值才读[容量归位与定稿](knowledge://clouds/aliyun/products/searchengine/create-capacity-finalization.md)，创建期定稿后不承诺原地调整。
 - 过滤组合、排序与空结果语义官方未说明，不得臆断。
