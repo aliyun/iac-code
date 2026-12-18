@@ -50,6 +50,14 @@ ECS 自带的固定公网 IP 不另收地址保有费。公网带宽按使用流
 
 更换服务器时先确认 IP 归属。主网卡不能直接解绑，辅助弹性网卡（ENI）和公网 EIP 的迁移条件不同，见[保留 IP 的操作条件](knowledge://clouds/aliyun/products/ecs/network-security.md)。
 
+## 实例重启
+
+ECS 强制重启也要求实例处于运行中（`Running`）。在 `Stopping` 或 `Starting` 时不能用 `RebootInstance` 再次重启，即使用户已确认。`ForceStop=true` 只改变关机方式，可能丢失未落盘数据。确需重启时，先核实当前状态，再按授权优先正常重启。[接口说明](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-rebootinstance)
+
+重启是异步操作。实例处于停止中或启动中时，先核实原操作。重启已受理就用 `DescribeInstanceStatus` 间隔查询，不要建议或发起第二次重启。恢复 `Running` 后核验服务。长时间无进展时查看实例事件和关机进度，必要时联系支持。[停止中排查](https://help.aliyun.com/zh/ecs/support/troubleshooting-and-resolution-to-instance-issues-in-the-stopping-state)
+
+遇到 `403 IncorrectInstanceStatus`，先复查实例状态和接口前提，不能仅凭 HTTP 403 判定缺少权限。
+
 ## 安全组最佳实践
 
 **默认不开 22/3389**——用 RunCommand/Invocation 部署即可，业务只开必要端口（Web → 80/443，层间通信 → `SourceGroupId`）。
