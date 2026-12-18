@@ -13,17 +13,9 @@
 3. 再查询运行时地域、线路、账号资格和已有资源；静态 Schema 与实时可用性不能互相替代。
 4. Schema 缺失完整资源链或准确属性时，报告限制并询问是否切换实现；不得编造属性、用其他资源冒充或静默改用另一套 IaC。
 
-ROS 查询：
+ROS 用 `GetResourceType` 查询目标 ROS 类型，例如 `ALIYUN::GA::Domain`；Terraform 用 IaCService 的 `GetResourceType` 查询目标 Terraform 类型。请求参数、路径和返回结构以当前 API 文档为准。
 
-`aliyun_api(product="ros", action="GetResourceType", params={"ResourceType": "<ROS 类型>"})`
-
-例如 `<ROS 类型>` 为 `ALIYUN::GA::Domain`。Terraform 查询：
-
-`aliyun_api(product="IaCService", version="2021-08-06", action="GetResourceType", params={"resourceType": "<Terraform 类型>"})`
-
-Terraform 路径参数通过 `params.resourceType` 传入，由 API 元数据决定请求方式并编码路径，不显式设置 `style`、`method` 或 `pathname`。
-
-只有元数据接口明确返回暂时不可用时，才在短暂等待后重试**同一调用一次**；仍失败应报告临时故障，不得据此判定资源不受支持，也不得猜测字段或静默切换 IaC。已核对的官方资源页可用于说明静态约束，但未确认的当前 Schema 项仍须明确标注。[ROS `Domain` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-domain)
+查询暂时失败时报告临时故障，并区分其与资源不受支持；不得猜测字段或静默切换 IaC。已核对的官方资源页可用于说明静态约束，但未确认的当前 Schema 项仍须明确标注。[ROS `Domain` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-domain)
 
 ## 资源关系定位
 
@@ -36,7 +28,7 @@ Terraform 路径参数通过 `params.resourceType` 传入，由 API 元数据决
 | CNAME 加速域名 | [`ALIYUN::GA::Domain`](knowledge://clouds/aliyun/products/ga/ga.md) | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
 | 转发规则与 ACL | `ALIYUN::GA::ForwardingRules`、`ALIYUN::GA::Acl`、`ALIYUN::GA::AclsListenerAssociation` | 查询 `alicloud_ga_*` 当前对应资源 |
 | 基础带宽包及绑定 | `ALIYUN::GA::BandwidthPackage`、`ALIYUN::GA::BandwidthPackageAcceleratorAddition` | `alicloud_ga_bandwidth_package`、`alicloud_ga_bandwidth_package_attachment` |
-| 基础型 | 查询当前 `ALIYUN::GA::Basic*` | 查询当前 `alicloud_ga_basic_*` |
+| 基础型（含加速 IP） | 查询当前 `ALIYUN::GA::Basic*`；加速 IP 用 `ALIYUN::GA::BasicAccelerateIp`（[创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)） | 查询当前 `alicloud_ga_basic_*` 对应资源 |
 | 自定义路由 | 查询当前 `ALIYUN::GA::*CustomRouting*` 及关联 Schema | 查询当前 `alicloud_ga_custom_routing_*` 完整资源链 |
 
 选定 IaC 后，只生成该 Schema 当前返回的资源、属性、枚举和必填字段。不存在直接映射时报告差异。官方产品指南用于判断能力前提，资源 Schema 用于判断模板字段。

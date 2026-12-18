@@ -8,7 +8,7 @@
 
 `ALIYUN::GA::IpSets` 创建加速地域，不是只读查询，也不创建 GA 实例、监听或终端节点组。`AcceleratorId`、`AccelerateRegion` 均为必填：`AcceleratorId` 填目标 GA 实例 ID；每个 `AccelerateRegion` 列表项必填 `AccelerateRegionId` 和 `Bandwidth`，可选 `IpVersion`、`IspType`。完整属性、嵌套定义和可运行示例以官方资源页为准。
 
-复用已有实例时，`AcceleratorId` 绑定用户确认或真实查询得到的 ID；同栈创建实例时，绑定同栈 GA 实例的对应引用。`AccelerateRegion` 只接收地域配置列表，不能绑定其他 GA 资源的输入或流程开关；`AccelerateRegionId`、`Bandwidth` 等列表项字段不能平铺为 `Properties` 顶层属性。整体参数化该列表时使用 ROS `Json` 参数，独立整数带宽参数使用 `Number`，并逐项核对引用目标。
+复用已有实例时，`AcceleratorId` 绑定用户确认或真实查询得到的 ID；同栈创建实例时，绑定同栈 GA 实例的对应引用。`AccelerateRegion` 只接收地域配置列表，不能绑定其他 GA 资源的输入或流程开关；`AccelerateRegionId`、`Bandwidth` 等列表项字段不能平铺为 `Properties` 顶层属性。列表结构、字段类型和引用目标以当前 Schema 与官方资源页为准。
 
 ## 会改变设计或更新结果的约束
 
