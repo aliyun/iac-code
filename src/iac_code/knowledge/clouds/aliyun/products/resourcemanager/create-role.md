@@ -4,13 +4,13 @@
 
 ## 何时采用
 
-栈内新建可被受信主体扮演的角色并随栈管理生命周期时用 `ALIYUN::ResourceManager::Role`，谁能扮演由 `AssumeRolePolicyDocument` 决定（只定受信主体，不证明操作权限）；附加权限策略等授权实现官方摘录未确认，需要时查官方定义，授权就绪判断见[核对角色授权就绪](knowledge://clouds/aliyun/products/resourcemanager/role-authorization.md)。条件启用时的下游引用处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)；已部署栈改属性的原地生效与替换重建见[更新资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/update-role.md)；栈外存量角色只引用还是迁入栈管理的分流与保护顺序见[迁移栈外角色进栈与既有角色保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-role.md)。
+栈内新建可被受信主体扮演的角色并随栈管理生命周期时用 `ALIYUN::ResourceManager::Role`，谁能扮演由 `AssumeRolePolicyDocument` 决定（只定受信主体，不证明操作权限）；仅确需受信主体扮演的身份时采用，诉求是单账号分组与分账、跨账号共享或多账号组织关系时，先按[按条件判断诉求是否需要资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/role-selection-by-condition.md)分流。附加权限策略等授权实现官方摘录未确认，需要时查官方定义，授权就绪判断见[核对角色授权就绪](knowledge://clouds/aliyun/products/resourcemanager/role-authorization.md)。条件启用时的下游引用处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)；已部署栈改属性的原地生效与替换重建见[更新资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/update-role.md)；栈外存量角色只引用还是迁入栈管理的分流与保护顺序见[迁移栈外角色进栈与既有角色保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-role.md)。
 
 ## 依赖与配置判断
 
 属性是 `Resources.<逻辑ID>.Properties` 下顶层字段，无嵌套配置对象。官方属性表共四项，必填仅 `RoleName`（string，角色名称）与 `AssumeRolePolicyDocument`（map，扮演角色的权限策略内容）；可选 `Description`（string，角色描述）与 `MaxSessionDuration`（integer，最大会话时间 3600–43200 秒，默认 3600，经参数传值时按该范围核对）。据此补齐即可，不必联网确认额外必填项。策略文档是 JSON 对象，经 `{"Ref": "<Json 参数名>"}` 传入，应只允许预期主体扮演；其内部结构属策略文档，不是 ROS 属性嵌套。
 
-参数取舍：只写必填与调用方明确要求的属性、参数/输出字段、条件与依赖，指定值即使等于默认也显式写入；参数定义内只写被要求字段（`NoEcho`、`AllowedValues`、`MinValue`/`MaxValue` 等），不自行补范围、描述或元数据，写法见[ROS 模板结构（Parameters）官方文档](https://help.aliyun.com/zh/ros/user-guide/overview-10)。「无默认值的必填参数」即不设 `Default`（未传值且无默认值时 ROS 报错）；`Required` 仅影响控制台必填展示、不参与校验，未要求时不补写。敏感策略参数可设 `NoEcho: true` 防回显，敏感参数与策略全文不作栈输出。
+参数取舍：只写必填与调用方明确要求的属性、参数/输出字段、条件与依赖，指定值即使等于默认也显式写入；参数定义内只写被要求字段（`NoEcho`、`AllowedValues`、`MinValue`/`MaxValue` 等），不自行补范围、描述或元数据，写法见[ROS 模板结构（Parameters）官方文档](https://help.aliyun.com/zh/ros/user-guide/overview-10)。「无默认值的必填参数」一律用不设 `Default` 表达（未传值且无默认值时 ROS 报错），不据此补写 `Required: true`：官方定义中 `Required` 只影响控制台参数配置页面的必填展示、不影响参数校验，调用方说「必填」「无默认值」是在描述输入契约而非点名该字段，只有逐字写出 `Required` 字段名时才写。敏感策略参数可设 `NoEcho: true` 防回显，敏感参数与策略全文不作栈输出。
 
 依据：[ALIYUN::ResourceManager::Role 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-role)的属性表、取值范围与返回值清单；该定义未覆盖的字段标「未核实，需查询官方 schema」，不据摘录推断。
 
