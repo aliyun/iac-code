@@ -20,6 +20,7 @@ ECS 自带的固定公网 IP 不另收地址保有费。公网带宽按使用流
 - [存储配置推荐](knowledge://clouds/aliyun/products/ecs/sizing.md)
 - [费用估算](knowledge://clouds/aliyun/products/ecs/describe-price.md)
 - [可用性查询](knowledge://clouds/aliyun/products/ecs/availability.md)
+- [Linux 软件包安装与源码编译](knowledge://clouds/aliyun/products/ecs/linux-package-installation.md)：软件源、排除策略与扩展依赖检查。
 - [CPU 与实例规格事实](knowledge://clouds/aliyun/products/ecs/hardware.md)
 - [SGX/TDX 阿里云支持范围](knowledge://clouds/aliyun/products/ecs/confidential-computing.md)
 - [GPU 识别与可售范围](knowledge://clouds/aliyun/products/ecs/gpu-availability.md)
