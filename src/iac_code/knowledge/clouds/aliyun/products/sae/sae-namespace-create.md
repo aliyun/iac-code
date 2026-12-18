@@ -4,7 +4,7 @@
 
 ## 何时新建
 
-每个地域自带默认命名空间；只有当默认命名空间不能满足业务隔离需求（如按开发、测试、生产分环境管理应用、一键启停）时才新建自定义命名空间（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)、[通过命名空间隔离开发/测试/生产环境](https://help.aliyun.com/zh/sae/configure-namespaces-to-isolate-development-environment-test-environment-and-production-environment)）。若要先在默认命名空间、同一 VPC 多命名空间、不同 VPC 或不同地域之间做选择，见[按隔离需求选择 SAE 命名空间隔离层级](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-levels.md)。若目标命名空间已存在、只需读取信息，改用数据源，见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)；若要把已在控制台创建并承载应用的命名空间改为栈管理，先按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)在只读引用、导入纳管、新建替换中做选择。
+每个地域自带默认命名空间；只有当默认命名空间不能满足业务隔离需求（如按开发、测试、生产分环境管理应用、一键启停）时才新建自定义命名空间（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)、[通过命名空间隔离开发/测试/生产环境](https://help.aliyun.com/zh/sae/configure-namespaces-to-isolate-development-environment-test-environment-and-production-environment)）。若要先在默认命名空间、同一 VPC 多命名空间、不同 VPC 或不同地域之间做选择，见[按隔离需求选择 SAE 命名空间隔离层级](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-levels.md)。若目标命名空间已存在、只需读取信息，改用数据源，见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)；若要把已在控制台创建并承载应用的命名空间改为栈管理，先按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)在只读引用、导入纳管、新建替换中做选择。多环境规划中「先定隔离、再治闲置成本」的顺序与启停能力的核实边界见[SAE 开发测试多环境规划：隔离与成本分开决策](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-and-cost.md)。
 
 ## 依赖与前提
 
