@@ -715,7 +715,8 @@
     {
       "source": "src/iac_code/skills/bundled/iac_aliyun/references/ros-template.md",
       "revision": "eb2daf34e75508ab19678fe4daced603b995ce91",
-      "sha256": "c65fe8d04da9ce7c5ac286138e9bd21357caf88db737de9fa50c4860d6488a27",
+      "source_sha256": "c65fe8d04da9ce7c5ac286138e9bd21357caf88db737de9fa50c4860d6488a27",
+      "sha256": "bff3cfbba53c825306c378a9396479308676a15a0bc770a92fb1cf6d0f6c9136",
       "target": "clouds/aliyun/products/ros/ros-template.md"
     },
     {
