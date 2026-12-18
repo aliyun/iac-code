@@ -130,7 +130,8 @@
     {
       "product": "rds",
       "heading": "系列（Edition）",
-      "sha256": "2746c53d73861c42b9e259afe20c39b0dff10e4958422cf94161031caef927e9",
+      "source_sha256": "2746c53d73861c42b9e259afe20c39b0dff10e4958422cf94161031caef927e9",
+      "sha256": "2e7cbc56110d724c5b9f8b080655f7f7f8314cbbdc3035a2181941dbcf3cc2ba",
       "target": "clouds/aliyun/products/rds/rds.md"
     },
     {

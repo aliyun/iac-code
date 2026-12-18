@@ -1,0 +1,103 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Description: Two-zone web tier and an HA MySQL database
+Parameters:
+  ZoneA: {Type: String}
+  ZoneB: {Type: String}
+  Image: {Type: String}
+  Flavor: {Type: String}
+  DatabaseClass: {Type: String}
+  DatabasePassword: {Type: String, NoEcho: true}
+Resources:
+  Network:
+    Type: ALIYUN::ECS::VPC
+    Properties: {CidrBlock: 10.10.0.0/16}
+  SubnetA:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Network, ZoneId: !Ref ZoneA, CidrBlock: 10.10.1.0/24}
+  SubnetB:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Network, ZoneId: !Ref ZoneB, CidrBlock: 10.10.2.0/24}
+  Front:
+    Type: ALIYUN::ECS::SecurityGroup
+    Properties:
+      VpcId: !Ref Network
+      Description: Public HTTP listener
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, PortRange: '80/80', SourceCidrIp: 0.0.0.0/0, NicType: intranet}
+  Back:
+    Type: ALIYUN::ECS::SecurityGroup
+    Properties:
+      VpcId: !Ref Network
+      Description: Web servers
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, PortRange: '80/80', SourceGroupId: !Ref Front, NicType: intranet}
+  NodeA:
+    Type: ALIYUN::ECS::Instance
+    Properties:
+      VSwitchId: !Ref SubnetA
+      SecurityGroupId: !Ref Back
+      InstanceType: !Ref Flavor
+      ImageId: !Ref Image
+      AllocatePublicIP: false
+  NodeB:
+    Type: ALIYUN::ECS::Instance
+    Properties:
+      VSwitchId: !Ref SubnetB
+      SecurityGroupId: !Ref Back
+      InstanceType: !Ref Flavor
+      ImageId: !Ref Image
+      AllocatePublicIP: false
+  Entry:
+    Type: ALIYUN::ALB::LoadBalancer
+    Properties:
+      VpcId: !Ref Network
+      LoadBalancerName: example-web
+      LoadBalancerEdition: Standard
+      LoadBalancerBillingConfig: {PayType: PostPay}
+      AddressType: Internet
+      SecurityGroupIds: [!Ref Front]
+      ZoneMappings:
+        - {ZoneId: !Ref ZoneA, VSwitchId: !Ref SubnetA}
+        - {ZoneId: !Ref ZoneB, VSwitchId: !Ref SubnetB}
+  Pool:
+    Type: ALIYUN::ALB::ServerGroup
+    Properties:
+      VpcId: !Ref Network
+      ServerGroupName: example-web-pool
+      ServerGroupType: Instance
+      Protocol: HTTP
+      HealthCheckConfig: {HealthCheckEnabled: true, HealthCheckProtocol: HTTP, HealthCheckPath: /}
+  Targets:
+    Type: ALIYUN::ALB::BackendServerAttachment
+    Properties:
+      ServerGroupId: !GetAtt Pool.ServerGroupId
+      Servers:
+        - {ServerType: Ecs, ServerId: !Ref NodeA, Port: 80, Weight: 100}
+        - {ServerType: Ecs, ServerId: !Ref NodeB, Port: 80, Weight: 100}
+  Http:
+    Type: ALIYUN::ALB::Listener
+    Properties:
+      LoadBalancerId: !GetAtt Entry.LoadBalancerId
+      ListenerPort: 80
+      ListenerProtocol: HTTP
+      DefaultActions:
+        - Type: ForwardGroup
+          ForwardGroupConfig:
+            ServerGroupTuples:
+              - ServerGroupId: !GetAtt Pool.ServerGroupId
+  Database:
+    Type: ALIYUN::RDS::DBInstance
+    Properties:
+      Engine: MySQL
+      EngineVersion: '8.0'
+      Category: HighAvailability
+      DBInstanceClass: !Ref DatabaseClass
+      DBInstanceStorage: 100
+      DBInstanceStorageType: cloud_essd
+      MasterUsername: webadmin
+      MasterUserPassword: !Ref DatabasePassword
+      DBInstanceNetType: Intranet
+      SecurityIPList: '10.10.1.0/24,10.10.2.0/24'
+      VpcId: !Ref Network
+      ZoneId: !Ref ZoneA
+      VSwitchId: !Ref SubnetA

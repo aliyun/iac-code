@@ -26,8 +26,15 @@
 | 系列 | 可用区 | 适用 | 说明 |
 |------|--------|------|------|
 | 基础版（Basic） | 单 AZ | 开发/测试 | 无主备，成本低，不建议生产用 |
-| 高可用版（HA） | 双 AZ | 生产 | 主备架构，自动切换，推荐 |
+| 高可用版（HA） | 视引擎和配置而定 | 生产 | RDS MySQL 主备可同区或跨区，自动切换不保证跨可用区容灾 |
 | 三节点企业版（Cluster） | 三 AZ | 金融/关键系统 | 一主两备，RPO=0 |
+
+RDS MySQL 高可用版只指定单个主区和一台交换机时，说明模板未显式指定备区，不能据此承诺主备跨区，也不要断言备库一定在同区。应用层跨区不决定数据库的备区。[高可用系列](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/rds-high-availability-edition)
+
+ROS `ALIYUN::RDS::DBInstance` 指定主备跨区时，先核实规格和主备区组合可售。
+
+- `ZoneId` 指定主区，`SlaveZoneIds` 列出不同的备区。`VSwitchId` 用 `Fn::Join` 按先主后备的顺序将对应交换机 ID 用英文逗号拼成字符串。
+- 另选 `MultiAZ: true` 时不能同时指定 `ZoneId`。[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance)
 
 ## 规格推荐
 
