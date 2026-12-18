@@ -18,6 +18,17 @@
 
 [eip]: https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eip
 
+## 更换服务器时保留 IP
+
+先确认要保留的是公网 EIP 还是某块弹性网卡（ENI）上的私网 IP，再核对网卡类型和停机窗口。用户只要求保留 IP 时，保留源实例。
+
+- ECS 主网卡不能直接解绑。迁移主私网 IPv4 时，停源机并改用同网段空闲地址，确认原地址可用后停目标机，再将其主私网 IP 改为原地址。
+  换址前先确认原地址在目标交换机网段内，源网段有可用地址。换址会中断连接，原地址腾出后有被抢占的风险。[主私网 IP 换址步骤](https://help.aliyun.com/zh/ecs/ip-address-management-faqs)
+- ECS 辅助网卡限同一 VPC、同一可用区迁移。私网 IPv4 随网卡解绑重挂，两端主私网 IP 均不变。先核对目标网卡配额和两端的热插拔能力，不支持的一端须先停机。[弹性网卡管理](https://help.aliyun.com/zh/ecs/user-guide/manage-eni)
+- 仅保留直接绑定 ECS 的公网 EIP 时，解绑后把同一 EIP 绑定到同地域的目标 VPC 实例，不释放 EIP，也无需迁移网卡。目标须运行中或已停止，且无固定公网 IP 和其他直绑 EIP。[绑定条件](https://help.aliyun.com/zh/eip/bind-an-eip-to-a-cloud-resource/)
+
+仅当用户已计划释放源实例时，才考虑[释放时保留弹性网卡](https://help.aliyun.com/zh/ecs/user-guide/eni-retention-and-reuse)。先核对地域并设置网卡不随实例释放。仅部分地域支持保留主网卡，保留后转为辅助网卡。
+
 ## 安全组入方向规则
 
 业务只开必要端口：Web 放行 80/443；层间通信用 `SourceGroupId` 按安全组放行，而不是放开网段。应用部署用 RunCommand/Invocation，不必为部署开放 SSH/RDP。
