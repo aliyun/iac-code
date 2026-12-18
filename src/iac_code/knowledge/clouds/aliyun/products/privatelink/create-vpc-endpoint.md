@@ -29,7 +29,7 @@
 - `SecurityGroupId`：终端节点 ENI 关联的安全组 ID 列表，最多 10 个，管控 VPC 到 ENI 的数据通信；单个安全组也写成单元素列表，且安全组应属于使用方 VPC。
 - `EndpointType`：选择终端类型。`Interface` 用于 CLB、ALB、NLB；`GatewayLoadBalancer` 用于 GWLB；`Reverse` 受准入限制。完整取值与准入条件以官方资源定义为准。
 - `ZonePrivateIpAddressCount`：每个可用区 ENI 私网 IP 数量，当前版本取 `1`，写在 `Properties` 顶层，不是 `Zone` 列表项字段。
-- `EndpointName` 长度为 2~128 字符；`EndpointDescription` 长度为 2~256 字符且不能以 `http://` 或 `https://` 开头。`ProtectedEnabled` 仅在 STS 调用模式下生效，需求未明确时不设置。
+- `EndpointName` 长度为 2~128 字符；`EndpointDescription` 长度为 2~256 字符且不能以 `http://` 或 `https://` 开头。`ProtectedEnabled` Boolean，默认 `false`，创建后不可更新，仅在 STS 调用方式下生效；取 `true` 开启托管保护，此后只有创建该终端节点的用户能通过 STS 修改或删除。需求未明确时不设置；既有终端节点写操作被拒的分支见[终端节点写操作被拒](knowledge://clouds/aliyun/products/privatelink/diagnose-endpoint-sts-protection.md)。
 
 `Fn::GetAtt` 可获取 `EndpointId`、`EndpointDomain`、`ZoneDomains`、`EndpointName`、`VpcId`、`ServiceId`、`ServiceName`、`Bandwidth`、`Arn`。客户端通常使用 `EndpointDomain` 或 `ZoneDomains`，域名说明见[工作原理](https://help.aliyun.com/zh/privatelink/working-principle)。
 
@@ -40,6 +40,7 @@
 - 把 `Zone` 列表“允许更新”误读为项内字段可原地改写，直接改写既有条目；判断与处理见[终端节点配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint.md)。
 - `ServiceId` 与 `ServiceName` 只选择一个；同时填写会使接入契约不明确。
 - `SecurityGroupId` 是列表，不是单个字符串；该安全组管理使用方 VPC 到终端节点 ENI 的流量，不管理提供方后端安全组。
+- 修改或删除既有终端节点被拒时，先分清调用方式、`ProtectedEnabled` 与创建者身份，勿改安全组或默认重建，见[终端节点写操作被拒](knowledge://clouds/aliyun/products/privatelink/diagnose-endpoint-sts-protection.md)。
 - 结构校验通过不代表连接可用：白名单、审批、可用区对应、后端能力与实际连通性需部署方确认。
 
 ## 来源

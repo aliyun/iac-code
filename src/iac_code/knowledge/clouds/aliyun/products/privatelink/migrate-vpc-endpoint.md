@@ -28,7 +28,7 @@
 - `Zone` 列表项内的 `ZoneId`、`VSwitchId`、`Ip` 官方均标注不允许更新。`Zone` 可更新不代表这三个字段可在既有条目上原地改写。
 - 判断顺序：先确认字段所在层级（资源顶层属性还是 `Zone` 列表项字段），再对照官方“允许更新”标注；“列表可更新”只说明成员可调整，“项内三字段不可更新”意味着改写既有条目不能承诺原地生效。
 - 官方控制台和 API 提供“添加可用区”与“删除可用区”操作：`AddZoneToVpcEndpoint`、`RemoveZoneFromVpcEndpoint` 均为异步接口，分别可用 `ListVpcEndpointZones` 查询状态。添加时 `Creating` 表示仍在添加中，查询到该可用区才算添加完成；删除时 `Deleting` 表示仍在删除中，查询不到该可用区才算删除完成。添加接口不支持并发添加可用区，删除接口不支持并发删除可用区；添加重复可用区会返回 `EndpointZoneDuplicated`。这些是成员调整的操作边界，不改变项内三字段不可更新的事实。
-- 与迁移直接相关的其他不可更新字段：`VpcId`、`ServiceId`、`ServiceName`；`EndpointType`、`ProtectedEnabled`、`ZonePrivateIpAddressCount` 同为不可更新，本页不展开，以官方属性表为准。迁移可用区或 IP 时保持它们不变；更换 VPC 或服务关联属于按替换规划的另一类变更，不要混入本次迁移。
+- 与迁移直接相关的其他不可更新字段：`VpcId`、`ServiceId`、`ServiceName`；`EndpointType`、`ProtectedEnabled`、`ZonePrivateIpAddressCount` 同为不可更新，本页不展开，以官方属性表为准（`ProtectedEnabled` 引发的 STS 修改/删除拒绝见[终端节点写操作被拒](knowledge://clouds/aliyun/products/privatelink/diagnose-endpoint-sts-protection.md)）。迁移可用区或 IP 时保持它们不变；更换 VPC 或服务关联属于按替换规划的另一类变更，不要混入本次迁移。
 - `SecurityGroupId`、`EndpointName`、`EndpointDescription`、`Tags` 官方标注允许更新，可原地调整；未请求变更时保持原样。
 
 ## 迁移处理方式
