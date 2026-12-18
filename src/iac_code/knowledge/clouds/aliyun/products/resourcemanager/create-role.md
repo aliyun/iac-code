@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-栈内新建可被受信主体扮演的角色并随栈管理生命周期时用 `ALIYUN::ResourceManager::Role`，谁能扮演由 `AssumeRolePolicyDocument` 决定（只定受信主体，不证明操作权限）；附加权限策略等授权实现官方摘录未确认，需要时查官方定义，授权就绪判断见[核对角色授权就绪](knowledge://clouds/aliyun/products/resourcemanager/role-authorization.md)。条件启用时的下游引用处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)；已部署栈改属性的原地生效与替换重建见[更新资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/update-role.md)。
+栈内新建可被受信主体扮演的角色并随栈管理生命周期时用 `ALIYUN::ResourceManager::Role`，谁能扮演由 `AssumeRolePolicyDocument` 决定（只定受信主体，不证明操作权限）；附加权限策略等授权实现官方摘录未确认，需要时查官方定义，授权就绪判断见[核对角色授权就绪](knowledge://clouds/aliyun/products/resourcemanager/role-authorization.md)。条件启用时的下游引用处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)；已部署栈改属性的原地生效与替换重建见[更新资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/update-role.md)；栈外存量角色只引用还是迁入栈管理的分流与保护顺序见[迁移栈外角色进栈与既有角色保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-role.md)。
 
 ## 依赖与配置判断
 

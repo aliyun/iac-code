@@ -1,6 +1,6 @@
 # 更新资源管理角色
 
-产品入口见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)「核心选型」；新建角色见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)。本页判断已部署栈改角色属性时能否原地生效、替换重建的下游影响与处置顺序。
+产品入口见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)「核心选型」；新建角色见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)。本页判断已部署栈改角色属性时能否原地生效、替换重建的下游影响与处置顺序；栈外存量角色迁入栈管理的分流与保护顺序见[迁移栈外角色进栈与既有角色保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-role.md)。
 
 ## 何时采用
 
