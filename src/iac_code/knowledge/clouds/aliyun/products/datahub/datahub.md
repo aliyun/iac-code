@@ -1,27 +1,28 @@
 # 阿里云流数据处理平台 DataHub
 
-DataHub 是阿里云的流式数据（Streaming Data）处理平台，提供流式数据的发布（Publish）、订阅（Subscribe）与分发能力，用于构建基于流式数据的实时分析与应用。其资源层级为 Project（项目）与 Topic（主题）：Project 是顶层容器，Topic 是项目下的数据主题。ROS 原生模板使用 `ALIYUN::DATAHUB::Project` 与 `ALIYUN::DATAHUB::Topic` 组织这两层资源（[产品概述](https://help.aliyun.com/zh/datahub/product-overview/what-is-datahub)、[DataHub 产品文档](https://help.aliyun.com/zh/datahub/)）。
+DataHub 是阿里云的流式数据（Streaming Data）处理平台，提供流式数据的发布（Publish）、订阅（Subscribe）与分发能力，用于构建实时分析与应用。资源分两层：Project 是顶层项目容器，Topic 是项目下的数据主题，ROS 原生类型为 `ALIYUN::DATAHUB::Project` 与 `ALIYUN::DATAHUB::Topic`（[产品概述](https://help.aliyun.com/zh/datahub/product-overview/what-is-datahub)）。
 
-## 资源与核心选型
+## 核心选型
 
-- `ALIYUN::DATAHUB::Project`：顶层容器，用于创建数据总线项目，可独立创建；`ProjectName` 与 `Comment` 均必填且官方标记为不可更新，应在首次创建前确定。地域判断、命名与描述约束、可用输出，以及复用已有项目还是同栈创建的取舍见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/datahub-create-project-and-topic.md)（[Project 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-project#concept-2478123)）。
-- `ALIYUN::DATAHUB::Topic`：用于在项目下创建主题的创建型资源，需要由栈新建或配置主题时用它，不是既有主题的只读查询入口；必须归属某个 Project，`Properties.ProjectName` 须与目标项目的 `ProjectName` 完全一致；必填属性为 `ProjectName`、`TopicName`、`Comment`、`RecordType`（`RecordSchema` 的条件必填见[主题记录类型与存储配置](knowledge://clouds/aliyun/products/datahub/datahub-topic-record-settings.md)）；复用已有项目与同栈创建都合法，“必须同模板创建 Project”不是产品限制（[Topic 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)）。两种做法的依赖写法与取舍见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/datahub-create-project-and-topic.md)；把既有主题迁入模板、把主题名参数化或保护既有主题时的最终值校验、大小写比对与不可更新判断见[迁移与参数化 DataHub 主题名](knowledge://clouds/aliyun/products/datahub/datahub-topic-name-migration.md)。
-- 主题数据形态：`RecordType` 取 `TUPLE`（结构化）或 `BLOB`（非结构化），按业务数据形态选择；`RecordSchema` 配对、生命周期与初始分片数见[主题记录类型与存储配置](knowledge://clouds/aliyun/products/datahub/datahub-topic-record-settings.md)（[Topic 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)）。
-- 参数绑定与改绑、条件复用、字段取舍、`Ref`/`Fn::GetAtt`、输出与字段查证顺序见[DataHub 模板引用与参数约束](knowledge://clouds/aliyun/products/datahub/datahub-template-checks.md)。
+- `ALIYUN::DATAHUB::Project`：顶层项目容器，可独立创建。必填 `ProjectName`、`Comment`（均 String），官方标记不可更新，创建前定稿；官方未列已核实可选属性（[Project 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-project#concept-2478123)）。
+- `ALIYUN::DATAHUB::Topic`：项目下的创建型主题资源，不是既有主题的只读查询入口。必须归属某个 Project，`Properties.ProjectName` 须与目标项目名完全一致。必填 `ProjectName`、`TopicName`、`Comment`、`RecordType`（均 String）；`RecordSchema`（String）在 `RecordType=TUPLE`（结构化）时必填、`BLOB`（非结构化）时不传；`Lifecycle`、`ShardCount` 为可选整数，未被要求不补写（[Topic 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)）。
+- 项目依赖：复用已有项目时 `ProjectName` 经 String 参数 `Ref` 或合规字面量传入，模板不声明 Project；同栈创建时用 `Fn::GetAtt` 引用 Project 的 `ProjectName`，引用即隐式依赖，无需 `DependsOn`。
+- 已核实 `Fn::GetAtt` 输出：Project 为 `ProjectName`；Topic 为 `ProjectName`、`TopicName`。输出只用资源实际返回属性，不用参数或另一资源属性替代；`Ref` 的资源返回值官方未覆盖，需查官方定义。
+- 参数落位：必填参数靠省略 `Default` 落实，`Required` 只是前端标记；调用方限定的取值用参数 `AllowedValues` 表达，不改成字面量硬编码；只写被要求的字段与元数据，不补可选属性。
 
-## 关键约束
+## 配置迁移的常用判断
 
-- 类型名：产品段全大写，写作 `ALIYUN::DATAHUB::Project`、`ALIYUN::DATAHUB::Topic`，与官方资源文档标题一致；文档 URL 中的小写 `datahub` 只是路径写法，不构成另一种类型写法。本页与专题的类型名、必填与可选属性清单、命名数值与输出清单均已按官方资源正文核实，可直接引用；未覆盖字段或正文冲突以官方资源正文为准，schema 摘要只作辅助。字段查证口径见[DataHub 模板引用与参数约束](knowledge://clouds/aliyun/products/datahub/datahub-template-checks.md)。
-- 命名按字段分别适用：`TopicName` 以英文字母开头（首字母可大写）、英文字母区分大小写，`ProjectName` 的小写首字母规则不适用于主题名，迁移比对与参数校验不得做大小写归一化；长度、允许字符、最终值判定与复核样例见[迁移与参数化 DataHub 主题名](knowledge://clouds/aliyun/products/datahub/datahub-topic-name-migration.md)，项目名口径见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/datahub-create-project-and-topic.md)。
-- 描述：Project 与 Topic 的 `Comment` 都必填、不可更新，但 Project 按字节计长、Topic 按字符计长，不得互相套用；判定口径见[创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/datahub-create-project-and-topic.md)。
-- 输出：已核实的 `Fn::GetAtt` 输出为 Project 的 `ProjectName`，以及 Topic 的 `ProjectName`、`TopicName`。输出读取资源实际返回属性，不用输入参数替代；引用细节见[DataHub 模板引用与参数约束](knowledge://clouds/aliyun/products/datahub/datahub-template-checks.md)（[Project 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-project#concept-2478123)、[Topic 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)）。
+- **初始分片数不是扩缩入口**：`ShardCount` 含义为初始 Shard 数目，官方标记不允许更新；产品概述的吞吐动态伸缩是服务能力，不能证明该模板属性可经栈更新原位扩缩。既有主题吞吐增长时先经控制台/API 核对现状，再按不可更新配置评审；改模板初始分片数不是既有主题扩缩路径，也不承诺替换/重建或云端扩缩结果。证据区分、核对顺序与影响评审见[保护既有 DataHub 主题配置](knowledge://clouds/aliyun/products/datahub/datahub-topic-config-protection.md)（[Topic 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-datahub-topic#concept-2478123)、[产品概述](https://help.aliyun.com/zh/datahub/product-overview/what-is-datahub)）。
+- **改绑与条件复用**：属性 `Ref` 改指调用方指定的参数，按新参数最终值重核约束与下游引用；“保留原参数”指保留参数声明而非保留原绑定，即使未被资源或输出引用也保留声明。启用时机按条件表达式的比较取值判断，不看条件名或草稿现状；资源与引用它的输出复用调用方指定的同一既有 `Condition`，不新建同义条件，也不删除未被要求删除的条件声明。
 
-## 按需查阅
+## 定稿路径与按需专题
 
-按当前要判断的事情选读专题，不必逐页通读；每页都回链本入口。
+本页类型名、必填项、不可更新标记与已核实输出均对照官方资源正文核实过。调用方已给定字段集、绑定、取值与输出，或只改类型/绑定/条件/输出而不改名称、存储与项目依赖最终值时，本页足以定稿（含把未定类型解析为上述官方类型），不必再查 schema 摘要或展开专题复核；按调用方约定声明参数并绑定 `Ref` 属常规定稿，不是改绑或迁移，草稿已有的参数声明、`AllowedValues`、条件与输出按调用方要求保留。参数命名、类型、元数据与引用写法等通用约定以本次请求为准，本库只记录产品约束、不定义通用命名规则，不必为确认这些约定检索其他产品页或 ROS 通用页。仅当字面量取值需校验、既有主题迁移/保护、约束冲突或运行现状待确认时，才按需读：
 
-- 改资源类型、参数绑定、`Ref`/`Fn::GetAtt`、条件与输出，或确认字段查证顺序 → [DataHub 模板引用与参数约束](knowledge://clouds/aliyun/products/datahub/datahub-template-checks.md)。
-- 迁入既有主题、保护既有主题、把主题名参数化或比对主题名称 → [迁移与参数化 DataHub 主题名](knowledge://clouds/aliyun/products/datahub/datahub-topic-name-migration.md)。
-- 复用已有项目还是同栈创建、项目命名/描述与地域 → [创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/datahub-create-project-and-topic.md)。
-- 记录类型、`RecordSchema`、生命周期与分片，或迁移时核对既有存储配置、评估容量调整 → [主题记录类型与存储配置](knowledge://clouds/aliyun/products/datahub/datahub-topic-record-settings.md)。
-- 通用 ROS 结构、函数与输出语法在写法不确定时再查 [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)，参数字段语义同理查 [template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)；产品归属或跨产品导航见[产品导航 index.md](knowledge://clouds/aliyun/products/index.md)。
+- 名称/描述字面值校验、复用与同栈取舍、可创建地域 → [创建与复用 DataHub 项目和主题](knowledge://clouds/aliyun/products/datahub/datahub-create-project-and-topic.md)。
+- `TopicName` 规则、大小写比对、名称预校验 → [迁移与参数化 DataHub 主题名](knowledge://clouds/aliyun/products/datahub/datahub-topic-name-migration.md)。
+- 既有主题接管/迁移、不可更新影响评审 → [保护既有 DataHub 主题配置](knowledge://clouds/aliyun/products/datahub/datahub-topic-config-protection.md)。
+- `RecordSchema` 格式与切换、`Lifecycle`/`ShardCount` 取值与容量 → [主题记录类型与存储配置](knowledge://clouds/aliyun/products/datahub/datahub-topic-record-settings.md)。
+- 参数元数据、`Required`/`Default` 语义、计长单位或只读查询/`Ref` 返回值有争议 → [DataHub 模板引用与参数约束](knowledge://clouds/aliyun/products/datahub/datahub-template-checks.md)。
+
+未覆盖、冲突或需确认运行现状时查官方资源正文、DataHub 控制台或 API，schema 摘要只作辅助。通用 ROS 语法在本页与专题都未覆盖时才查 [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)（以 ECS 示例为主）与 [template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)；跨产品导航见[产品导航 index.md](knowledge://clouds/aliyun/products/index.md)。
