@@ -8,6 +8,16 @@
 - 按带宽计费：适合流量持续稳定、高带宽场景。
 - 公网 IP 可选按量购买 EIP，支持弹性绑定/解绑。
 
+## ECS 固定公网 IP 与精品线路
+
+中国香港（`cn-hongkong`）购买 ECS 固定公网 IP 时，在控制台勾选分配公网 IPv4 地址，按固定带宽计费，再选择 BGP（多线）精品线路。仅设置带宽和计费方式不能指定线路。
+
+- `RunInstances` 的 `Isp` 仍在邀测，不能凭参数摘要承诺可选精品线路。将 `InternetMaxBandwidthOut` 设为正值可分配固定公网 IP。[API 说明](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-runinstances)
+- ROS `ALIYUN::ECS::Instance` 和 Terraform `alicloud_instance` 当前均未提供 `Isp` 线路参数。中国香港固定公网 IP 精品线路可从[控制台](https://help.aliyun.com/zh/ecs/user-guide/public-ip-address)选购。生成模板前按目标资源和 Provider 版本核对属性。
+- 独立 EIP 可用 [`ALIYUN::VPC::EIP`][eip] 的 `Isp: BGP_PRO` 选择精品线路。先核对[地域及付费方式](https://help.aliyun.com/zh/eip/product-overview/what-is-eip/)。改为绑定 EIP 会改变公网接入方式，需先确认用户接受。
+
+[eip]: https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eip
+
 ## 安全组入方向规则
 
 业务只开必要端口：Web 放行 80/443；层间通信用 `SourceGroupId` 按安全组放行，而不是放开网段。应用部署用 RunCommand/Invocation，不必为部署开放 SSH/RDP。
