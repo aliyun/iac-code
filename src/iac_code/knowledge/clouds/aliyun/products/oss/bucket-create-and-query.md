@@ -21,6 +21,16 @@
 - 可用输出属性：`Name`、`CreateTime`、`ExtranetEndpoint`、`IntranetEndpoint`、`Location`、`Owner`、`StorageClass`，用于应用配置或跨资源连接。与创建端的差异：查询端提供外网/内网 Endpoint 与地域 `Location`，创建端提供 `DomainName` / `InternalDomainName` 域名，按下游需要选用。[数据源 schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-oss-bucket)
 - `RefreshOptions`（string，可选）：栈更新时数据源的刷新策略，取值 `Always` / `Never`。`Never` 表示不刷新数据源查询结果；`Always` 表示栈更新时重新查询。按是否需要在栈更新时同步既有 Bucket 的变化选择，完整语义与默认值以[数据源 schema](https://help.aliyun.com/zh/ros/developer-reference/datasource-oss-bucket) 为准。
 
+## OSS Tables 表存储空间（ALIYUN::OSS::TableBucket）
+
+先用 ROS `GetResourceType` 核对目标地域的 `Attributes`。`Fn::GetAtt` 只能引用该资源已声明的属性。普通 Bucket 数据源的 `Owner`、`CreateTime`、`ExtranetEndpoint` 不能直接套用。若支持 `OwnerAccountId`、`TableBucketName` 等，可直接输出对应值。
+
+查询 TableBucket 详情（如创建时间、表存储空间 ID）用 [GetTableBucket](https://help.aliyun.com/zh/oss/developer-reference/gettablebucket)。将已有表存储空间的完整 ARN（可取自栈输出的 `Arn`）赋给 `TABLE_BUCKET_ARN`，不要传桶名或模板里的逻辑 ID。
+
+TableBucket 查询命令为 `ossutil tables-api get-table-bucket --table-bucket-arn "$TABLE_BUCKET_ARN"`。[OSS Tables 命令说明](https://help.aliyun.com/zh/oss/developer-reference/get-table-bucket)
+
+若本机没有 `tables-api` 命令组，先核对 ossutil 版本或改用支持 OSS Tables 的 SDK，不能换用普通 OSS 的 `api` 命令组。
+
 ## 易错边界
 
 - 桶名全局唯一，重名会导致创建失败；复用已有桶时用数据源查询，不要在栈内重复声明同名 Bucket。

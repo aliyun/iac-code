@@ -1,0 +1,5 @@
+{
+  "name": "oss-table-bucket-query-a2a",
+  "timeout": 620,
+  "live_runner": "knowledge_wiki_normal"
+}
