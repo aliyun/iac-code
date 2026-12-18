@@ -4,13 +4,14 @@
 
 ## 何时采用
 
-`DATASOURCE::PVTZ::Rule` 只读取单个既有转发规则详情：规则已存在（栈外、其他栈创建，或本栈先行创建），模板只需读取其属性，典型如取 `EndpointId` 供输出或其他资源引用。数据源不创建、不修改规则，也不接管既有规则生命周期；规则尚不存在时查询会失败，不能靠它补齐规则，创建改用[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)。条件化部署时数据源与引用其结果的输出共用同一条件，见主入口“核心选型”。
+`DATASOURCE::PVTZ::Rule` 只读取单个既有转发规则详情：规则已存在（栈外、其他栈创建，或本栈先行创建），模板只需读取其属性，典型如取 `EndpointId` 供输出或其他资源引用。数据源不创建、不修改规则，也不接管既有规则生命周期；规则尚不存在时查询会失败，不能靠它补齐规则，创建改用[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)。单分支条件复用时，数据源与引用其结果的输出共用同一条件（见主入口“核心选型”）；同一模板按条件在新建与复用间二选一时的互斥条件与 `Fn::If` 合并引用见[条件化选型专题](knowledge://clouds/aliyun/products/pvtz/conditional-rule-selection.md)。
 
 ## 依赖与输入
 
 - 可写输入清单与必填/可选见主入口“核心选型”。创建资源的五个必填属性与输出属性 `Vpcs` 都不能写进数据源，也不要按输出属性（如 `EndpointId`）反推数据源输入。
 - `RuleId`（String）必填且是唯一查询条件，目标规则须已存在，schema 未提供其他过滤属性；以参数传入时，存在性由调用方保证。[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-pvtz-rule)中 `RuleId` 的约束列为“无”：没有默认值，也没有取值枚举，是无嵌套的纯 String 输入；产品侧只要求它是已存在转发规则的 ID，不要臆造取值限制，也不要改用端点 ID、域名等其他对象标识。
 - `RefreshOptions`（String，可选）：只控制资源栈更新时是否重新查询，取值与判定见下文“刷新语义”；需求未要求控制栈更新重查时不必写入。
+- 外部输入参数的必填性表达见主入口“关键约束”：不写 `Default` 即必填；`Required` 不参与参数校验，需求说“必填参数”时不要额外写入。
 - 规则由本栈新建、需要把新规则 ID 交给数据源时，先按[创建专题](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)“变更与删除”确认 ID 获取方式再写引用；查询栈外既有规则、ID 经参数传入时不必读创建专题。
 
 ## 刷新语义与跨层排查
