@@ -1,0 +1,56 @@
+# 将 AnalyticDB 湖仓版账号绑定到资源组
+
+本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的资源组绑定专题，适用于 `ALIYUN::ADBLake::ResourceGroupAccountBinding`。账号创建与账号类型选择见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)；集群依赖、通用 `Ref` 与条件写法及查询回退边界见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+
+本页的必填、更新、账号类型与输出结论已对照[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)核实，可直接用于配置与排查，不必为同一事实再联网求证；只有本页未覆盖的细节（如 `Ref` 返回值、`DBClusterId` 格式约束）或报错与本页结论冲突时，才查官方资源文档或 ROS `GetResourceType`，在线查询不可用时按集群专题的回退边界继续。
+
+## 何时采用与依赖什么
+
+- 已有湖仓版集群和数据库账号，需要把账号绑定到资源组时使用本类型；它表示绑定关系，不创建集群、数据库账号或资源组。官方属性定义与可运行示例见 [ALIYUN::ADBLake::ResourceGroupAccountBinding](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)。
+- 需要新建账号时先按集群形态选 `ALIYUN::ADBLake::Account` 或 `ALIYUN::ADB::Account`，再决定是否使用本绑定；不要用账号资源替代绑定，也不要用绑定资源创建账号。本类型属于 ADBLake 资源族，面向湖仓版集群；数仓版集群的账号与资源组关系不套用本类型，按需查对应形态的官方资源定义。
+- 绑定前准备三个 String 来源：`AccountName`、`DBClusterId`、`GroupName`。复用已有对象时由调用方明确传入并核对对象存在；同栈创建时引用对应资源已核实可返回的名称或 ID，未核实输出先查官方 schema。
+- 资源组若也要同栈管理：其创建字段与可用输出查 `ALIYUN::ADBLake::ResourceGroup` 的官方资源定义（可用 ROS `GetResourceType` 取），不向绑定资源索取；绑定只消费资源组名称。
+
+## 绑定前必填来源核对
+
+- `AccountName`：目标集群内已存在的数据库账号名。可来自调用方参数，或账号资源已核实可返回的账号名；不要引用集群 ID、资源组名、密码、账号类型或启用开关。
+- `DBClusterId`：目标湖仓版集群 ID。复用集群时核对集群存在且形态匹配；同栈集群引用其可返回集群 ID 的输出。
+- `GroupName`：目标资源组名称。核对该名称来源与 `DBClusterId` 指向同一目标集群，并来自资源组名称参数或已核实可返回名称的资源组资源；不要把条件名、启用开关、账号名、资源组 ID 或另一资源的输入误作资源组名。
+- 三个属性均必填且为 String（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)）。承载这三个值的参数同样按 String 声明，不因名称含 `Id` 或 `Name` 改用 Number 或 Json。`Ref` 目标必须语义匹配；启用开关只进入 `Condition`，不顶替业务属性。参数命名按调用方约定，不据另一资源的输入名反推本资源属性。
+- 名称规则按本资源定义核对，不与账号创建规则互推：`GetResourceType` 属性摘要给出 `AccountName` 长度 2–16、`^[a-z][a-z0-9_]{0,14}[a-z0-9]$`（小写字母开头，小写字母或数字结尾，可含下划线）；`GroupName` 长度 1–255、`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,254}$`（字母或数字开头，可含大小写字母、数字、下划线与连字符）；`DBClusterId` 的已核实摘要未给格式约束。资源组名允许大写与连字符，不把账号名的小写规则套到资源组名。需要参数层前置拦截时按目标 schema 写 `MinLength`、`MaxLength`、`AllowedPattern`，不自造完整枚举或校验白名单；完整约束以本节引用的官方资源文档为准。
+- 模式校验通过不代表账号、集群或资源组已存在，也拦不住语义错填；存在性、就绪状态与权限在部署期对照云端核对。
+
+## 账号类型不限的判定
+
+- 官方明确 `AccountName` 既可绑定数据库普通账号，也可绑定数据库高权限账号；不要在绑定前按 `Normal` 或 `Super` 排除高权限账号，也不要因此改用其他类型或额外加条件（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)）。
+- `AccountType` 是账号创建资源的属性，不是本绑定资源的属性；不要为绑定额外添加 `AccountType` 来筛选账号，也不要把账号创建渠道限制反推为绑定限制。
+- 若账号尚未创建，先按账号专题完成创建与授权，再绑定；绑定本身不改变账号类型或密码。
+
+## 更换账号还是改绑集群或资源组
+
+先逐项比对新旧模板的三个属性，定位真正变化的字段，再分流（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)的属性更新列）：
+
+- 仅更换 `AccountName`：官方允许更新，可按原地更新评估；仍需核对新账号存在且属于目标集群。
+- 更改 `DBClusterId` 或 `GroupName`：官方不允许更新，须按替换重建评估；不要把它当作原地更新。两者同时变更同样按替换重建处理。
+- 替换重建前评估栈依赖、业务连接和资源组路由影响；需要保留旧绑定关系时，先确认调用方是否允许删除或重建，不默认无影响。
+- 账号资源自身的可更新字段另见账号专题，不与绑定资源的更新规则混用。
+
+## 输出引用边界
+
+- 本类型 `Fn::GetAtt` 仅支持 `GroupName`，返回资源组名称（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)）。
+- 下游需要账号名或集群 ID 时，回到原始输入参数或对应账号、集群资源已核实支持的输出；不要向绑定资源取 `AccountName`、`DBClusterId` 或 `AccountType`。
+- `Ref` 返回值未在已核实来源覆盖，需用时查官方资源文档；只读查询 API 的返回属性按其自身定义核对，不与 ROS 创建资源输出混用。
+
+## 常见故障与配置排查
+
+按症状定位首查点，再回查对应小节；账号创建的约束不套用到绑定：
+
+- 类型或用途报错：先确认用的是绑定资源而非账号创建资源，回查「何时采用与依赖什么」。
+- 必填缺失、`Ref` 报错或参数类型不对：按顺序修——先把属性指回承载该业务值的来源（账号名、集群 ID、资源组名），再按本资源属性类型核对该来源参数的声明（三者均 String），最后核对下游输出仍只取本资源支持的 `GroupName`；启用开关退回 `Condition`。逐项确认没有把另一资源的输入误作本资源属性值，回查「绑定前必填来源核对」。
+- 账号名或资源组名被长度或模式校验拒绝：按本资源定义核对命名规则，资源组名允许大写字母与连字符，不把账号名的小写规则套到资源组名，回查「绑定前必填来源核对」。
+- 高权限账号被前置校验拒绝：绑定不限账号类型，移除无官方依据的排除条件，回查「账号类型不限的判定」。
+- 更新被拒：先比对新旧模板定位真正变化的字段，再按「更换账号还是改绑集群或资源组」分流。
+- 输出属性不存在：`Fn::GetAtt` 只取 `GroupName`，其余值回原始输入或对应资源已核实输出，回查「输出引用边界」。
+- 部署期报对象不存在或权限错误：核对集群、账号、资源组的存在性、权限与就绪状态，并确认账号与资源组同属 `DBClusterId` 指向的目标集群；参数模式校验拦不住这类问题。
+
+通用条件写法与查询回退边界见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
