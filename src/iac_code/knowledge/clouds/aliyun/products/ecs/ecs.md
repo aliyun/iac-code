@@ -34,6 +34,8 @@ ECS 自带的固定公网 IP 不另收地址保有费。公网带宽按使用流
 - **CentOS Stream 9**：兼容 RHEL，适合企业场景
 - **Windows Server 2025**：Windows 工作负载
 
+涉及 Windows 数据盘时参阅[初始化与盘符冲突](knowledge://clouds/aliyun/products/ecs/windows-data-disks.md)，区分 RAW 空盘与已有 NTFS 卷。
+
 调用 DescribeImages 可指定 ImageName 进行模糊搜索。默认优先搜索 Ubuntu 24.04，
 例如 `ImageName="ubuntu_24_04_x64_*"`；不要直接复用过期的固定日期镜像 ID，
 应使用查询结果中当前地域和实例规格可用的镜像。

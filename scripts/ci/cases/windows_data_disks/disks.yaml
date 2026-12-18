@@ -1,0 +1,48 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  InstanceId:
+    Type: String
+Resources:
+  InitDataDisks:
+    Type: ALIYUN::ECS::RunCommand
+    Properties:
+      InstanceIds: [!Ref InstanceId]
+      Type: RunPowerShellScript
+      Timeout: 600
+      Sync: true
+      ContentEncoding: PlainText
+      CommandContent: |
+        $ErrorActionPreference = 'Stop'
+        function Read-Layout {
+          foreach ($d in Get-Disk) {
+            $parts = @(Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue | Where-Object Type -eq 'Basic')
+            $p = $parts | Select-Object -First 1
+            $v = if ($p) { Get-Volume -Partition $p }
+            [pscustomobject]@{
+              Serial = $d.SerialNumber.Trim()
+              Number = $d.Number
+              GiB = [math]::Round($d.Size / 1GB)
+              Style = $d.PartitionStyle
+              Protected = ($d.IsBoot -or $d.IsSystem -or $d.IsReadOnly -or $d.IsOffline)
+              Count = $parts.Count
+              Part = $p.PartitionNumber
+              Letter = ([string]$p.DriveLetter).Trim([char]0)
+              FS = $v.FileSystem
+            }
+          }
+        }
+        function Get-UsedLetters {
+          Get-Volume | Where-Object DriveLetter | ForEach-Object { [string]$_.DriveLetter }
+        }
+        function Move-DataVolume($Disk, [string]$Letter) {
+          Set-Partition -DiskNumber $Disk.Number -PartitionNumber $Disk.Part -NewDriveLetter $Letter
+        }
+        function New-DataVolume($Disk, [string]$Letter) {
+          Initialize-Disk -Number $Disk.Number -PartitionStyle GPT
+          $p = New-Partition -DiskNumber $Disk.Number -DriveLetter $Letter -UseMaximumSize
+          Format-Volume -Partition $p -FileSystem NTFS -Confirm:$false | Out-Null
+        }
+        function Set-DataLayout {
+          # TODO
+        }
+        Set-DataLayout
