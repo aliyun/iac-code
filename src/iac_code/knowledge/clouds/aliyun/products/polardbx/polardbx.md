@@ -1,6 +1,6 @@
 # 云原生分布式数据库 PolarDB-X（DRDS）产品入口
 
-云原生数据库 PolarDB 分布式版（简称 PolarDB-X）是阿里云面向高吞吐、大存储、低延时、易扩展和超高可用需求的云原生分布式数据库（[官方产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/)）。本入口覆盖 PolarDB-X 1.0（DRDS）的数据库与实例级账号资源：`ALIYUN::DRDS::DrdsDB` 在已有实例上建库，`DATASOURCE::DRDS::DrdsDB` 按库名只读查询既有库，`ALIYUN::DRDS::Account` 在已有实例上创建实例级账号。
+云原生数据库 PolarDB 分布式版（简称 PolarDB-X）是阿里云面向高吞吐、大存储、低延时、易扩展和超高可用需求的云原生分布式数据库（[官方产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/)）。本入口覆盖 PolarDB-X 1.0（DRDS）的数据库与实例级账号资源：`ALIYUN::DRDS::DrdsDB` 在既有实例建库，`DATASOURCE::DRDS::DrdsDB` 只读查库，`ALIYUN::DRDS::Account` 创建实例级账号。
 
 ## 核心选型
 
@@ -10,15 +10,16 @@
 | 在已有实例上创建数据库 | `ALIYUN::DRDS::DrdsDB` | 目标实例已存在并传入 `DrdsInstanceId`；条件字段见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md) |
 | 建库时底层 RDS 仍在创建中，还是复用已就绪 RDS | `DbInstanceIsCreating` 分别取 `true`、`false` | 按发起时 RDS 状态定值，不可经栈更新改值，见[建库时序标志取值](knowledge://clouds/aliyun/products/polardbx/database-creation-timing.md) |
 | 在已有实例上创建实例级账号 | `ALIYUN::DRDS::Account` | 实例已存在并传入 `InstanceId`；必填 `DrdsAccountName`、`Password`、`DbPrivileges`（≥1 项库权限）；不创建实例或库，只引用既有账号名时不声明本资源，见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md) |
+| 控制台或其他栈已有账号，想把密码、描述、库授权迁入模板管理 | 先区分仅引用、同名新建与真正接管 | 官方资源正文只列创建语义，未列导入/接管；同名声明不等于接管，未核实前保留旧账号和原访问路径，不承诺无损迁移，见[既有账号配置迁移与旧账号保护](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md) |
 | 只读查询既有数据库属性 | `DATASOURCE::DRDS::DrdsDB` | 库已存在并传入 `DrdsDatabaseName`；无实例 ID 属性，不接管生命周期；字段见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)，输出误绑定见[常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md) |
 | 迁移前先只读核对既有库基线 | 按官方释义记录基线 | 官方释义 `StorageType`＝拆分模式、`SplitMode`＝数据库类型；冲突未消解不推进迁移，查询不证明可无损迁移，见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md) |
 | 改既有库拆分、挂载实例、存储类型、库名、编码、账号或密码 | 不能靠原地更新建库资源属性完成 | 官方 10 个属性允许更新均为“否”，见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md) |
 | 改账号密码、描述、授权库、权限或账号名/实例 | 按官方“允许更新”列逐项判定（限本栈账号） | 密码、描述可原地；账号名、实例与增删授权库不可；`Privilege` 子项与列表结论不一致见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md) |
 | 库由控制台/其他栈管理，栈更新后下游仍要最新库属性 | `RefreshOptions` 取 `Always` | 默认 `Never` 栈更新不重查；取值决策不改参数绑定，见[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md) |
-| 查询输出被下游当库名、实例标识、连接信息或回填输入 | 不按字段名猜用途：先逐项对照官方释义纠正绑定，再核对下游是否确需该输出 | `DrdsDatabaseName` 才是库名；`Schema`＝Schema ID、`InstRole`＝实例角色，非库名/实例 ID/访问地址；清单未列访问地址，另查已核实来源，见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md) |
+| 查询输出被误当库名、实例 ID、连接信息或回填输入 | 先对照官方释义纠正绑定 | `DrdsDatabaseName` 是库名；`Schema`、`InstRole` 语义不同，访问地址未列，见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md) |
 | 创建后确需读取库属性 | 先创建，再按同一库名查询并建立依赖 | 建库资源无 `Fn::GetAtt` 返回属性；字段与依赖见能力页 |
 
-**读取路径**：结论均标注官方来源，离线采用、不联网重查。常规选型、绑定与输出判断读本页加[能力页](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的“参数绑定与元数据边界”“数据源输入与返回属性”两节即可；其余专题按上表场景取一页，不必通读目录：账号任务只读账号页，不读建库或数据源专题；下游要地址、实例 ID 等非库名信息或输入/类型/输出报错时读故障排查页；刷新取值未定或更新后旧值读刷新策略页。本地未覆盖、冲突或资料受限按[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)处理并记录未核实点。
+**读取路径**：结论均标注官方来源，离线采用。常规选型与输出判断读本页和[能力页](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；账号任务按上表读账号创建/变更或迁移专题，输出误绑定、输入/类型/输出报错、刷新与未决边界按下方专题索引取页。
 
 ## 关键边界
 
@@ -37,6 +38,7 @@
 - [建库时序标志取值](knowledge://clouds/aliyun/products/polardbx/database-creation-timing.md)：同栈新建与复用已就绪 RDS 的取值与不可更新边界。
 - [变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)：既有库配置变更能否原地更新。
 - [账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)：账号创建前提、变更判定与返回属性。
+- [既有账号配置迁移与旧账号保护](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md)：同名新建、接管与仅引用区分，旧账号保护。
 - [迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)：返回属性语义、基线核对项与冲突处理。
 - [刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)：`RefreshOptions` 默认/显式刷新与更新后输出。
 - [DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)：输出误绑定判定、输入/类型/输出错误与配置排查。

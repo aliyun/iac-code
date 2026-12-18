@@ -1,11 +1,11 @@
 # PolarDB-X 实例级账号创建与变更可行性
 
-本页面向在既有 PolarDB-X 1.0（DRDS）实例上用 `ALIYUN::DRDS::Account` 由栈创建实例级账号，之后要改密码、描述、授权库、权限取值、账号名或实例的用户：先逐项判定能否经栈更新原地完成，再决定模板改动与是否提交更新。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。可更新性逐项依据 [`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) 属性表与 `DbPrivileges` 子属性表的“允许更新”列；建库资源随库传入的账号字段是另一资源、结论不同，见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)。
+本页面向在既有 PolarDB-X 1.0（DRDS）实例上用 `ALIYUN::DRDS::Account` 由栈创建实例级账号，之后要改密码、描述、授权库、权限取值、账号名或实例的用户：先逐项判定能否经栈更新原地完成，再决定模板改动与是否提交更新。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。可更新性逐项依据 [`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) 属性表与 `DbPrivileges` 子属性表的“允许更新”列。
 
 ## 何时采用
 
 - 在已有实例上新建实例级账号并声明库权限：用 `ALIYUN::DRDS::Account`，由栈新建或配置，不是只读查询账号；建库资源 `ALIYUN::DRDS::DrdsDB` 不创建账号。
-- 复用既有账号：账号已由控制台或其他栈创建、下游只需其账号名（如垂直拆分建库的 `AccountName`）时，由调用方传入账号名，不为此声明本资源。
+- 复用既有账号：账号已由控制台或其他栈创建、下游只需其账号名（如垂直拆分建库的 `AccountName`）时，由调用方传入账号名，不为此声明本资源；要把该账号的密码、描述或库授权迁入本栈模板管理，先读[既有账号配置迁移与旧账号保护](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md)。
 - 账号已由本栈该资源创建并管理，要改密码、描述、增删授权库、某库权限取值、账号名或实例，想知道能否改模板属性后更新栈原地生效。
 - 只新建账号、无变更诉求：读用途与依赖、返回属性、绑定三节即可。
 - 不适用：只想建账号、暂不授权任何库（`DbPrivileges` 长度下限 1，不能声明空列表）；建库配置变更见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)；只读查库与刷新取值见[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)；实例形态、规格与升级见[产品形态分层判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)。
@@ -57,7 +57,7 @@
 
 - 实例属性是 `InstanceId`，不是建库资源的 `DrdsInstanceId`；账号名是 `DrdsAccountName`，不是建库的 `AccountName`；`DrdsDatabaseName`、`RefreshOptions` 是数据源输入，本资源没有。逐属性核对 `Ref`，不借用另一资源的输入。
 - 类型取所绑属性的官方类型：`DbPrivileges` 为列表，对应参数用 `Json`；`Password`、`DrdsAccountName`、`InstanceId` 为 String。列表内容仍按官方 `DbPrivileges` 结构逐项自查。
-- 参数命名、必填的参数表达与 `NoEcho`/`Required` 等参数键属通用规则，见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的“参数绑定与元数据边界”一节（适用于本目录各 DRDS 资源）；本资源必填范围以本页为准，不套用两个 DrdsDB 资源的“唯一必填字段”结论。
+- 参数绑定、命名、必填的参数表达与 `NoEcho`/`Required` 等参数键属通用规则，见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的“参数绑定与元数据边界”一节（适用于本目录各 DRDS 资源）；本资源必填范围以本页为准，不套用两个 DrdsDB 资源的“唯一必填字段”结论。
 - 密码等敏感值经模板参数传入，不在模板、输出或文档中硬编码明文。
 
 ## 提交栈更新前的排查步骤
@@ -75,4 +75,4 @@
 - 把另一资源的输入借用到本资源，或把 `DbPrivileges` 列表写成字符串、漏填子项 `DbName`/`Privilege`；结构约束以官方定义为准。
 - 用 API/SDK 参数推断 ROS 属性；官方元数据或文档临时不可用时按[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)处理，不把临时失败当资源不受支持。
 
-资料：[`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) · [`ALIYUN::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583) · [ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。返回 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。
+资料：[`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) · [ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。返回 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。
