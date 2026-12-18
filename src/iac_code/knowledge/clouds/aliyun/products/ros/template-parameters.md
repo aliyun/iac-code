@@ -10,6 +10,21 @@
 
 敏感参数设置 NoEcho: true。
 
+## 预览时传入模板参数
+
+`ros_preview_template` 工具的 `parameters` 接收键值对象。阿里云 CLI 不能照搬工具对象或写成 `--parameters 名称=值`。
+
+阿里云 CLI 命令 `aliyun ros PreviewStack` 通过 `--Parameters.1.ParameterKey` 和 `--Parameters.1.ParameterValue` 传入第一组模板参数。同组编号一致，下一组递增为 2。下面的 Bash 示例假定模板正文和参数值已存入对应变量。
+
+```bash
+aliyun ros PreviewStack --RegionId cn-hangzhou --StackName example-preview \
+  --TemplateBody "$TEMPLATE_BODY" \
+  --Parameters.1.ParameterKey ZoneId --Parameters.1.ParameterValue "$ZONE_ID" \
+  --Parameters.2.ParameterKey InstanceType --Parameters.2.ParameterValue "$INSTANCE_TYPE"
+```
+
+按模板逐项核对必填值，用 `aliyun ros PreviewStack --help` 确认选项。密码等敏感值在示例中仅用占位符，避免写入命令历史和日志。变量展开后的命令行参数仍可能可见，若需保密传递请使用受控的 SDK 调用。[ROS CLI 参考](https://help.aliyun.com/zh/cli/ros-cli-reference)
+
 ## AssociationProperty
 
 所有 Parameters **必须**添加 AssociationProperty，让 ROS 控制台自动关联候选值。通过 AssociationPropertyMetadata 实现参数间联动过滤。

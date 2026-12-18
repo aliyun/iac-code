@@ -728,7 +728,8 @@
     {
       "source": "src/iac_code/skills/bundled/iac_aliyun/references/template-parameters.md",
       "revision": "eb2daf34e75508ab19678fe4daced603b995ce91",
-      "sha256": "43dc1496590ceda3aa1542c5d3368ec51f401d3a7c7ce5215d1301af34fe8f86",
+      "source_sha256": "43dc1496590ceda3aa1542c5d3368ec51f401d3a7c7ce5215d1301af34fe8f86",
+      "sha256": "61873cb68a0a8b2f10bd3385379083133d20162c00c54c01bf748a998a1db9ce",
       "target": "clouds/aliyun/products/ros/template-parameters.md"
     }
   ]
