@@ -52,6 +52,12 @@ VPC 安全组入站规则优先省略 `NicType`，显式设置只能用 `intrane
 - **应用层 SG**：仅允许来自公网层 SG 的流量，`SourceGroupId: !Ref PublicSG`
 - **数据层 SG**：仅允许来自应用层 SG 的流量，`SourceGroupId: !Ref AppSG`
 
+## 弹性公网 IP 的地址与分配 ID
+
+独立 EIP（含精品线路 BGP_PRO）用 `EipAddress` 取公网地址，`Ref` 返回分配 ID（`AllocationId`）。
+
+对 `ALIYUN::VPC::EIP`，展示或连接公网 IP 时用 `!GetAtt MyEip.EipAddress`。绑定资源的 `AllocationId` 可用 `!Ref MyEip` 或 `!GetAtt MyEip.AllocationId`。输出键名不会改变返回值。参见 [ROS 绑定与地址输出示例](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eipassociation/)。
+
 ## NAT 网关
 
 - 公网访问：ECS 无公网 IP 时，通过 NAT 网关（`ALIYUN::VPC::NatGateway`）SNAT 访问公网
