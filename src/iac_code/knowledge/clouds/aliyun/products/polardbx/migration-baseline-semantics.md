@@ -22,7 +22,7 @@
 - 迁移基线以数据源官方返回值一节的逐属性释义为准：`StorageType`＝数据库拆分模式、`SplitMode`＝数据库类型，与字段名直觉相反。其他官方摘录不构成反证：资源目录/能力页摘要只列出已收录的返回属性名，不展示语义对照；官方拆分专题摘录即使用 `SplitMode` 谈“了解实际拆分情况”、变更专题摘录只判定属性不可原地更新，也未给出相反的逐属性释义。措辞不一致时按返回值一节记录基线并保留差异，不引入第三种解释。把 `SplitMode` 读成拆分方式、把 `StorageType` 读成存储介质都是误读，二者不可互换，迁移基线里必须分列两栏。本产品各专题已按同一释义表述；其余返回属性的一句话释义见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
 - 官方摘录只给出一句话释义，未给出各返回属性的类型、取值集合、格式与时区。需要类型转换、数值比较或完整语义时查[官方返回值说明](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)，不据属性名推断：不把 `InstRole` 猜成主备或读写角色，也不假定 `CreateTime` 的格式与时区。
 - 创建资源的 `Type`（`HORIZONTAL`/`VERTICAL`）与 `DbInstType`（`RDS`/`POLARDB`）是创建侧输入枚举，不是数据源返回值的取值白名单；官方摘录未给出 `StorageType`、`SplitMode` 的返回取值，不能把查询值直接回填创建属性，也不能假设两侧取值一致。
-- `Schema` 是系统为拆分后数据库分配的 Schema ID，不是库名，也不是 `DrdsInstanceId` 或底层 RDS 实例 ID；`InstRole` 描述角色，不表达实例规格或产品版本。
+- `Schema` 是系统为拆分后数据库分配的 Schema ID，不是库名，也不是 `DrdsInstanceId` 或底层 RDS 实例 ID；`InstRole` 描述角色，不表达实例规格或产品版本。下游把这些返回值当库名、实例标识或连接信息时的绑定判定与取值来源见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)。
 
 ## 迁移前只读基线核对项
 

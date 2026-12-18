@@ -9,6 +9,7 @@
 - 数据库已存在且不由本栈创建或管理（控制台或其他栈负责），本栈只按库名查询属性，输出或下游资源引用这些属性。
 - 本栈之后还会更新（改参数、改其他资源），需要判断更新后下游拿到的是上一次查询的旧值，还是重新查询的新值。
 - 栈更新后发现下游仍是旧库属性，需要区分是策略预期还是绑定错误。
+- 下游把输出当库名、实例标识或连接信息、症状指向连不上或标识对不上时，先按[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)核对字段用途与来源，再回本页判定时效。
 - 迁移既有库配置前要记录只读基线：本页的复核步骤用于确认基线时效，返回属性的官方释义与核对项见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)。
 - 不适用于本栈建库：`ALIYUN::DRDS::DrdsDB` 没有 `Fn::GetAtt` 返回属性，先创建再按同一库名查询并建立依赖，见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。也不适用于改库配置：刷新只重新查询、不写库，建库资源属性全部不允许原地更新，见[数据库配置变更可行性与提交前排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)。
 

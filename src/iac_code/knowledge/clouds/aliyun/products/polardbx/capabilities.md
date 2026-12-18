@@ -4,7 +4,7 @@
 
 ## 参数绑定与元数据边界
 
-参数绑定、命名、类型与参数键的通用规则以本页为准，适用于本目录各 DRDS 资源；`ALIYUN::DRDS::Account` 的字段、必填范围、绑定与变更判定以[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)为准，账号单资源任务不必读本页字段清单，参数命名与参数键仍按本节；取值与元数据只写调用方逐项点名的内容（参数键完整定义见 [ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。绑定归属或参数键未写明、出现输入/类型/输出错误时的排查顺序见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
+参数绑定、命名、类型与参数键的通用规则以本页为准，适用于本目录各 DRDS 资源；`ALIYUN::DRDS::Account` 的字段、必填范围、绑定与变更判定以[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)为准，账号单资源任务不必读本页字段清单，参数命名与参数键仍按本节；取值与元数据只写调用方逐项点名的内容（参数键完整定义见 [ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。绑定归属或参数键未写明、出现输入/类型/输出错误时的排查顺序见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)。
 
 - **逐属性绑定**：每个资源属性的 `Ref` 指向与之一一对应的输入参数，不借用另一资源的输入；创建侧库名是 `DbName`，数据源查询条件是 `DrdsDatabaseName`，两者不能互相替代。业务/生命周期开关参数只用于 `Condition` 或输出条件，不作属性取值来源。
 - **显式绑定优先**：调用方写明“某标识符对应某产品的某资源”时，该标识符就是资源逻辑 ID，不是输出名或跨栈导出名；逻辑 ID、由其派生的参数名与下游 `Ref`/`Fn::GetAtt` 目标都保持该显式绑定，不整体改名。模板内部引用能解析不等于符合显式绑定。
@@ -12,7 +12,7 @@
 - **命名**：参数名按资源逻辑 ID 直接拼接属性原名，保留属性原名的拼写与大小写、不另加下划线等分隔符（逻辑 ID `<LogicalId>` 承载 `DrdsDatabaseName` 即 `<LogicalId>DrdsDatabaseName`）。命名约定已给出时，参数名由此唯一确定。
 - **类型**：取所绑属性的官方类型——`DrdsDatabaseName`、`RefreshOptions` 为 String，`DbInstanceIsCreating` 为 Boolean，`InstDbName`、`RdsInstance` 为 Json（列表内容仍按官方结构逐项自查）。通用的 Json/`NoEcho` 规则只作用于实际为该类型的参数，不据此把专用参数改成 Json。
 - **参数键只写点名项**：除 `Type` 外的 `NoEcho`、`AllowedValues`、`Default`、`Required`、`Description` 都要能在调用方需求中找到明确依据；说明参数用途或取值含义不等于点名 `Description`。“无默认值的必填参数”由不写 `Default` 表达，不写 `Default` 即必填；官方模板语法中 `Required` 默认就是 `true`，仅在前端体现效果（是否显示必填），不影响参数验证，故“必填”不是另加 `Required` 的依据。调用方写“必填参数”“无默认值”时仍不写 `Required`——这是同一要求的表达方式，不是与调用方需求冲突；只有调用方点名 `Required` 键本身时才写。`NoEcho` 官方仅 String 参数支持（`Password` 为 String，可用），只按点名且实际为该类型写入；在 `InstDbName`、`RdsInstance` 对应的 Json 参数上设置属官方声明范围之外的用法，是否生效或报错以目标环境为准，调用方明确要求时按约定写入、不扩散到其他参数。
-- **必填范围**：本页两个 DrdsDB 资源中，创建资源唯一必填字段是 `DrdsInstanceId`，数据源唯一必填输入是 `DrdsDatabaseName`，“补齐全部必填”到此即止；其余字段按调用方点名传入，未点名的可选字段不补齐。`ALIYUN::DRDS::Account` 的必填范围另见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)。
+- **必填范围**：本页两个 DrdsDB 资源中，创建资源唯一必填字段是 `DrdsInstanceId`，数据源唯一必填输入是 `DrdsDatabaseName`，“补齐全部必填”到此即止；其余字段按调用方点名传入，未点名的可选字段不补齐。
 
 ## 绑定前核对清单
 
@@ -37,7 +37,7 @@
 `DATASOURCE::DRDS::DrdsDB` 只读查询既有数据库：
 
 - 必填输入 `DrdsDatabaseName` 为 String，是要查询的数据库名；可选输入 `RefreshOptions` 为 String，完整枚举为 `Never`（默认值）、`Always`，决定栈更新时是否重新查询数据源。两个输入的“允许更新”均为“是”，但允许更新不等于更新会重新查询；刷新取值判定与更新后输出复核见[只读查询刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)。取值决策不改绑定：该属性被点名为外部输入而未给取值时仍建立一一对应参数，由调用方传入 `Always`/`Never`，不改成字面量，也不因此删掉该参数。
-- 已核实可用 `Fn::GetAtt` 获取的属性及官方返回值说明的一句话语义：`DrdsDatabaseName` 数据库名称；`StorageType` 数据库拆分模式；`SplitMode` 数据库类型；`InstRole` 实例角色；`Schema` 系统为拆分后的数据库分配的 Schema ID；`CreateTime` 数据库创建时间。
+- 已核实可用 `Fn::GetAtt` 获取的属性及官方返回值说明的一句话语义：`DrdsDatabaseName` 数据库名称；`StorageType` 数据库拆分模式；`SplitMode` 数据库类型；`InstRole` 实例角色；`Schema` 系统为拆分后的数据库分配的 Schema ID；`CreateTime` 数据库创建时间。输出误绑定判定见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)。
 - 返回属性名与直觉相反：官方把 `StorageType` 释为数据库拆分模式、`SplitMode` 释为数据库类型，不按属性名猜义，也不互换二者；迁移前基线核对见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)。官方摘录未给出返回属性的类型与更完整语义；需类型转换、数值运算或完整语义时查[`DATASOURCE::DRDS::DrdsDB` 官方返回值说明](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)，不据属性名推断。
 - 输入 `DrdsDatabaseName` 与返回属性 `DrdsDatabaseName` 同名不同义：前者是查询条件，后者是查询结果。输出库名时读取返回属性，不用输入参数替代资源返回值。
 

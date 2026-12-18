@@ -38,10 +38,4 @@
 
 ## 排错顺序
 
-- **变更类诉求**：要求修改既有库的拆分方式、挂载 RDS 实例、存储类型、库名、编码、账号或密码时，先按[PolarDB-X DrdsDB 数据库配置变更可行性与提交前排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)逐项核对“允许更新”；官方属性表全部属性均为“否”，命中后先决定替代路径，不把改模板属性当作生效路径，也不臆测报错或替换行为。
-- **输入参数类错误**：先核对调用方显式资源逻辑 ID 与派生参数名，再逐个资源检查每个 `Ref` 绑定的属性；数据源 `DrdsDatabaseName` 只绑库名，创建资源 `DrdsInstanceId` 只绑实例 ID，`RefreshOptions` 只属于数据源。检查是否误用另一资源的输入、是否误加未要求的 `Required`/`Description`/`AllowedValues`，以及下游引用是否仍指向原逻辑 ID。被点名覆盖官方完整枚举的参数按[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)反向核对取值集合与排列顺序。
-- **类型或输出错误**：创建与只读查询支持的返回属性不同，不同创建资源之间也不同。`ALIYUN::DRDS::DrdsDB` 没有 `Fn::GetAtt` 返回属性，库属性只来自数据源的已核实返回属性，并经 `Fn::GetAtt` 读取，不回显输入参数。同为创建资源的 `ALIYUN::DRDS::Account` 官方提供 `Fn::GetAtt` 返回（账号名、访问地址、账号类型等），账号侧输出与变更判定见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)，不要把建库资源的“无返回属性”结论套到账号资源。返回属性释义与字段名直觉冲突时以官方释义为准，不改绑其他属性，见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)。
-- **栈更新后输出仍是旧值**：库侧已变而数据源输出未变时，先核对 `RefreshOptions` 是否仍为默认 `Never`；需要最新值时显式改 `Always` 再更新栈，并按[只读查询刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)的步骤复核，不臆测报错行为。
-- **查询早于创建**：先确认创建资源成功，并核对 `DependsOn` 或等效依赖与两侧库名一致。
-- **可选字段滥用**：`RefreshOptions`、拆分字段、编码、账号和密码只在调用方要求或官方条件必填时写入，不为了“更完整”而补齐可选默认值。
-- **对象标识混用**：实例 ID、库名和底层 RDS 实例 ID 分别服务不同字段；填写前先确认对象类型，不靠参数名猜测。
+DrdsDB 常见故障与配置排查统一见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)：输出误绑定判定（`Schema`/`InstRole`/`DrdsDatabaseName` 用途与访问地址来源）、输入参数问题、类型或输出错误、配置变更与刷新旧值、查询早于创建、可选字段滥用与对象标识混用。本页保留复用、同栈创建、创建后查询、依赖与参数表达的操作决策。
