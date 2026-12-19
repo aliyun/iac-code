@@ -1,6 +1,6 @@
 # 复用与查询已有 SAE 命名空间
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接“不接管配置且已定位单目标”。多目标见[批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)，接管配置见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接“不接管配置且已定位单目标”。多目标见[批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)，由列表收敛单目标时先读[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)，接管配置见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。
 
 ## 何时采用
 

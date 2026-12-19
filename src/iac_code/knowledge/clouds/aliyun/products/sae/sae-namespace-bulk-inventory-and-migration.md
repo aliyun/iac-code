@@ -13,6 +13,8 @@
 ## 刷新与未覆盖字段
 
 - 官方属性表仅列 `RefreshOptions`（String、可选），该类型没有必填属性；除调用方要求传入的属性外，模板无需补齐其他属性。`Never` 是默认值，更新栈时不刷新；`Always` 才在每次更新时重查。迁移盘点要求后续更新拿到最新列表时显式传入 `Always`，否则可能继续使用上次查询结果。
+- `RefreshOptions` 的官方枚举只是资源属性取值边界；是否在参数上写 `AllowedValues`，按[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)的「约束字段是否显式写入」判断——调用方未明确指定该输入限制时保持最小参数声明，不把资源枚举自动转成参数校验。
+- 属性取值与调度开关分开：绑定 `RefreshOptions` 的参数只承载刷新策略取值（String，官方取值 `Always`/`Never`）；控制资源或输出是否启用的调度开关只用于 `Condition`，不得当作该属性的取值来源。输入参数接线出错时，逐个属性核对取值参数与条件参数各归其位，逐项清单见[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。
 - 未在官方定义中列出的过滤、排序或分页属性不要臆造；确需这些能力时先查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespaces)或 `GetResourceType`，不要把单项数据源的查询条件直接搬到列表数据源。
 - 本页已对照官方定义，覆盖该类型全部官方属性与全部顶层输出。只做批量盘点且没有本页未列字段时，读完即可采用结论并引用官方链接；不要再抓网页、调用 `GetResourceType`、跨产品搜索或为同一结论换页面。字段未覆盖、摘录截断、出处冲突或官方版本变化时，才按[SAE 资源字段核对与查询入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)继续；输入绑定或输出引用冲突读[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。
 
@@ -24,6 +26,7 @@
 - **`Namespaces`：命名空间详情列表**。每项包含官方已列出的 `NamespaceId`、`NamespaceName`、`NamespaceDescription`、`TenantId`、`AddressServerHost`、`RegionId`，用于核对标识、名称、描述、租户、主机服务地址与地域；字段含义与类型以官方定义为准。它不是「已纳管资源」标记，也不代表网络或应用运行详情。
 - 按官方定义与 schema，可直接 `Fn::GetAtt` 的顶层输出名只有 `NamespaceIds` 与 `Namespaces`；`NamespaceId` 等是 `Namespaces` 列表项内的详情字段，不要当作该资源的顶层输出引用。
 - 官方摘录未说明两个列表的排序或按下标一一对应的规则；需要关联时以 `NamespaceId` 为键匹配，不要按数组下标推断。
+- 批量结果要转成下游单个 `NamespaceId` 时，先按[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)确认唯一命中；命中 0 次、多于 1 次或只有显示名称时停止，不取首项、整表或详情对象。
 
 ## 网络与运行详情转单项查询
 
