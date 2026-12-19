@@ -25,12 +25,12 @@
 外部输入逐项参数化时按本资源核对，必填性与输出引用的通则和官方出处见[入口](knowledge://clouds/aliyun/products/pvtz/pvtz.md)“输入与输出约定”：
 
 - 本资源只有 `ZoneId`、`Vpcs` 两个必填输入：`ZoneId` 映射 String 参数，`Vpcs` 映射 Json 参数并承载对象列表。`RegionId` 是列表项内字段，不是资源级属性，不要为它单设资源级输入，也不要用它替代 `VpcId`。
-- 逐个 `Ref` 核对指向本资源所需输入，勿把 `ALIYUN::PVTZ::Rule` 的 `EndpointId`/`ForwardIp` 等误作本资源输入；`NoEcho` 等参数附加字段按调用方明确要求写入，不臆加；必填参数写法见入口。
+- 逐个 `Ref` 核对指向本资源所需输入，勿把 `ALIYUN::PVTZ::Rule` 的 `EndpointId`/`ForwardIp` 等误作本资源输入；`NoEcho`、`Required` 等附加字段仅在调用方明确点名时写入，不臆加；“必填参数”指省略 `Default`，非写 `Required`（见入口“输入与输出约定”）。
 - 回读参数对象与下游引用：资源属性只绑定本资源必填输入，输出写法与禁用替代见下文“返回值与引用”。
 
 ## 返回值与引用
 
-`Fn::GetAtt` 仅两项：`ZoneId`（Zone 的 ID）、`Vpcs`（绑定的 VPC）。输出要读 Zone ID 时写（`ZoneBinder` 仅为示例逻辑 ID）：
+`Fn::GetAtt` 仅两项：`ZoneId`（Zone 的 ID）、`Vpcs`（绑定的 VPC，即该 Zone 当前的生效范围）。输出要读 Zone ID 时写（`ZoneBinder` 仅为示例逻辑 ID）：
 
 ```json
 {"Fn::GetAtt": ["ZoneBinder", "ZoneId"]}
@@ -74,7 +74,7 @@
 
 ## 易错边界
 
-- 空列表是解绑全部 VPC 的破坏性操作，不是无操作；从列表移除的 VPC 即被解绑，该 Zone 不再在其内应答，生产环境安排变更窗口。“内网域名突然不生效”先核对绑定列表是否被切成空集或错误集合、`RegionId` 是否与 VPC 实际地域一致，排查入口见[管理内网权威域名与 VPC 关联](knowledge://clouds/aliyun/products/pvtz/manage-private-zone.md)。
+- 空列表是解绑全部 VPC 的破坏性操作，不是无操作；从列表移除的 VPC 即被解绑，该 Zone 不再在其内应答，生产环境安排变更窗口。“内网域名突然不生效”先核对绑定列表是否被切成空集或错误集合、`RegionId` 是否与 VPC 实际地域一致，症状分流见[排查 Zone 的 VPC 绑定失效](knowledge://clouds/aliyun/products/pvtz/troubleshoot-zone-vpc-binding.md)，记录与递归代理见[管理内网权威域名与 VPC 关联](knowledge://clouds/aliyun/products/pvtz/manage-private-zone.md)。
 - 上限按切换后的目标列表整体计，先增后删的过渡态并集超过 10 个 VPC 会触上限，两步都要核对；绑定超过 10 个 VPC 不过校验。
 - 条件漏值或重叠、裸引用未命中分支，会表现为绑定缺失或重复声明。
 - 改写既有项或换 Zone 先看更改集判定，不盲目原地重试，也不未预览就放开替换。
