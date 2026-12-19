@@ -1,6 +1,6 @@
 # 查询模板报错排查（DATASOURCE::SearchEngine::Instances）
 
-返回[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)。写或改查询模板、确认类型名与输入/输出属性名用入口即可，不必读本页；本页用于入口分诊仍定位不到的报错、引用错位、「实例已变更但输出未变」，以及参数元数据与缺值校验细节。字段清单、参数绑定与刷新触发以入口为准，完整定义与可运行示例见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)；缺项用该文档或 ROS `GetResourceType` 指定本类型复核，勿把其他产品页面的同名字段当本资源依据。实际返回后的接入放行按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)，静态模板不替代该核对。
+返回[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)。写或改查询模板、确认类型名与输入/输出属性名、按点名写参数元数据用入口即可，不必读本页；本页用于入口分诊仍定位不到的报错、引用错位、「实例已变更但输出未变」，以及参数元数据与缺值校验细节。字段清单、参数绑定与刷新触发以入口为准，完整定义与可运行示例见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)；缺项用该文档或 ROS `GetResourceType` 指定本类型复核，勿把其他产品页面的同名字段当本资源依据。实际返回后的接入放行按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)，静态模板不替代该核对。
 
 ## 引用与声明的易错边界
 
@@ -9,11 +9,11 @@
 - 不要把 `ALIYUN::SearchEngine::Instance` 的创建属性（如 `VpcId`、`VSwitchId`、`QrsSpec`）当查询过滤条件；过滤键选择见入口「资源选型」。
 - 不要据输出把输入参数写成 Json 或列表类型：三个输入官方类型均 String，`InstanceIds`/`Instances` 列表是输出不是输入类型（见入口「资源选型」）。数据源没有单实例标量输出（`InstanceId` 是输入不是输出）；下游要单个实例时，用已按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)确认的目标实例 ID（通常就是调用方传入的查询输入），不按下标从 `InstanceIds`/`Instances` 取项——官方未说明排序，下标不稳定。`Outputs` 暴露查询结果时用资源返回属性，不用输入参数替代。
 - 详情字段先定位到 `Instances` 列表项再核对，勿把整列表当单个实例；返回字段含义见官方资源文档返回数据说明。
-- 输入参数或输出引用报错时按入口分诊第 1 步逐个资源回读：属性键、`Ref` 目标、参数名/类型、下游 `Fn::GetAtt`，确认没有误用另一资源的输入或输出。缺值校验靠「未传参且无 `Default`」；`Required` 只是展示元数据，资源属性必填不转化为参数必填。
+- 输入参数或输出引用报错时按入口分诊第 1 步逐个资源回读：属性键、`Ref` 目标、参数名/类型、下游 `Fn::GetAtt`，确认没有误用另一资源的输入或输出。缺值校验与 `Required` 语义见入口「参数绑定与条件化」。
 
 ## 创建与只读查询的返回属性对照
 
-类型/属性报错先确认目标类型，再按入口「资源选型」核对各自支持的返回属性（[创建资源官方文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)、[数据源官方文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)）：创建资源 `Fn::GetAtt` 只支持 `InstanceId`、`Endpoint`，连接地址只能取本资源的 `Endpoint`；数据源只支持 `InstanceIds`、`Instances`，`InstanceId` 是其输入不是输出。两类属性名不可互换：不要把 `InstanceId` 当数据源输出名，也不要把 `InstanceIds` 当创建资源输出名。从列表取某一个实例 ID 须先按目标 ID 定位，见[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)。
+类型/属性报错先确认目标类型，再按入口「资源选型」核对各自支持的返回属性（[创建资源官方文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-searchengine-instance#concept-af82769)、[数据源官方文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)）：创建资源 `Fn::GetAtt` 只支持 `InstanceId`、`Endpoint`，连接地址只能取本资源的 `Endpoint`；数据源只支持 `InstanceIds`、`Instances`，`InstanceId` 是其输入不是输出。返回名与官方中文描述一一对应：`InstanceIds`＝实例 ID 列表、`Instances`＝实例详情列表；调用方按中文描述点名输出时按此对应取属性名，属已核实项，不需联网确认。两类属性名不可互换：不要把 `InstanceId` 当数据源输出名，也不要把 `InstanceIds` 当创建资源输出名。从列表取某一个实例 ID 须先按目标 ID 定位，见[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)。
 
 ## 「实例已变更但输出未变」排查
 
