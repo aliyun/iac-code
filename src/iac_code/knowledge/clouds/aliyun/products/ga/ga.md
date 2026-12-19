@@ -4,8 +4,6 @@
 
 ## 相关知识
 
-按目标资源选读专题，未涉及的链路不必预读。
-
 - [IaC 资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)
 - [运行时可用性查询](knowledge://clouds/aliyun/products/ga/availability.md)
 - [加速地域配置与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)
@@ -20,10 +18,12 @@
 
 ## 核心选型与边界
 
-- 先选定 ROS 或 Terraform，按[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)核对当前 Schema、资源链、必填、可更新性、输出与参数纪律，再查地域、线路、资格与已有资源；Schema 仅来自会话暴露的元数据接口，未暴露或失败按该页处理。
+- 先选定 ROS 或 Terraform，按[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)核对 Schema、资源链与参数纪律，再查地域、线路、资格与已有资源。
 - Anycast、自定义路由、WAF、跨境线路、高防、大规格、特定 ISP 等受限能力先确认地域、账号资格与产品约束，不默认启用；证书、已有资源 ID、源站地址由用户提供或取自真实 API 结果。
 
 ### 实例与付费模式
+
+标准型实例用 `ALIYUN::GA::Accelerator` 创建。
 
 | 需求 | 选择 |
 |------|------|
@@ -35,7 +35,7 @@
 
 ### 基础带宽包与实例绑定
 
-`ALIYUN::GA::BandwidthPackageAcceleratorAddition` 只绑定带宽包与 GA 实例，不创建两者；`BandwidthPackageId`、`AcceleratorId` 必填且不可更新，`Fn::GetAtt` 返回两 ID。换任一 ID 按替换与解绑重绑评估，迁移不默认接管。见[绑定专题](knowledge://clouds/aliyun/products/ga/bandwidth-package-accelerator-binding.md)。
+`ALIYUN::GA::BandwidthPackageAcceleratorAddition` 只绑定带宽包与 GA 实例，不创建两者；`BandwidthPackageId`、`AcceleratorId` 必填且不可更新。换任一 ID 按替换评估。见[绑定专题](knowledge://clouds/aliyun/products/ga/bandwidth-package-accelerator-binding.md)。
 
 ## 接入、路由与资源关系
 
@@ -66,11 +66,11 @@
 
 ### `ALIYUN::GA::EndpointGroup` 与 `ALIYUN::GA::EndpointGroups`
 
-二者为智能路由配置终端节点组，依赖 GA 实例和监听，地域应与源站一致；同一监听需多组时用 `ALIYUN::GA::EndpointGroups`，单组用 `ALIYUN::GA::EndpointGroup`。`EndpointGroups` 的实例与监听 ID 必填，组配置 1–10 项且每项必填地域，端点权重 0–255；端点类型以当前 Schema、可用性查询为准，用 `Fn::GetAtt` 取 `EndpointGroupIds`。见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)。
+二者为智能路由配置终端节点组，依赖 GA 实例和监听，地域应与源站一致；单组用 `ALIYUN::GA::EndpointGroup`，协议允许批量时用 `ALIYUN::GA::EndpointGroups`。`EndpointGroups` 的实例与监听 ID 必填，组配置 1–10 项且每项必填地域，属性不可更新，用 `Fn::GetAtt` 取 `EndpointGroupIds`。**HTTP/HTTPS 监听每次仅支持创建一个终端节点组**，多组列表不能作为该协议下的一次批量提交；创建前先核对监听协议与本次目标组数。见[批量创建条件与排查](knowledge://clouds/aliyun/products/ga/batch-endpoint-groups-creation.md)与[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)。
 
 ### 终端节点组日志库关联
 
-`ALIYUN::GA::LogStoreToEndpointGroupAttachment` 把已有 SLS 日志库关联到终端节点组投递访问日志，仅标准型支持；只建关联，不创建 SLS/GA 资源。六项必填且不可更新、无 `Fn::GetAtt`，自身引用用 `Ref`；组数上限与 `SlsRegionId` 归属见[日志库关联专题](knowledge://clouds/aliyun/products/ga/endpoint-group-logstore-attachment.md)。
+`ALIYUN::GA::LogStoreToEndpointGroupAttachment` 把已有 SLS 日志库关联到终端节点组投递访问日志，仅标准型支持；只建关联，不创建 SLS/GA 资源。六项必填且不可更新、无 `Fn::GetAtt`；组数上限与 `SlsRegionId` 归属见[日志库关联专题](knowledge://clouds/aliyun/products/ga/endpoint-group-logstore-attachment.md)。
 
 ### `ALIYUN::GA::ForwardingRules` 与策略迁移
 

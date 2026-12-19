@@ -36,7 +36,7 @@ ROS 用 `GetResourceType` 查询目标 ROS 类型，例如 `ALIYUN::GA::Domain`�
 | 标准型实例 | `ALIYUN::GA::Accelerator` | `alicloud_ga_accelerator` |
 | 监听 | `ALIYUN::GA::Listener` | `alicloud_ga_listener` |
 | EIP 加速地域 | `ALIYUN::GA::IpSets`（[配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)） | `alicloud_ga_ip_set` |
-| 智能路由终端节点组 | `ALIYUN::GA::EndpointGroup`、`ALIYUN::GA::EndpointGroups` | `alicloud_ga_endpoint_group` |
+| 智能路由终端节点组 | `ALIYUN::GA::EndpointGroup`、`ALIYUN::GA::EndpointGroups`（[批量创建条件与排查](knowledge://clouds/aliyun/products/ga/batch-endpoint-groups-creation.md)） | `alicloud_ga_endpoint_group` |
 | 终端节点组日志库关联 | `ALIYUN::GA::LogStoreToEndpointGroupAttachment`（[关联条件与变更](knowledge://clouds/aliyun/products/ga/endpoint-group-logstore-attachment.md)） | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
 | CNAME 加速域名 | [`ALIYUN::GA::Domain`](knowledge://clouds/aliyun/products/ga/ga.md) | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
 | 转发规则 | `ALIYUN::GA::ForwardingRules`（[迁移与保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)） | 查询 `alicloud_ga_*` 当前对应资源 |
