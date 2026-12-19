@@ -2,7 +2,7 @@
 
 返回 [Web应用防火墙（WAF）产品入口](knowledge://clouds/aliyun/products/waf/waf.md)。
 
-本页适用于用 `ALIYUN::WAF3::Instance` 在栈内新建实例、或在已有实例的账号中部署栈时，确定计费、版本、订阅时长、地域分组与复用策略。防护模块与容量扩展见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)。属性依据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)。
+本页适用于用 `ALIYUN::WAF3::Instance` 在栈内新建实例、或在已有实例的账号中部署栈时，确定计费、版本、订阅时长、地域分组与复用策略。维护旧版 `ALIYUN::WAF::Instance` 模板（停售、共存升级、套餐代码与跨版本差异）只需[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)，不必读完本页。防护模块与容量扩展见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)。属性依据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)。
 
 ## 计费方式：PayType（string，必填）
 
@@ -29,7 +29,7 @@
 
 - `false`（官方默认值）：ROS 执行唯一性检查，账号内已存在 WAF3 实例则创建报错。适合要求由本栈唯一新建实例的场景。
 - `true`：不检查唯一性；已存在 WAF3 实例时忽略创建过程；若该实例不是由 ROS 创建的，更新和删除阶段也会被忽略，即被复用实例不受栈生命周期管理。
-- 设计判断：账号内已有可复用的 WAF3 实例时，优先在 WAF 侧直接接入新的防护对象，不重复购买；确需模板兼容「实例已存在」的环境时显式设 `IgnoreExisting: true`，并确认复用实例不受栈管理。要求栈内唯一新建时保持 `false`，把唯一性报错当作复用信号排查。
+- 设计判断：账号内已有可复用的 WAF3 实例时，优先在 WAF 侧直接接入新的防护对象，不重复购买；确需模板兼容「实例已存在」的环境时显式设 `IgnoreExisting: true`，并确认复用实例不受栈管理。要求栈内唯一新建时保持 `false`。
 
 ## 计费功能调整对属性的影响
 
@@ -51,13 +51,12 @@
 
 - 已核实属性均位于 `Properties` 顶层（`Properties.<属性名>`），为扁平结构，不含嵌套配置对象或列表项；涉及嵌套字段先查官方 schema，不得凭字段名或 API/SDK 参数推断 ROS 层级。
 - 已确认可用输出仅 `InstanceId`，后续防护配置可从本实例资源读取该输出，例如 `{"Fn::GetAtt": ["<WAF3实例资源>", "InstanceId"]}`。实例状态等只读信息按对应查询接口自身支持的返回属性核对，不能当作本创建资源的输出属性。
+- 外部输入按调用方对 `ALIYUN::WAF3::Instance` 的显式绑定与命名规则核对：`Properties` 的 `Ref` 与下游 `Fn::GetAtt` 都指向本资源实际逻辑 ID/输出，逐项核对参数类型与下游引用均对应本资源属性，不要复用旧版 `ALIYUN::WAF::Instance` 的输入或只读查询返回项。仅供 `Conditions` 使用的条件/交付开关参数不是业务属性输入，业务属性的 `Ref` 不得指向这类开关。
 - 官方属性表对全部属性（含 `PayType`、`Region`、`Period`、`PeriodUnit`、`AutoPay`、`FraudDetection`、`IgnoreExisting`、`LogStorage` 等）均标注「允许更新：否」。不要假设变更配置可通过栈内更新完成；调整配置前查官方属性表或 ROS `GetResourceType` 确认处理方式（如是否触发替换或中断）。
 
-## 易错边界
+## 易错边界与失败归因
 
-- 把部署地域 ID 填进 `Region`，或假定地域 ID 类参数的候选值满足该枚举。
-- 复用场景漏设 `IgnoreExisting` 导致唯一性报错，或以为 `true` 时被忽略的已有实例会随栈更新、删除。
-- `Period` 与 `PeriodUnit` 组合不合法（如 Month × 2）会被校验拒绝。
-- 把 schema 保留属性当作功能仍有效：`TrafficBillingProtectionThreshold` 对应的产品功能已取消。
-- 假设属性可在栈内更新；官方属性表标注全部属性不允许更新。
-- 需要读取实例 ID 时改用只读查询接口的返回属性，或把非 `InstanceId` 属性当作本资源输出。
+分诊顺序见[产品入口](knowledge://clouds/aliyun/products/waf/waf.md)，本页只列 WAF3 侧归因：
+
+- 模板侧（改模板）：`Region` 填部署地域 ID、`Period` 与 `PeriodUnit` 组合非法、必填 `PayType`/`Region` 缺失、混入旧版属性、输出取非 `InstanceId` 属性或把只读查询返回项当创建输出、假设属性可栈内原地更新，按上文对应小节修正。
+- 账号与售卖侧（先处理存量或复用）：`IgnoreExisting` 为 `false` 时账号已有实例触发唯一性报错、新购 `WafVersion: Basic` 被拒、同账号 2.0 与 3.0 共存冲突（见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)）；改字段名或重试无效，唯一性报错是复用信号。`IgnoreExisting: true` 时被忽略的已有实例不随栈更新、删除。
