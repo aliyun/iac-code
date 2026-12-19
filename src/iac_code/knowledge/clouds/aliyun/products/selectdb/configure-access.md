@@ -20,4 +20,4 @@
 
 ## 输出与更新边界
 
-创建输出属性 `DBInstanceId`、`VpcConnectionString` 的清单、`Fn::GetAtt` 引用写法，以及创建输出与只读查询返回字段的区分，只在[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)的「创建输出与条件创建」记录，本页不重复。本页的 `ConnectionString` 是创建时的可选输入，不要与输出 `VpcConnectionString` 混用。创建时支持密码、白名单或连接属性，不等于这些属性支持通过 ROS 原地更新；逐属性判定、产品侧途径与更换实例迁移决策见[迁移 SelectDB 实例配置并保护既有实例](knowledge://clouds/aliyun/products/selectdb/migrate-configuration.md)。连接失败与本地校验边界见[SelectDB 实例常见故障与配置排查](knowledge://clouds/aliyun/products/selectdb/troubleshooting.md)。
+创建输出属性 `DBInstanceId`、`VpcConnectionString` 的清单、`Fn::GetAtt` 引用写法，以及创建输出与只读查询返回字段的区分，只在[配置 SelectDB 实例约束与生效条件](knowledge://clouds/aliyun/products/selectdb/configure-instance.md)的「输出与条件创建」记录，本页不重复。本页的 `ConnectionString` 是创建时的可选输入，不要与输出 `VpcConnectionString` 混用。创建时支持密码、白名单或连接属性，不等于这些属性支持通过 ROS 原地更新；逐属性判定、产品侧途径与更换实例迁移决策见[迁移 SelectDB 实例配置并保护既有实例](knowledge://clouds/aliyun/products/selectdb/migrate-configuration.md)。连接失败与本地校验边界见[SelectDB 实例常见故障与配置排查](knowledge://clouds/aliyun/products/selectdb/troubleshooting.md)。

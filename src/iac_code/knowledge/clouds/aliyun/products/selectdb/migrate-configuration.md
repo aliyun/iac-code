@@ -1,6 +1,6 @@
 # 迁移 SelectDB 实例配置并保护既有实例
 
-本专题适用于 `ALIYUN::SELECTDB::DBInstance` 实例已创建并承载数据或业务，想通过修改资源栈模板变更其规格、缓存、付费类型、引擎版本、网络、密码、白名单、连接地址或标签的场景。产品入口与症状分诊见[云数据库 SelectDB 版](knowledge://clouds/aliyun/products/selectdb/selectdb.md)；新建约束见[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)，本专题不重复必填属性与计费内容。
+本专题适用于 `ALIYUN::SELECTDB::DBInstance` 实例已创建并承载数据或业务，想通过修改资源栈模板变更其规格、缓存、付费类型、引擎版本、网络、密码、白名单、连接地址或标签的场景。产品入口与症状分诊见[云数据库 SelectDB 版](knowledge://clouds/aliyun/products/selectdb/selectdb.md)；字段与计费条件见[配置 SelectDB 实例约束与生效条件](knowledge://clouds/aliyun/products/selectdb/configure-instance.md)，规格与网络规划见[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)，本专题不重复必填属性与计费内容。
 
 ## 结论：已核实属性不能按原地更新处理
 
@@ -36,7 +36,7 @@
 ## 更换实例的迁移与既有实例保护顺序
 
 1. **盘点与保护**：梳理既有实例的数据、账号、白名单、连接地址与下游依赖；迁移验证完成前保留既有实例与数据，不先删除或释放，也不在原栈上启用替换更新。
-2. **并行新建目标实例**：必填属性、网络依赖、计费条件与规格可售性按[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)核对，新旧实例并行存在。
+2. **并行新建目标实例**：必填属性与计费条件按[配置 SelectDB 实例约束与生效条件](knowledge://clouds/aliyun/products/selectdb/configure-instance.md)核对，网络依赖与规格可售性按[规划并创建 SelectDB 实例](knowledge://clouds/aliyun/products/selectdb/create-instance.md)核对，新旧实例并行存在。
 3. **数据迁移**：按[产品操作文档](https://help.aliyun.com/zh/selectdb/)选择迁移或同步方式，并核对数据完整性。
 4. **访问与连接切换**：新实例的密码与白名单按[配置 SelectDB 访问与连接](knowledge://clouds/aliyun/products/selectdb/configure-access.md)配置；下游改用新实例的连接地址（输出 `VpcConnectionString`），业务验证通过后再切换流量。
 5. **旧实例处置**：确认业务稳定并留存备份后再决定释放；预付费实例先核实产品计费与退订规则，不臆断退费结果。
