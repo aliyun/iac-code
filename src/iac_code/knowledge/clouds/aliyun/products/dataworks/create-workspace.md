@@ -25,7 +25,7 @@
 - 可选属性只在业务或调用方明确要求时写入，不默认补齐官方可选字段，避免引入无关输入、默认值或依赖。
 - 参数 `Type` 按官方属性类型选择：`ProjectIdentifier`、`ProjectName`、`ProjectDescription`、`ResourceGroupId` 为 String；`ProjectMode` 为 Number；`DisableDevelopment`、`IsAllowDownload` 为 Boolean；`Tags` 为 Json。需要参数级校验或元数据时，再按[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对通用写法。
 - 资源 schema 的 `AllowedPattern`、长度与取值范围是资源侧校验，不默认复制到参数层；仅调用方明确要求参数级校验时声明，并使用同一约束，以免收窄允许输入或写出未要求定义。
-- 必填外部输入用“不设 `Default`”表达：参数无默认值且创建栈时未传值，ROS 即报错，等效必填；官方参数字段 `Required` 仅在前端体现效果，并不影响参数校验，不能用它替代无默认值来表达必填（见[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。调用方要求最小字段集时，参数只保留 `Type` 与其明确要求的校验或元数据，不默认补 `Description`、`Default`、`AllowedValues`、`NoEcho`、`AssociationProperty`；这些元数据的通用写法见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)，共享规范的通用默认做法与调用方明确约束冲突时以调用方为准，不据共享规范补写未要求字段。
+- 必填外部输入用“不设 `Default`”表达：参数无默认值且创建栈时未传值，ROS 即报错，等效必填；官方参数字段 `Required` 仅在前端体现效果，并不影响参数校验，不能用它替代无默认值来表达必填（见[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。调用方要求最小字段集时，参数只保留 `Type` 与其明确要求的校验或元数据，不默认补 `Description`、`Default`、`Required`、`AllowedValues`、`NoEcho`、`AssociationProperty`；这些元数据的通用写法见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)，共享规范的通用默认做法与调用方明确约束冲突时以调用方为准，不据共享规范补写未要求字段。
 - 整数与布尔属性不写成字符串：`ProjectMode` 的 `2`/`3` 是整数；Boolean 不写 `1`/`0`。
 - `ProjectIdentifier` 的引用目标是承载工作空间标识的参数或字面量。模板同时存在显示名、工作空间 ID 或其他业务参数时，按调用方明确绑定选择，不按参数名相似度推断；逐资源核对调用方的明确绑定、其余参数按调用方约定的命名与下游引用，检查是否误用另一资源的输入或语义不同的业务开关参数。可检查信号：标识属性所引参数的 `AllowedValues` 或取值域仅为启用/暂停等业务开关枚举，与标识语义不符即属误绑；应改回真正承载该属性取值的输入，而不是改属性名、资源类型或给开关参数扩值。调用方改用新输入后，未被引用的旧标识参数可保留，其存在不改变取值来源。
 
