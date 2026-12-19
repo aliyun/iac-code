@@ -31,5 +31,5 @@
 
 - `Fn::GetAtt` 可用输出：`CallbackId`、`CallbackName`、`CallbackSuggestions`、`CallbackTypes`、`CallbackUrl`、`CryptType`。
 - `CallbackId` 是创建后生成的回调主键 ID，只能作为输出获取，常在 Outputs 中用 `{"Fn::GetAtt": ["<回调逻辑ID>", "CallbackId"]}` 暴露，不能写入 `Properties`。
-- 本资源属性不含指向 `ALIYUN::Aligreen::BizType` 的字段，与业务场景无属性级依赖；`DependsOn` 仅在部署方案明确要求创建顺序时使用（通用边界见主入口）。
+- 本资源属性不含指向 `ALIYUN::Aligreen::BizType` 的字段，与业务场景无属性级依赖；`DependsOn` 仅在部署方案明确要求创建顺序时使用。
 - 常见错误：空列表或超长、混用两组枚举、用 `String` 参数承载列表、把 `CallbackId` 写进输入属性、与 `BizTypeName` 命名规则互套、把控制开关误绑为属性取值、方案未要求签名算法时自行添加 `CryptType` 及其输入参数。字段截断或版本差异按[核实专题](knowledge://clouds/aliyun/products/aligreen/schema-verification.md)查询。
