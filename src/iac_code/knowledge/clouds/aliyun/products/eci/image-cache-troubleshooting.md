@@ -35,7 +35,7 @@
 | `Progress` 为 `100%`，但 `Images` 不是目标镜像或版本 | 缓存可用但内容不符 | 换用内容匹配的缓存，或以目标镜像列表另建；`Image` 不允许原地更新，刷新不会改变缓存内容 |
 | `ExpireDateTime` 早于当前时间 | 已到期，按保留配置过期删除 | 更换可用缓存或另建；刷新不能续期，保留期由创建时的 `RetentionDays` 决定。该字段为空时不推断已过期或永久有效，按创建时的保留配置与官方定义核对 |
 | `EliminationStrategy` 为 `LRU` | 该缓存可被自动删除：镜像缓存数量达到配额限制时，系统自动删除最不常用的 `LRU` 缓存 | 每次复用前重新确认缓存仍能查到且制作完成；关键业务优先用自己创建并显式管理保留期的缓存，不长期依赖可能被淘汰的缓存 |
-| `EliminationStrategy` 为空 | 官方含义是一直保留，不因 `LRU` 被淘汰 | 仍要核对 `ExpireDateTime` 与快照是否被删除；空策略不等于永久可用，也不等于跳过校验 |
+| `EliminationStrategy` 为空 | 官方含义是一直保留，不因 `LRU` 被淘汰 | 仍要核对 `ExpireDateTime` 与快照是否被删除；不等于永久可用或跳过校验 |
 | `Progress` 已完成且未到期，但缓存突然不可用 | 优先怀疑对应快照被删除 | 按创建侧排查（制作期的中转实例、云盘与生成的快照不可删除），必要时另建，见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md) |
 | 查询直接失败（ID 不存在或已被删除） | 缓存已不可用，不是“进度慢” | 用 `DATASOURCE::ECI::ImageCaches` 筛选可用缓存或另建；数据源不会代为创建，也不会自动回退到新建 |
 
@@ -57,7 +57,7 @@
 2. 当前查询的 `Progress` 为 `100%`。
 3. `Images` 为目标镜像与标签。
 4. `ExpireDateTime` 未到期；为空时按创建时的保留配置核对，不臆断。
-5. `EliminationStrategy` 为 `LRU` 时接受可能被自动删除的风险，或改用一直保留的缓存。
+5. `EliminationStrategy` 为空即一直保留；为 `LRU` 时接受可能被自动删除的风险，或改用一直保留的缓存。
 6. 下游确实消费该缓存 ID：切换后回读实际引用目标。
 
 任一项不满足即不复用、不切换。更换时先用 `DATASOURCE::ECI::ImageCaches` 按名称、资源组等筛候选 ID，逐个按本页判断；无合格候选就另建。ECI 自动创建的缓存另有系统回收策略（从未使用 7 天删除、使用过则距上次使用超 30 天删除），不是 ROS `RetentionDays` 默认值；切换查询目标不删除旧缓存，停滞/不可用缓存仍对应快照并计费，不再使用后及时处置（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
