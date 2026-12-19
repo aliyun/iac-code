@@ -2,14 +2,16 @@
 
 [返回人工智能平台 PAI 主入口](knowledge://clouds/aliyun/products/pai/pai.md)
 
-`DATASOURCE::PaiDswApi::Instance` 用于按实例 ID 查询单个已有 DSW 实例的基础信息。它是只读数据源，不创建、修改或重启实例。适合调用方已经拥有实例 ID，并希望把实例属性纳入模板引用或输出的场景；需要新建 DSW 环境时，改用[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。
+`DATASOURCE::PaiDswApi::Instance` 用于按实例 ID 查询单个已有 DSW 实例的基础信息。它是只读数据源，不创建、修改、删除或重启实例。适合调用方已经拥有实例 ID，并希望把实例属性纳入模板引用或输出的场景；需要新建 DSW 环境时，改用[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。
 
 ## 实例来源
 
-`InstanceId` 是数据源唯一必填输入，位于 `Properties` 下（[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)）。已核实的输入只有 `InstanceId`（必填）与 `RefreshOptions`（可选）；本页的必填集合、`RefreshOptions` 取值与输出集合均已对照该官方资源页核实，可直接作为 schema 依据；其他部署模式若出现条件必选项，仍按官方资源定义核对。资料分工、查询顺序与冲突处理见[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)。
+`InstanceId` 是数据源唯一必填输入，位于 `Properties` 下（[数据源资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-paidswapi-instance)）。已核实的输入只有 `InstanceId`（必填、允许更新）与 `RefreshOptions`（可选、允许更新）；本页的必填集合、`RefreshOptions` 取值与输出集合均已对照该官方资源页核实，可直接作为 schema 依据；其他部署模式若出现条件必选项，仍按官方资源定义核对。资料分工、查询顺序与冲突处理见[核对 PAI-DSW 资源定义与取值](knowledge://clouds/aliyun/products/pai/verify-dsw-resource-schema.md)。
 
 - **查询栈外已有实例**：由调用方通过参数或已核实字面量提供实例 ID。适合复用由其他流程创建并维护的实例；实例是否存在、账号是否有权限、地域是否匹配均属运行时前提，模板结构核对不能证明这些条件已满足。
 - **串联同栈新建实例**：从创建资源或其 `InstanceId` 输出取得实例标识，可与 `ALIYUN::PaiDswApi::Instance` 组合。引用关系会表达先创建实例、再查询信息，不需要仅为依赖再添加冗余依赖字段。
+
+把旧栈引用的栈外实例换成另一台时，改绑前判别、刷新选择与改绑后输出核对见[跨栈复用已有 PAI-DSW 实例并改绑查询目标](knowledge://clouds/aliyun/products/pai/reuse-existing-dsw-instance-across-stacks.md)。
 
 ## 刷新与条件化
 

@@ -14,7 +14,8 @@
 | 需要注册业务签名，并由资源栈登记注册结果 | `ALIYUN::PAIPlugin::Signature` | 名称与申请说明须创建前定稿，创建成功不等于已生效；输入绑定、输出与生效边界见[注册 PAI 业务签名](knowledge://clouds/aliyun/products/pai/register-pai-signature.md)。 |
 | 需要新的交互式建模环境，并由资源栈管理实例生命周期 | `ALIYUN::PaiDswApi::Instance` | 创建前确定规格、镜像与实例名三项必填输入，工作空间归属不允许更新；网络、数据集、标签等按业务需要选配，见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。 |
 | 为 DSW 开发机选择工作空间内可见性 | `ALIYUN::PaiDswApi::Instance` 的可选属性 `Accessibility` | 按工作空间内协作范围选择（`PUBLIC`/`PRIVATE`）；两值语义、误选后果、默认值未知与更新边界见[选择 PAI-DSW 工作空间内可见性](knowledge://clouds/aliyun/products/pai/choose-dsw-visibility.md)。 |
-| 已持有实例 ID，只需把只读信息引入当前栈 | `DATASOURCE::PaiDswApi::Instance` | 只读查询，不创建或修改实例；唯一必填输入是 `InstanceId`，见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。 |
+| 已持有实例 ID，只需把只读信息引入当前栈 | `DATASOURCE::PaiDswApi::Instance` | 只读查询，不创建、修改或删除实例；唯一必填输入是 `InstanceId`，见[查询已有 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/query-existing-dsw-instance.md)。 |
+| 旧栈要把只读查询目标改绑到另一台栈外 DSW 实例 | `DATASOURCE::PaiDswApi::Instance` 的 `InstanceId` 与 `RefreshOptions` | 两项输入均允许更新，但只切换只读查询目标与刷新策略，不迁移、改写或保护实例；改绑前确认实例仍由栈外维护，改绑后核对 `InstanceId`、`EcsSpec`、`ImageUrl`、`WorkspaceId` 与目标一致，见[跨栈复用已有 PAI-DSW 实例并改绑查询目标](knowledge://clouds/aliyun/products/pai/reuse-existing-dsw-instance-across-stacks.md)。 |
 | 在 DSW、Designer、DLC、EAS 之间选择业务入口 | 先做产品能力选型 | DSW 实例不能替代可视化建模、分布式训练或在线部署，见[选择 PAI 建模与部署能力](knowledge://clouds/aliyun/products/pai/pai-capabilities.md)。 |
 
 ## 关键约束
