@@ -10,10 +10,11 @@
 - [基础型加速 IP 创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)
 - [转发规则迁移与保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)
 - [监听访问控制迁移与保护](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)
+- [HTTPS 监听扩展证书配置与排查](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)
 
 ## 核心选型与边界
 
-- 生成前先选定 ROS 或 Terraform，按[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)查询当前 Schema、资源链、必填属性、可更新性和输出；再查地域、线路、账号资格与已有资源。Schema 缺失或查询失败时如实报告，区分临时故障、空结果与不支持，不用另一 IaC 字段补缺。
+- 生成前先选定 ROS 或 Terraform，按[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)的顺序核对当前 Schema、资源链、必填属性、可更新性和输出，再查地域、线路、账号资格与已有资源。Schema 只来自会话暴露的元数据接口；未暴露或查询失败按该页区分处理并如实报告，不用文档检索或另一 IaC 字段补缺。
 - Anycast、自定义路由、WAF、跨境线路、高防、大规格和特定 ISP 等受限能力，先确认地域、账号资格和产品约束，不默认启用。证书、已有资源 ID、源站地址由用户提供或取自真实 API 结果。
 
 ### 实例与付费模式
@@ -42,6 +43,10 @@
 
 `ALIYUN::GA::AclsListenerAssociation` 把访问控制策略组关联到监听；监听、策略组和 IP 条目由同栈资源或现有配置提供，本资源不创建、不填充，也不是只读查询。先查真实依赖与现有关联，再查当前 Schema，区分新建与迁移。`AclType`、`AclIds`、`ListenerId` 均必填且不可更新，`AclIds` 最多两项；空策略组时白名单和黑名单都会转发全部请求。迁移与变更路径见[监听访问控制专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)，属性见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-aclslistenerassociation)。
 
+### HTTPS 监听扩展证书与 `ALIYUN::GA::CertificatesListenerAssociation`
+
+`ALIYUN::GA::CertificatesListenerAssociation` 只为已有实例下的 HTTPS 监听绑定或调整 SNI 扩展证书，只做关联，不上传证书、不建实例或监听，也非只读查询。`AcceleratorId`、`ListenerId`、`Certificates` 均必填；实例与监听 ID 不可更新，证书列表及其项可更新。列表上限、输入绑定与故障排查见[HTTPS 监听扩展证书配置与排查](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)。
+
 ### 自定义路由
 
 - 仅用于分房游戏、音视频等“监听端口 → 指定后端地址和端口”的确定性映射。
@@ -62,7 +67,4 @@
 
 ## 场景、安全与高可用
 
-- DSW、模型或镜像下载、Model Studio API 等用真实公网域名，固定调用方仅放行其 NAT/出口 IP；Web 接 WAF 前确认地域、付费和资格。SSL-VPN 协议、端口须与 VPN 一致，GA 不替代 VPN 加密。
-- HTTP/HTTPS 用 `X-Forwarded-For` 取真实客户端 IP，后端正确解析代理链；TCP 仅后端支持时启用 Proxy Protocol 或 Schema 返回的源 IP 保留，IPv6 访问 IPv4 源站时 UDP 不保证保留 IPv6 源 IP。
-- 监听只开放业务端口，固定客户端使用 ACL 白名单前核对策略组条目、现有关联与空组行为；HTTPS 证书作为外部输入。中国内地 Web 服务检查 ICP 备案，跨境线路按资质与可用性选择。
-- 健康检查、权重和流量比例仅用于标准型智能路由；生产默认开启，HTTP(S) 用专用健康路径，TCP 用 TCP 探测。基础型、自定义路由不套用，独立设计探测容灾。
+接入场景、真实客户端 IP、合规与健康检查见[场景接入与安全高可用](knowledge://clouds/aliyun/products/ga/scenario-security-operations.md)。

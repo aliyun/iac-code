@@ -9,15 +9,23 @@
 ## 工具选择与查询顺序
 
 1. 先按交付要求选定 ROS 或 Terraform，再查询该实现的当前 Schema；不要用另一实现的属性名、类型或枚举补全缺失字段。
-2. 核对完整资源链及每个资源的必填属性、嵌套类型、可更新性和 `Fn::GetAtt` 等输出。资源名只是定位锚点，不代表当前版本支持全部能力。
+2. 核对完整资源链及每个资源的必填属性、嵌套类型、可更新性和 `Fn::GetAtt` 等输出。资源名只是定位锚点，不代表当前版本支持全部能力；名称相近的资源（如同为 `*ListenerAssociation`）必填属性与返回属性也可能不同，逐个按各自资源页与当前 Schema 核对，不互相套用，也不因监听 ID 已能唯一定位而省略实例 ID。
 3. 再查询运行时地域、线路、账号资格和已有资源；静态 Schema 与实时可用性不能互相替代。
 4. Schema 缺失完整资源链或准确属性时，报告限制并询问是否切换实现；不得编造属性、用其他资源冒充或静默改用另一套 IaC。
 
 ROS 用 `GetResourceType` 查询目标 ROS 类型，例如 `ALIYUN::GA::Domain`；Terraform 用 IaCService 的 `GetResourceType` 查询目标 Terraform 类型。请求参数、路径和返回结构以当前 API 文档为准。
 
-查询暂时失败时报告临时故障，并区分其与资源不受支持；不得猜测字段或静默切换 IaC。已核对的官方资源页可用于说明静态约束，但未确认的当前 Schema 项仍须明确标注。[ROS `Domain` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-domain)
+**先确认通道，再发起查询**：当前 Schema 只能来自本次会话实际暴露的元数据接口，工具清单以会话为准，不按记忆假设某个元数据工具存在。`aliyun_doc_search`、`aliyun_api_doc`、`web_fetch` 是文档通道，返回文档而不是当前 Schema。会话未暴露元数据接口时，不要为补 Schema 改用这些通道去抓同一官方资源页：直接复用产品入口与专题中已按官方资源页核对的静态约束（必填、可更新、上限、返回属性）和调用方逐项要求完成配置，并一次性标注当前 Schema 未确认。
 
-官方文档检索或网络查询失败（如域名解析临时故障）时，同样按临时故障处理：不反复重试同一检索，也不据此推断 GA 资源、属性或能力不存在；先复用产品入口、本页与相关专题中已核对的静态约束。查找 GA 字段、枚举或返回属性时，检索范围先限定在 GA 产品入口、其链接的专题和官方资源页；其他产品页面的参数示例只能作通用语法线索，不能当作 GA Schema 依据，也不用跨产品全库检索补齐 GA 缺口。通用模板规范与本产品页、调用方逐项要求或当前 Schema 冲突时，以产品 Schema 与调用方逐项要求为准，缺失项如实报告。
+**区分工具未暴露、临时故障与不支持**：
+
+- 工具未暴露：不是故障，也不代表资源不受支持；不重试、不改抓文档页，按上段复用已核对静态约束并标注未确认项。
+- 调用临时失败（含域名解析故障）：短等待后重试同一调用一次；仍失败则如实报告，复用本页与专题中已核对的静态约束并标注未确认项，不据记忆或相邻资源补齐必填属性，也不重复提交模板代替排查。
+- 调用成功但资源或属性缺失：属于空结果或不支持，报告限制并给出可选实现；不得猜测字段、删减必填属性或静默切换 IaC。
+
+已核对的官方资源页可用于说明静态约束，但未确认的当前 Schema 项仍须明确标注。[ROS `Domain` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-domain)
+
+文档检索或网络查询失败（如域名解析临时故障）同样按临时故障处理，不反复重试同一检索，也不据此推断 GA 资源、属性或能力不存在。查找 GA 字段、枚举或返回属性时，检索范围先限定在 GA 产品入口、其链接的专题和官方资源页；其他产品页面的参数示例只能作通用语法线索，不能当作 GA Schema 依据，也不用跨产品全库检索补齐 GA 缺口。通用模板规范与本产品页、调用方逐项要求或当前 Schema 冲突时，以产品 Schema 与调用方逐项要求为准，缺失项如实报告。
 
 ## 资源关系定位
 
@@ -30,6 +38,7 @@ ROS 用 `GetResourceType` 查询目标 ROS 类型，例如 `ALIYUN::GA::Domain`�
 | CNAME 加速域名 | [`ALIYUN::GA::Domain`](knowledge://clouds/aliyun/products/ga/ga.md) | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
 | 转发规则 | `ALIYUN::GA::ForwardingRules`（[迁移与保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)） | 查询 `alicloud_ga_*` 当前对应资源 |
 | 监听 ACL 关联 | `ALIYUN::GA::Acl`、`ALIYUN::GA::AclsListenerAssociation`（[迁移与保护](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)） | 查询 `alicloud_ga_*` 当前对应资源 |
+| HTTPS 监听扩展证书 | `ALIYUN::GA::CertificatesListenerAssociation`（[配置与排查](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)） | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
 | 基础带宽包及绑定 | `ALIYUN::GA::BandwidthPackage`、`ALIYUN::GA::BandwidthPackageAcceleratorAddition` | `alicloud_ga_bandwidth_package`、`alicloud_ga_bandwidth_package_attachment` |
 | 基础型（含加速 IP） | 查询当前 `ALIYUN::GA::Basic*`；加速 IP 用 `ALIYUN::GA::BasicAccelerateIp`（[创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)） | 查询当前 `alicloud_ga_basic_*` 对应资源 |
 | 自定义路由 | 查询当前 `ALIYUN::GA::*CustomRouting*` 及关联 Schema | 查询当前 `alicloud_ga_custom_routing_*` 完整资源链 |

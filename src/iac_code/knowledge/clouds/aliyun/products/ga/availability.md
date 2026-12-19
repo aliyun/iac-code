@@ -17,6 +17,7 @@ GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDom
 | CNAME 域名现状 | 从当前 GA API 文档选择域名查询 API | 核对已有域名及其实例关联；接入判断见[主入口的 Domain 说明](knowledge://clouds/aliyun/products/ga/ga.md) |
 | 源站验证 | ECS、VPC、SLB、OSS 等对应产品 API | 资源 ID、地域、VPC/VSwitch、地址 |
 | 监听与 ACL 现状 | 从当前 GA API 文档选择监听与 ACL 查询 API | 核对监听、策略组、IP 条目及现有关联；迁移判断见[监听访问控制专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md) |
+| HTTPS 监听扩展证书现状 | [`DescribeListener`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-describelistener)、[`ListListeners`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listlisteners)、[`ListListenerCertificates`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listlistenercertificates) | `DescribeListener` 必填 `RegionId`、`ListenerId`，返回 `Protocol`/`AcceleratorId`/`State`/证书引用 `Certificates`（`Type`/`Id`）；`ListListeners` 必填 `RegionId`、`AcceleratorId`，按 `PageNumber`/`PageSize` 分页；`ListListenerCertificates` 必填 `RegionId`、`AcceleratorId`、`ListenerId`，不传 `Role` 时默认与扩展证书都返回，沿 `NextToken` 取全，返回项含 `CertificateId`/`IsDefault`/`Domain`/`State`。配置与排查见[HTTPS 监听扩展证书专题](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md) |
 
 `ALIYUN::GA::IpSets` 的数量、带宽和不可更新字段排查见[加速地域配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)。
 

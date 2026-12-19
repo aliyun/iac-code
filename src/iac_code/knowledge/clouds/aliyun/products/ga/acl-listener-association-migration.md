@@ -54,7 +54,7 @@
 
 ## 既有资源保护
 
-迁移范围只有监听访问控制时，不得为消除冲突或通过校验而静默修改、删除或重建既有 `ALIYUN::GA::Listener`、`ALIYUN::GA::EndpointGroup`、`ALIYUN::GA::EndpointGroups`、`ALIYUN::GA::ForwardingRules`、`ALIYUN::GA::Domain`、`ALIYUN::GA::IpSets`、`ALIYUN::GA::BasicAccelerateIp`，也不顺带改变监听协议端口、转发规则、域名关联与 DNS 记录、加速地域、带宽或基础型加速 IP。确需调整时另列授权范围，并评估业务影响与回退。转发规则的迁移边界见[转发规则配置迁移与既有资源保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)。
+迁移范围只有监听访问控制时，不得为消除冲突或通过校验而静默修改、删除或重建既有 `ALIYUN::GA::Listener`、`ALIYUN::GA::CertificatesListenerAssociation`、`ALIYUN::GA::EndpointGroup`、`ALIYUN::GA::EndpointGroups`、`ALIYUN::GA::ForwardingRules`、`ALIYUN::GA::Domain`、`ALIYUN::GA::IpSets`、`ALIYUN::GA::BasicAccelerateIp`，也不顺带改变监听协议端口、监听扩展证书关联、转发规则、域名关联与 DNS 记录、加速地域、带宽或基础型加速 IP。确需调整时另列授权范围，并评估业务影响与回退。转发规则的迁移边界见[转发规则配置迁移与既有资源保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)；监听扩展证书关联的配置与变更边界见[HTTPS 监听扩展证书配置与排查](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)。
 
 ## 输出、条件与校验边界
 
