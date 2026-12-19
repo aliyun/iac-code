@@ -13,13 +13,13 @@
 - **迁移已有规则**：记录现有规则的条件、动作类型与值、`Order`、名称、`Priority`、`RuleDirection` 和关联 ID，并核对原模板与栈状态，明确纳入模板及继续由原方式管理的范围。需要导入或接管时，先确认当前 ROS 是否支持该资源的相应流程并单独验证；路径未确认时按新建理解，评估新旧规则并存、重复匹配、切换和回退影响。
 - **只查询现状**：使用当前 GA OpenAPI 的只读接口，不能用创建资源代替查询。创建资源与只读查询支持的返回属性分别按各自文档核对。
 
-迁移范围只有转发规则时，不得为消除冲突或通过校验而静默修改、删除或重建既有 `ALIYUN::GA::Listener`、`ALIYUN::GA::EndpointGroup`、`ALIYUN::GA::EndpointGroups`、`ALIYUN::GA::Domain`、`ALIYUN::GA::IpSets`，也不顺带改变监听路由、终端节点组、域名关联及 DNS 记录、加速地域或带宽。确需调整时，应另列授权范围并评估业务影响与回退。
+迁移范围只有转发规则时，不得为消除冲突或通过校验而静默修改、删除或重建既有 `ALIYUN::GA::Listener`、`ALIYUN::GA::EndpointGroup`、`ALIYUN::GA::EndpointGroups`、`ALIYUN::GA::AclsListenerAssociation`、`ALIYUN::GA::Domain`、`ALIYUN::GA::IpSets`，也不顺带改变监听路由、终端节点组、域名关联及 DNS 记录、加速地域或带宽。确需调整时，应另列授权范围并评估业务影响与回退；监听访问控制的迁移边界见[监听访问控制配置迁移与既有资源保护](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)。
 
 ## 核对依赖、输入与规则完整性
 
 `AcceleratorId`、`ListenerId`、`ForwardingRules` 分别表示目标 GA 实例 ID、监听 ID 和转发策略列表，均必填且不允许更新；规则列表支持 1～200 项。每条规则的 `RuleConditions`、`RuleActions` 均必填且不允许更新。完整嵌套字段和条件必选关系以当前 Schema 与官方资源页为准。
 
-输入绑定应逐个资源核对“调用方明确指定 → 其余参数的命名用途与保留要求 → 资源属性 → 下游引用”。调用方改指定监听等输入来源时，使用其明确绑定，不把实例 ID、监听 ID、规则列表或流程开关交叉误接；保留原参数不等于继续把它作为绑定来源，未授权变更的原参数、条件表达式和其他字段仍应保留。整体参数化 `ForwardingRules` 时使用与列表匹配的 ROS `Json` 输入，独立整数参数使用 `Number`，并回查引用目标。
+输入绑定的对象应逐项核对：`AcceleratorId` 指向目标 GA 实例，`ListenerId` 指向该实例下的监听，`ForwardingRules` 是转发策略列表。迁移或调整时保留未授权变更的原参数、条件表达式和其他字段，不把实例 ID、监听 ID 或规则列表交叉误接。完整参数结构以当前 Schema 与官方资源页为准。
 
 `ForwardGroup` 动作的目标是一个虚拟终端节点组。先确认真实目标组 ID 及其与预期监听、GA 配置的关系；`ForwardingRules` 不创建该终端节点组。其 `RuleActionValue` 是按动作类型填写的 JSON 字符串，官方常见示例使用 `type: endpointgroup` 和 `value: <虚拟终端节点组 ID>`；完整结构以官方定义为准，不把示例当作完整枚举或校验白名单。
 
@@ -44,4 +44,4 @@
 
 创建型 `ALIYUN::GA::ForwardingRules` 的可用返回属性为 `ForwardingRuleIds`。需要转发规则 ID 列表时用 `Fn::GetAtt` 读取，不能用输入规则、目标组 ID 或 `Ref` 代替，也不能套用只读查询的返回字段。资源按条件启用时，引用它的输出也应使用一致的有效条件，避免资源未启用时求值；只改变启用分支时复用调用方指定的既有条件，并保留其余未授权变更的配置。
 
-JSON 解析、本地 ROS 校验或 Schema 检查只能确认相应结构，不证明既有规则已导入，也不承诺云端创建、替换、流量切换或回退成功；实际结果须由变更预览和云端状态查询确认。Schema 或运行时查询暂时失败时，按资源定位专题的同一调用有限重试边界处理；仍失败应如实报告，不推断资源不受支持，也不静默改用另一套 IaC。
+JSON 解析、本地 ROS 校验或 Schema 检查只能确认相应结构，不证明既有规则已导入，也不承诺云端创建、替换、流量切换或回退成功；实际结果须由变更预览和云端状态查询确认。Schema 或运行时查询暂时失败时如实报告；不推断资源不受支持，也不静默改用另一套 IaC。
