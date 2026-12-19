@@ -119,3 +119,4 @@
 - [文件存储NAS](knowledge://clouds/aliyun/products/nas/nas.md)
 - [函数计算FC](knowledge://clouds/aliyun/products/fc3/fc3.md)
 - [容器服务Kubernetes版ACK](knowledge://clouds/aliyun/products/cs/cs.md)
+- [私网连接（PrivateLink）](knowledge://clouds/aliyun/products/privatelink/privatelink.md)
