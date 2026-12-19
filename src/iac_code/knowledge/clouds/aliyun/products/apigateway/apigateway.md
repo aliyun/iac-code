@@ -4,6 +4,7 @@
 
 ## 核心选型
 
+- **先确认产品形态，再选实例资源**：云原生 API 网关与 AI 网关是两个产品，本目录实例创建与只读查询指引面向专享网关实例，官方摘录未建立该实例形态与两类产品的对应关系。大模型 API、MCP Server 代理或微服务网关整合场景先经官方产品文档确认交付路径再决定用何资源，不得默认新建专享实例即已交付对应能力；能力对照见[区分产品形态与实例适用场景](knowledge://clouds/aliyun/products/apigateway/product-form-instance-scenarios.md)。
 - **复用已有实例还是同栈新建**：只读取实例配置、ACL、计费等信息用 `DATASOURCE::ApiGateway::Instance`，必填 `InstanceId` 且必须指向已存在实例，数据源不创建、不修改资源；需要新环境入口、独立规格或计费单元用实例资源，`HttpsPolicy`、`InstanceName`、`InstanceSpec`、`ZoneId` 四项必填缺一不可，其余顶层属性可选。同栈先建后查时，数据源 `InstanceId` 用 `Fn::GetAtt` 取实例资源的 `InstanceId` 返回值，形成先创建后查询的隐式依赖。填法与边界见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)与[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
 - **新建后端签名还是只读查询**：要由栈新建后端签名密钥用 `ALIYUN::ApiGateway::Signature`，官方属性表只有 `SignatureName`、`SignatureKey`、`SignatureSecret` 三项且均必填，无条件必填分支；名称不允许更新，Key/Secret 允许更新，名称创建前定妥；下游引用取唯一返回值 `SignatureId`。实例与 ACL 的只读查询不创建、不返回签名，不能替代签名创建。输入合法性、更新边界与引用归属见[新建后端签名](knowledge://clouds/aliyun/products/apigateway/create-backend-signature.md)。
 - **VPC 授权与实例、签名、ACL 职责不同**：要让专有网络内的 ECS/SLB 后端经网关对外提供服务，用 `ALIYUN::ApiGateway::VpcAccessConfig` 配置 VPC 授权；创建网关实例、新建后端签名、只读查询实例或 ACL 都不等于授权已完成。`InstanceId`、`Name`、`Port`、`VpcId` 四项必填且均允许更新，`InstanceId` 填后端 ECS/SLB 实例 ID 且须属于 `VpcId` 指定的专有网络，不是网关实例 ID；选用条件、逐项排查与更新/输出边界见[排查 VPC 授权配置](knowledge://clouds/aliyun/products/apigateway/vpc-access-troubleshooting.md)。
@@ -16,6 +17,7 @@
 
 按当前要做的操作只取一页，不必逐页通读；入口只给选型结论，细节在专题：
 
+- 为 AI 网关或云原生 API 网关能力选择交付路径：先对照两类产品能力定位、专享实例指引边界与未核实的形态对应关系，见[区分产品形态与实例适用场景](knowledge://clouds/aliyun/products/apigateway/product-form-instance-scenarios.md)。
 - 新建实例或改写实例资源声明：类型与四项必填、调用方指定的输入改绑与既有参数/条件保留、参数键取舍、包年包月周期—时长误配（按年沿用按月范围）、名称与标签字符限制、生命周期，见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)。
 - 实例建成后想改配置：按既有配置新建后调整安全策略、名称、规格、可用区或计费安排，或切换下游前确认新实例现状、保护栈外既有实例，见[迁移网关实例配置](knowledge://clouds/aliyun/products/apigateway/migrate-instance.md)；该页只覆盖实例配置的创建与更新边界，不涉及模板写法与参数补齐。
 - 新建后端签名：三项必填输入的合法性与字符集差异、名称与 Key/Secret 的更新边界、`SignatureId` 返回值与下游引用，以及接管/绑定/验签的证据边界，见[新建后端签名](knowledge://clouds/aliyun/products/apigateway/create-backend-signature.md)。
