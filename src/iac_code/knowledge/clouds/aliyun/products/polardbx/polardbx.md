@@ -15,11 +15,11 @@
 | 迁移前先只读核对既有库基线 | 按官方释义记录基线 | 官方释义 `StorageType`＝拆分模式、`SplitMode`＝数据库类型；冲突未消解不推进迁移，查询不证明可无损迁移，见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md) |
 | 改既有库拆分、挂载实例、存储类型、库名、编码、账号或密码 | 不能靠原地更新建库资源属性完成 | 官方 10 个属性允许更新均为“否”，见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md) |
 | 改账号密码、描述、授权库、权限或账号名/实例 | 按官方“允许更新”列逐项判定（限本栈账号） | 密码、描述可原地；账号名、实例与增删授权库不可；`Privilege` 子项与列表结论不一致见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md) |
-| 库由控制台/其他栈管理，栈更新后下游仍要最新库属性 | `RefreshOptions` 取 `Always` | 默认 `Never` 栈更新不重查；取值决策不改参数绑定，见[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md) |
+| 库可能在栈外变更且需随栈更新持续核对，还是仅一次性读取基线 | 前者显式 `RefreshOptions` 取 `Always`，后者保留默认 `Never` | 默认 `Never` 栈更新成功也不重查，`Always` 每次栈更新重查；该属性允许更新，取值决策不改参数绑定，不承诺下游变更或云端结果，见[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md) |
 | 查询输出被误当库名、实例 ID、连接信息或回填输入 | 先对照官方释义纠正绑定 | `DrdsDatabaseName` 是库名；`Schema`、`InstRole` 语义不同，访问地址未列，见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md) |
 | 创建后确需读取库属性 | 先创建，再按同一库名查询并建立依赖 | 建库资源无 `Fn::GetAtt` 返回属性；字段与依赖见能力页 |
 
-**读取路径**：结论均标注官方来源，离线采用。常规选型与输出判断读本页和[能力页](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；账号任务按上表读账号创建/变更或迁移专题，输出误绑定、输入/类型/输出报错、刷新与未决边界按下方专题索引取页。
+**读取路径**：常规选型与输出判断读本页和[能力页](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；其余按上表或专题索引取页。
 
 ## 关键边界
 
