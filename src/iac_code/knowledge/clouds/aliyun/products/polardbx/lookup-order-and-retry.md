@@ -14,7 +14,9 @@
 | 既有垂直拆分库权限与清单 | [垂直拆分迁入前核对](knowledge://clouds/aliyun/products/polardbx/vertical-db-migration-readiness.md) |
 | 既有库属性变更可行性 | [变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md) |
 | 实例级账号创建、变更或既有账号迁入 | [账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md) / [既有账号配置迁移与旧账号保护](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md) |
-| 输出误绑定、输入参数或类型/输出错误 | [DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md) |
+| 账号栈操作失败，判重试还是停手 | [实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md) |
+| 建库/查库的输出误绑定、输入参数或类型/输出错误 | [DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md) |
+| 账号侧误用另一资源输入、类型或输出错误 | [实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)的甲类绑定与输出行；字段与返回清单见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md) |
 | 创建后查询与依赖 | [创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md) |
 
 命中后先读对应专题并直接采用已核实结论；本页不是前置遍读页，不为确认已收录内容重复读取专题或联网。
@@ -37,13 +39,13 @@
 
 ## 核对顺序与联网边界
 
-1. **先本地**：先按产品入口命中行与关键约束，未覆盖才按“直达分支索引”读一个对应专题；已收录结论直接采用。完整草稿仅需补资源类型且无冲突时不读通用 ROS、能力页或做目录检索，也不重复读取同一专题或为已收录结论联网。
+1. **先本地**：先按产品入口命中行与关键约束，未覆盖才按“直达分支索引”读一个对应专题；已收录结论直接采用，不重复读取同一专题，也不为已收录结论联网。
 2. **再外部**：只有本地未覆盖、与调用方信息冲突，或需确认目标环境是否支持某字段/取值时，才查官方资源定义或实时 `GetResourceType`。
 3. **解析失败即止**：域名解析失败（如 `Errno -3`、name resolution）说明当前环境无法解析外网域名，属环境级限制。换联网方式、换同站 URL 或换关键词不构成新证据，直接回到已核实结论。
 4. **临时不可用只重试一次**：API 元数据或文档服务返回非解析失败的临时错误时，短暂等待后对同一调用重试一次；仍失败则记录未核实点并回到本地已核实结论。不连续重试、不换 URL 或换工具寻找同一证据，也不把临时失败当资源/API 不受支持。
 5. **失败不改结论**：联网或元数据失败不改写已核实的字段、枚举、必填范围与释义，不放宽校验、不补猜默认值；待可访问官方资料或目标环境时再核对。
-6. **通用模板风格页不是产品证据**：跨产品 ROS 模板写作约定不改变本产品 schema，也不构成新增参数键依据。`Required` 默认、`NoEcho` 支持类型、List 对应 Json、点名枚举与排列顺序已在[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)核实，离线可定稿。
-7. **本目录索引完整**：建库、只读查库与实例级账号专题以[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)索引为准，不必全库检索同名资源页或模板骨架；模板自身 JSON 解析与逐项约束回读照常执行。
+6. **通用模板风格页不是产品证据**：跨产品 ROS 模板写作约定不改变本产品 schema，也不构成新增参数键依据。`Required` 默认、`NoEcho` 支持类型、List 对应 Json、点名枚举与排列顺序已在[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)核实。
+7. **本目录索引完整**：建库、只读查库与实例级账号专题以[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)索引为准，不必全库检索同名资源页或模板骨架。
 
 ## 未决边界
 
@@ -52,6 +54,7 @@
 - `StorageType`/`SplitMode` 的官方释义已核实；返回取值集合、类型、格式与时区未由摘录给出，需查官方返回值说明。
 - `RefreshOptions` 官方只定义栈更新时的 `Never`/`Always` 行为；定时刷新、实时同步、栈外事件触发未由摘录给出。
 - 账号 `DbPrivileges` 列表整体标“否”而子项 `Privilege` 标“是”：仅改权限取值能否经栈原地生效，官方未说明二者优先关系，需按官方原文与目标环境核对。
+- 账号环境侧行为：实例与授权目标库的存在性、既有同名账号会被导入还是冲突失败、权限取值的组合与包含关系，官方资源正文未说明；失败分流与停手条件见[实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)。
 - 产品层“无损升级”不等于库配置迁移可行；迁移可行性需按数据库管理/迁移资料与目标环境核实。
 
 ## 容易踩什么坑

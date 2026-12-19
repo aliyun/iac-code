@@ -8,7 +8,7 @@
 - 下游要连接地址、端口或实例 ID，而本地已核实返回清单未列出这些信息。
 - 模板出现输入参数、类型或输出错误，需要逐个资源定位绑定与返回属性。
 - 想靠改模板属性调整既有库配置，或栈更新后下游仍是旧库属性。
-- 不适用：新库拆分选型见[拆分方式选型](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)；账号变更逐项判定见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)；迁移前基线记录与 `StorageType`/`SplitMode` 语义冲突处理见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)。
+- 不适用：新库拆分选型见[拆分方式选型](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)；账号变更逐项判定见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)，账号栈操作失败分流见[实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)；迁移前基线记录与 `StorageType`/`SplitMode` 语义冲突处理见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)。
 
 ## 输出误绑定判定：先对照官方释义，再谈连接
 
@@ -47,7 +47,7 @@
 - 创建与只读查询各自支持的返回属性不同：`ALIYUN::DRDS::DrdsDB` 官方返回值为无，没有 `Fn::GetAtt` 返回属性；库属性只来自 `DATASOURCE::DRDS::DrdsDB` 的已核实返回属性，经 `Fn::GetAtt` 读取，不回显输入参数。
 - 同为创建资源的 `ALIYUN::DRDS::Account` 官方提供 `Fn::GetAtt` 返回（账号名、`Host` 访问地址、账号类型等），不要把建库资源“无返回属性”的结论套到账号资源，也不要把数据源返回清单套到建库资源。
 - 输入 `DrdsDatabaseName` 与同名返回属性一个是查询条件、一个是查询结果；输出库名读返回属性，不用输入参数替代。
-- **输出表达式写法已核实，离线可定稿**：`Fn::GetAtt` 取两元素数组 `[资源逻辑 ID, 返回属性名]`，属性名只取官方返回清单（见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)）。调用方以业务措辞描述返回属性时按官方释义映射（“数据库名称”对应 `DrdsDatabaseName`），不另猜别名（建库侧输入 `DbName` 不在数据源返回清单内）；不为已收录的属性名与写法联网重查（见[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)）；调用方显式指定引用形式或目标时按其约定逐项核对。
+- **输出表达式写法**：`Fn::GetAtt` 取两元素数组 `[资源逻辑 ID, 返回属性名]`，属性名只取官方返回清单（见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)）。调用方以业务措辞描述返回属性时按官方释义映射（“数据库名称”对应 `DrdsDatabaseName`），不另猜别名（建库侧输入 `DbName` 不在数据源返回清单内）；调用方显式指定引用形式或目标时按其约定逐项核对。
 
 ## 配置变更与刷新旧值排查
 

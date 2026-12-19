@@ -75,4 +75,4 @@
 - 把另一资源的输入借用到本资源，或把 `DbPrivileges` 列表写成字符串、漏填子项 `DbName`/`Privilege`；结构约束以官方定义为准。
 - 用 API/SDK 参数推断 ROS 属性；官方元数据或文档临时不可用时按[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)处理，不把临时失败当资源不受支持。
 
-资料：[`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) · [ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。返回 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。
+资料：[`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) · [ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10) · [账号故障分流](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)。返回 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。
