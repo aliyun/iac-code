@@ -4,18 +4,11 @@
 
 ## 何时采用
 
-需要在栈输出中暴露数据源标识、名称或连接信息，把返回的连接配置复用到另一数据源或下游输入，同一模板在不同环境或用途下选择性创建数据源、为多条件分支取名，或排查条件化 `ALIYUN::PaiFeatureStore::Datasource` 未创建与部署失败时，按本页处理返回值、条件与命名；数据源在所有环境都必建且无需输出时，只需满足[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)中的属性约束。
+把返回的连接配置复用到另一数据源或下游输入、为多条件分支取名、排查条件化 `ALIYUN::PaiFeatureStore::Datasource` 未创建与部署失败，或需要返回 `Config` 的形态与转换细节时，按本页处理。只是写一个读取单个返回属性、并与资源同条件的栈输出时，按[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)的返回属性清单与「定稿」绑定规则即可，不必通读本页；数据源在所有环境都必建且无需输出时，只需满足接入专题的属性约束。
 
 ## 返回值边界（Fn::GetAtt）
 
-官方可用返回属性：`Config`、`CreateTime`、`DatasourceId`、`DatasourceName`、`Type`、`Uri`、`WorkspaceId`（据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)）。需求用中文或业务名描述返回字段时，先映射到上述官方属性名再写 `Fn::GetAtt`，不要按字面造属性名或用输入参数名代替返回属性。
-
-- `DatasourceId`、`CreateTime` 仅在创建后生成，只能作输出，不能写入 `Properties`；获取创建后的数据源 ID 用 `DatasourceId`。
-- `InstanceId` 只是输入属性，不在返回属性列表内，不能用 `Fn::GetAtt` 获取。
-- `Config`、`DatasourceName`、`Type`、`Uri`、`WorkspaceId` 既是输入也是输出属性：输入来自参数或上游，输出经 `Fn::GetAtt` 读取创建后的值，二者不要混淆；`Config` 输入与返回形态不同，复用前按下节核对。
-- 上述清单只对应创建型 `ALIYUN::PaiFeatureStore::Datasource`。改用只读查询类资源时，可用返回属性由其官方定义决定，须另行核实，不能套用本清单；离线材料未提供本产品查询类资源的定义。
-- `Fn::GetAtt` 的属性名必须来自上述列表，第一个元素必须是已声明资源的逻辑 ID；`Ref` 用于引用已声明资源、参数或支持的 ROS 伪参数，两者合法目标集合不同，不能混用。
-- 输出 `Config` 可能回显连接配置，含凭据时按需选择输出字段，处理方式见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
+可用返回属性清单与基本读写边界（哪些仅输入、哪些仅输出、创建型与只读查询类资源的差异）见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)的「接入后可读回的属性」；本页聚焦返回 `Config` 的形态与复用、条件输出与多分支取名、失败排查。`Fn::GetAtt` 与 `Ref` 的合法目标集合不同：前者取已声明资源的返回属性，后者引用已声明资源、参数或支持的 ROS 伪参数，不能混用（绑定复核见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)）。输出 `Config` 可能回显连接配置，含凭据时按需选择输出字段，处理方式见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
 
 获取创建后数据源 ID 的最短片段：`{"Fn::GetAtt": ["<资源逻辑ID>", "DatasourceId"]}`。
 

@@ -1,23 +1,42 @@
 # PAI 特征平台（PAI-FeatureStore）
 
-PAI 特征平台（PAI-FeatureStore）是阿里云机器学习平台 PAI 下的特征平台，统一管理机器学习特征及其底层数据源。在 ROS 中，本产品当前覆盖的资源是 `ALIYUN::PaiFeatureStore::Datasource`：把一个指向底层数据引擎的数据源注册到已有的 FeatureStore 实例，供特征平台读写该引擎中的数据。资源定义、必填项、枚举与返回属性以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)为准；本页面向原生 ROS JSON 模板（`ROSTemplateFormatVersion: 2015-09-01`）的编写与离线校验，不代表云端部署或运行时状态已验证。
+PAI 特征平台（PAI-FeatureStore）是阿里云机器学习平台 PAI 下的特征平台，统一管理机器学习特征及其底层数据源。当前覆盖的 ROS 资源是 `ALIYUN::PaiFeatureStore::Datasource`，官方用途为“创建数据源”：在已有 FeatureStore 实例与 PAI 工作空间下，把已存在的底层引擎登记为数据源，供特征平台读写该引擎中的数据；它不创建 FeatureStore 实例、PAI 工作空间或引擎本身。属性、必填项、枚举与返回属性以[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)为准。本页面向原生 ROS JSON 模板（`ROSTemplateFormatVersion: 2015-09-01`）的编写与离线校验，不代表云端部署已验证。
 
-## 核心选型与操作判断
+## 选型：按先后顺序过四道门槛
 
-- **先定引擎类型。** `Type` 是受限枚举，官方 `AllowedValues` 为 `Hologres`、`GraphCompute`、`FeatureDB`、`MaxCompute`；`Uri` 必须是所选引擎的资源地址；官方摘录未展开 `Config` 的内部结构，填写前应按所选引擎查官方定义。命名、长度与连接配置的逐项判断见[为 FeatureStore 实例接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
-- **迁移或改配先分清更新边界。** 对已经由目标栈管理的数据源，`DatasourceName`、`Uri`、`Config` 允许随栈更新；`InstanceId`、`Type`、`WorkspaceId` 不允许更新，后三者需要变化时应规划新建数据源并决定旧数据源去留，不能直接改模板期望原地生效。既有对象纳管、原实例与工作空间保护及旧资源清理边界，见[迁移数据源与规划配置更新](knowledge://clouds/aliyun/products/paifeaturestore/datasource-migration-and-updates.md)。
-- **默认复用上游，不在本栈建实例。** 本资源只做注册，不创建 FeatureStore 实例、PAI 工作空间或引擎侧资源；`InstanceId` 与 `WorkspaceId` 传入既有 ID，分别经 `ListInstances`、`ListWorkspaces` 获取。确需同栈创建上游时，先确认对应 ROS 资源类型与属性再声明，不得凭字段名或 API/SDK 参数推断。复用与同栈创建的取舍见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
-- **五个必填属性缺一不可。** `DatasourceName`、`InstanceId`、`Type`、`Uri`、`WorkspaceId` 必填；`Config` 在资源 schema 中可选，但业务或调用方要求提供时仍须显式传入，不要为外部必填输入擅自增加默认值。外部输入的参数命名、逐属性绑定、取值限制写在参数层还是属性层及返回值目标，按[核实 Datasource 字段与校验模板](knowledge://clouds/aliyun/products/paifeaturestore/schema-verification.md)复核；“必填/无默认值”是取值语义，用省略 `Default` 表达，不要据这类措辞添加 `Required` 字段；条件只控制是否创建，不豁免属性约束。
-- **按条件分支注册时先逐分支核算名称。** 每个可能成立的分支都要独立满足官方命名规则；拼接标识前先限定字符集并预留长度预算，多分支拟同名时须先核实，不得默认自动去重或后建覆盖先建，详细决策见[读取数据源返回值与按条件创建](knowledge://clouds/aliyun/products/paifeaturestore/datasource-outputs-and-conditions.md)。
-- **返回的连接配置不能默认原样复用。** 输入 `Config` 是 `Map`，`Fn::GetAtt` 返回的 `Config` 是 JSON 字符串，同名不同形态；接给另一个数据源或下游输入前，先分清来源形态，再核对接收端属性类型、所需转换与引用方式（源资源条件化时覆盖条件为假的分支）。形态对照、逐项核实清单与转换未获证据时的取舍见[读取数据源返回值与按条件创建](knowledge://clouds/aliyun/products/paifeaturestore/datasource-outputs-and-conditions.md)。
-- **连接配置可能含凭据。** `Config` 中的敏感内容不要明文写入模板正文、参数默认值或栈输出，处理方式见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
+先定适用性再查细节：每一步得出结论后才进入下一步，不先通读完整属性表，也不用数据源字段推断创建上游的能力。
 
-## 信息不足时的查询入口
+| 顺序 | 前置判断 | 结论与下一步 |
+| --- | --- | --- |
+| 1．判需求 | 把既有引擎注册进已有实例，还是要新建上游？ | 注册既有引擎 → 第 2 步。需要新建 FeatureStore 实例、PAI 工作空间或引擎本身（如 Hologres 实例、MaxCompute 项目）→ 本资源不覆盖，属性中没有创建上游的开关，直接第 4 步 |
+| 2．核对五项必填输入 | `InstanceId`、`WorkspaceId`、`Type`、`Uri`、`DatasourceName` 是否齐备、来源是否明确？ | 两个 ID 指向既有对象、`Uri` 指向已存在且可访问的引擎 → 第 3 步。缺任一 ID 或上游存在性未确认 → 第 4 步，不靠继续读字段表补齐。`Config` 在 schema 中可选，调用方要求传入时仍须显式写入 |
+| 3．固定上游与引擎类型 | `Type` 取官方 `AllowedValues`：`Hologres`、`GraphCompute`、`FeatureDB`、`MaxCompute` | 定下取值后只核实该引擎的 `Uri` 地址格式与 `Config` 定义，不逐个引擎比对；五项由调用方整体传入时按接入专题直接定稿 |
+| 4．缺上游转资源目录 | 上游对象或其管理归属未确认 | 查 ROS 官方资源目录与 `GetResourceType` 确认上游资源类型与属性层级，再决定复用既有 ID 还是同栈创建；上游就绪后带着两个 ID 回第 2 步，仍不满足则不声明本资源 |
 
-`Config` 内部键值、各类型 `Uri` 的地址格式、上游实例与工作空间的 ROS 资源类型，离线材料未展开：查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paifeaturestore-datasource)，或按[核实 Datasource 字段与校验模板](knowledge://clouds/aliyun/products/paifeaturestore/schema-verification.md)用 ROS `GetResourceType` 获取权威 schema。查询后仍无法确认的字段不要臆造，在交付中说明未确认项。
+**条件分支的适用结论：** 分支只给出引擎类型或连接信息（`Uri`、`Config`），实例、工作空间与引擎是否已存在未确认时，本资源仍只做注册，该分支尚不满足声明条件——先补齐五项输入或转第 4 步，不能据此一并创建上游。每个可能成立的分支独立重跑上表并各自核算名称；条件为假的预期跳过、输出与资源同 `Condition` 及失败排查见[返回值与条件创建](knowledge://clouds/aliyun/products/paifeaturestore/datasource-outputs-and-conditions.md)。
+
+## 查阅路径：按决策步骤直达
+
+- **第 1–3 步与标准注册模板定稿** → [接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)：分支适用结论、五项输入的来源接口与命名长度约束、上游依赖与凭据处理、参数命名与逐属性 `Ref` 绑定、类型映射与 `Default`/`Required`/`NoEcho`/`AllowedValues` 取舍、可读回属性与单属性栈输出、离线校验与回读。**本页＋该专题两页即可定稿标准注册模板**（外部输入逐项绑定、条件创建、单属性栈输出）；即使资源与输出同条件、输出只读一个返回属性，仍属标准路径，不读返回值与条件、迁移专题，也不预读通用 ROS 页。
+- **第 4 步与未覆盖细节** → [核实字段与校验模板](knowledge://clouds/aliyun/products/paifeaturestore/schema-verification.md)：`Config` 内部键值、所选引擎 `Uri` 地址格式、上游实例与工作空间的 ROS 资源类型这三类离线未覆盖细节的查询顺序与工具区分，工具不可用或临时故障时的取舍，多资源与点名绑定的冲突复核，云端校验。
+- **复用返回 `Config`、多分支取名、条件化未创建或创建失败排查** → [返回值与条件创建](knowledge://clouds/aliyun/products/paifeaturestore/datasource-outputs-and-conditions.md)。
+- **纳管既有对象、更新与迁移** → [迁移与配置更新](knowledge://clouds/aliyun/products/paifeaturestore/datasource-migration-and-updates.md)。
+
+必填项、`Type` 枚举、长度上限、更新许可与返回属性已按官方文档核实写入本目录，直接引用，不联网重取、不重复通读字段表；同一分支的适用结论、输入来源与所选引擎记录一次，后续绑定与输出复用，标准路径各页只读一次。`Uri`、`Config` 由调用方整体传入时无需展开内部结构。仍无法确认的字段不臆造，在交付中说明未确认项。选型说明按上表顺序给出各分支适用结论，并附本页与接入、核实专题的直达入口。
+
+## 关键约束与易错边界
+
+- **只注册，不建上游。** `InstanceId`、`WorkspaceId` 指向的对象与 `Uri` 指向的引擎必须已存在；ID 不存在或权限不足通常在部署阶段才暴露，离线结构校验发现不了。
+- **输出只读返回属性。** `Fn::GetAtt` 从返回清单取值，第一个元素是资源逻辑 ID，不能用输入参数或 `Ref` 资源自身代替返回值；清单与读写边界见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
+- **参数层与属性层分清。** `Type` 的四个引擎值约束资源属性，不自动复制到参数 `AllowedValues`；外部必填输入省略 `Default`。判定规则见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
+- **连接配置可能含凭据。** `Config` 敏感内容不明文写入模板正文、参数默认值或栈输出，处理方式见[接入数据源](knowledge://clouds/aliyun/products/paifeaturestore/datasource-onboarding.md)。
+- **改配或迁移先分清更新边界。** `InstanceId`、`Type`、`WorkspaceId` 不允许随栈更新，须规划新建数据源，见[迁移与配置更新](knowledge://clouds/aliyun/products/paifeaturestore/datasource-migration-and-updates.md)。
+- **条件分支逐一核算名称。** 拼接前限定字符集并预留 63 字符预算，拟同名先核实，不默认自动去重，见[返回值与条件创建](knowledge://clouds/aliyun/products/paifeaturestore/datasource-outputs-and-conditions.md)。
 
 ## 共享指引
 
 - [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)：ROS 原生模板通用写法（条件部署、常用函数、Outputs 规范）。
 - [template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)：参数定义与元数据规范。
 - [index.md](knowledge://clouds/aliyun/products/index.md)：产品与专题目录。
+
+通用页仅在专题未覆盖的通用语法需要时查阅；本产品的条件创建、参数绑定与输出规则已在专题给出，标准模板不必预读。
