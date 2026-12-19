@@ -1,42 +1,21 @@
 # 存量 SAE 命名空间迁入栈管理与既有资源保护
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，与[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)、[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)、[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)互为补充。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，只承接入口“需要 ROS 栈接管配置”的分支；不接管配置的只读查询已在入口转入[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)或[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)。本页细化导入纳管、新建替换、保护与动作前检查，并与[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)配套。
 
 ## 何时采用
 
-命名空间已在控制台创建并承载应用，希望改用 ROS 模板统一管理。存量对象较多时，先用[存量 SAE 命名空间批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)完成列表盘点与逐项分流；本页承接三选一与保护机制。三选一决定「是否接管、如何保护」，`DATASOURCE::SAE::Namespace` 只提供查询时点事实：迁入或替换前用数据源输出核对应用数与发布单状态时，刷新与重查时点按[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)执行。`ALIYUN::SAE::Namespace` 的官方定位是创建命名空间，不是接管已有 ID 的机制；存量资源纳管须在只读引用、资源导入、新建替换三条路径中选择。
+命名空间已在控制台创建并承载应用，且入口已判定需要 ROS 栈接管配置。需要先定位多个目标时，读[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)；需要单项事实时，读[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。本页不处理只读查询分支；`DATASOURCE::SAE::Namespace` 只提供查询时点事实，迁入或替换前核对应用数与发布单状态的刷新与重查时点见[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。`ALIYUN::SAE::Namespace` 的官方定位是创建命名空间，不是接管已有 ID 的机制。
 
-## 三选一决策清单
+## 接管配置后的导入或替换
 
-- **只读引用**：不需要栈接管配置，只要标识、网络或应用数供下游引用时，声明 `DATASOURCE::SAE::Namespace`。数据源只查询、不创建、不接管生命周期，误删风险最低；查询方式见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
-- **导入纳管**：需要栈统一管理名称、描述等可更新属性，且已核实 ROS 支持导入该资源类型时，走 ROS 资源导入（与更改集结合）。导入模板必须为待导入资源设置 `DeletionPolicy`，官方建议 `Retain` 防误删；机制见下文。
-- **新建替换**：必须更换命名空间 ID，或导入不支持、不可行时，用 `ALIYUN::SAE::Namespace` 新建。`NamespaceId` 必填且不允许更新，改 ID 不能靠栈更新原地完成；新建约束见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
+入口已完成「是否接管配置、是否必须更换 `NamespaceId`」的单点分流；本页不重复该判断，只执行导入支持核实与导入、替换细节。未核实导入支持前，不要默认该类型可导入；核实不可行即转新建替换。
 
-选择依据：是否需要模板接管配置（否→只读）、目标资源类型是否经官方确认支持导入（是→可导入）、是否必须变更不可更新的 `NamespaceId`（是→只能替换）。未核实导入支持前，不要默认 `ALIYUN::SAE::Namespace` 可导入。
+- **导入纳管**：入口判定无需更换标识、且需要栈统一管理名称、描述等可更新属性时，先核实 ROS 支持导入该资源类型，可行则走 ROS 资源导入（与更改集结合）。导入模板必须包含必填属性，并为待导入资源设置 `DeletionPolicy`，官方建议 `Retain` 防误删；操作路径、导入支持与标识符属性核实、API 参数见[ROS 导入 SAE 命名空间操作细节](knowledge://clouds/aliyun/products/sae/sae-namespace-ros-import-procedure.md)。
+- **新建替换**：入口判定必须更换标识，或导入核实不支持、不可行时，用 `ALIYUN::SAE::Namespace` 新建。`NamespaceId` 必填且不允许更新，改 ID 不能靠栈更新原地完成；新建约束见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
 
-## 纳管机制：ROS 资源导入
+## 查询不是纳管或保护
 
-依据[资源导入概览](https://help.aliyun.com/zh/ros/user-guide/overview-6)、[使用现有资源创建资源栈](https://help.aliyun.com/zh/ros/user-guide/create-a-stack-by-importing-an-existing-resource)与[将现有资源导入资源栈](https://help.aliyun.com/zh/ros/user-guide/import-an-existing-resource-to-a-stack)：
-
-- **必须与更改集结合**：为已有资源栈补充导入（资源栈列表 > 目标栈操作列 > 导入资源），或用现有资源创建新资源栈（资源栈列表 > 资源导入）。两条路径都要在“识别资源”页输入待导入资源的标识符值，创建更改集并执行后完成导入。
-- **模板硬性要求**：待导入资源必须设置 `DeletionPolicy` 属性，否则导入不成功；官方建议设置为 `Retain` 防止误删。模板还需包含该资源类型的必填属性（SAE 命名空间为 `NamespaceId`、`NamespaceName`）。
-- **导入支持先核实**：部分资源类型不支持把同一资源导入多个资源栈；`ALIYUN::SAE::Namespace` 是否支持导入，先对照官方“支持偏差检测和资源导入的资源类型”列表（入口见[资源导入概览](https://help.aliyun.com/zh/ros/user-guide/overview-6)）或 `GetResourceType` 核实，未确认前不要承诺纳管。
-- **标识符属性先核实**：按[获取待导入资源的标识符属性](https://help.aliyun.com/zh/ros/user-guide/obtain-a-resource-identifier-property-for-resource-import)，先调用 `GetResourceTypeTemplate` 取得类型模板，再用 `GetTemplateSummary` 查看 `ResourceIdentifierSummaries[].ResourceIdentifiers` 确定标识符属性，然后在“识别资源”页填入实际命名空间的对应值。`NamespaceId` 是命名空间唯一标识（也是创建资源唯一的 `Fn::GetAtt` 输出），预期作为识别值，但确切属性名以上述核实结果为准。
-- **API 路径**：`CreateChangeSet` 且 `ChangeSetType` 为 `IMPORT`，在 `ResourcesToImport` 中给出 `LogicalResourceId`、`ResourceType` 与 `ResourceIdentifier`；`ResourceIdentifier` 是「标识符属性名→值」的 JSON 字符串，仅在指定 `ResourcesToImport` 时三者必填（[CreateChangeSet](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-createchangeset)）。用现有资源创建新栈也可基于 `TemplateScratchId`（资源纳管场景，仅导入类型变更集、仅创建新栈时有效）。
-- **导入后验证**：官方建议对导入资源执行偏差检测，确认模板配置与实际配置一致。
-
-`DeletionPolicy` 是资源块顶层属性，与 `Type`、`Properties` 平级，不能写进 `Properties`。最短局部片段（仅展示位置，非完整模板）：
-
-```json
-"ExistingNamespace": {
-  "Type": "ALIYUN::SAE::Namespace",
-  "DeletionPolicy": "Retain",
-  "Properties": {
-    "NamespaceId": "cn-hangzhou:demo",
-    "NamespaceName": "生产环境"
-  }
-}
-```
+`DATASOURCE::SAE::Namespace` 只提供查询时点事实：`AppCount`、`LastChangeOrderRunning`、`LastChangeOrderStatus`、`VpcId` 等输出可用于迁入或替换前核对，但不导入、不纳管、不提供删除保护，也不触发更改集。设置 `RefreshOptions: Always` 只让栈更新时重查，仍不改变只读性质。动作前如何刷新或重查见[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 
 ## 既有资源保护：资源级与栈级两层
 
@@ -55,9 +34,10 @@
 ## 易错边界
 
 - 用创建资源声明已有 ID 来“接管”：创建资源用于新建；存量纳管走资源导入或保持数据源只读。
+- 把 `DATASOURCE::SAE::Namespace` 查询成功、`AppCount` 或发布单状态当作纳管、导入或删除保护结果。
 - `DeletionPolicy` 写进 `Properties`：它是资源块顶层属性，写错位置不满足导入要求。
 - 导入模板缺少 `DeletionPolicy`：官方明确导入不成功。
-- 未核实导入支持与标识符属性就写参数：先走官方核实入口。
+- 未核实导入支持与标识符属性就执行导入：先读[ROS 导入 SAE 命名空间操作细节](knowledge://clouds/aliyun/products/sae/sae-namespace-ros-import-procedure.md)核实。
 - 只开栈删除保护、未设资源级 `Retain`：栈更新把资源从模板移除时，资源仍可能被删除。
 - 以为 `DeletionPolicy: Retain` 能冻结配置：它只管删除/移除行为，可更新属性仍随栈更新变化。
 - 改模板中的 `NamespaceId` 后直接更新栈：不是原地更新，先完成应用数与网络核对，并确认旧资源有 `Retain` 保护。

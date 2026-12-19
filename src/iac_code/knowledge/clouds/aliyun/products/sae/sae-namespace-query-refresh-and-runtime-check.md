@@ -1,13 +1,13 @@
 # SAE 命名空间查询刷新与迁移前运行态复核
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，与[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)配套：迁入保护专题决定「只读引用、导入纳管还是新建替换」与删除保护；本页决定前置检查用的查询结果何时可信、何时刷新、何时重新核实。单项查询定位、属性可选性与完整输出列表见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)，发布单状态判读见[SAE 命名空间常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，与[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)配套：迁入分支由产品入口单点分流；本页决定前置检查用的查询结果何时可信、何时刷新、何时重新核实。单项查询定位、属性可选性与完整输出列表见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)，发布单状态判读见[SAE 命名空间常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。
 
 ## 何时采用
 
 - 承载既有应用的命名空间准备迁入（导入纳管）、替换、删除或改绑网络，要用 `DATASOURCE::SAE::Namespace` 的输出判断「现在能否安全动」时。
 - 该数据源已声明在栈内，后续栈更新会复用其输出，而这些输出会被当作迁入、替换或破坏性动作的前置检查依据时。
 
-只做批量盘点或只读接线、不用输出做迁入/替换判断时，不必读本页（见[存量 SAE 命名空间批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)与[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)）。
+只做批量盘点或只读接线、不用输出做迁入/替换判断时，不必读本页（见[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)与[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)）。
 
 ## 刷新策略：默认不随栈更新重查
 

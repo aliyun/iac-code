@@ -15,7 +15,7 @@
 
 ## 参数声明字段与必填性表达
 
-- 参数定义字段只使用官方 Parameters 语法支持的字段（如 `Type`、`Default`、`AllowedValues`、`AllowedPattern`、`MaxLength`、`MinLength`、`NoEcho`、`Description`、`Label`、`ConstraintDescription`、`AssociationProperty`，完整清单见 [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），不要自造官方语法之外的字段。
+- 参数定义字段只使用 [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10) 官方支持的字段，不要自造官方语法之外的字段。
 - 必填性由**不设置 `Default`** 表达：调用方未传值且无默认值时 ROS 报错，因此无默认值的参数在建栈时必须由调用方供值。`Required` 字段仅影响控制台前端展示，官方语法明确「仅在前端体现效果，并不影响参数的验证」；不要用 `Required: true` 代替“无默认值”表达必填。
 - **属性可选、默认值与输入必填分开看**：资源属性可选或带默认，只说明资源本身不强制该属性、未显式传值时可取默认；调用方要求某个输入由外部传值时，仍要为该输入建一个不设置 `Default` 的参数并绑定，要求沿用默认则直接省略属性。不要给数据源硬加“必填属性”。属性是否必填看资源定义，参数是否必须由调用方供值看有无 `Default`，两者分别核对。
 - **约束字段是否显式写入**：先确定约束归属的输入，再决定是否写成参数级校验字段——调用方明确指定取值限制或要求建栈前拦截非法值时，用 `AllowedValues`、`AllowedPattern`、`MaxLength` 落在该参数上；调用方要求最小参数声明或未指定取值限制时，不附加未被要求的校验或展示字段；资源 schema 的枚举（如 `RefreshOptions` 的 `Always`/`Never`）约束的是属性取值，不是调用方指定的参数限制，不能据此补写 `AllowedValues`，官方属性约束仍是取值边界。「明确指定」指针对该输入给出的具体枚举、字符模式或长度界限；条件式通用写法约定本身不是限制。

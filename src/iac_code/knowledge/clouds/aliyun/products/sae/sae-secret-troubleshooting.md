@@ -1,6 +1,6 @@
 # SAE 保密字典（Secret）常见故障与配置排查
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)。命名空间的新建、复用与纳管决策见入口核心选型；命名空间 ID 写法与只读查询见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)与[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)。命名空间的新建、复用与纳管决策见入口的 Namespace 迁入单点分流与资源导航；命名空间 ID 写法与只读查询见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)与[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
 
 ## 何时采用
 
