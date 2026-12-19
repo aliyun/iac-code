@@ -37,7 +37,7 @@
 
 ## 输入绑定与返回属性
 
-- `Certificates` 是“域名 + 证书 ID”的对象列表，不是纯证书 ID 字符串列表或域名列表；外部输入用一个 `Json` 参数整体承载并整体引用，`Domain`、`Id` 是列表项字段，不平铺为 `Properties` 顶层属性。参数类型按所承载属性的 Schema 类型选择：字符串 ID 用 `String`，对象或列表用 `Json`，整数用 `Number`。资源属性必填不推出参数必须无 `Default`；参数字段只落实调用方逐项要求，不为表达必填而添加 `Required` 等未点名字段，完整语义以[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)为准。
+- `Certificates` 是“域名 + 证书 ID”的对象列表，不是纯证书 ID 字符串列表或域名列表；外部输入用一个 `Json` 参数整体承载并整体引用，`Domain`、`Id` 是列表项字段，不平铺为 `Properties` 顶层属性。参数类型映射、`Default` 与 `Required`、`NoEcho` 等参数层通用纪律见[IaC 资源定位与校验的参数字段纪律](knowledge://clouds/aliyun/products/ga/resource-schema.md)。
 - 逐个资源核对调用方明确绑定、其余参数的命名用途与下游引用：`AcceleratorId` 只承载实例 ID，`ListenerId` 只承载监听 ID，`Certificates` 只承载证书列表。防止把流程开关、字符串参数或其他资源的输入误接到 `Certificates`，也不因参数名或列表形状相似改接另一资源；保留调用方指定的既有绑定与参数类型。
 - 创建型可用返回属性为 `Certificates`（附加证书）与 `ListenerId`（监听 ID），用 `Fn::GetAtt` 读取；返回清单中没有 `AcceleratorId`，需要实例 ID 时按其来源资源或接口核对。不能用输入参数、`Ref` 资源自身或只读查询响应替代，也不套用只读接口的返回清单。
 - 资源按条件启用时，引用其输出使用一致的有效条件，避免资源未启用时求值；只调整启用分支时复用调用方指定的既有条件，保留未授权变更的参数与字段。
