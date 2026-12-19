@@ -1,24 +1,26 @@
 # PolarDB-X 实例级账号创建与变更可行性
 
-本页面向在既有 PolarDB-X 1.0（DRDS）实例上用 `ALIYUN::DRDS::Account` 由栈创建实例级账号，之后要改密码、描述、授权库、权限取值、账号名或实例的用户：先逐项判定能否经栈更新原地完成，再决定模板改动与是否提交更新。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。可更新性逐项依据 [`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) 属性表与 `DbPrivileges` 子属性表的“允许更新”列。
+本页面向账号已由本栈 `ALIYUN::DRDS::Account` 在既有 PolarDB-X 1.0（DRDS）实例上创建、之后要改密码、描述、授权库、权限取值、账号名或实例的场景：先逐项判定能否经栈更新原地完成，再决定模板改动与是否提交更新。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。可更新性逐项依据 [`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) 属性表与 `DbPrivileges` 子属性表的“允许更新”列。
 
 ## 何时采用
 
-- 在已有实例上新建实例级账号并声明库权限：用 `ALIYUN::DRDS::Account`，由栈新建或配置，不是只读查询账号；建库资源 `ALIYUN::DRDS::DrdsDB` 不创建账号。
+- 在已有实例上新建实例级账号并声明库权限用本类型，由栈新建或配置，不是只读查询；建库资源 `ALIYUN::DRDS::DrdsDB` 不创建账号。
 - 复用既有账号：账号已由控制台或其他栈创建、下游只需其账号名（如垂直拆分建库的 `AccountName`）时，由调用方传入账号名，不为此声明本资源；要把该账号的密码、描述或库授权迁入本栈模板管理，先读[既有账号配置迁移与旧账号保护](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md)。
-- 账号已由本栈该资源创建并管理，要改密码、描述、增删授权库、某库权限取值、账号名或实例，想知道能否改模板属性后更新栈原地生效。
-- 只新建账号、无变更诉求：读用途与依赖、返回属性、绑定三节即可。
-- 不适用：只想建账号、暂不授权任何库（`DbPrivileges` 长度下限 1，不能声明空列表）；建库配置变更见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)；只读查库与刷新取值见[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)；实例形态、规格与升级见[产品形态分层判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)。
+- 账号已由本栈该资源创建并管理，要判断某项改动能否经栈更新原地生效。
+- 只新建账号、无变更诉求：入口“关键约束”已给必填项、类型、子项、项数与返回清单，授权取值由调用方输入决定，据此写模板逐项回读即止，不必为确认取值或可更新性读本页；仅变更可行性、组合权限语义、同栈先建库再授权或字段边界未定时读对应节。
+- 不适用：只想建账号、暂不授权任何库（`DbPrivileges` 长度下限 1，不能声明空列表）；建库配置变更见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)；只读查库与刷新取值见[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)；实例形态、规格与升级见[产品形态分层判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)；栈操作已失败或报错按[账号故障排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)的决策顺序直达单行，不在本页逐节遍历。
 
 ## 用途、依赖与对象标识
 
-- 本类型用于创建**实例级账号**，不创建实例、数据库、网络或底层存储。必填 `InstanceId`（String，实例 ID）、`DrdsAccountName`（String，账号名称）、`Password`（String，账号密码）、`DbPrivileges`（List，数据库权限信息）；可选 `Description`（String，账号描述）。
+- 本类型用于创建**实例级账号**，不创建实例、数据库、网络或底层存储。必填 `InstanceId`、`DrdsAccountName`、`Password`、`DbPrivileges`，类型、子项结构与返回清单见入口“关键约束”账号行；另有可选 `Description`（String，账号描述）。
 - `InstanceId` 指向已存在的 PolarDB-X/DRDS 实例，不是底层 RDS 实例 ID，也不是库名。
 - `DbPrivileges` 的 schema 长度约束为 1–1000，即创建时至少声明 1 项、最多 1000 项库权限；每项必填子属性 `DbName`（String，数据库名称）与 `Privilege`（String，账户权限）。官方取值说明列出 `R`（读取权限）、`W`（写入权限）、`DDL`（执行数据定义语言操作）、`DML`（执行数据操作语言操作）；这是取值说明而非完整枚举校验，完整定义查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account)。
 - 授权目标库由既有库或 `ALIYUN::DRDS::DrdsDB` 提供：本资源只声明权限，不建库，子项 `DbName` 与建库资源的 `DbName` 同名但分属不同资源。同栈先建库再授权时，引用同一库名参数不产生执行依赖（建库资源无返回属性可引用），需显式 `DependsOn` 建库资源或等效引用，规则见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。官方摘录未说明 `DbName` 指向的库不存在、或声明同名既有账号时的行为，需查官方定义或目标环境。
 - 与垂直拆分的账号前提区分：`DrdsDB` 的 `AccountName` 仅在垂直拆分场景引用既有账号名，要求该账号对所有相关 RDS 数据库具备访问权限，授权在 RDS 侧预先完成（见[拆分方式选型](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)）；建库资源不创建账号，也不做授权。账号自身的创建与变更走本资源。
 
 ## 官方“允许更新”逐项判定
+
+被路由到本页时只读下表对应行，命中即止；子项 `Privilege` 或表外诉求才进边界节或官方定义。
 
 | 变更诉求 | 涉及属性（层级） | 官方允许更新 | 判定 |
 | --- | --- | --- | --- |
@@ -42,7 +44,7 @@
 ## 与建库资源账号字段的区分
 
 - [`ALIYUN::DRDS::DrdsDB`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583) 的 `AccountName`、`Password`（及全部 10 个属性）允许更新均为“否”，且创建资源无 `Fn::GetAtt` 返回，见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)。那是建库时随库传入的账号字段，不是实例级账号资源。
-- 本资源 `Password`、`Description` 允许更新为“是”，且有 `Fn::GetAtt` 返回。二者是不同资源、不同字段，结论不能互套：密码轮换在本资源上可原地更新，在建库资源的 `Password` 字段上不可。先确认改的是哪个资源的属性再下结论。
+- 本资源 `Password`、`Description` 允许更新为“是”且有 `Fn::GetAtt` 返回：密码轮换在本资源可原地更新，在建库资源的 `Password` 上不可，先确认改的是哪个资源的属性。
 
 ## 返回属性与输出
 
@@ -57,20 +59,18 @@
 
 - 实例属性是 `InstanceId`，不是建库资源的 `DrdsInstanceId`；账号名是 `DrdsAccountName`，不是建库的 `AccountName`；`DrdsDatabaseName`、`RefreshOptions` 是数据源输入，本资源没有。逐属性核对 `Ref`，不借用另一资源的输入。
 - 类型取所绑属性的官方类型：`DbPrivileges` 为列表，对应参数用 `Json`；`Password`、`DrdsAccountName`、`InstanceId` 为 String。列表内容仍按官方 `DbPrivileges` 结构逐项自查。
-- 参数绑定、命名、必填的参数表达与 `NoEcho`/`Required` 等参数键属通用规则，见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的“参数绑定与元数据边界”一节（适用于本目录各 DRDS 资源）；本资源必填范围以本页为准，不套用两个 DrdsDB 资源的“唯一必填字段”结论。
+- 参数命名与 `NoEcho`/`Required` 等参数键按调用方点名约定：已点名时照其约定执行，不必读通用规则页；未点名或需核对参数键语义才读[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的“参数绑定与元数据边界”节。本资源必填范围以本页为准，不套用两个 DrdsDB 资源的“唯一必填字段”结论。
 - 密码等敏感值经模板参数传入，不在模板、输出或文档中硬编码明文。
 
 ## 提交栈更新前的排查步骤
 
 1. **诉求映射到属性**：把变更诉求逐项映射到上表属性并查“允许更新”列；字段含义不明时读[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account)，不按参数名猜。
 2. **命中“否”先定替代路径**：账号名、实例、授权库列表与子项 `DbName` 命中“否”时，先定替代方向并核对前提再改模板，避免提交无效栈更新。
-3. **命中“是”走常规更新**：`Password`、`Description` 可走常规模板更新，逐项回读属性绑定与引用；仅改权限取值的情形先按上节边界核对后再提交。此时 `InstanceId`、`DrdsAccountName`、`DbPrivileges` 仍必填，模板中保持原值；一次更新若混入授权库增删或账号名、实例变更，仍含不可原地更新的改动，不因含“是”项就整体放行。
+3. **命中“是”走常规更新**：`Password`、`Description` 可走常规模板更新，逐项回读属性绑定与引用；仅改权限取值的情形先按上节边界核对后再提交。此时 `InstanceId`、`DrdsAccountName`、`DbPrivileges` 仍必填，模板中保持原值；混入“否”项的更新不因含“是”项整体放行。
 
 ## 容易踩什么坑
 
-- 把建库资源“`AccountName`、`Password` 允许更新均为否”的结论套到本资源，误判密码轮换必须重建账号。
-- 把子项 `Privilege` 的“是”扩大为整个 `DbPrivileges` 可原地更新，把增删授权库、换账号名或换实例当作有效栈更新提交。
-- 用 `Ref` 或输入参数替代 `Fn::GetAtt` 返回属性。
+- 把子项 `Privilege` 的“是”扩大为整个 `DbPrivileges` 可原地更新。
 - 把“可选”当“可改”：`Description` 可选且允许更新；账号名、实例必填但不允许更新。
 - 把另一资源的输入借用到本资源，或把 `DbPrivileges` 列表写成字符串、漏填子项 `DbName`/`Privilege`；结构约束以官方定义为准。
 - 用 API/SDK 参数推断 ROS 属性；官方元数据或文档临时不可用时按[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)处理，不把临时失败当资源不受支持。

@@ -4,7 +4,7 @@
 
 ## 参数绑定与元数据边界
 
-参数绑定、命名、类型与参数键的通用规则以本页为准，适用于本目录各 DRDS 资源；`ALIYUN::DRDS::Account` 的字段、必填范围与变更判定以[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)为准，账号单资源任务不必读本页字段清单，但绑定、命名与参数键仍按本节；取值与元数据只写调用方点名内容（参数键完整定义见 [ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。绑定归属或参数键未写明、出现输入/类型/输出错误时按资源分流：建库与只读查库见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)，实例级账号见[实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)的甲类绑定与输出行。
+参数绑定、命名、类型与参数键的通用规则以本页为准，适用于本目录各 DRDS 资源；`ALIYUN::DRDS::Account` 的字段、必填范围与变更判定以[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)为准，账号单资源任务不读本页：调用方已点名命名与参数键约定时照其约定执行，未点名或需核对参数键语义才回本节；取值与元数据只写调用方点名内容（参数键完整定义见 [ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。绑定归属或参数键未写明、出现输入/类型/输出错误时按资源分流：建库与只读查库见[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)，实例级账号见[实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)的甲类绑定与输出行。
 
 - **逐属性绑定**：每个资源属性的 `Ref` 指向与之一一对应的输入参数，不借用另一资源的输入；创建侧库名是 `DbName`，数据源查询条件是 `DrdsDatabaseName`，两者不能互相替代。调用方点名某参数提供某属性值时，该属性直接 `Ref` 该参数；仅当调用方明确说明该参数是含命名子键的封装对象并点名取子键时，才按点名结构取子字段，不自行插入 `Fn::Select` 等解包。业务/生命周期开关参数只用于 `Condition` 或输出条件，不作属性取值来源。
 - **显式绑定优先**：调用方写明“某标识符对应某产品的某资源”时，该标识符就是资源逻辑 ID，不是输出名或跨栈导出名；逻辑 ID、由其派生的参数名与下游 `Ref`/`Fn::GetAtt` 目标都保持该显式绑定，不整体改名。模板内部引用能解析不等于符合显式绑定。
@@ -49,4 +49,4 @@
 - 不要为“限定实例”向数据源添加 `DrdsInstanceId` 等未核实字段，也不要凭 API/SDK 参数推断 ROS 属性。
 - 透明分布式、默认主键拆分、标准版/企业版等产品形态词不是 DrdsDB 字段或取值；层级分界见[产品形态选择与数据库操作前置判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)。
 - schema 标为可选不等于所有拆分场景均可省略；先按拆分场景核对条件字段。本页未收录的字段、条件或返回值不能推断为不存在或不受支持，需查官方资源定义。
-- 仅当调用方信息与本页摘录冲突或需核对目标环境 schema 时，才用实时 `GetResourceType` 与官方资源文档复核；本页已核实的字段与释义足以完成选择、绑定与输出判断，不必为确认已收录内容联网。隔离环境域名解析失败属环境级限制，换联网方式或换同站 URL 得不到新证据，也不改写已核实结论；处理见[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)。
+- 仅当调用方信息与本页摘录冲突或需核对目标环境 schema 时，才用实时 `GetResourceType` 与官方资源文档复核；本页已核实的字段与释义足以完成选择、绑定与输出判断，不必为确认已收录内容联网。解析失败等环境级限制不改写已核实结论，重试边界见[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)。

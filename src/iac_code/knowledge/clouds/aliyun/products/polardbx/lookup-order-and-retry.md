@@ -14,7 +14,7 @@
 | 既有垂直拆分库权限与清单 | [垂直拆分迁入前核对](knowledge://clouds/aliyun/products/polardbx/vertical-db-migration-readiness.md) |
 | 既有库属性变更可行性 | [变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md) |
 | 实例级账号创建、变更或既有账号迁入 | [账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md) / [既有账号配置迁移与旧账号保护](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md) |
-| 账号栈操作失败，判重试还是停手 | [实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md) |
+| 账号栈操作失败、更新不生效，判重试还是停手（先判来源与阶段，再按现象直达单行） | [实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md) |
 | 建库/查库的输出误绑定、输入参数或类型/输出错误 | [DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md) |
 | 账号侧误用另一资源输入、类型或输出错误 | [实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)的甲类绑定与输出行；字段与返回清单见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md) |
 | 创建后查询与依赖 | [创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md) |
@@ -45,7 +45,7 @@
 4. **临时不可用只重试一次**：API 元数据或文档服务返回非解析失败的临时错误时，短暂等待后对同一调用重试一次；仍失败则记录未核实点并回到本地已核实结论。不连续重试、不换 URL 或换工具寻找同一证据，也不把临时失败当资源/API 不受支持。
 5. **失败不改结论**：联网或元数据失败不改写已核实的字段、枚举、必填范围与释义，不放宽校验、不补猜默认值；待可访问官方资料或目标环境时再核对。
 6. **通用模板风格页不是产品证据**：跨产品 ROS 模板写作约定不改变本产品 schema，也不构成新增参数键依据。`Required` 默认、`NoEcho` 支持类型、List 对应 Json、点名枚举与排列顺序已在[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)核实。
-7. **本目录索引完整**：建库、只读查库与实例级账号专题以[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)索引为准，不必全库检索同名资源页或模板骨架。
+7. **本目录索引完整**：建库、只读查库与实例级账号专题以[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)索引为准，不必全库检索同名资源页或模板骨架，也不用 `grep`/`list_files` 扫 `knowledge://` 枚举或确认页面存在（只返回入口已索引的路径）；入口索引即专题全集，专题按完整 `knowledge://` 路径用 `read_file` 直读；`knowledge://` 不是文件系统路径，用 shell `ls`/`find`/`grep` 定位知识库目录或在工作区外检索资源页会越界失败，直接改用入口索引与 `read_file`，不换关键词重试同一检索。
 
 ## 未决边界
 
@@ -63,6 +63,7 @@
 - 混用两类 DrdsDB 字段：`RefreshOptions`、`DrdsDatabaseName` 是数据源输入；创建资源没有这两个属性。
 - 用 API/SDK 参数或相似字段推断 ROS schema。
 - 把在线访问成功当产品可行性验证。
+- 把 `knowledge://` 当本地路径用 shell 查找，或为已收录结论反复抓取官方页。
 - 把 API 元数据或文档服务临时不可用当作资源/API 不受支持；按上节记录未核实点，不改写已核实结论。
 
 返回 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。
