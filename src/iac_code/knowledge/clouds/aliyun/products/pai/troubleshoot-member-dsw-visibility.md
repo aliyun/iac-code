@@ -4,12 +4,14 @@
 
 同事被加入开发机所属工作空间后仍看不到 DSW 开发机，或需核对 `ALIYUN::PAI::Member` 配置与输出时采用本页。该资源用于添加用户到工作空间，是创建/配置资源，不是只读查询；本组证据未收录对应的 Member 只读数据源，是否另有只读资源以官方 ROS 资源目录为准，未确认时保持未知。
 
+若目标不是排查可见性，而是把控制台或其他流程已登记的成员改由资源栈统一维护，先按[迁移已有 PAI 工作空间成员到资源栈](knowledge://clouds/aliyun/products/pai/migrate-existing-workspace-member-to-stack.md)判别所有权与角色基线。
+
 本页“配置约束”与“输出与登记核对”已对照[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-member)核实，可直接作为 schema 依据；条件化启用按 ROS 条件语义核对。已核实字段无需为字段事实加读其他产品专题或通用参数规范页，也不必重抓官方页面；本页不替代 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)阅读与模板校验。仅当本页标注“保持未知”、摘录截断致语义不明或来源冲突时，才按主入口“关键约束”的查询顺序向外查询；在线资料不可用时以本页已核实结论为准，查询失败不说明资源或字段不受支持。其他部署模式的条件必选项仍以官方定义为准。
 
 ## 配置约束（已核实）
 
 - 必填与更新：`Roles`（角色列表，List，官方 `Length` 最小 0、最大 7）、`UserId`（用户 ID，String）、`WorkspaceId`（工作空间 ID，String）均在 `Properties` 下且必填；仅 `Roles` 允许更新，调整角色经栈更新即可，不必重建登记，两个 ID 须创建前定稿。长度下限 0 不表示空角色列表一定被服务接受。“不允许更新”只说明不支持原地更新，表现为报错还是替换资源官方摘录未给出，不要推断；换用户或换工作空间先核对官方定义与服务行为，并评估对既有登记与下游引用的影响。
-- 输入绑定：三个输入各自绑定调用方指定的对应参数，不互相混用，也不把角色列表绑到无关开关参数或其他资源输入。`Roles` 用 `Json` 列表，不写成单个字符串；`UserId`、`WorkspaceId` 用 `String`。必填性由省略 `Default` 表达，不额外写 `Required`（[ROS 参数定义](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。`EcsSpec`、`ImageUrl`、`InstanceName`（`ALIYUN::PaiDswApi::Instance`）与 `InstanceId`（`DATASOURCE::PaiDswApi::Instance` 的查询输入）都不是成员属性；实例已核实属性集不含 `UserId`，不要跨资源套用或补必填项。
+- 输入绑定：三个输入各自绑定调用方指定的对应参数，不互相混用，也不把角色列表绑到无关开关参数或其他资源输入。调用方直接给出一个 `Json` 参数作为 `Roles` 时，`Roles` 直接绑定该参数；仅当调用方明确说明该参数是包含 `Roles` 键的对象时，才用 `Fn::Select` 提取，不要凭参数名、交接场景或其他资源的对象输入增加层级。改绑前逐项核对调用方指定的绑定、其余参数命名和下游引用，确认不是误用另一资源的输入。`Roles` 用 `Json` 列表，不写成单个字符串；`UserId`、`WorkspaceId` 用 `String`。必填性由省略 `Default` 表达，不额外写 `Required`（[ROS 参数定义](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。`EcsSpec`、`ImageUrl`、`InstanceName`（`ALIYUN::PaiDswApi::Instance`）与 `InstanceId`（`DATASOURCE::PaiDswApi::Instance` 的查询输入）都不是成员属性；实例已核实属性集不含 `UserId`，不要跨资源套用或补必填项。
 - 依赖与运行时前提：`WorkspaceId` 指向已存在的工作空间——复用传入已核实 ID，或同栈引用 `ALIYUN::PAI::Workspace` 的 `WorkspaceId` 输出；引用已表达创建顺序，不必再写冗余依赖字段。成员加入的工作空间必须与开发机归属一致；两侧 `WorkspaceId` 都不允许更新（[实例资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)），归属只能创建前定稿。`UserId` 由调用方提供，官方摘录未说明其账号体系或获取方式，不要按显示名称、昵称或邮箱推断。用户与目标工作空间登记前须已存在；模板结构核对不能证明该前提。工作空间自身字段与更新约束见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。
 - 条件化启用：成员登记受条件控制时，读取其输出的输出项应与该资源使用同一条件，避免引用被跳过资源的输出；先核对条件表达业务要求的启用时机，再核对输入绑定。
 
