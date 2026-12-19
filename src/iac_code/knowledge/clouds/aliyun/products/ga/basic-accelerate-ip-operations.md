@@ -15,7 +15,7 @@
 ## 何时采用
 
 - 复用已有实例与加速地域时，先用 `GetBasicAccelerator` 或用户确认取得可靠 ID，再用 `GetResourceType` 查询当前 Schema；同栈创建依赖时，先确认当前 `ALIYUN::GA::Basic*` 资源链是否覆盖实例和加速地域，不在本资源上拼出缺失资源。
-- 涉及加速 IP 与终端节点的关联或换绑时，另查当前 GA 资源链或[GA 文档](https://help.aliyun.com/zh/ga/)，不在本资源添加未定义字段。
+- 涉及加速 IP 与终端节点的关联或换绑时，改用 `ALIYUN::GA::BasicAcceleratorIpEndpointRelation`，迁移、核对与替换评估见[基础型加速 IP 与终端节点绑定迁移与保护](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)，不在本资源添加未定义字段。
 - 标准型 GA 的 EIP 加速地域使用 `ALIYUN::GA::IpSets` 及其资源链；本资源的字段、更新语义和返回属性不能与标准型互套。
 
 ## 两类 ID 与依赖
@@ -38,7 +38,7 @@
 ## 变更与换绑边界
 
 - `AcceleratorId`、`IpSetId` 不允许更新。变更任一 ID 不能按原地修改处理；先比较原配置与目标配置，再按当前 ROS 的替换或重建路径评估入口 IP 变化、下游引用、业务切换和回退。重复提交同一模板不能让不可更新字段生效。
-- 调整加速 IP 与终端节点的绑定属于本资源两属性之外的关联关系，不是修改这两个 ID 的原地更新。先确认当前 GA 支持的资源和接口，再评估新增、切换和下线顺序。
+- 调整加速 IP 与终端节点的绑定属于本资源两属性之外的关联关系，不是修改这两个 ID 的原地更新；用 `ALIYUN::GA::BasicAcceleratorIpEndpointRelation` 时按[绑定迁移专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)评估新增、切换和下线顺序。
 - 基础型与标准型不能互相套用：标准型 `ALIYUN::GA::IpSets` 的 `AccelerateRegion` 列表、`Bandwidth` 下限、地域数量和线路字段不适用于 `BasicAccelerateIp`；反向同理。
 
 ## 排查顺序

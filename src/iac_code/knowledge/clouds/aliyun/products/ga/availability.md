@@ -12,6 +12,9 @@ GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDom
 |------|-----|----------------|
 | 标准型加速地域 | `ListAvailableAccelerateAreas` | 可选 `AcceleratorId`；查询 Anycast 时按当前 API 传 `AccessMode` |
 | 基础型实例信息 | `GetBasicAccelerator` | 查询基础型实例信息并核对所属加速地域实例 ID；官方指引见[ROS `BasicAccelerateIp` 定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-basicaccelerateip)，完整输入与返回以当前 API 文档为准 |
+| 基础型加速 IP 现状 | [`ListBasicAccelerateIps`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listbasicaccelerateips) | 必填 `RegionId`、`IpSetId`，按 `MaxResults`/`NextToken` 翻页；返回 `AccelerateIpId`、`AcceleratorId`、`State`。取绑定输入与核对同实例见[基础型绑定迁移专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md) |
+| 基础型终端节点现状 | [`ListBasicEndpoints`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listbasicendpoints) | 必填 `RegionId`、`EndpointGroupId`，按 `MaxResults`/`NextToken` 翻页；返回 `EndpointId`、`EndpointGroupId`、`AcceleratorId`，用于核对终端节点与所属实例 |
+| 基础型绑定现状 | [`ListBasicAccelerateIpEndpointRelations`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listbasicaccelerateipendpointrelations) | 必填 `RegionId`、`AcceleratorId`，可选 `EndpointId`、`AccelerateIpId`；返回绑定双方的 ID 与 `State`。迁移判断见[基础型绑定迁移专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md) |
 | 终端节点可用地域 | `ListAvailableBusiRegions` | 已有实例时传 `AcceleratorId` |
 | 公网线路类型 | `ListIspTypes` | `BusinessRegionId`、实例类型和可选实例 ID |
 | CNAME 域名现状 | 从当前 GA API 文档选择域名查询 API | 核对已有域名及其实例关联；接入判断见[主入口的 Domain 说明](knowledge://clouds/aliyun/products/ga/ga.md) |
