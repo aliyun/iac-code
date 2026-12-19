@@ -1,6 +1,6 @@
 # 迁移既有 DataWorks 工作空间
 
-返回[大数据开发治理平台 DataWorks 产品入口](knowledge://clouds/aliyun/products/dataworks/dataworks.md)。资源定义见[`ALIYUN::DataWorks::Project`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-project)；创建期字段约束见[创建 DataWorks 工作空间](knowledge://clouds/aliyun/products/dataworks/create-workspace.md)。
+返回[大数据开发治理平台 DataWorks 产品入口](knowledge://clouds/aliyun/products/dataworks/dataworks.md)。资源定义见[`ALIYUN::DataWorks::Project`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-project)；创建期字段约束见[创建 DataWorks 工作空间](knowledge://clouds/aliyun/products/dataworks/create-workspace.md)；创建结果不明或更新报错的阶段分流见[排查 DataWorks 工作空间创建与配置失败](knowledge://clouds/aliyun/products/dataworks/workspace-troubleshooting.md)。
 
 本页用于把既有工作空间迁入 ROS、把声明从旧模板迁到新模板，或评估接管、更新与删除保护。核心结论：Project 的语义是创建工作空间，不是接管既有空间；除 `Tags` 外，可写属性均不允许栈更新。先盘点比对，再选择引用复用、产品侧对齐后回写、保留或新建；接管与删除保护必须另行核实。
 
@@ -8,7 +8,7 @@
 
 ## 迁移前盘点
 
-模板中有 Project 声明不等于物理空间已存在；先确认实际资源、旧模板、新模板与栈归属。旧模板迁新模板时，新旧模板都要与实际配置比对。现值从 DataWorks 控制台或[GetProject](https://help.aliyun.com/zh/dataworks/developer-reference/api-dataworks-public-2024-05-18-getproject)核对，接口未覆盖的字段不凭旧模板推断。至少记录：
+模板中有 Project 声明不等于物理空间已存在；先确认实际资源、旧模板、新模板与栈归属。旧模板迁新模板时，新旧模板都要与实际配置比对。现值从 DataWorks 控制台工作空间列表按标识核对，或先用[ListProjects](https://help.aliyun.com/zh/dataworks/developer-reference/api-dataworks-public-2024-05-18-listprojects)按标识定位取得工作空间 ID、再用[GetProject](https://help.aliyun.com/zh/dataworks/developer-reference/api-dataworks-public-2024-05-18-getproject)取详情（详情接口按 ID 查询，不接受标识；取证顺序见[排查专题](knowledge://clouds/aliyun/products/dataworks/workspace-troubleshooting.md)）；接口未覆盖的字段不凭旧模板推断。至少记录：
 
 - 管理归属：账号、地域、物理标识，以及空间由当前栈、控制台、其他模板还是外部流程管理；归属不明按外部管理处理。记录是否已有导入记录、`DeletionPolicy` 或栈删除保护。
 - 不可更新配置：`ProjectIdentifier`、`ProjectName`、`ProjectDescription`、`ProjectMode`、`DisableDevelopment`、`IsAllowDownload`、`ResourceGroupId`。官方资源定义标注它们不能用栈更新对齐。

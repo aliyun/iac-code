@@ -20,7 +20,7 @@
 
 - `DestinationCidr` 是必填 string，表示基于目的地的路由 CIDR 地址块；用参数承载时该参数 `Type` 为 `String`，引用目标应是承载 CIDR 取值的参数，不要误引同模板中语义不同的其他业务参数。调用方明确改用另一输入承载 CIDR 时按该绑定引用，不按参数名相似度推断；未被引用的原参数可保留，其存在不改变取值来源。同一规则适用于 `NetworkId`：两个必填属性语义与类型不同，各自引用真正承载其取值的输入，不得共用同一参数或互相替代。官方资源定义未给出额外校验规则；具体 CIDR 取值以网络设计为准，不把摘录当作完整白名单。
 - `NetworkId` 是必填 integer，表示路由所属网络资源 ID。JSON 中不要写成字符串；引用参数时参数 `Type` 应为 `Number`，不要按“网络/VPC ID 通常是字符串”的直觉把它改成 `String`。网络来源必须创建前确定，不能留待栈更新改绑。
-- `DwResourceGroupId` 是可选 string，表示路由所属资源组 ID。资源组归属必须创建前确定，不要留待栈更新时补写或改绑。它与 Project 的 `ResourceGroupId` 字段名不同，不可互换。
+- `DwResourceGroupId` 是可选 string，表示路由所属资源组 ID。资源组归属必须创建前确定，不要留待栈更新时补写或改绑。它与 Project 的 `ResourceGroupId` 字段名不同，不可互换；也不等同于 `ALIYUN::DataWorks::ResourceGroupRelation` 必填的 `ResourceGroupId`（绑定到空间的资源组唯一标识），路由归属与空间绑定是两回事，见[工作空间与资源组关联](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md)。
 - 官方资源正文的属性表只列出上述三项；不要把 Project 的 `ProjectIdentifier`、`ResourceGroupId`、`Tags` 等输入误用到 Route，也不要把 `RouteId`、`ResourceId`、`CreateTime` 等返回值当作可写属性。未列出的字段先查当前官方资源定义，不按 API 参数名补写。
 - Route 官方属性表未列出对象或列表类可写属性，不要为 Route 虚构 Json 参数或把 Project 的 `Tags` 结构搬过来；通用参数映射规则见[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
 - 参数必填性由“不提供 `Default`”表达：创建栈时未传值且无默认值会报错。官方参数字段 `Required` 只在前端体现效果，并不影响参数校验，不能用它替代无默认值来表达必填；调用方未要求时不额外添加参数字段。参数定义只写明确要求的字段：调用方要求最小字段集时，参数只保留 `Type` 与其明确要求的校验或元数据，不默认补 `Description`、`Default`、`AllowedValues`；其余字段先按[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对。
