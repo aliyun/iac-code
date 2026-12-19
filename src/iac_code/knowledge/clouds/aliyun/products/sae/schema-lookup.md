@@ -4,14 +4,14 @@
 
 ## 何时采用
 
-编写或排查 SAE 命名空间、保密字典（Secret）、应用绑定 NLB（`ALIYUN::SAE::NlbBinding`）模板时，遇到本知识库未覆盖的字段、版本差异、官方摘录截断，或需要确认资源导入支持与标识符属性；文档检索或页面抓取失败、需要改用其他核对路径时同样适用。
+编写或排查 SAE 命名空间、命名空间配置项（ConfigMap）、保密字典（Secret）、应用绑定 NLB（`ALIYUN::SAE::NlbBinding`）模板时，遇到本知识库未覆盖的字段、版本差异、官方摘录截断，或需要确认资源导入支持与标识符属性；文档检索或页面抓取失败、需要改用其他核对路径时同样适用。
 
 ## 核对入口
 
 先复用已核实事实，再决定是否联网核对：本产品入口与专题中标注已对照官方定义核实的属性、必填性、更新行为、取值与输出列表可直接使用，引用页面记录的官方链接作为出处即可，不必为同一结论重新抓取页面。只有所需字段未被覆盖、摘录被截断或两处出处冲突时，才按下列顺序继续核对。
 
 1. 先定位目标 ROS 类型与对应专题；摘录未覆盖的字段不外推到其他资源或部署模式。
-2. 核对目标类型的官方资源定义：`ALIYUN::SAE::Namespace` 见[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-namespace)，`DATASOURCE::SAE::Namespace` 见[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)，`DATASOURCE::SAE::Namespaces` 见[列表数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespaces)（批量输出与只读边界见[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)），`ALIYUN::SAE::Secret` 见[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-secret)（用途、必填项、更新行为与输出的排查见[SAE 保密字典常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)），`ALIYUN::SAE::NlbBinding` 见[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-nlbbinding)（已核实的必填项、监听数量与取值、允许更新范围与输出见[SAE 应用绑定 NLB：配置约束与变更条件](knowledge://clouds/aliyun/products/sae/sae-nlb-binding-constraints.md)）。按 ROS 类型全名定位页面；其他产品的同名属性（如 KMS 凭据管理的 `SecretName`、`SecretData`）不是本类型的定义依据。
+2. 核对目标类型的官方资源定义：`ALIYUN::SAE::Namespace` 见[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-namespace)，`DATASOURCE::SAE::Namespace` 见[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)，`DATASOURCE::SAE::Namespaces` 见[列表数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespaces)（批量输出与只读边界见[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)），`ALIYUN::SAE::ConfigMap` 见[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-configmap)（选型、必填、命名与更新边界见[SAE 命名空间配置项：选型与变更条件](knowledge://clouds/aliyun/products/sae/sae-configmap-selection-and-change.md)），`ALIYUN::SAE::Secret` 见[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-secret)（用途、必填项、更新行为与输出的排查见[SAE 保密字典常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)），`ALIYUN::SAE::NlbBinding` 见[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-nlbbinding)（已核实的必填项、监听数量与取值、允许更新范围与输出见[SAE 应用绑定 NLB：配置约束与变更条件](knowledge://clouds/aliyun/products/sae/sae-nlb-binding-constraints.md)）。按 ROS 类型全名定位页面；其他产品的同名属性（如 KMS 凭据管理的 `SecretName`、`SecretData`）不是本类型的定义依据。
 3. 仍需当前 schema 时，用 ROS `GetResourceType` 查询目标 `ResourceType`（[官方 API 说明](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)）。资源导入支持与标识符属性另行按 ROS 资源导入官方文档核实。
 4. 证据仍不足时，把结论限定为「未确认」，并保留官方查询入口；不要根据字段名相似性推断必填性、允许更新性或输出属性，也不要用模型记忆补齐字段并写成已核实结论。
 
