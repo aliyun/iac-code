@@ -9,11 +9,11 @@ AnalyticDB 是阿里云自研的云原生实时数据仓库，支持从 OLTP 数
 | 操作目的 | 类型、用途与依赖 |
 |---|---|
 | 数仓版创建数据库账号 | `ALIYUN::ADB::Account` 创建数据库账号，`DBClusterId` 绑定已存在或同栈声明的数仓版集群（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)、[账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)）。 |
-| 湖仓版创建数据库账号 | `ALIYUN::ADBLake::Account` 创建数据库账号，`DBClusterId` 绑定已存在或同栈声明的湖仓版集群，`Engine` 必须匹配目标集群引擎；仅在需要把该数据库账号关联到指定 RAM 用户时填写 `RamUser`（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)、[账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)）。 |
+| 湖仓版创建数据库账号 | `ALIYUN::ADBLake::Account` 创建数据库账号，`DBClusterId` 绑定已存在或同栈声明的湖仓版集群；`Engine` 必填且在创建前按目标集群引擎定案：`AnalyticDB` 为 AnalyticDB MySQL 引擎（官方默认值），`Clickhouse` 为宽表引擎，须显式写入且不可原地更新。仅在需要把该数据库账号关联到指定 RAM 用户时填写 `RamUser`（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)、[账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)）。 |
 | 湖仓版创建资源组 | `ALIYUN::ADBLake::ResourceGroup` 在湖仓版（3.0）集群内创建自定义资源组，`DBClusterId` 绑定目标集群，`GroupType` 按交互或批处理负载选择（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroup)、[选型专题](knowledge://clouds/aliyun/products/adb/adb-resource-group.md)）。 |
 | 湖仓版账号绑定资源组 | `ALIYUN::ADBLake::ResourceGroupAccountBinding` 将已有数据库账号绑定到目标湖仓版集群内的资源组，不创建集群、账号或资源组（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)、[绑定专题](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)）。 |
 
-资源 schema 的合法值用于选择属性取值；参数层 `AllowedValues` 等元数据仅按调用方点名项写入，不因枚举存在自动补齐（通用规则见[集群专题](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)）。
+资源 schema 的合法值用于选择资源属性取值；参数层 `AllowedValues` 只在调用方明确点名该参数并给出取值集合时写入。属性须遵循 schema 或属性表存在枚举，不等于调用方点名参数层限制，不要自动补齐 `AllowedValues` 等元数据（通用规则见[集群专题](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)）。
 
 资源组选型结论：`GroupType` 在 `Interactive`（交互资源组）与 `Job`（批处理资源组）之间按负载隔离选择，任务类型与必填字段不可原地更新，`Engine` 取值与账号资源不同、不互推；集群自带的默认资源组不能作为账号绑定目标。必填来源、新建与复用、负载隔离与可用输出见[创建 AnalyticDB 湖仓版资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group.md)。
 
@@ -23,7 +23,7 @@ AnalyticDB 是阿里云自研的云原生实时数据仓库，支持从 OLTP 数
 
 可选字段不默认补齐：`AccountDescription` 仅调用方明确要求时填写，并按[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)的创建前校验与改写执行，不把可选描述当作无约束备注。
 
-数仓版创建账号时，密码合法性按资源侧约束判定（长度区间、字符类别与特殊符号白名单）；参数层 `MinLength`/`MaxLength`/`AllowedPattern` 只是输入预检、`NoEcho` 仅防回显，均不替代资源侧校验，该判定不套用到湖仓版。逐条件判定与预检边界见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)。
+数仓版与湖仓版创建账号时，密码合法性分别按各自资源侧约束判定（长度区间、字符类别与特殊符号集合）；参数层 `MinLength`/`MaxLength`/`AllowedPattern` 只是输入预检、`NoEcho` 仅防回显，均不替代资源侧校验。逐条件判定与预检边界见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)。
 
 业务读写选 `Normal`；`Super` 仅用于统一管理账号和权限，数量与渠道限制、字段细则见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)，集群绑定、条件与部署期排查见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)；无对应需求不展开。
 

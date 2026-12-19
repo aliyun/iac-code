@@ -1,6 +1,6 @@
 # 为 AnalyticDB 集群创建数据库账号
 
-本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号专题，覆盖 `ALIYUN::ADB::Account`（数仓版）与 `ALIYUN::ADBLake::Account`（湖仓版）的账号创建、密码轮转与描述校验。集群形态与类型选择见主入口；集群绑定、条件与参数写法见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)，查证顺序与在线不可用时的回退边界也在该页。摘录截断或未覆盖的细节（如数仓版 `AccountName` 完整约束、湖仓版密码特殊符号集合、`Ref` 返回值）查官方资源文档或 ROS `GetResourceType`，不据截断摘录推断。
+本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号专题，覆盖 `ALIYUN::ADB::Account`（数仓版）与 `ALIYUN::ADBLake::Account`（湖仓版）的账号创建、湖仓版引擎选择、密码轮转与描述校验。集群形态与类型选择见主入口；集群绑定、条件与参数写法见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)，查证顺序与在线不可用时的回退边界也在该页。摘录截断或未覆盖的细节（如数仓版 `AccountName` 完整约束、`Ref` 返回值）查官方资源文档或 ROS `GetResourceType`，不据截断摘录推断。
 
 ## 普通账号还是高权限账号
 
@@ -22,7 +22,7 @@
 - 湖仓版账号名以小写字母开头、以小写字母或数字结尾，由小写字母、数字或下划线组成，长度 2–16；schema 给出 `^[a-z][a-z0-9_]{0,14}[a-z0-9]$`，并保留 `root`、`admin`、`opsadmin` 等用户名（[湖仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
 - 数仓版资源文档的名称约束栏为「无」，`GetResourceType` 摘录在小写开头/结尾处截断；交付前复核完整约束，不按湖仓版规则反推，也不据「无」认定任意名称可用。保留名错误常到部署期才暴露。
 
-### 数仓版密码创建前合法性判定
+### 账号密码创建前合法性判定
 
 `ALIYUN::ADB::Account` 的 `AccountPassword` 必填、允许更新。创建与轮转更新时云端按资源约束校验取值，候选密码须同时满足以下条件才可用（[数仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）：
 
@@ -32,16 +32,17 @@
 
 判定顺序：先数长度，再逐字符核对是否落在四类与特殊符号集合内；任一不满足即在提交前改写或重新生成，改写后对最终提交值整体复检，不等部署期报错。越界长度与白名单外特殊符号是最易踩中的两类创建失败；轮转更新时同样先按这些条件判定新密码再提交。
 
-湖仓版不套用本白名单：`ALIYUN::ADBLake::Account` 的 schema 给出长度 8~32（`Length` Min 8 / Max 32），组成要求摘录为「any three of …」且截断，特殊符号集合未在已核实摘录中完整给出；在湖仓版使用特殊字符前先查[湖仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)，不把数仓版集合当作湖仓版校验依据。
+湖仓版按自身资源文档核对，不以数仓版表述替代：密码长度 8~32 个字符，由大写字母、小写字母、数字、特殊字符中的任意三种组成，特殊符号包含 `!@#$%^&*()_+-=`；官方明确「任意三种」，覆盖四类同样满足，提交前对最终值复检（[湖仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
 
 ### 参数预检与资源约束的边界
 
 - 参数层 `MinLength`/`MaxLength` 只拦长度（可对应 8~32 区间），不拦字符类别与特殊符号集合；要拦白名单外字符须另写与目标资源完整官方定义一致的 `AllowedPattern`，类别数要求不靠自拼正则兜底，仍按上文第 3 条在提交前判定。预检是模板作者自设的输入闸门，按调用方点名项写入，不因资源有约束就自动补齐；通过预检不代表资源侧接受，未设预检时越界长度或白名单外特殊符号会推迟到部署期创建账号时才报错。通用参数写法见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
 - `NoEcho: true` 仅防止密码在控制台与输出中回显，不做任何合法性校验；开启 `NoEcho` 的密码参数仍须满足上述资源侧约束。
 
-## 湖仓版引擎
+## 湖仓版账号选择数据库引擎
 
-- `Engine` 必填且大小写完全一致：`AnalyticDB` 对应 AnalyticDB MySQL 引擎，`Clickhouse` 对应宽表引擎。官方将 `AnalyticDB` 标为默认值，但 ROS 模板仍须显式传入；`ALIYUN::ADB::Account` 没有该属性，不类比添加（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
+- 取值与写入：`Engine` 必填且大小写完全一致；`AnalyticDB`（官方标注默认）对应 AnalyticDB MySQL 引擎，`Clickhouse` 对应宽表引擎。ROS 模板仍须显式传入；创建前先按目标集群引擎定案并写入对应取值，不按产品名、集群形态或资源组 `Engine` 枚举猜值或互推。`ALIYUN::ADB::Account` 没有该属性，不类比添加（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
+- 生效条件：官方属性表将 `Engine` 标为不可更新。创建后改用另一引擎不是原地修改，按替换重建评估账号、业务连接、授权和绑定关系影响；密码、描述与 `RamUser` 可更新不改变该结论。绑定资源更新规则另见[将 AnalyticDB 湖仓版账号绑定到资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。
 - 资源组创建资源 `ALIYUN::ADBLake::ResourceGroup` 的 `Engine` 另有枚举，不与账号资源的引擎取值互推，见[创建 AnalyticDB 湖仓版资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group.md)。
 
 ## 湖仓版账号是否关联 RAM 用户
