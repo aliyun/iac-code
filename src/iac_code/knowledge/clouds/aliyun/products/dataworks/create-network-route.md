@@ -2,7 +2,7 @@
 
 返回[大数据开发治理平台 DataWorks 产品入口](knowledge://clouds/aliyun/products/dataworks/dataworks.md)。资源定义见[`ALIYUN::DataWorks::Route`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-route)。
 
-本页用于新建 DataWorks 网络路由，以及首次创建即失败时的必填属性、参数类型、引用绑定与输出取值核对。既有路由迁入、接管或保护评估先转[迁移既有 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/migrate-network-route.md)；已创建路由在栈更新时变更失败，转[排查 DataWorks 网络路由变更失败](knowledge://clouds/aliyun/products/dataworks/network-route-update-troubleshooting.md)。
+本页用于新建 DataWorks 网络路由、条件创建下的生效核对，以及首次创建即失败时的必填属性、参数类型、引用绑定与输出取值核对。既有路由迁入、接管或保护评估先转[迁移既有 DataWorks 网络路由](knowledge://clouds/aliyun/products/dataworks/migrate-network-route.md)；已创建路由在栈更新时变更失败，转[排查 DataWorks 网络路由变更失败](knowledge://clouds/aliyun/products/dataworks/network-route-update-troubleshooting.md)。
 
 创建期参数或输出报错时，先核对 `DestinationCidr`/`NetworkId` 的明确绑定与类型，再核对下游路由 ID 是否读取 `RouteId`；仍不匹配再查当前官方 schema，不要先改资源类型或补无关依赖。
 
@@ -36,6 +36,13 @@
 - 调用方明确给定资源逻辑 ID 或输出名时逐项照办，不得按类型语义把逻辑 ID 改成类型短名；`Fn::GetAtt` 的资源名必须是模板中声明的逻辑 ID（调用方指定时即该值），属性名须在创建返回清单内（路由 ID 为 `RouteId`）。擅自改逻辑 ID 会连带破坏输出引用与下游绑定。
 - 上述返回清单属于创建型 Route；只读查询类资源支持的返回属性须另行核对对应官方定义，不互相套用。
 - 条件创建只在调用方明确要求按条件创建或跳过路由时使用；模板中存在环境条件定义本身不改变 Route 的必填属性与返回属性，也不要求给资源或输出附加条件。按条件创建或跳过路由时，资源与读取其属性的输出使用同一条件，避免资源被跳过后输出仍尝试取属性。通用条件写法见[ROS 条件（Conditions）语法](https://help.aliyun.com/zh/ros/user-guide/conditions)。
+
+## 条件创建下的生效核对
+
+条件只决定本次部署是否创建 Route，不改变字段可更新性与返回属性；仅适用于调用方明确用 ROS `Conditions` 决定“创建或跳过路由”的部署，无条件部署不套用。先满足上文“资源与读取其属性的输出使用同一条件”，再按实际求值分支核对。依据为[官方 Route 返回清单与允许更新标记](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-route)：返回值与允许更新标记只能核对创建信息和字段是否属于可更新范围，不证明路由已在云端生效或数据集成已连通。
+
+- **会创建的分支**：创建前定稿 `NetworkId`（integer 型网络资源 ID）与可选 `DwResourceGroupId`；二者不可更新，创建后不能补写或改绑，仅 `DestinationCidr` 允许更新。部署完成后，只使用官方返回清单 `RouteId`、`NetworkId`、`DwResourceGroupId`、`DestinationCidr`、`ResourceId`、`CreateTime` 核对创建信息，确认其与模板输入、归属决策和网络设计一致。这些回显只说明创建信息被返回，不得据此宣称路由已生效、流量已按目的网段转发或数据集成可达；实际是否按网络设计生效，须向产品侧核对路由状态与连通性（查询入口：[DataWorks 官方文档](https://help.aliyun.com/zh/dataworks/)）。未核实前的结论只能是“已创建，待生效验证”，不把输出回显写成验收结论。
+- **条件跳过的分支**：以条件表达式和本次参数取值确认条件求值为 false，并确认资源与读取其属性的输出使用同一条件；该分支不创建路由，也不产生路由返回。无路由输出本身不是创建失败：不读取路由输出验收，也不据此原样重试或删栈重建，更不为取得输出补写或改绑不可更新的 `NetworkId` 与 `DwResourceGroupId`。若部署本身报错，再按报错排查；仅条件跳过不触发路由创建核对，也不重试。条件后续切换为创建时的部署、替换与连通行为未在官方资源正文给出，不推断云端路由状态；确需切换时先核对当前变更集与产品侧路由状态。
 
 ## 易错边界
 
