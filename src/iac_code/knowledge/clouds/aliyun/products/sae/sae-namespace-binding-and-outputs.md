@@ -17,8 +17,8 @@
 
 - 参数定义字段只使用官方 Parameters 语法支持的字段（如 `Type`、`Default`、`AllowedValues`、`AllowedPattern`、`MaxLength`、`MinLength`、`NoEcho`、`Description`、`Label`、`ConstraintDescription`、`AssociationProperty`，完整清单见 [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），不要自造官方语法之外的字段。
 - 必填性由**不设置 `Default`** 表达：调用方未传值且无默认值时 ROS 报错，因此无默认值的参数在建栈时必须由调用方供值。`Required` 字段仅影响控制台前端展示，官方语法明确「仅在前端体现效果，并不影响参数的验证」；不要用 `Required: true` 代替“无默认值”表达必填。
-- **属性可选 ≠ 输入可省略**：资源定义中属性可选，只说明资源本身不强制该属性；调用方要求某个输入由外部传值时，仍要为该输入建一个不设置 `Default` 的参数并绑定，不能因属性可选而省略，也不要反过来给数据源硬加“必填属性”。属性是否必填看资源定义，参数是否必须由调用方供值看有无 `Default`，两者分别核对。
-- **约束字段是否显式写入**：先确定约束归属的输入，再决定是否写成参数级校验字段——调用方明确指定取值限制或要求建栈前拦截非法值时，用 `AllowedValues`、`AllowedPattern`、`MaxLength` 落在该参数上；调用方要求最小参数声明或未指定取值限制时，不附加未被要求的校验或展示字段（schema 摘要的枚举不构成附加理由），官方属性约束仍是取值边界。「明确指定」指针对该输入给出的具体枚举、字符模式或长度界限；条件式通用写法约定本身不是限制。
+- **属性可选、默认值与输入必填分开看**：资源属性可选或带默认，只说明资源本身不强制该属性、未显式传值时可取默认；调用方要求某个输入由外部传值时，仍要为该输入建一个不设置 `Default` 的参数并绑定，要求沿用默认则直接省略属性。不要给数据源硬加“必填属性”。属性是否必填看资源定义，参数是否必须由调用方供值看有无 `Default`，两者分别核对。
+- **约束字段是否显式写入**：先确定约束归属的输入，再决定是否写成参数级校验字段——调用方明确指定取值限制或要求建栈前拦截非法值时，用 `AllowedValues`、`AllowedPattern`、`MaxLength` 落在该参数上；调用方要求最小参数声明或未指定取值限制时，不附加未被要求的校验或展示字段；资源 schema 的枚举（如 `RefreshOptions` 的 `Always`/`Never`）约束的是属性取值，不是调用方指定的参数限制，不能据此补写 `AllowedValues`，官方属性约束仍是取值边界。「明确指定」指针对该输入给出的具体枚举、字符模式或长度界限；条件式通用写法约定本身不是限制。
 - `Description`、`Label` 等是说明性或前端展示元数据，不参与取值校验；取值约束必须落在 `MaxLength`、`AllowedPattern`、`AllowedValues` 等约束字段，并以所绑定属性的官方约束为准，描述里的格式提示不等于已生效的校验。调用方未要求元数据时保持参数声明最小，不要自行附加描述或展示字段。
 - 参数级校验与资源支持范围分开核对：是否写校验字段属调用方要求层面的判断（`NoEcho` 只遮蔽回显、不是取值限制）；参数 `AllowedValues` 不扩大资源页当前支持用途，指定值超出支持范围时标记需官方确认、不宣称可部署；schema 摘要比资源页更宽或截断时，不把宽枚举/宽模式当作可部署白名单。Secret 的类型、名称与数据格式约束见[SAE 保密字典常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)；刷新策略的取值语义与生效条件见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)，此处不重复。
 

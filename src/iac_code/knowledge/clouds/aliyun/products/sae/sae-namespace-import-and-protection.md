@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-命名空间已在控制台创建并承载应用，希望改用 ROS 模板统一管理。`ALIYUN::SAE::Namespace` 的官方定位是创建命名空间，不是接管已有 ID 的机制；存量资源纳管须在只读引用、资源导入、新建替换三条路径中选择。
+命名空间已在控制台创建并承载应用，希望改用 ROS 模板统一管理。存量对象较多时，先用[存量 SAE 命名空间批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)完成列表盘点与逐项分流；本页承接三选一与保护机制。`ALIYUN::SAE::Namespace` 的官方定位是创建命名空间，不是接管已有 ID 的机制；存量资源纳管须在只读引用、资源导入、新建替换三条路径中选择。
 
 ## 三选一决策清单
 

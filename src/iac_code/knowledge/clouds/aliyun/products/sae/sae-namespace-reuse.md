@@ -6,6 +6,7 @@
 
 - 目标命名空间已在栈外存在（含每个地域自带的默认命名空间，见[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)），模板只需读取其标识、网络或运行详情：直接声明 `DATASOURCE::SAE::Namespace`，查询条件由参数或已知值传入。
 - 同栈先用 `ALIYUN::SAE::Namespace` 创建、再读取详情：创建资源仅输出 `NamespaceId`，VPC、应用数、发布单状态等要靠数据源补齐。新建本身的约束见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
+- 迁入栈前需要批量盘点多个命名空间，而不是定位单个对象：改用 `DATASOURCE::SAE::Namespaces`，输出边界与逐项分流见[存量 SAE 命名空间批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)。
 
 数据源只查询、不创建资源，也不把已有命名空间纳入栈的生命周期；查询依赖目标命名空间已存在。若不止查询、还要把已有命名空间改为栈统一管理，先看[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)的三选一决策。
 
@@ -15,7 +16,7 @@
 
 - `NameSpaceShortId`：短版命名空间 ID，官方推荐用法。不带地域前缀，不超过 20 个字符，仅允许小写英文字母和数字。注意拼写是 `NameSpace`（S 大写）。
 - `NamespaceId`：完整命名空间 ID。与 `NameSpaceShortId` 能否同时传入及优先级，现有摘录未覆盖，需要时查官方资源定义或 `GetResourceType`，不臆造规则。`NamespaceId` 既是查询属性也是输出属性名，按上下文区分。
-- `RefreshOptions`：资源栈更新时数据源的刷新策略。资源 schema 的 `AllowedValues` 为 `Always`、`Never`：`Never` 表示更新栈时不刷新数据源，`Always` 表示重新查询。官方定义明确默认值为 `Never`（更新栈时不刷新）；希望栈更新时拿到最新网络/发布单详情，显式设置 `Always`。
+- `RefreshOptions`：资源栈更新时数据源的刷新策略。资源 schema 的 `AllowedValues` 为 `Always`、`Never`：`Never` 表示更新栈时不刷新数据源，`Always` 表示重新查询。官方定义明确默认值为 `Never`（更新栈时不刷新）；希望栈更新时拿到最新网络/发布单详情，显式设置 `Always`。该枚举约束资源属性取值；是否在参数上写 `AllowedValues`，另按调用方是否明确指定该输入的取值限制判断，见[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。
 
 ## 同栈创建后查询的接线
 
