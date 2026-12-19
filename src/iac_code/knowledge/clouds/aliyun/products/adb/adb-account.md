@@ -1,6 +1,6 @@
 # 为 AnalyticDB 集群创建数据库账号
 
-本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号专题，覆盖 `ALIYUN::ADB::Account` 与 `ALIYUN::ADBLake::Account`。集群形态与类型选择见主入口；集群绑定、条件与参数写法见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号专题，覆盖 `ALIYUN::ADB::Account` 与 `ALIYUN::ADBLake::Account`。本页的必填、可选、取值、命名与输出结论已对照官方资源文档核实，可直接用于生成模板与排查，不为同一事实联网复核；官方链接用于溯源与补充查询，生成模板时不要求打开，联网不可用时按集群专题的回退边界继续。集群形态与类型选择见主入口；集群绑定、条件与参数写法见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
 
 ## 普通账号还是高权限账号
 
@@ -24,10 +24,19 @@
 - 密码长度 8–32，从大写字母、小写字母、数字、特殊字符四类中至少选三类；特殊符号按官方集合 `!@#$%^&*()_+-=`（[数仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)、[湖仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
 - 参数层仅设置 `MinLength` / `MaxLength` 时只拦截长度，不拦截字符类别；未列出的标点不默认计入特殊字符，生成器可能产生其他标点时先限制为官方集合或复核更新后的官方定义。
 
-## 湖仓版引擎与 RAM
+## 湖仓版引擎
 
 - `Engine` 必填且大小写完全一致：`AnalyticDB` 对应 AnalyticDB MySQL 引擎，`Clickhouse` 对应宽表引擎。官方将 `AnalyticDB` 标为默认值，但 ROS 模板仍须显式传入；`ALIYUN::ADB::Account` 没有该属性，不类比添加（[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
-- `RamUser` 可选，用于把 RAM 用户账号 ID 绑定到集群数据库普通账号；取值格式及组合限制未核实，需时查 schema。
+- 资源组创建资源 `ALIYUN::ADBLake::ResourceGroup` 的 `Engine` 另有枚举，不与账号资源的引擎取值互推，见[创建 AnalyticDB 湖仓版资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group.md)。
+
+## 湖仓版账号是否关联 RAM 用户
+
+- 填与不填的判定：仅当要把该数据库账号关联到指定 RAM 用户时填写 `RamUser`；无此关联需求时省略。字段可选不等于默认绑定，也不因字段存在而变成必填（[湖仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
+- 值是什么：官方字段说明为「RAM 用户的账号 ID」，对应 RAM 侧的 `UserId`；RAM 的 `UserPrincipalName` 是登录名，`DisplayName` 是显示名称，三者不是同一个值（[ListUserBasicInfos](https://help.aliyun.com/zh/ram/developer-reference/api-ims-2019-08-15-listuserbasicinfos)）。不用 RAM 用户名、登录名、显示名或本资源的数据库账号名 `AccountName` 替代，也不要把账号 ID 写入 `AccountName`；`AccountName` 是要创建的数据库账号名，与 RAM 用户标识是两个概念。
+- ID 来源核对：填写前调用 `ListUserBasicInfos`，可用 `UserPrincipalName` 或 `DisplayName` 定位目标用户，再取该用户的 `UserId`，确认 ID 属于要关联的那个 RAM 用户；不凭名称拼接或猜测 ID。调用方只给名称而未给 ID 时，先取得可核对的 ID，再填字段。
+- `RamUser` 是 `ALIYUN::ADBLake::Account` 的 String、可选、可更新字段；格式与组合限制未在已核实来源中给出，需时查[湖仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)。`ALIYUN::ADB::Account` 的已核实属性清单未列该字段，不把湖仓版关联需求类比到数仓版；确有类似需求先查数仓版官方 schema。
+- 不推断未核实的效果：已核实来源覆盖字段必填性、可更新性与「RAM 用户的账号 ID」语义；关联后的权限范围、登录效果以及与 `AccountType`、资源组的组合限制未核实，不据此改模板或承诺运行结果，遇到报错回查湖仓版资源文档与产品文档。
+- `RamUser` 允许原地更新；账号可更新字段清单见下文「账号描述创建前校验与更新」。
 
 ## 账号描述创建前校验与更新
 

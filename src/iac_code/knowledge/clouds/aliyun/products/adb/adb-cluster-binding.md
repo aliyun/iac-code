@@ -12,9 +12,10 @@
 
 - `Ref` 只能指向已声明资源、参数或官方伪参数，且语义与目标属性匹配；`Fn::GetAtt` 写作 `{"Fn::GetAtt": ["资源逻辑ID", "属性名"]}`，不能对参数或伪参数取属性。两个运算符的合法目标集合不混用。
 - 输入参数报错时，先按主入口短路径逐个资源锁定误用点，再补查调用方指定的参数元数据。
-- 启用开关只进入 `Condition`，不顶替业务属性；资源与对应输出引用表达同一启用语义的条件名，未被引用的条件也可按需声明。这是 ROS 通用能力，见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+- 启用开关只进入 `Condition`，不顶替业务属性；资源与对应输出引用表达同一启用语义的条件名，未被引用的条件也可按需声明。这是 ROS 通用能力，见[ROS 模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)。
+- 外部输入必须在创建资源栈时提供时，参数省略 `Default`，以「无默认值的必填参数」表达必填，不靠添加额外元数据实现。参数元数据仅写调用方明确指定的项；未被点名的 `Required` 等字段不默认添加，也不当作必填校验或默认值使用。`Required` 的语义与校验效果不在本页已核实来源内，需时查[模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
 - 账号密码参数设 `NoEcho: true`，不硬编码、不回显。资源侧枚举用于核对属性取值；参数层 `AllowedValues` 仅在调用方点名参数并给出取值集合时写入，且不超出资源合法值。
-- 调用方要求前置拦截时，可在账号名、密码参数上写与目标 schema 一致的 `MinLength`、`MaxLength`、`AllowedPattern`；这只拦截输入，不替代资源侧约束。ADB 账号参数没有已核实的 `AssociationProperty`，需时查[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)，不臆造。
+- 调用方要求前置拦截时，可在账号名、密码参数上写与目标 schema 一致的 `MinLength`、`MaxLength`、`AllowedPattern`；这只拦截输入，不替代资源侧约束。ADB 账号参数没有已核实的 `AssociationProperty`，需时查[模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，不臆造。
 
 ## 更新与证据边界
 
