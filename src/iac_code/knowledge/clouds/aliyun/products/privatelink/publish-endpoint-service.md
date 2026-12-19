@@ -2,7 +2,7 @@
 
 返回主参考：[阿里云私网连接 PrivateLink](knowledge://clouds/aliyun/products/privatelink/privatelink.md)。
 
-终端节点服务是服务提供方发布私网服务的入口：声明后端服务资源、账号白名单、连接审批、默认连接带宽与计费方，服务使用方凭白名单内的账号创建终端节点发起连接。本资源只创建服务发布关系，不创建后端负载均衡实例。资源定义见[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointservice)。
+终端节点服务是服务提供方发布私网服务的入口：声明后端服务资源、账号白名单、连接审批、默认连接带宽与付费方，服务使用方凭白名单内的账号创建终端节点发起连接。本资源只创建服务发布关系，不创建后端负载均衡实例。资源定义见[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointservice)。
 
 ## 何时采用与前提索引
 
@@ -16,11 +16,11 @@
 - **先后顺序**：先创建服务并完成后端挂载，再让终端节点接入；同栈“先挂载、后连接”的显式 `DependsOn` 判断见[挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。
 - **服务标识传递**：`ServiceId`/`ServiceName` 的生成时机、引用与跨栈传递见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)。
 
-## 会改变配置结论的属性
+## 发布与运维决策
 
 属性层级、类型、必填性、取值范围与 `Fn::GetAtt` 返回清单统一见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)，此处只留影响发布与运维决策的项：
 
-- `Payer` 取 `Endpoint`（费用由使用方承担）或 `EndpointService`（费用由提供方承担），创建后不可更新，创建前确认计费方。
+- **付费方**：创建前由提供方与使用方确认并写入 `Payer`；该字段不可更新，取值含义、默认值证据边界与变更规划统一见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)，迁移分流见[终端节点服务配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint-service.md)。
 - `ServiceResourceType` 业务明确要求服务级类型时才设置，创建前确认（创建后不可更新）；字段层级与常见示例见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)。
 - `ZoneAffinityEnabled` 控制可用区就近解析，允许原地更新；解析不符预期时按[排查可用区就近解析](knowledge://clouds/aliyun/products/privatelink/diagnose-zone-affinity.md)的顺序处理，不必替换服务或重挂后端。
 - `DeletionForce` 允许更新，只控制删除服务时的行为，不是保留既有后端、挂载或消费侧连接的保护项；已发布服务仅调整该开关的迁移判断见[终端节点服务配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint-service.md)，属性取值与层级见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)。`ResourceGroupId` 与 `Tags` 按治理需要设置，均不必默认补齐。
@@ -29,6 +29,7 @@
 
 - 默认补加服务顶层可选属性，或按“可选”反推必须逐项补齐；必填性分层见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)。
 - 服务创建或挂载成功只说明发布关系成立，不代表白名单、审批、后端健康、可用区匹配或端到端连通性已经可用。
+- 模板迁移时把付费方当作可随时调整的运行参数；创建前决策与不可更新边界见[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)。
 
 ## 来源
 
