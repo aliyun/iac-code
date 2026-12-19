@@ -23,5 +23,5 @@
 
 ## 存量 Zone 纳管与易错边界
 
-- [官方导入支持列表](https://help.aliyun.com/zh/ros/user-guide/resource-types-that-support-drift-detection-and-resource-import)的 PrivateZone 节列出 `ALIYUN::PVTZ::Zone`（2026-12 核对，写导入模板前复查），存量 Zone 可经资源导入纳管，这一点与转发规则不同；导入流程、标识符属性获取与 `DeletionPolicy` 保留保护见[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)“迁移与既有资源保护”，同一套 ROS 流程适用于所有可导入类型。
+- [官方导入支持列表](https://help.aliyun.com/zh/ros/user-guide/resource-types-that-support-drift-detection-and-resource-import)的 PrivateZone 节列出 `ALIYUN::PVTZ::Zone`（2026-12 核对，写导入模板前复查），存量 Zone 可经资源导入纳管，这一点与转发规则不同；导入流程、标识符属性获取与 `DeletionPolicy` 保留保护见[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)“迁移与既有资源保护”，同一套 ROS 流程适用于所有可导入类型。导入 Zone 纳管的是域名本体，是否连带 VPC 绑定未在已核实来源给出，不能据此推断绑定已入栈；接管判定见[接管既有 Zone 的 VPC 绑定](knowledge://clouds/aliyun/products/pvtz/migrate-existing-zone-vpc-binding.md)。
 - Zone 建好但未绑定 VPC 时，VPC 内查询不会命中该 Zone；排查“内网域名不生效”先核对绑定列表与地域；部分 VPC 失效或条件切换后的症状分流见[排查 Zone 的 VPC 绑定失效](knowledge://clouds/aliyun/products/pvtz/troubleshoot-zone-vpc-binding.md)。
