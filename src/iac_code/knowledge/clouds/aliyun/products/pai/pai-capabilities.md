@@ -35,7 +35,7 @@
 
 ## 本组页面的 ROS 覆盖边界
 
-本组页面当前覆盖 DSW 创建（`ALIYUN::PaiDswApi::Instance`）、只读查询（`DATASOURCE::PaiDswApi::Instance`）与工作空间（`ALIYUN::PAI::Workspace`）。Model Gallery、DLC 训练作业是否有对应 ROS 资源类型尚未核实：产品概述与快速入门证明的是能力与操作路径，不证明 ROS 类型存在。需要模板化时先查[ROS 资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)与目标资源官方 schema/`GetResourceType`，未确认前不杜撰类型，也不从 DSW 实例的 `EcsSpec`、`ImageUrl` 等字段推断其训练或部署配置。
+本组页面当前覆盖 DSW 创建（`ALIYUN::PaiDswApi::Instance`）、只读查询（`DATASOURCE::PaiDswApi::Instance`）、工作空间（`ALIYUN::PAI::Workspace`）、成员（`ALIYUN::PAI::Member`）与签名注册/变更排查（`ALIYUN::PAIPlugin::Signature`，见[注册与变更 PAI 签名](knowledge://clouds/aliyun/products/pai/register-and-change-pai-signature.md)）。Model Gallery、DLC 训练作业是否有对应 ROS 资源类型尚未核实：产品概述与快速入门证明的是能力与操作路径，不证明 ROS 类型存在。需要模板化时先查[ROS 资源类型索引](https://help.aliyun.com/zh/ros/developer-reference/list-of-resource-types-by-service)与目标资源官方 schema/`GetResourceType`，未确认前不杜撰类型，也不从 DSW 实例的 `EcsSpec`、`ImageUrl` 等字段推断其训练或部署配置。
 
 ## 容易踩的坑
 
