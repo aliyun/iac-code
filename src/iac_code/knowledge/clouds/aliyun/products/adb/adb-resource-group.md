@@ -8,7 +8,7 @@
 
 - 已有湖仓版（3.0）集群，需要在集群内创建自定义资源组做交互与批处理负载隔离，或为 `ALIYUN::ADBLake::ResourceGroupAccountBinding` 准备目标资源组时使用本类型；它不创建集群、数据库账号或绑定关系。无隔离或绑定需求时不为「规范」额外创建资源组。
 - 产品指南说明：每个集群默认有 `user_default`（Interactive）资源组，内核 3.2.2.8 及以上的新购集群另有 `serverless`（Job）资源组；未新建其他资源组时 XIHE 查询由 `user_default` 执行、Spark 作业由 `serverless` 执行（[新建和管理资源组](https://help.aliyun.com/zh/analyticdb/analyticdb-for-mysql/user-guide/create-and-manage-resource-groups)）。
-- 集群自带默认资源组（如 `user_default`、`serverless`）不适合作为账号绑定目标：产品文档说明默认资源组不支持绑定数据库账号；需要绑定账号时创建或选择自定义资源组（[资源组说明](https://help.aliyun.com/zh/analyticdb/analyticdb-for-mysql/user-guide/resource-group-and-load-management/)）。
+- 需要绑定数据库账号时，目标须为自定义资源组；默认组不支持绑定的限制与来源见[绑定专题](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。
 - `DBClusterId`、`Engine`、`GroupName`、`GroupType` 均必填且为 String（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroup)）。`DBClusterId` 是目标湖仓版（3.0）集群 ID；复用已有集群时由调用方传入并核对集群存在、形态与就绪状态，同栈创建集群时引用集群资源可返回集群 ID 的 `Ref` 或 `Fn::GetAtt`，让 ROS 形成隐式依赖，不虚构集群输出。
 - 复用已有资源组时，绑定资源只消费其名称；同栈管理资源组时，先创建本资源，再由绑定资源引用本资源可返回的 `GroupName`。账号、集群与资源组的 `DBClusterId` 必须指向同一目标集群，否则模板语法正确也可能在部署期失败。
 
@@ -39,7 +39,7 @@
 - `Engine` 取值报错：先确认本资源枚举是 `AnalyticDB` 与 `SparkWarehouse`，没有误用账号资源的 `Clickhouse`，回查「与账号和绑定的关系」。
 - 必填或枚举报错：逐项核对 `DBClusterId`、`Engine`、`GroupName`、`GroupType` 的来源、类型与官方大小写；确认没有把账号输入、绑定输入或启用开关误作本资源属性值。
 - 部署期找不到集群或组合不匹配：核对 `DBClusterId` 指向湖仓版（3.0）集群且已就绪，目标集群是否支持所选 `Engine` 与 `GroupType`；同栈依赖用集群可返回集群 ID 的输出表达，不虚构输出。参数校验通过不代表云端权限、库存或部署结果已通过。
-- 账号绑定失败：确认目标资源组是同集群内可绑定数据库账号的自定义资源组，且账号与资源组同属一个集群；默认资源组不支持绑定数据库账号，回查「何时采用与依赖什么」与[绑定专题](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。
+- 账号绑定失败：确认账号与资源组同属一个集群，目标为可绑定账号的自定义资源组；默认组限制与必填来源见[绑定专题](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。
 - 变更被拒：比对新旧模板定位真正变化的字段；必填四项与 `GroupType` 均不可原地更新，按替换重建分流，可选字段更新仍需遵守官方取值和单位，回查「Interactive 还是 Job」与「输出与更新边界」。
 - 输出属性不存在：只取 `GroupName`、`GroupType`、`GroupUsers`，其余值回对应来源，回查「输出与更新边界」。
 
