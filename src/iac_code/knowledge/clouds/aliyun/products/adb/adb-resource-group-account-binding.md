@@ -2,7 +2,7 @@
 
 本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的资源组绑定专题，适用于 `ALIYUN::ADBLake::ResourceGroupAccountBinding`。账号创建与账号类型选择见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)；集群依赖、通用 `Ref` 与条件写法及查询回退边界见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
 
-本页的必填、更新、账号类型与输出结论已对照[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)核实，可直接用于配置与排查，不必为同一事实再联网求证；只有本页未覆盖的细节（如 `Ref` 返回值、`DBClusterId` 格式约束）或报错与本页结论冲突时，才查官方资源文档或 ROS `GetResourceType`，在线查询不可用时按集群专题的回退边界继续。
+本页的必填、更新、账号类型与输出结论依据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-resourcegroupaccountbinding)。未覆盖的细节（如 `Ref` 返回值、`DBClusterId` 格式约束）或报错与本页结论冲突时查官方资源文档或 ROS `GetResourceType`；查证顺序与在线不可用时的回退边界见集群专题。
 
 ## 何时采用与依赖什么
 

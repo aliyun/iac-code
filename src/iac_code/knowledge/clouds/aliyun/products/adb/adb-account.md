@@ -1,6 +1,6 @@
 # 为 AnalyticDB 集群创建数据库账号
 
-本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号专题，覆盖 `ALIYUN::ADB::Account` 与 `ALIYUN::ADBLake::Account`。本页的必填、可选、取值、命名与输出结论已对照官方资源文档核实，可直接用于生成模板与排查，不为同一事实联网复核；官方链接用于溯源与补充查询，生成模板时不要求打开，联网不可用时按集群专题的回退边界继续。集群形态与类型选择见主入口；集群绑定、条件与参数写法见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+本页是 [AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号专题，覆盖 `ALIYUN::ADB::Account`（数仓版）与 `ALIYUN::ADBLake::Account`（湖仓版）的账号创建、密码轮转与描述校验。集群形态与类型选择见主入口；集群绑定、条件与参数写法见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)，查证顺序与在线不可用时的回退边界也在该页。摘录截断或未覆盖的细节（如数仓版 `AccountName` 完整约束、湖仓版密码特殊符号集合、`Ref` 返回值）查官方资源文档或 ROS `GetResourceType`，不据截断摘录推断。
 
 ## 普通账号还是高权限账号
 
@@ -21,8 +21,23 @@
 
 - 湖仓版账号名以小写字母开头、以小写字母或数字结尾，由小写字母、数字或下划线组成，长度 2–16；schema 给出 `^[a-z][a-z0-9_]{0,14}[a-z0-9]$`，并保留 `root`、`admin`、`opsadmin` 等用户名（[湖仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
 - 数仓版资源文档的名称约束栏为「无」，`GetResourceType` 摘录在小写开头/结尾处截断；交付前复核完整约束，不按湖仓版规则反推，也不据「无」认定任意名称可用。保留名错误常到部署期才暴露。
-- 密码长度 8–32，从大写字母、小写字母、数字、特殊字符四类中至少选三类；特殊符号按官方集合 `!@#$%^&*()_+-=`（[数仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)、[湖仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
-- 参数层仅设置 `MinLength` / `MaxLength` 时只拦截长度，不拦截字符类别；未列出的标点不默认计入特殊字符，生成器可能产生其他标点时先限制为官方集合或复核更新后的官方定义。
+
+### 数仓版密码创建前合法性判定
+
+`ALIYUN::ADB::Account` 的 `AccountPassword` 必填、允许更新。创建与轮转更新时云端按资源约束校验取值，候选密码须同时满足以下条件才可用（[数仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)）：
+
+1. 长度 8~32 个字符，含边界：8 与 32 合规，7 或 33 不合规。
+2. 字符只来自大写字母、小写字母、数字、特殊符号四类；特殊符号仅限官方完整集合 `!@#$%^&*()_+-=`（即 `!` `@` `#` `$` `%` `^` `&` `*` `(` `)` `_` `+` `-` `=`）。集合外的字符（如 `~`、`?`、`[`、`{`、`;`、`:`、引号、空格等其他标点）不满足组成要求，选用即创建失败；生成或改写密码时把特殊字符限制在该集合内，不默认计入其他标点。
+3. 类别数：资源文档表述为「由大写字母、小写字母、数字以及特殊符号组成」，`GetResourceType` 摘要表述为「any three of the following character types」（至少三类，摘录在字符列举处截断）。生成或改写时覆盖全部四类并只用白名单字符，可同时满足两种表述；不据截断摘录扩大特殊符号集合、放宽长度或拼出完整校验正则。
+
+判定顺序：先数长度，再逐字符核对是否落在四类与特殊符号集合内；任一不满足即在提交前改写或重新生成，改写后对最终提交值整体复检，不等部署期报错。越界长度与白名单外特殊符号是最易踩中的两类创建失败；轮转更新时同样先按这些条件判定新密码再提交。
+
+湖仓版不套用本白名单：`ALIYUN::ADBLake::Account` 的 schema 给出长度 8~32（`Length` Min 8 / Max 32），组成要求摘录为「any three of …」且截断，特殊符号集合未在已核实摘录中完整给出；在湖仓版使用特殊字符前先查[湖仓版资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)，不把数仓版集合当作湖仓版校验依据。
+
+### 参数预检与资源约束的边界
+
+- 参数层 `MinLength`/`MaxLength` 只拦长度（可对应 8~32 区间），不拦字符类别与特殊符号集合；要拦白名单外字符须另写与目标资源完整官方定义一致的 `AllowedPattern`，类别数要求不靠自拼正则兜底，仍按上文第 3 条在提交前判定。预检是模板作者自设的输入闸门，按调用方点名项写入，不因资源有约束就自动补齐；通过预检不代表资源侧接受，未设预检时越界长度或白名单外特殊符号会推迟到部署期创建账号时才报错。通用参数写法见[关联 AnalyticDB 集群并核对账号配置](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+- `NoEcho: true` 仅防止密码在控制台与输出中回显，不做任何合法性校验；开启 `NoEcho` 的密码参数仍须满足上述资源侧约束。
 
 ## 湖仓版引擎
 
