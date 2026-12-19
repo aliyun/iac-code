@@ -1,10 +1,10 @@
 # 存量 SAE 命名空间迁入栈管理与既有资源保护
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，与[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)、[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)互为补充。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，与[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)、[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)、[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)互为补充。
 
 ## 何时采用
 
-命名空间已在控制台创建并承载应用，希望改用 ROS 模板统一管理。存量对象较多时，先用[存量 SAE 命名空间批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)完成列表盘点与逐项分流；本页承接三选一与保护机制。`ALIYUN::SAE::Namespace` 的官方定位是创建命名空间，不是接管已有 ID 的机制；存量资源纳管须在只读引用、资源导入、新建替换三条路径中选择。
+命名空间已在控制台创建并承载应用，希望改用 ROS 模板统一管理。存量对象较多时，先用[存量 SAE 命名空间批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)完成列表盘点与逐项分流；本页承接三选一与保护机制。三选一决定「是否接管、如何保护」，`DATASOURCE::SAE::Namespace` 只提供查询时点事实：迁入或替换前用数据源输出核对应用数与发布单状态时，刷新与重查时点按[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)执行。`ALIYUN::SAE::Namespace` 的官方定位是创建命名空间，不是接管已有 ID 的机制；存量资源纳管须在只读引用、资源导入、新建替换三条路径中选择。
 
 ## 三选一决策清单
 
@@ -50,7 +50,7 @@
 - `NamespaceId` 必填且**不允许更新**（[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-namespace#concept-2547422)）。更新栈时把模板中的 ID 换成新值，不是对存量命名空间原地改 ID，而是指向新建/替换路径：新 ID 对应一个全新命名空间，存量应用与 VPC 关联仍留在旧命名空间，模板不会自动迁移应用。
 - 误把改 ID 当原地更新的典型后果：以为只是改标识，实际触发新建/替换；旧命名空间若因此被替换或移出模板、且未设 `Retain`，承载应用的存量资源会进入删除路径，应用环境面临中断风险。
 - 命名空间承载应用并关联 VPC：控制台文档要求切换关联 VPC 前先删除当前 VPC 内全部应用（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)），替换或改绑网络会波及存量应用与网络绑定。
-- 动手前核对：用 `DATASOURCE::SAE::Namespace` 输出检查 `AppCount`、`VpcId`、`VpcName`、`VSwitchId`、`VSwitchName`、`SecurityGroupId`（[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)）。`AppCount` 不为 0 时先规划应用迁移或清理，再执行替换或网络变更。
+- 动手前核对：用 `DATASOURCE::SAE::Namespace` 输出检查 `AppCount`、`VpcId`、`VpcName`、`VSwitchId`、`VSwitchName`、`SecurityGroupId`（[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)）。`AppCount` 不为 0 时先规划应用迁移或清理，再执行替换或网络变更。核对值要贴近动作时点：数据源默认 `RefreshOptions: Never`，栈更新不重查，栈内旧输出不能当作当前无应用或无运行中发布单的证据，刷新与重查见[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 
 ## 易错边界
 
@@ -61,4 +61,5 @@
 - 只开栈删除保护、未设资源级 `Retain`：栈更新把资源从模板移除时，资源仍可能被删除。
 - 以为 `DeletionPolicy: Retain` 能冻结配置：它只管删除/移除行为，可更新属性仍随栈更新变化。
 - 改模板中的 `NamespaceId` 后直接更新栈：不是原地更新，先完成应用数与网络核对，并确认旧资源有 `Retain` 保护。
+- 据栈内旧查询输出的应用数或发布单状态批准导入、替换或删除：先按[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)刷新或重查核实。
 - 误把 `AppCount`、`VpcId` 用在创建资源的 `Fn::GetAtt` 上：创建资源仅输出 `NamespaceId`。

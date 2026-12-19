@@ -25,7 +25,7 @@
 
 三个字段要在同一次查询结果里整组读取：运行状态、最近状态与发布单 ID 属于同一时点的快照，跨两次查询拼接会把不同时刻的信息当成同一个结论；需要最新取值时先让数据源重新查询，再整组重读。排查结论同样分三段陈述——查询是否命中目标命名空间、此刻是否有发布单运行、最近发布单是哪一次（`LastChangeOrderId`）及其状态（`LastChangeOrderStatus`）；缺哪段就标注未确认并回到对应核对入口，不把三段合并成「发布成功」。
 
-**占用与运行中是两个维度**：同一份[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)里，`AppCount` 是命名空间内的应用个数，回答「有多少应用在用这个命名空间」；`LastChangeOrderRunning` 只回答「此刻有没有发布单在跑」。两者含义不同，不能互相替代或反推：没有运行中发布单，不说明命名空间空闲、没有应用承载或可以安全删除替换；应用个数也不说明发布是否正在进行、是否已完成。删除、替换命名空间或改绑网络前的占用与影响检查，见[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。
+**占用与运行中是两个维度**：同一份[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)里，`AppCount` 是命名空间内的应用个数，回答「有多少应用在用这个命名空间」；`LastChangeOrderRunning` 只回答「此刻有没有发布单在跑」。两者含义不同，不能互相替代或反推：没有运行中发布单，不说明命名空间空闲、没有应用承载或可以安全删除替换；应用个数也不说明发布是否正在进行、是否已完成。删除、替换命名空间或改绑网络前的占用与影响检查，见[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)；检查结果的刷新与重查时点见[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 
 ## 易错边界
 
@@ -45,4 +45,5 @@
 - 参数绑定与命名、属性拼写、输出引用越界、资源与输出条件不一致：[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。
 - 新建命名空间的必填属性与不可更新标识：[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
 - 存量命名空间纳管、导入支持与删除保护：[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。
+- 迁入或替换前查询结果的刷新与重查时点：[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 - 隔离层级与 VPC 组合选错：[按隔离需求选择 SAE 命名空间隔离层级](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-levels.md)。

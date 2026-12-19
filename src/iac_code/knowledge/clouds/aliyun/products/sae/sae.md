@@ -8,14 +8,14 @@ Serverless 应用引擎 SAE（Serverless App Engine）是零代码改造、自�
 
 ## 核心选型与查阅顺序
 
-先按管理目标选资源，再按所需信息选查询。批量盘点且无未列字段时，本入口加[批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)确认字段与输出后即停止，不为确认字段再读单项或参数专题；参数、命名或输出冲突才读[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)；纳管或替换才读[迁入保护专题](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。
+批量盘点且无未列字段时，本入口加[批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)确认字段与输出后即停止；参数、命名或输出冲突才读[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)；纳管或替换才读[迁入保护专题](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。
 
 - **存量命名空间：先按管理目标分流，再按所需信息选查询，不要先读字段和刷新规则**。按决策先后四选一：
    1. 盘点多个环境或命名空间、暂不接管配置 → `DATASOURCE::SAE::Namespaces`（[官方定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespaces)）：无必填属性，顶层输出仅 `NamespaceIds`（标识列表）与 `Namespaces`（基础字段列表）。
    2. 已定位单目标，需要网络、应用数或发布单状态 → `DATASOURCE::SAE::Namespace`。
-   3. 目标承载既有应用、可能纳管或替换 → 先读[迁入保护专题](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)的三选一与保护机制，再配置资源。
+   3. 目标承载既有应用、可能纳管或替换 → 先读[迁入保护专题](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)的三选一与保护机制，前置检查按[查询刷新与运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)，再配置资源。
    4. 全新规划、栈内新建环境标识 → `ALIYUN::SAE::Namespace`，不经存量查询。
-   只需标识和基础字段时停在列表输出，不逐项查详情；需要列表未列出的网络或运行详情，再从 `NamespaceIds` 定位后转单项查询。列表查询依赖存量命名空间已存在，只读、不等同纳管或保护；只读盘点不必先读迁入专题。属性、刷新与输出细节见[批量盘点与迁入分流](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)。
+   只需标识和基础字段时停在列表输出，不逐项查详情；需要列表未列出的网络或运行详情，再从 `NamespaceIds` 定位后转单项查询。列表查询依赖存量命名空间已存在，只读、不等同纳管或保护；只读盘点不必先读迁入专题。
 
 - **隔离层级**：命名空间仅提供服务调用与配置推送的逻辑隔离，不是网络隔离边界：无需区分环境用默认；可共用网络的多环境同 VPC 多命名空间；需网络隔离分 VPC；跨地域分别规划。先定隔离层级，再选创建、沿用或只读。见[按隔离需求选择 SAE 命名空间隔离层级](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-levels.md)。
 
@@ -32,7 +32,7 @@ Serverless 应用引擎 SAE（Serverless App Engine）是零代码改造、自�
 ## 影响设计的关键约束
 
 - `ALIYUN::SAE::Namespace` 的 `NamespaceId`、`NamespaceName` 必填；`NamespaceId` 不允许更新，短 ID 部分仅小写英文字母或数字。控制台创建命名空间需关联 VPC，但 ROS 创建资源属性中没有 VPC 绑定字段，网络绑定在模板外处理，不要臆造属性。见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
-- `DATASOURCE::SAE::Namespace` 查询属性全部可选，官方推荐用不带地域前缀的 `NameSpaceShortId`（注意 `NameSpace` 大小写）定位；`VpcId`、`VSwitchId`、`AppCount` 等详情只能从数据源输出获取。
+- `DATASOURCE::SAE::Namespace` 查询属性全部可选，官方推荐用不带地域前缀的 `NameSpaceShortId`（注意 `NameSpace` 大小写）定位；`VpcId`、`VSwitchId`、`AppCount` 等详情只能从数据源输出获取。`RefreshOptions` 默认 `Never`，栈更新不重查；前置检查何时设 `Always` 或重查见[查询刷新与运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 - `ALIYUN::SAE::Secret` 四个属性均必填；仅 `SecretData` 允许原地更新，其余标识类属性变更须评估替换影响；可用输出仅 `SecretId` 与 `NamespaceId`。见[SAE 保密字典常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)。
 - 外部传入的属性值建参数并 `Ref` 绑定；调用方要求必填的输入不设 `Default`。参数类型跟随属性：字符串用 `String`，列表或对象用 `Json`，整数用 `Number`。资源枚举（如 `RefreshOptions` 的 `Always`/`Never`）约束属性取值，不是参数限制，未明确要求不补 `AllowedValues`。参数名可自定，属性与输出名按官方定义拼写，显式绑定优先。
 

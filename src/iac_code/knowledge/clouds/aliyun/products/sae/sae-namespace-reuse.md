@@ -16,7 +16,7 @@
 
 - `NameSpaceShortId`：短版命名空间 ID，官方推荐用法。不带地域前缀，不超过 20 个字符，仅允许小写英文字母和数字。注意拼写是 `NameSpace`（S 大写）。
 - `NamespaceId`：完整命名空间 ID。与 `NameSpaceShortId` 能否同时传入及优先级，现有摘录未覆盖，需要时查官方资源定义或 `GetResourceType`，不臆造规则。`NamespaceId` 既是查询属性也是输出属性名，按上下文区分。
-- `RefreshOptions`：资源栈更新时数据源的刷新策略。资源 schema 的 `AllowedValues` 为 `Always`、`Never`：`Never` 表示更新栈时不刷新数据源，`Always` 表示重新查询。官方定义明确默认值为 `Never`（更新栈时不刷新）；希望栈更新时拿到最新网络/发布单详情，显式设置 `Always`。该枚举约束资源属性取值；是否在参数上写 `AllowedValues`，另按调用方是否明确指定该输入的取值限制判断，见[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。
+- `RefreshOptions`：资源栈更新时数据源的刷新策略。资源 schema 的 `AllowedValues` 为 `Always`、`Never`：`Never` 表示更新栈时不刷新数据源，`Always` 表示重新查询。官方定义明确默认值为 `Never`（更新栈时不刷新）；希望栈更新时拿到最新网络/发布单详情，显式设置 `Always`。该枚举约束资源属性取值；是否在参数上写 `AllowedValues`，另按调用方是否明确指定该输入的取值限制判断，见[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。把输出用作迁入或替换前前置检查时，何时沿用、刷新或重查见[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 
 ## 同栈创建后查询的接线
 
@@ -74,6 +74,6 @@
 - 数据源查询属性全部可选，不代表可以不传任何定位条件就期望命中特定命名空间；定位单个命名空间时传入官方推荐的短 ID 或完整 ID。
 - 期望数据源“顺手创建”或纳管已有命名空间：它只读；存量命名空间改由栈管理须先按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)核实导入支持并配置删除保护，不要用创建资源接管已有 ID。
 - 目标命名空间不存在时查询无法命中，先确认标识与地域归属（可用输出 `BelongRegion` 核对）。
-- 栈更新后读到旧详情：检查 `RefreshOptions` 是否让数据源在更新时重新查询。
+- 栈更新后读到旧详情：检查 `RefreshOptions` 是否让数据源在更新时重新查询；迁入或替换前的重查要求见[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 - 把查询成功或「没有运行中发布单」当作最近一次发布成功：运行中与最近结果分开判读，见[SAE 命名空间常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。
 - 参数名与属性名混淆、约束加错输入、重复默认参数或输出引用越界：按[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)逐项检查。
