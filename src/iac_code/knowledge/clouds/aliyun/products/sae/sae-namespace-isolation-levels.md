@@ -27,7 +27,7 @@
 ## ROS 侧落地位置
 
 - **默认命名空间**：不需要 `ALIYUN::SAE::Namespace`；模板只读信息时用 `DATASOURCE::SAE::Namespace`，查询定位与输出边界见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
-- **同地域多环境新建**：每个需要栈管理的环境声明一个 `ALIYUN::SAE::Namespace`，`NamespaceId` 各不相同；`LogicalId` 仅小写英文字母或数字，可用 `Fn::Sub` 结合 `ALIYUN::Region` 生成与栈地域一致的前缀。写法、更新行为与输出边界见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
+- **同地域多环境新建**：每个需要栈管理的环境声明一个 `ALIYUN::SAE::Namespace`，`NamespaceId` 各不相同；`LogicalId` 按官方约束采用小写英文字母或数字，可用 `Fn::Sub` 结合 `ALIYUN::Region` 生成与栈地域一致的前缀。写法、更新行为与输出边界见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
 - **VPC 关联**：不在 `ALIYUN::SAE::Namespace` 的模板属性内；为不同环境绑定不同 VPC 时，关联操作在控制台或对应 API 完成，先经 `GetResourceType` 核实资源定义是否已扩展，不要在模板中臆造 `VpcId` 字段。绑定结果用 `DATASOURCE::SAE::Namespace` 的 `VpcId`、`VSwitchId`、`SecurityGroupId` 输出核对（[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)）；栈更新时需要重新读取网络详情，显式设置 `RefreshOptions` 为 `Always`（见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)）。
 - **跨地域**：ROS 中地域由部署资源栈所在地域决定，不在命名空间属性中指定；跨地域规划时为每个目标地域分别建栈，栈内默认或自定义命名空间的选择均按该地域规划；使用完整 `NamespaceId` 时其前缀按该地域规划，`GetResourceType` 摘要还列出不带前缀的短格式，归属可用数据源输出 `BelongRegion` 核对。
 - **改变组合的影响**：从共用 VPC 改为独立 VPC 涉及切换命名空间关联的 VPC。官方支持创建后切换，但切换前须先删除当前 VPC 内全部应用，因此不要把切换当作无损模板更新。承载应用的环境先用数据源输出 `AppCount`、`VpcId`、`VSwitchId` 核对存量应用与网络，替换与保护决策见[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。

@@ -27,7 +27,7 @@
 约束只加在实际承载该取值的输入上（依据[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)与[创建资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-namespace#concept-2547422)）：
 
 - 绑定到数据源 `NameSpaceShortId` 的输入：不超过 20 个字符、仅小写英文字母和数字、不带地域前缀；可在参数上用 `MaxLength: 20` 与限定小写字母数字的 `AllowedPattern` 落实。
-- 绑定到完整 `NamespaceId`（创建属性或数据源查询属性）的输入：**不适用**短版 ID 的 20 字符与小写字母数字限制。格式为 `regionId:logicalId` 或 `logicalId`（常见示例，完整规则以官方定义为准）；带地域前缀时应与资源栈地域一致，写法与更新行为见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。创建资源 logicalId 段官方仅明确字符集（小写英文字母或数字），长度上限未见官方声明，不外推数据源的 20 字符限制；未列出的约束按[SAE 资源字段核对与查询入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)核实。
+- 绑定到完整 `NamespaceId`（创建属性或数据源查询属性）的输入：**不适用**短版 ID 的 20 字符与小写字母数字限制。格式为 `regionId:logicalId` 或 `logicalId`（常见示例，完整规则以官方定义为准）；带地域前缀时应与资源栈地域一致，写法与更新行为见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。创建资源 logicalId 段官方只写明可包含小写英文字母或数字，长度上限与其他字符规则未见官方声明，不外推数据源的 20 字符限制；未列出的约束按[SAE 资源字段核对与查询入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)核实。
 - 必填性也按资源归属：创建资源的 `NamespaceId` 必填且不允许更新，`NamespaceName` 必填；数据源三个查询属性均可选。不要把创建资源的必填性套到数据源输入，也不要因数据源可选而放松创建输入。
 - 参数类型与所绑定属性的类型一致：上述标识属性均为 String，对应参数用 `String`；Map/对象或列表属性用 `Json`，整数用 `Number`，可用类型以 [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10) 为准。每个输入只属于它对应的资源属性：完整 ID 参数绑定 `NamespaceId`，短版 ID 参数绑定 `NameSpaceShortId`，不要互换，也不要把另一个资源的输入参数误用到本资源。
 
