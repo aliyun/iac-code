@@ -7,6 +7,7 @@
 ## 何时采用
 
 - **需要由栈新建并管理后端签名**：用本类型，`SignatureName`、`SignatureKey`、`SignatureSecret` 三项必填，缺一项即不满足资源定义。是否创建、输出是否生效可由 `Condition` 控制；三项必填仍按资源定义核对，写法见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
+- **已建好密钥，要让指定环境的 API 使用它**：绑定由 `ALIYUN::ApiGateway::SignatureBinding` 处理，见[绑定后端签名到 API](knowledge://clouds/aliyun/products/apigateway/bind-backend-signature-to-api.md)；本类型只创建密钥。
 - **只是读取已有实例信息或排查 ACL**：用 `DATASOURCE::ApiGateway::Instance` 只读查询（见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)、[排查已有实例的访问控制](knowledge://clouds/aliyun/products/apigateway/acl-troubleshooting.md)）；数据源不创建、不修改资源，也不返回签名，把只读查询当成签名创建会漏建签名。
 - **需要新的网关入口、规格或计费单元**：那是 `ALIYUN::ApiGateway::Instance` 的职责（见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)）；实例资源不创建后端签名，两者的输入属性与返回值互不通用。
 - **想复用或接管栈外已有签名**：官方资料只说明本类型创建后端签名，未说明接管、导入已有签名的方式；不推断「新建即接管」，须另查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-signature)与[产品指南](https://help.aliyun.com/zh/api-gateway/)。
@@ -41,7 +42,7 @@
 
 - 栈输出与下游引用取签名资源自身的 `SignatureId` 返回值，不用输入参数替代；`Ref` 的返回语义官方资料未说明，不默认其等于 `SignatureId`，需要时先核实。
 - 输出属性归属不同：`SignatureId` 属于 `ALIYUN::ApiGateway::Signature`；实例资源的 `InstanceId`、`Arn` 与数据源的 `AclId` 等分属各自类型的合法输出集（归属对比见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)），`Fn::GetAtt` 取错资源类型的字段会失败。
-- **创建成功不等于绑定或验签生效**：返回签名 ID 只说明签名已创建，不说明已绑定到任何 API/分组，也不说明后端验签通过；绑定方式与验签结果须另查[产品指南](https://help.aliyun.com/zh/api-gateway/)并以实际请求验证。
+- **创建成功不等于绑定或验签生效**：返回签名 ID 只说明签名已创建，不说明已绑定到任何 API/分组，也不说明后端验签通过；由栈建立绑定须另声明 `ALIYUN::ApiGateway::SignatureBinding`（见[绑定后端签名到 API](knowledge://clouds/aliyun/products/apigateway/bind-backend-signature-to-api.md)），验签结果须以实际请求验证并查[产品指南](https://help.aliyun.com/zh/api-gateway/)。
 
 ## 易错边界
 
@@ -52,5 +53,5 @@
 
 ## 须另查官方资料的部分
 
-- 已有签名的接管/导入、签名与 API/分组的绑定、轮换 Key/Secret 后验签是否生效：官方摘录均未说明，不推断；查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-signature)与[产品指南](https://help.aliyun.com/zh/api-gateway/)。
+- 已有签名的接管/导入、轮换 Key/Secret 后验签是否生效：官方摘录未说明，不推断；签名与 API/分组的绑定由 `ALIYUN::ApiGateway::SignatureBinding` 处理，见[绑定后端签名到 API](knowledge://clouds/aliyun/products/apigateway/bind-backend-signature-to-api.md)，其余查[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-signature)与[产品指南](https://help.aliyun.com/zh/api-gateway/)。
 - 签名与实例/分组的归属关系、配额与运行时行为不在本页推断。
