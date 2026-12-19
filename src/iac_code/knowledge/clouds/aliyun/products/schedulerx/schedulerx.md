@@ -12,11 +12,18 @@ SchedulerX 是阿里云基于 Akka 架构的分布式任务调度平台，兼容
   - 按需查阅：写入绑定与输出前核对[字段与输出](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)；单个启用开关不读多环境专题，仅比较多套环境来源时读[条件切换](knowledge://clouds/aliyun/products/schedulerx/namespace-environment-reuse.md)；仅既有模板或迁移 `Name`/`Uid` 时读[迁移](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)）。
 - `ALIYUN::SchedulerX::AppGroup`：创建承载 worker 的分组；Job 仅用 `GroupId` 绑定，不创建分组。复用前确认同属实际 Namespace 且有 worker；删除分组会使关联任务不能再执行。见[字段与输出](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-appgroup)）。
 - `ALIYUN::SchedulerX::Job`：创建任务并绑定同一 Namespace 内的 `Namespace` 与 `GroupId`；归属或类型不可原地更新时迁移；治理只在点名时声明，不主动补服务默认值。见[调度配置](knowledge://clouds/aliyun/products/schedulerx/job-configuration.md)、[框架选择](knowledge://clouds/aliyun/products/schedulerx/job-framework-selection.md)、[任务迁移](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)、[运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)（[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
-  - 子任务拉取批量 `PageSize` 是 `parallel`/`grid` 类任务的高级配置，可选、允许更新，不是所有执行方式通用；适用任务省略时按服务默认每次拉取 100 个子任务，不是无限制。默认值来源、保留默认/显式调值/不应写入的判断与调值前需确认的任务形态见[设置子任务拉取批量](knowledge://clouds/aliyun/products/schedulerx/job-subtask-pull-batch.md)。
+  - 实例并发 `MaxConcurrency`：防同一任务多实例重叠取 `1`；合法整数 `1`–`200`（含端点），`200` 是上限、不等于不限并发，`0`/负数/超上限均越界且不能表达不限；省略按官方默认 `1`，不是无并发保护。它限同时运行的实例数，与 `parallel`/`grid` 子任务并行调优（`ConsumerSize`/`DispatcherSize`/`QueueSize`）不同层。越界/省略的核实路径、参数约束写法与更新生效见[运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)的「并发上限取值决策」。
+  - 子任务拉取批量 `PageSize`：仅 `parallel`/`grid` 类任务的高级配置，不是所有执行方式通用；适用条件、默认值与省略/调值决策见[设置子任务拉取批量](knowledge://clouds/aliyun/products/schedulerx/job-subtask-pull-batch.md)。
 
 ## 查阅顺序与症状索引
 
-- 读取顺序：新建或调整 Job 先读「调度配置」，必填项、属性类型、条件配套与输出 `JobId` 已在该页核对；调用方已给出 `Namespace`/`GroupId` 且不要求创建、复用或核对归属时，不必再读命名空间专题。只做属性外部化、参数命名与类型绑定、输出引用，且不改调度语义、不选服务默认值时，该页结论已足够，不必加读治理专题，也不为未被点名的默认值查官方资料。只核实 `PageSize` 的适用条件、默认值来源或省略结论时读「设置子任务拉取批量」即可，不为默认值问题展开框架、治理、迁移或排障专题。其余按出现的决策加读一页：重试/并发/超时/告警取值→「运行治理」，开源框架名选 `JobType`→「框架选择」，既有栈更新或保留既有配置→「任务迁移」，报错或行为异常→「任务排查」。
+本页即产品入口；专题只从本页完整 `knowledge://` 链接进入，不猜测 `index.md` 等其他入口。先匹配具体问题；只有需要完整创建/调整 Job 时才读「调度配置」。
+
+- 只决定 `MaxConcurrency` 的合法边界、越界或省略结论：读「运行治理」的「并发上限取值决策」即可，不展开重试、告警或子任务拉取批量专题；问题转为一次运行内的子任务吞吐时，再读同页「子任务并行调优与实例并发的选择」。
+- 只核实 `PageSize` 的适用条件、默认值来源或省略结论：读「设置子任务拉取批量」即可，不为默认值问题展开框架、治理、迁移或排障专题。
+- 新建或调整 Job：读「调度配置」；必填项、属性类型、条件配套与输出 `JobId` 已在该页核对。只做属性外部化、参数命名与类型绑定、输出引用，且不改调度语义、不选服务默认值时，该页结论已足够，不必加读治理专题，也不为未被点名的默认值查官方资料。
+- 调用方已给 `Namespace`/`GroupId` 且不要求创建、复用或核对归属：不必读命名空间专题。
+- 其余按出现的决策加读一页：重试/并发/超时/告警取值→「运行治理」；开源框架名选 `JobType`→「框架选择」；既有栈更新、保留既有配置或直接调用 UpdateJob API→「任务迁移」；报错或行为异常→「任务排查」。
+- 参数、类型或输出错误：读对应资源的配置专题，逐资源核对调用方绑定、参数命名与 `Ref`/`Fn::GetAtt` 目标，检查是否误用另一资源的输入。
 - 栈报错，或栈成功但任务归属、运行异常：读[命名空间排查](knowledge://clouds/aliyun/products/schedulerx/namespace-troubleshooting.md)或[任务排查](knowledge://clouds/aliyun/products/schedulerx/job-troubleshooting.md)，修复后回读绑定、条件与输出，不只验证 JSON 或模板校验。
-- 参数、类型或输出错误：读对应资源的配置专题，逐资源核对调用方绑定、参数命名与 `Ref`/`Fn::GetAtt` 目标。
 - 专题按业务问题读取，事实已够即停，不扫描整个产品目录或读取全部专题。专题已标注「官方完整枚举」「已核对」的产品事实（枚举、类型、默认值）直接采用，不再在线复核同一结论；仅未覆盖、截断或冲突且影响本次结论时查官方资源文档或 ROS `GetResourceType`。来源不可达不等于不受支持：改用已核对结论并附官方链接、如实说明，不凭记忆补全。产品事实已核对不免除回答对调用方约束的逐项回读。

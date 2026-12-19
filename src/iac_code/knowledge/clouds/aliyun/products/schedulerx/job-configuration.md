@@ -12,7 +12,7 @@
 
 ## 依赖与准备
 
-- `ALIYUN::SchedulerX::Job` 的 `ExecuteMode`、`GroupId`、`JobType`、`Name`、`Namespace`、`TimeType` 为必填，输出属性为 `JobId`。
+- `ALIYUN::SchedulerX::Job` 必填属性已按官方定义核对：`ExecuteMode`、`GroupId`、`JobType`、`Name`、`Namespace` 均为 String，`TimeType` 为 integer；输出属性为 `JobId`。
 - 命名空间与应用分组先于任务确定；仅在需要选择、创建、复用或核对归属资源时，读[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)。
 - 任务载体（Java 类、脚本、HTTP 服务等）应已由目标应用分组中的 worker 提供；模板结构合法不证明这些业务对象已存在。
 - 字段全集、条件必填和当前枚举以[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)为准。本库已标注「官方完整枚举」「已核对」的类型、必填项、枚举与条件配套直接采用，无需在线复核同一结论；仅未覆盖、截断或冲突且影响本次结论的字段查官方资源文档或 ROS `GetResourceType`。官方来源不可达时，使用已核对结论并附官方链接，如实说明来源不可达，不凭记忆补全未覆盖字段。
@@ -42,13 +42,13 @@
 - 分清取值限制的来源：`AllowedValues` 只写入调用方明确列出的取值限制；`ExecuteMode`、`JobType`、`TimeType`、`Priority` 的官方枚举和 `MaxConcurrency` 1–200 等范围是资源层属性约束，用于选值与类型核对，不构成参数白名单。调用方未点名时不给参数写 `AllowedValues`，也不补 `MinValue`/`MaxValue`；点名时逐项原样写入。`NoEcho` 等元数据同样只逐项落实明确要求；`Description`、`Label`、`AssociationProperty`、`AssociationPropertyMetadata` 等参数内说明/元数据只在被点名时写入，只检查顶层 `Metadata` 会漏掉参数内多写字段。参数语法见[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，不要为套用元数据改变资源属性类型。
 - `TimeType` 必须写 integer；cron 是 `1`，不是字符串 `"cron"`。经参数传入时参数 `Type` 用 `Number`。
 - `ALIYUN::SchedulerX::Job` 的创建输出仅 `JobId`；栈内同时声明 Namespace/AppGroup 或需核对归属时，跨资源输出与同栈依赖选择见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)。不要把 Namespace/AppGroup 的输入或输出误绑到 Job 的相近属性。
-- 资源逻辑 ID 先解码调用方的指代句式：写法「业务对象名 对应 某产品的 Job」中，业务对象名才是 `Resources` 的键（资源逻辑 ID）；句尾的「Job」只用于确定 `Type: ALIYUN::SchedulerX::Job`，不是逻辑 ID，恰是最易被误当逻辑 ID 的产品类型短名。已给出业务名时按原名作逻辑 ID；只有确实未给业务名才自定可读逻辑 ID，此时也不要把属性名或输出名当逻辑 ID。参数未单独命名时按「逻辑 ID+属性原名」命名，`Fn::GetAtt` 第一项与 `Condition` 挂载的资源键也用同一逻辑 ID；交付前逐项回读参数名前缀、资源键与输出引用是否同源，发现前缀取自产品类型短名时先改为业务名再继续（[资源（Resources）](https://help.aliyun.com/zh/ros/user-guide/resources)）。
-- 输出条目的字段取舍与参数一致：取资源返回值时用实际逻辑 ID 加 Job 已核实的 `JobId`（`Fn::GetAtt` 形式），不能用输入参数、资源自身 `Ref` 或其他资源输出代替；`Condition` 只在调用方要求条件输出时写入；`Label`、`Description` 等元数据只在点名时写入。即使通用模板示例建议所有输出定义 `Label`，调用方限定「仅使用要求的字段」时也不得补写未点名的 `Label`（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
+- Job 的资源键与引用目标须同源：调用方已给业务名或资源键时按其约束核对，不把产品类型短名 `Job`、属性名或输出名误当资源键；`Fn::GetAtt` 第一项、`Condition` 挂载的资源键与输出引用指向同一 Job 资源。参数命名按调用方给定约束，未给定时不套用其他资源的输入前缀（[资源（Resources）](https://help.aliyun.com/zh/ros/user-guide/resources)）。
+- 输出取 Job 已核实的 `JobId`（`Fn::GetAtt`），不能用输入参数、资源自身 `Ref` 或其他资源输出代替；条件输出与 `Label`、`Description` 等元数据只在调用方点名时写入，不主动补齐未要求字段（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
 - 用户未要求时不要主动补齐可选字段或默认值；用户明确指定的任务形态、版本或规格必须显式写入，即使等于服务默认值。
 - 参数类型按属性在资源定义中的类型匹配，不按取值外观判断。以下常见 Job 属性已按官方属性表核对，文档不可达时据此对照，不凭记忆猜测：String：`ClassName`、`Content`、`Description`、`Parameters`、`TimeExpression`、`Calendar`、`Timezone`、`SendChannel`、`NamespaceSource`（`Calendar` 不是布尔；`Parameters` 即使承载 JSON 文本仍是 String）；Boolean：`FailEnable`、`MissWorkerEnable`、`SuccessNoticeEnable`、`TimeoutEnable`、`TimeoutKillEnable`，经参数绑定时用 `Boolean`；integer：`TimeType`、`AttemptInterval`、`ConsumerSize`、`DataOffset`、`DispatcherSize`、`FailTimes`、`MaxAttempt`、`MaxConcurrency`、`PageSize`、`Priority`、`QueueSize`、`TaskAttemptInterval`、`TaskMaxAttempt`、`Timeout`，经参数绑定时用 `Number`；map/List：`XAttrs` 是 map（对象）、`ContactInfo` 是 List（长度最大 10），经参数绑定时用 `Json`，不要因内容形似文本而写成 `String`。「对象及列表用 Json」只适用于定义本身为 map/List 的属性；反向也不要因 String 内容形似 JSON 文本而写成 `Json`，不要为套用 `NoEcho` 等元数据规则改动参数类型——类型只由资源定义决定（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
 - 属性类型与取值枚举是两个维度：`SendChannel` 在中文属性表与英文摘要中都是 String（单值字符串，不是列表），渠道取值描述被截断只影响可选取值，不影响类型结论；`Content`、`XAttrs`、`ConsumerSize` 等描述或默认值被截断时同理。本页已按官方属性表核对的类型可直接采用，只在需要未覆盖取值或两侧描述冲突时查询（[Job 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)）。
 - 资源层枚举（`ExecuteMode`、`JobType`、`TimeType`、`Priority`）与范围约束（如 `MaxConcurrency` 1–200）以官方资源定义为准；描述中出现但枚举未列的取值（如 `k8s`、`grid`）不要加入枚举。枚举与描述差异（`ExecuteMode` 未列 `grid` 而子任务高级字段提及 parallel/grid、`JobType` 与 `Content`/`XAttrs` 的 `k8s` 字样）见[开源框架任务接入与 JobType 选择](knowledge://clouds/aliyun/products/schedulerx/job-framework-selection.md)；涉及这类差异先查官方资源文档或 `GetResourceType`，不要单凭一侧推断。
-- 资源属性必填性与参数必填性分层：Job 属性表中只有「依赖与准备」列出的 6 个属性必填，其余可选；可选属性外部化后是否必传由调用方决定。要求「无默认值的必填参数」时覆盖全部外部化输入（含可选属性与 `Json` 参数），逐项不写 `Default`；无 `Default` 且创建栈时未传值会报错。ROS 参数级 `Required` 仅影响前端必填展示，不影响参数验证，不能靠补写未点名的 `Required` 表达必填；不要为可选属性编造默认值或空值，空字符串、空列表、空对象会作为实际取值下发并改变任务行为（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- 资源属性必填性与参数必填性分层：Job 属性表中只有「依赖与准备」列出的 6 个属性必填，其余可选；可选属性外部化后是否必传由调用方决定。调用方说「必填参数/必传」是对传值行为的约束：全部外部化输入（含可选属性与 `Json` 参数）逐项不写 `Default`，创建栈时未传值 ROS 即报错，必填性由此表达；这不是点名 `Required` 字段。ROS 参数级 `Required` 仅在前端体现效果，不影响参数验证，补写它不能使参数变为必填；仅当调用方明确点名该字段时才写入，否则属额外元数据，不补写；复核必填性时逐项检查无 `Default`，不把 `Required: true` 当作必填依据。不要为可选属性编造默认值或空值，空字符串、空列表、空对象会作为实际取值下发并改变任务行为（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 
 ## 官方资料
 

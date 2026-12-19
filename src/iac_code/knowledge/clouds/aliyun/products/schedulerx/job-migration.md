@@ -19,6 +19,7 @@
 - **不允许更新**：`GroupId`、`JobType`、`Namespace`、`NamespaceSource`。改挂应用分组或命名空间、更换任务类型、变更命名空间来源都属于迁移，直接修改模板中这些取值并期待原地更新生效是错误做法。
 - **允许更新**：`ExecuteMode`、`Name`、`TimeType`、`TimeExpression`，以及重试、并发、超时、告警等多数可选属性（如 `MaxAttempt`、`AttemptInterval`、`MaxConcurrency`、`Timeout`、`FailEnable`）。本文未逐项覆盖的属性以官方属性表当前「允许更新」列为准，证据不全时查官方文档或 ROS `GetResourceType`，不要按「多数属性允许更新」推断个别字段，也不要按属性是否必填或控制台能否编辑来推断可更新性。
 - 「允许更新」只说明修改该属性不会触发资源替换，不构成修改授权：允许变更的字段不等于本次要变更的字段，未被本次请求点名的既有属性，无论是否允许更新，都属于必须原样保留的既有配置。
+- **直接调用 UpdateJob API 不同于 ROS 栈最小差异更新**：官方 [UpdateJob](https://help.aliyun.com/en/schedulerx/schedulerx-serverless/developer-reference/api-schedulerx2-2019-04-30-updatejob) 提示，更新定时任务时对应参数的原有配置不会自动保留，须先调用 `GetJobInfo` 取得目标既有配置，再按实际需求配置参数。只改 `MaxConcurrency`、重试或告警等字段时，也不要只传被改字段而假定其余配置自动保留；ROS 栈更新仍按本页最小差异规则保护模板既有属性。
 
 ## 最小差异编辑规则
 
@@ -45,4 +46,5 @@
 ## 官方资料
 
 - [`ALIYUN::SchedulerX::Job` 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)
+- [UpdateJob API](https://help.aliyun.com/en/schedulerx/schedulerx-serverless/developer-reference/api-schedulerx2-2019-04-30-updatejob)
 - [SchedulerX 产品文档](https://help.aliyun.com/zh/schedulerx/)

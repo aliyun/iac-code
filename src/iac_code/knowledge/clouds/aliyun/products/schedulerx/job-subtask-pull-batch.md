@@ -32,7 +32,7 @@
 
 - 把默认 100 误解为「无限制」或「通用参数」是最常见错误；省略不等于关闭批量，也不等于该参数对所有执行方式生效。
 - 不要把 `PageSize` 与任务级并发 `MaxConcurrency`、子任务重试 `TaskMaxAttempt`/`TaskAttemptInterval` 混为同一层级；前者控制每次拉取数量，后者分别控制实例并发与子任务重试，见[任务运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)。
-- `ConsumerSize` 默认值在当前依据中不完整，`PageSize` 的官方约束列为空、未给取值范围或上下限；不要补造默认值，也不要把 `MaxConcurrency` 的 `1`–`200` 或 `QueueSize` 的默认 `10000` 当作 `PageSize` 的边界。未覆盖项查官方资源文档或 ROS `GetResourceType`。
+- `ConsumerSize` 的 ROS 摘要默认值不完整，CreateJob API 默认值与范围核对见[任务运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)；`PageSize` 的官方约束列为空、未给取值范围或上下限。不要补造默认值，也不要把 `MaxConcurrency` 的 `1`–`200` 或 `QueueSize` 的默认 `10000` 当作 `PageSize` 的边界。未覆盖项查官方资源文档或 ROS `GetResourceType`。
 - 模板声明或校验通过不等于云端已按该批量运行；实际拉取行为以控制台配置与任务运行记录核实，不承诺未验证的吞吐或云端效果。
 
 ## 官方资料
