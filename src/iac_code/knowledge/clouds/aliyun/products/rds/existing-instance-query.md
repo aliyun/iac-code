@@ -101,6 +101,6 @@
 
 ## 排查顺序与易错边界
 
-校验或引用失败时按序核对：① `Type` 为完整 `DATASOURCE::RDS::DBInstance` 且声明在 `Resources` 下，没有自造的顶层 `DataSources` 段；② `DBInstanceId`、`RefreshOptions` 的类型（均 `String`，单值不声明 `Json`）、取值与调用方明确绑定，参数名按调用方约定而非属性名，必填由无 `Default` 表达而非 `Required: true`，不添加调用方未要求的参数字段，也不因业务场景词引入其他产品资源或其输入；③ 每个 `Fn::GetAtt` 的第一项是资源逻辑 ID（不是实例 ID、输出名或参数名），第二项是该类型官方返回属性，不借用其他 ROS 类型的属性名。静态核对无误后再查 `RefreshOptions` 对更新后取值的影响或网络、权限；完整属性与枚举查官方资源页或 `GetResourceType`，临时失败按产品入口查证顺序处理。
+校验或引用失败时按序核对：① `Type` 为完整 `DATASOURCE::RDS::DBInstance` 且声明在 `Resources` 下，没有自造的顶层 `DataSources` 段；② `DBInstanceId`、`RefreshOptions` 的类型（均 `String`，单值不声明 `Json`）、取值与调用方明确绑定，参数名按调用方约定而非属性名，必填由无 `Default` 表达而非 `Required: true`，不添加调用方未要求的参数字段，也不因业务场景词引入其他产品资源或其输入；③ 每个 `Fn::GetAtt` 的第一项是资源逻辑 ID（不是实例 ID、输出名或参数名），第二项是该类型官方返回属性，不借用其他 ROS 类型的属性名。静态核对无误后再查 `RefreshOptions` 对更新后取值的影响或网络、权限；完整属性与枚举查官方资源页或 `GetResourceType`。
 
 其余易错点：把查询成功等同于可继续下游配置，或直接比较磁盘用量与总存储（先按「查询成功后的条件判定」分支与换算）；查询结果不符或栈更新后属性未变（核对 `DBInstanceId` 指向与 `RefreshOptions`）；把 `IncrementSourceDBInstanceId` 有值直接判定为只读或灾备（见「选择输出字段」）；输出全部字段（只选下游需要的属性，避免暴露不必要的实例详情）。

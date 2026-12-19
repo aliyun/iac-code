@@ -2,13 +2,6 @@
 
 RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、PostgreSQL 和 MariaDB，容灾、备份恢复、监控与弹性伸缩由平台负责。ROS 可创建实例、账号、数据库、授权与 AD 域配置，也可只读引用既有实例。按场景读对应小节，细节在同目录专题按需打开。 [云数据库RDS简介](https://help.aliyun.com/zh/rds/product-overview/what-is-apsaradb-rds-what-is-apsaradb-rds)
 
-## 查证顺序与资源选择
-
-- 选型闭合在调用方点名的产品、对象与操作（创建/只读查询）内；「流水线、交付、发布、暂停」等流程词只描述调用方业务，不新增资源或输入，也不为这些流程词检索或阅读其他云产品页面。只读查询既有实例只声明 `DATASOURCE::RDS::DBInstance`；要创建并由资源栈管理生命周期才用 `ALIYUN::RDS::DBInstance`。
-- 输入、必填项、允许更新与返回属性以本页与专题已核实的官方结论为准，逐类型区分、不套用其他类型；只有未覆盖或存疑字段才查官方定义（`GetResourceType` 或 schema 页）。调用方要求「按官方定义」填写或核对时，已覆盖项直接满足该要求，无需再确认。动态可售、变配范围与运行态以产品 API 和购买页为准。
-- 按「主入口对应资源小节 → 该小节专题 → 官方定义」的顺序查证：先读本页判断覆盖情况，再只为未覆盖字段检索，不要在任何批次（含读完本页或专题之后）对已覆盖类型发起确认性检索。本页与专题已明确所需类型、必填输入、参数类型及返回或引用方式时，停止扩展检索，不再抓取已覆盖类型的 ROS 定义页、通用模板页、其他产品或同类资源定义；官方链接用于溯源与未覆盖细节。
-- 文档或元数据查询临时失败（含域名解析失败）时，已读资料足够则据其继续，未覆盖项标注未核实；不反复重查或重试，不改用其他产品的定义填补，也不据此判定类型或 API 不支持。
-
 ## 新建实例与规格、存储、IO 选型
 
 `ALIYUN::RDS::DBInstance` 创建实例，生命周期由资源栈管理；复用既有实例改用下方只读数据源。必填 `Engine`、`EngineVersion`、`DBInstanceClass`、`DBInstanceStorage`（GB）、`SecurityIPList`（IP 白名单）；MariaDB 须 `VSwitchId`。完整属性见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance)。
@@ -25,11 +18,11 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 账户类型与权限
 
-`MasterUserType: Super` 超级账户已有全部数据库的全部权限，无需 `ALIYUN::RDS::AccountPrivilege`；`Normal` 普通账户须用它逐库授权。
+`ALIYUN::RDS::Account` 的 `AccountType` 影响授权选型：默认 `Normal` 普通账号须用 `ALIYUN::RDS::AccountPrivilege` 逐库授权；`Super` 高权限账号是否免授权按引擎与建库顺序核实，不默认跨引擎套用。随实例创建的主账号类型是 `ALIYUN::RDS::DBInstance` 的 `MasterUserType`，不要与 `AccountType` 混用。同栈新建库与账号时依赖写在哪个资源、指向谁，既有绑定如何核实，以及按引擎选权限，见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [DBInstance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance)
 
 ## 数据库账号与库
 
-`ALIYUN::RDS::Account` 在实例上创建数据库账号，依赖 `DBInstanceId`，账号名与密码由调用方参数传入，勿在输出暴露密码。`ALIYUN::RDS::Database` 在实例下创建数据库，依赖实例 ID，按引擎选 `CharacterSetName`。两者可绑定既有实例（数据源返回的 `DBInstanceId`）或同栈实例；同栈授权按下方依赖顺序。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
+`ALIYUN::RDS::Account` 在实例上创建数据库账号，依赖 `DBInstanceId`，账号名与密码由调用方参数传入，勿在输出暴露密码。`ALIYUN::RDS::Database` 在实例下创建数据库，依赖实例 ID，按引擎选 `CharacterSetName`。两者可绑定既有实例（数据源返回的 `DBInstanceId`）或同栈实例。同栈授权时的 Database 依赖要求见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
 
 ## 既有 RDS SQL Server 实例接入 AD 域
 
@@ -42,4 +35,4 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 通过 ROS 为数据库账号授权
 
-`ALIYUN::RDS::AccountPrivilege` 为普通账号逐库授权，必填 `DBInstanceId`、`AccountName`、`DBName`、`AccountPrivilege`（均字符串），账号与数据库须先就绪。权限值须按目标实例引擎选择，PostgreSQL 还须核对存储形态；组合不匹配时改选该分支允许值，支持范围不明时先核实，不能跨引擎套用。多库配对、选值条件与不匹配排查、同栈 `DependsOn` 顺序见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
+`ALIYUN::RDS::AccountPrivilege` 为普通账号逐库授权。同栈同时新建 `ALIYUN::RDS::Database` 与 `ALIYUN::RDS::Account` 并授权时，须在 Database 资源的 `DependsOn` 中指定对应 Account 资源；授权资源引用账号与库不能替代该依赖。绑定既有库或账号先核实已存在且与授权目标一致，不照搬同栈依赖；仅声明授权资源时不触发该约定，不新增依赖或虚构创建资源。权限值按目标实例引擎选择，PostgreSQL 还须核对存储形态。必填绑定、参数声明、多库配对、变更边界与排查见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
