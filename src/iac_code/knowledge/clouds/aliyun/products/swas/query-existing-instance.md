@@ -31,9 +31,11 @@ Properties:
 
 - 标识与生命周期：`InstanceId`、`InstanceName`、`RegionId`、`ResourceGroupId`、`Uuid`、`CreationTime`、`ExpiredTime`、`BusinessStatus`、`Status`、`ChargeType`、`DisableReason`、`DdosStatus`。
 - 配置与归属：`PlanId`、`PlanType`、`Combination`、`ResourceSpec`、`ImageId`、`Image`、`Disks`、`NetworkAttributes`、`Tags`。
-- 地址：`PublicIpAddress`、`InnerIpAddress`。
+- 地址：`PublicIpAddress`、`InnerIpAddress`。新建目标迁移时，连同 `NetworkAttributes` 以源、目标实例各自最新回读值做地址对照，下游引用切换见[新建实例迁移的地址对照与切流](knowledge://clouds/aliyun/products/swas/migration-address-cutover.md)。
 
 其中 `InstanceId`、`PublicIpAddress`、`Status`、`PlanId`、`ImageId`、`ResourceGroupId` 常用于输出或下游资源配置；完整字段结构以[资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-swas-instance)为准。
+
+本页输入与返回属性名已按上述资源定义核对，编写模板时优先直接采用；何时才需要查官方资源定义或 `GetResourceType`、远端资料不可用时怎么处理，见入口的“资料查阅顺序”：[轻量应用服务器产品指南](knowledge://clouds/aliyun/products/swas/swas.md)。
 
 ## 放行下游引用前的可用性核对
 
@@ -70,7 +72,7 @@ Outputs:
 ## 常见配置故障
 
 - 资源声明位置：数据源资源与创建类资源一样写在模板的 `Resources` 段，ROS 模板顶层没有 `Datasources` 段；数据源除作用是查询外，引用、依赖、更新等能力与普通资源相同，放进其他顶层段会让资源不被识别。见[数据源资源](https://help.aliyun.com/zh/ros/user-guide/data-source-resources)与[ROS 模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)。
-- 查询失败或查错实例：核对 `Properties.InstanceId` 是否显式绑定提供 SWAS 实例 ID 的 `String` 参数或值；不要把环境开关、交付标志等控制类参数误绑到该属性，也不要误用其他资源的输入属性。
+- 查询失败或查错实例：核对 `Properties.InstanceId` 是否显式绑定提供 SWAS 实例 ID 的 `String` 参数或值；不要把环境开关、交付标志等控制类参数误绑到该属性，也不要误用其他资源的输入属性。本类型 `InstanceId` 是必填的单个 `String`，批量数据源的 `InstanceIds` 是可选的实例 ID 列表，类型与必填性都不同，不能互换，见[按条件批量查询已有实例](knowledge://clouds/aliyun/products/swas/batch-query-instances.md)。
 - 类型或输出错误：本类型是只读查询，输入仅 `InstanceId` 与 `RefreshOptions`；`Fn::GetAtt` 只能取资源定义列出的返回属性，不套用创建类资源或其他数据源的属性名，也不把返回字段写进 `Properties` 输入。
 - 查询结果与控制台不一致：先确认 `RefreshOptions` 是否仍为默认 `Never`（见上文刷新说明），再核对实例 ID 与部署地域是否正确；仍不符时在控制台或用 `SWAS-OPEN` 查询接口核实实例实际状态，再下结论。
 

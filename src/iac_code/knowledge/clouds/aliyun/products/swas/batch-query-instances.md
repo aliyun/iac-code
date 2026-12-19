@@ -73,6 +73,7 @@ Outputs:
 ## 易错边界
 
 - 输入属性 `InstanceIds` 是筛选范围，返回属性 `InstanceIds` 是命中实例的 ID 列表；二者同名但角色不同，引用时确认取的是 `Fn::GetAtt` 返回值。
+- 顶层 `Fn::GetAtt` 只能取 `InstanceIds` 或 `Instances`；`PublicIpAddress`、`InnerIpAddress`、`NetworkAttributes` 等是 `Instances` 元素内的字段，不是本类型的顶层返回属性，按顶层返回属性引用会报输出错误。迁移做源、目标地址对照需要单台公网/内网地址时，用查到的 ID 另建 `DATASOURCE::SWAS::Instance` 读取，见[新建实例迁移的地址对照与切流](knowledge://clouds/aliyun/products/swas/migration-address-cutover.md)。
 - 筛选条件组合越严格，命中越少，可能没有实例匹配。按索引取 `Instances` 元素或让下游消费结果前，先确认目标地域确有匹配实例，避免引用不存在的元素。
 - `PlanType` 是套餐类型分类，不是具体套餐 ID；确定 `PlanId` 仍需按地域查询套餐列表，见[套餐与镜像查询](knowledge://clouds/aliyun/products/swas/availability.md)。
 - `Stopped` 是停止、`Disabled` 是不可用，排查时不要混用。
