@@ -1,6 +1,6 @@
 # SAE 命名空间查询刷新与迁移前运行态复核
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，与[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)配套：迁入分支由产品入口单点分流；本页决定前置检查用的查询结果何时可信、何时刷新、何时重新核实。单项查询定位、属性可选性与完整输出列表见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)，发布单状态判读见[SAE 命名空间常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，与[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)配套：迁入分支由产品入口单点分流；本页决定前置检查用的查询结果何时可信、何时刷新、何时重新核实。单项查询定位、属性可选性与完整输出列表见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)，发布单状态判读见[SAE 命名空间常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。若排查场景是更换标识后盘点仍见旧目标，先完成本页刷新判断，再转[SAE 命名空间换标识后盘点仍见旧目标的条件排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)。
 
 ## 何时采用
 

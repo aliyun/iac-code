@@ -18,8 +18,6 @@ Serverless 应用引擎 SAE 是零代码改造、自适应弹性的应用全托�
 | 栈内管理，仅调整名称或描述 | 保持 `NamespaceId` 不变，按 `NamespaceName`、`NamespaceDescription` 的可更新属性走栈更新；不导入、不新建替换。见[名称、描述与标识短段约束分流](knowledge://clouds/aliyun/products/sae/sae-namespace-name-id-constraints-and-change.md)。 |
 | 已由栈管理，必须更换 `NamespaceId`（含短段或地域前缀变化） | `NamespaceId` 不允许更新，用 `ALIYUN::SAE::Namespace` 新建替换；先核对应用与网络影响并保护旧资源。见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。 |
 
-两类数据源只返回查询时点事实，不导入、不纳管、不提供删除保护；单项查询可返回 `AppCount`、`LastChangeOrderStatus`、`VpcId` 等详情，导入防误删与替换前复核由迁入专题承载。
-
 ## ConfigMap 选型条件
 
 - 已确定目标命名空间，且需要由 ROS 栈创建并持续维护键值配置：用 `ALIYUN::SAE::ConfigMap`；创建必填、命名与更新边界见[SAE 命名空间配置项：选型与变更条件](knowledge://clouds/aliyun/products/sae/sae-configmap-selection-and-change.md)。
@@ -28,7 +26,7 @@ Serverless 应用引擎 SAE 是零代码改造、自适应弹性的应用全托�
 ## 资源导航
 
 - `ALIYUN::SAE::ConfigMap`：在指定命名空间内创建并维护键值配置实例，依赖已确定的目标命名空间；选型与变更条件见[SAE 命名空间配置项：选型与变更条件](knowledge://clouds/aliyun/products/sae/sae-configmap-selection-and-change.md)。
-- `ALIYUN::SAE::Namespace`：创建并管理命名空间；`NamespaceId`、`NamespaceName` 必填，`NamespaceId` 不可更新，`NamespaceName`、`NamespaceDescription` 可更新，仅输出 `NamespaceId`。名称、描述与标识短段的约束归属及变更分流见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)与[约束分流](knowledge://clouds/aliyun/products/sae/sae-namespace-name-id-constraints-and-change.md)。
+- `ALIYUN::SAE::Namespace`：创建并管理命名空间；`NamespaceId`、`NamespaceName` 必填，`NamespaceId` 不可更新，`NamespaceName`、`NamespaceDescription` 可更新，仅输出 `NamespaceId`。名称、描述与标识短段的约束归属及变更分流见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)与[约束分流](knowledge://clouds/aliyun/products/sae/sae-namespace-name-id-constraints-and-change.md)。换标识后盘点仍见旧目标读[条件排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)。
 - `DATASOURCE::SAE::Namespace`：只读查询单个命名空间，不接管生命周期；输出含网络、应用数与发布单状态。见[复用与查询](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
 - `DATASOURCE::SAE::Namespaces`：只读批量盘点，顶层输出为 `NamespaceIds` 与 `Namespaces`；列表转单目标唯一匹配见[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)。
 - `ALIYUN::SAE::Secret`：在命名空间内创建保密字典，常用于私有镜像仓库鉴权。见[保密字典排查](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)。
@@ -43,4 +41,4 @@ Serverless 应用引擎 SAE 是零代码改造、自适应弹性的应用全托�
 - 已定位单目标读[复用与查询](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)；批量列表转单个 `NamespaceId`，或下游把 `NamespaceIds`、`Namespaces` 当单标识、引用列表项字段而报错时，先读[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)；均不预读导入、运行态、排障或字段核对专题。
 - 参数校验、属性接线或引用报错时才读[参数绑定与输出核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)；正常接线以命中专题为准。
 - 已核实结论直接使用；字段未覆盖、截断、版本差异或冲突才读[字段核对入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)。抓取失败不重试，仍不足标记未确认。
-- 需发布单判读写[故障排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)；迁入前刷新复核读[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)；准备执行导入才读[导入操作细节](knowledge://clouds/aliyun/products/sae/sae-namespace-ros-import-procedure.md)。
+- 需发布单判读写[故障排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)；迁入前刷新复核读[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)；准备执行导入才读[导入操作细节](knowledge://clouds/aliyun/products/sae/sae-namespace-ros-import-procedure.md)。换标识后盘点或查询仍见旧目标读[换标识后旧目标排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)。

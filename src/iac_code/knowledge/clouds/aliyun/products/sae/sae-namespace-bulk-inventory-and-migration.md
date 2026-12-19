@@ -36,7 +36,7 @@
 
 对 `NamespaceIds` 中的每个目标，先用 `NamespaceId` 确认对象身份，不要用名称代替标识；再用 `Namespaces` 中的官方字段核对名称、描述、租户、地域等基础信息。未命中时按「待新建或需人工盘点」处理，不要因未列出而推断资源不存在。
 
-清单本身不执行导入或保护；需要接管配置的目标先回到[SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)完成单点分流，导入、替换与 `DeletionPolicy: Retain` 要求见[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。把输出用作迁入或替换前判断时，按[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)确认结果新鲜度。
+清单本身不执行导入或保护；需要接管配置的目标先回到[SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)完成单点分流，导入、替换与 `DeletionPolicy: Retain` 要求见[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。把输出用作迁入或替换前判断时，按[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)确认结果新鲜度。更换 `NamespaceId` 后清单仍见旧目标时，先按[SAE 命名空间换标识后盘点仍见旧目标的条件排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)区分旧快照、未真正换标识、保留结果与下游旧引用。
 
 ## 易错边界
 

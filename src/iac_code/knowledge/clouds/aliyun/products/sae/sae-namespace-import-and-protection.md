@@ -30,6 +30,7 @@
 - 误把改 ID 当原地更新的典型后果：以为只是改标识，实际触发新建/替换；旧命名空间若因此被替换或移出模板、且未设 `Retain`，承载应用的存量资源会进入删除路径，应用环境面临中断风险。
 - 命名空间承载应用并关联 VPC：控制台文档要求切换关联 VPC 前先删除当前 VPC 内全部应用（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)），替换或改绑网络会波及存量应用与网络绑定。
 - 动手前核对：用 `DATASOURCE::SAE::Namespace` 输出检查 `AppCount`、`VpcId`、`VpcName`、`VSwitchId`、`VSwitchName`、`SecurityGroupId`（[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)）。`AppCount` 不为 0 时先规划应用迁移或清理，再执行替换或网络变更。核对值要贴近动作时点：数据源默认 `RefreshOptions: Never`，栈更新不重查，栈内旧输出不能当作当前无应用或无运行中发布单的证据，刷新与重查见[SAE 命名空间查询刷新与迁移前运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
+- **换后复核**：更新后盘点或查询仍见旧目标时，不直接判替换失败；先按[SAE 命名空间换标识后盘点仍见旧目标的条件排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)区分旧快照、未真正换标识、保留结果与下游旧引用，未核实应用与网络影响前不删除旧目标。
 
 ## 易错边界
 

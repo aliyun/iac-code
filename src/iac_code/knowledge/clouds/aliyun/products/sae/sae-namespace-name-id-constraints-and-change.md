@@ -21,7 +21,7 @@
 ## 变更分流：先比对标识，再处理显示信息
 
 1. **仅改名称或描述**：`NamespaceName`、`NamespaceDescription` 允许更新，修改模板属性后走栈更新；这不是标识变更，不应因此更换 `NamespaceId`、新建或导入。`DeletionPolicy: Retain` 只管删除或移除，不冻结这两项可更新属性。
-2. **标识必须变化**：短段或地域前缀变化都会形成新的 `NamespaceId`；该属性不允许更新，模板换 ID 指向新建/替换路径。先核对应用与网络影响，并按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)保护旧资源。
+2. **标识必须变化**：短段或地域前缀变化都会形成新的 `NamespaceId`；该属性不允许更新，模板换 ID 指向新建/替换路径。先核对应用与网络影响，并按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)保护旧资源。换后盘点仍见旧目标时，先按[SAE 命名空间换标识后盘点仍见旧目标的条件排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)分流。
 3. **尚未确认现值或对象**：先回[SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)分流到数据源查询，再决定是否更新。
 
 ## 参数校验落点
