@@ -14,7 +14,7 @@
 
 - `ProjectIdentifier` 是官方属性表唯一必填属性；资源 schema `AllowedPattern` 为 `^[a-zA-Z][a-zA-Z0-9_]{2,27}$`：字母开头，总长 3–28，可含字母、数字和下划线。官方文字描述曾称可字母或数字开头；常规创建满足 schema 正则即可，仅目标环境校验失败时再查当前定义。标识不可更新，创建前确定。
 - `ProjectName` 是显示名，长度 3–28；`ProjectDescription` 最长 80；二者未提供时回落到 `ProjectIdentifier`。不可混用两个长度约束，二者均不可更新。
-- `ProjectMode` 允许 `2`（简单工作空间模式，官方默认值）与 `3`（标准工作空间模式）；业务指定模式时显式写入，即使等于默认值；未指定时不添加可选字段。该字段不可更新。
+- `ProjectMode` 允许 `2`（简单工作空间模式，官方默认值）与 `3`（标准工作空间模式）；业务指定模式时显式写入，即使等于默认值；未指定时不添加可选字段。该字段不可更新。首次创建前按环境隔离与发布流程选择模式，见[选择 DataWorks 工作空间模式](knowledge://clouds/aliyun/products/dataworks/workspace-mode.md)。
 - `DisableDevelopment` 控制 Development 角色：`false` 为启用且为官方默认值，`true` 为禁用；不可更新。
 - `IsAllowDownload` 控制 DataStudio 查询结果下载；当前 ROS schema 为 Boolean，用 `true`/`false`，默认 `true`。中文资源页曾以 `1`/`0` 描述，属文档差异，不要据此写整数。有明确管控要求时显式写入；不可更新。
 - `ResourceGroupId` 指定工作空间所在资源组，ROS 侧不可更新。官方创建文档区分任务运行使用的 DataWorks 资源组与阿里云资源管理中的资源分组，见[创建工作空间](https://help.aliyun.com/zh/dataworks/user-guide/create-a-workspace)；ROS 属性映射未明确，传值或比对前按当前资源定义与环境核对是哪一种 ID。资源组应已存在或由同栈对应资源创建；先核对资源组资源类型的输出与依赖，不假设 Project 能创建资源组。需要把资源组绑定到工作空间时另按[工作空间与资源组关联](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md)选择独立关联关系；不得仅凭同名 `ResourceGroupId` 推断本字段与关联输入等价。
