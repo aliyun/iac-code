@@ -17,7 +17,7 @@
 - `ProjectMode` 允许 `2`（简单工作空间模式，官方默认值）与 `3`（标准工作空间模式）；业务指定模式时显式写入，即使等于默认值；未指定时不添加可选字段。该字段不可更新。
 - `DisableDevelopment` 控制 Development 角色：`false` 为启用且为官方默认值，`true` 为禁用；不可更新。
 - `IsAllowDownload` 控制 DataStudio 查询结果下载；当前 ROS schema 为 Boolean，用 `true`/`false`，默认 `true`。中文资源页曾以 `1`/`0` 描述，属文档差异，不要据此写整数。有明确管控要求时显式写入；不可更新。
-- `ResourceGroupId` 指定工作空间所在资源组，ROS 侧不可更新。官方创建文档区分任务运行使用的 DataWorks 资源组与阿里云资源管理中的资源分组，见[创建工作空间](https://help.aliyun.com/zh/dataworks/user-guide/create-a-workspace)；ROS 属性映射未明确，传值或比对前按当前资源定义与环境核对是哪一种 ID。资源组应已存在或由同栈对应资源创建；先核对资源组资源类型的输出与依赖，不假设 Project 能创建资源组。
+- `ResourceGroupId` 指定工作空间所在资源组，ROS 侧不可更新。官方创建文档区分任务运行使用的 DataWorks 资源组与阿里云资源管理中的资源分组，见[创建工作空间](https://help.aliyun.com/zh/dataworks/user-guide/create-a-workspace)；ROS 属性映射未明确，传值或比对前按当前资源定义与环境核对是哪一种 ID。资源组应已存在或由同栈对应资源创建；先核对资源组资源类型的输出与依赖，不假设 Project 能创建资源组。需要把资源组绑定到工作空间时另按[工作空间与资源组关联](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md)选择独立关联关系；不得仅凭同名 `ResourceGroupId` 推断本字段与关联输入等价。
 - `Tags` 创建时最多 20 个；每项用 `Key`（必填）与 `Value`，路径为 `Properties.Tags[].Key` 与 `Properties.Tags[].Value`，不是资源顶层属性。官方属性表标注列表可更新但 `Key`/`Value` 子字段不可更新，不能据此推断任意合并、增删或原地编辑；列表更新语义与变更集核对见迁移专题。
 
 ## 参数承载与类型
@@ -33,7 +33,7 @@
 
 - Project 可独立声明；本目录未核实其必须依赖其他 DataWorks 资源。资源组等配套资源各自按 schema 建立真实依赖，不虚构 Project 与 Route 的直接属性关联。
 - 按条件创建或跳过 Project 时，资源与读取其属性的输出使用同一条件，避免资源被跳过后输出仍尝试取属性；通用条件写法见[ROS 条件（Conditions）语法](https://help.aliyun.com/zh/ros/user-guide/conditions)。
-- 工作空间 ID 输出名存在文档差异：ROS `GetResourceType` 摘要、离线中文摘录与[英文资源定义](https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-dataworks-project)返回值表列 `Id`；当前中文资源定义返回值表与中英文官方示例使用 `ProjectId`。两者均指工作空间 ID。已核对摘要支持 `Id` 时优先用 `Id`，不照抄官方示例的属性名；既有模板已指定且属性名在已核实返回清单内时保留。摘要未覆盖、与既有模板冲突、版本差异或部署后输出报错时，查目标环境当前 schema。
+- 工作空间 ID 输出名存在文档差异：ROS `GetResourceType` 摘要、离线中文摘录与[英文资源定义](https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-dataworks-project)返回值表列 `Id`；当前中文资源定义返回值表与中英文官方示例使用 `ProjectId`。两者均指工作空间 ID。已核对摘要支持 `Id` 时优先用 `Id`，不照抄官方示例的属性名；既有模板已指定且属性名在已核实返回清单内时保留。供资源组关联引用时还须满足关联 `ProjectId` 的 Integer 约束，见[工作空间与资源组关联](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md)。摘要未覆盖、与既有模板冲突、版本差异或部署后输出报错时，查目标环境当前 schema。
 - 其余可用输出包括 `ProjectIdentifier`、`EnvTypes`、`IsDefault`、`ProtectedMode`、`ResidentArea`、`SchedulerMaxRetryTimes`、`SchedulerRetryInterval`、`TablePrivacyMode`；它们是创建返回的只读输出，不要写入 `Properties` 以期改配。`ProtectedMode` 与栈删除保护、资源删除策略的区别见迁移专题。
 - 上述返回清单属于创建型 Project；改用只读查询类资源时另行核对返回属性，不互相套用。
 - 输出工作空间 ID 用 `Fn::GetAtt` 读取创建返回的 ID 属性，不用 `Ref` 指向资源自身代替 ID，也不用输入 `ProjectIdentifier` 回显代替 ID；`Ref` 对 Project 的返回语义未在已核实摘要中给出，依赖前先查当前 schema。
