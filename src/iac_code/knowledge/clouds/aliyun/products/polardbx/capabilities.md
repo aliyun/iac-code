@@ -10,8 +10,8 @@
 - **显式绑定优先**：调用方写明“某标识符对应某产品的某资源”时，该标识符就是资源逻辑 ID，不是输出名或跨栈导出名；逻辑 ID、由其派生的参数名与下游 `Ref`/`Fn::GetAtt` 目标都保持该显式绑定，不整体改名。模板内部引用能解析不等于符合显式绑定。
 - **点名未给取值仍是外部输入**：调用方写“另传属性”而未给取值时建立一一对应参数，不因 schema 可选而省略，也不改成字面量；只有调用方给出固定取值，或官方默认值已核实且任务允许使用默认，才写字面量。该规则不改变官方可选性、默认值或刷新语义。
 - **命名**：参数名按资源逻辑 ID 直接拼接属性原名，保留属性原名的拼写与大小写、不另加下划线等分隔符（逻辑 ID `<LogicalId>` 承载 `DrdsDatabaseName` 即 `<LogicalId>DrdsDatabaseName`）。命名约定已给出时，参数名由此唯一确定。
-- **类型**：取所绑属性的官方类型——`DrdsDatabaseName`、`RefreshOptions` 为 String，`DbInstanceIsCreating` 为 Boolean，`InstDbName`、`RdsInstance` 为 Json（列表内容仍按官方结构逐项自查）。通用的 Json/`NoEcho` 规则只作用于实际为该类型的参数，不据此把专用参数改成 Json。
-- **参数键只写点名项**：除 `Type` 外的 `NoEcho`、`AllowedValues`、`Default`、`Required`、`Description` 都要能在调用方需求中找到明确依据；说明参数用途或取值含义不等于点名 `Description`。“无默认值的必填参数”由不写 `Default` 表达，不写 `Default` 即必填；官方模板语法中 `Required` 默认 `true`，仅前端显示、不影响参数验证，故“必填参数”“无默认值”仍不写 `Required`，仅点名该键时才写。`NoEcho` 官方仅 String 参数支持（`Password` 为 String，可用），只按点名且实际为该类型写入；在 `InstDbName`、`RdsInstance` 对应的 Json 参数上设置属官方声明范围之外的用法，是否生效或报错以目标环境为准，调用方明确要求时按约定写入、不扩散到其他参数。
+- **类型**：取所绑属性的官方类型——`DrdsDatabaseName`、`RefreshOptions` 为 String，`DbInstanceIsCreating` 为 Boolean，`InstDbName`、`RdsInstance` 为 Json（列表内容仍按官方结构逐项自查）。Json 只用于承载官方 List/对象结构，不据此把专用参数改成 Json；`NoEcho` 只影响显示，不改变参数类型。
+- **参数键只写点名项**：除 `Type` 外的 `NoEcho`、`AllowedValues`、`Default`、`Required`、`Description` 都要能在调用方需求中找到明确依据；说明参数用途或取值含义不等于点名 `Description`。“无默认值的必填参数”由不写 `Default` 表达，不写 `Default` 即必填；官方模板语法中 `Required` 默认 `true`，仅前端显示、不影响参数验证，故“必填参数”“无默认值”仍不写 `Required`，仅点名该键时才写。`NoEcho` 只按点名写入，用于把值显示为星号，不改变类型，`Json` 参数可按点名开启（[ROS 模板参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）；`Confirm` 才仅 String 支持且要求 `NoEcho: true`。`InstDbName`、`RdsInstance` 被点名开启时照写，不扩散，也不追加 `Confirm`。
 - **必填范围**：本页两个 DrdsDB 资源中，创建资源唯一必填字段是 `DrdsInstanceId`，数据源唯一必填输入是 `DrdsDatabaseName`，“补齐全部必填”到此即止；其余字段按调用方点名传入，未点名的可选字段不补齐。
 
 ## 绑定前核对清单
