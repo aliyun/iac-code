@@ -20,7 +20,7 @@
 - 中国内地条件：官方同段说明，地域选择中国内地（`Region` 为 `ChineseMainland`）时，**服务部署与数据处理均在中国内地**。有数据不出境等驻留要求时，该条件本身就是选型依据。
 - 非中国内地边界（未核实）：官方正文只给出中国内地条件，未说明 `OutsideChineseMainland` 的服务部署与数据处理位置，也未给出对应合规结论；**不得据此推断其处理位置或合规性**。确需该结论时查官方资源文档、WAF 官方数据处理与合规说明或官方支持，确认前标为未核实。
 - 组合判断：`Region` 不能只按源站位置分组理解。源站位置分组规则见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)「地域分组」；源站位置与数据驻留要求指向不同取值时，先确认合规要求与官方地域说明再定 `Region`，不要假定满足其一即满足其二。上述地域条件出自 `ApiSecurity` 描述，不要推广为其他防护模块或全部地域的数据处理承诺。
-- 关联影响：`ApiSecurity`、`Region` 在官方属性表中均标注不允许更新，开启授权或更换数据处理地域不能假定为栈内原地调整（见购买专题「结构、输出与更新行为」）；开启 API 安全的包年包月实例暂不支持控制台自助退订（见购买专题「退订与关闭边界」）。
+- 关联影响：`ApiSecurity`、`Region` 在官方属性表中均标注不允许更新，开启授权或更换数据处理地域不能假定为栈内原地调整（见[WAF 3.0 实例模板属性与输出核对](knowledge://clouds/aliyun/products/waf/waf-instance-template.md)）；开启 API 安全的包年包月实例暂不支持控制台自助退订（见购买专题「退订与关闭边界」）。
 
 ## 容量扩展（integer）
 
@@ -43,4 +43,4 @@
 - 布尔模块开关与数值容量是不同属性：不能用容量数值代替开关，也不能只开开关就假定容量已扩展。
 - 把 schema 的取值范围当作免费额度：范围外的取值会被校验拒绝，范围内的用量按计费规则结算；版本内含额度先查[版本功能对比](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/editions)。
 - 把 `LogService` 与 `LogStorage` 混为一谈，或把旧版 string 型 `LogStorage` 的取值写进 WAF3。
-- 各属性的更新行为见购买专题（官方属性表标注全部属性不允许更新）；其余未覆盖的默认值与完整语义用 ROS `GetResourceType`（`ResourceType` 传 `ALIYUN::WAF3::Instance`）或官方资源文档核对，不据摘录推断缺失细节。
+- 各属性的更新行为见[WAF 3.0 实例模板属性与输出核对](knowledge://clouds/aliyun/products/waf/waf-instance-template.md)（官方属性表标注全部属性不允许更新）；其余未覆盖的默认值与完整语义用 ROS `GetResourceType`（`ResourceType` 传 `ALIYUN::WAF3::Instance`）或官方资源文档核对，不据摘录推断缺失细节。

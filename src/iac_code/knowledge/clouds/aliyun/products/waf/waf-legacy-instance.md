@@ -2,7 +2,7 @@
 
 返回 [Web应用防火墙（WAF）产品入口](knowledge://clouds/aliyun/products/waf/waf.md)。
 
-本页仅用于维护或核对存量旧版 WAF 模板。WAF 2.0 已于 2022-10-31 公测结束后停止新购（[官方公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/waf-3-0-released-and-waf-2-0-end-of-sale)），实际新购使用 `ALIYUN::WAF3::Instance`，见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)（下称购买专题）；ROS 资源仍描述创建操作，不代表产品恢复销售。维护或排查旧版模板通常只需本页与产品入口；仅 WAF3 新购、复用或需对照两代时才读购买专题。按入口分诊归因后，模板侧看「属性体系与资源依赖」「存量预付费续费周期」「存量模板的输入核对」「跨版本同名字段差异」，账号与售卖侧看「与 WAF 3.0 的关系」，地域不符看「存量模板的地域核对」。
+本页仅用于维护或核对存量旧版 WAF 模板。WAF 2.0 已于 2022-10-31 公测结束后停止新购（[官方公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/waf-3-0-released-and-waf-2-0-end-of-sale)），实际新购使用 `ALIYUN::WAF3::Instance`，见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)（下称购买专题）；复用已有 WAF3 实例见[WAF 3.0 实例复用与栈生命周期](knowledge://clouds/aliyun/products/waf/waf-instance-reuse.md)，模板字段与输出见[WAF 3.0 实例模板属性与输出核对](knowledge://clouds/aliyun/products/waf/waf-instance-template.md)。ROS 资源仍描述创建操作，不代表产品恢复销售；维护或排查旧版模板通常只需本页与产品入口。按入口分诊归因后，模板侧看「属性体系与资源依赖」「存量预付费续费周期」「存量模板的输入核对」「跨版本同名字段差异」，账号与售卖侧看「与 WAF 3.0 的关系」，地域不符看「存量模板的地域核对」。
 
 ## 与 WAF 3.0 的关系
 
@@ -48,7 +48,7 @@
 - 外部输入以调用方对本资源的显式绑定为准：`Properties` 的 `Ref` 与下游 `Fn::GetAtt` 都指向本资源实际逻辑 ID，逐项核对参数类型与引用对应本资源属性，不得复用 `ALIYUN::WAF3::Instance` 的输入；只改 `Resources` 键而遗漏参数或输出引用是常见错误。
 - 仅供 `Conditions` 使用的条件/交付开关参数不是业务属性输入，业务属性的 `Ref` 不得指向这类开关；取值是否合法按该属性自身约束判断。
 - 套餐对照与取值说明不自动构成 `Parameters` 的 `AllowedValues`：官方资源文档中的取值、范围、单位与默认值描述资源属性，用于核对业务取值合法性，不自动镜像进参数定义；`AllowedValues` 只写调用方逐项指定的取值限制，调用方未列出具体取值时，不要因官方存在枚举或离散取值列表就补写。确实要限制 `PackageCode` 时用上述五个完整代码，不是中文档位或 WAF3 的 `WafVersion`；范围、单位和默认值不能转换为离散枚举。
-- 参数命名、默认值与元数据按调用方要求及[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对。「无默认值的必填参数」由省略 `Default` 表达：创建资源栈时未传值且未定义默认值，ROS 即报错；`Required` 仅影响控制台前端必填展示，不参与参数校验，不能替代省略 `Default`。调用方要求「无默认值的必填参数」时，参数定义只写其要求的字段（如 `Type` 与指定的 `AllowedValues`），不要额外添加 `Required` 等未要求字段。WAF3 侧输入绑定与字段类型分组见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)「结构、输出与更新行为」。
+- 参数命名、默认值与元数据按调用方要求及[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对。「无默认值的必填参数」由省略 `Default` 表达：创建资源栈时未传值且未定义默认值，ROS 即报错；`Required` 仅影响控制台前端必填展示，不参与参数校验，不能替代省略 `Default`。调用方要求「无默认值的必填参数」时，参数定义只写其要求的字段（如 `Type` 与指定的 `AllowedValues`），不要额外添加 `Required` 等未要求字段。WAF3 侧输入绑定与字段类型分组见[WAF 3.0 实例模板属性与输出核对](knowledge://clouds/aliyun/products/waf/waf-instance-template.md)。
 
 ## 输出属性
 
