@@ -9,7 +9,7 @@
 | 业务目标 | 采用 | 判断要点 |
 | --- | --- | --- |
 | 需要由本栈创建 DSW 所属的 PAI 工作空间 | `ALIYUN::PAI::Workspace` | 工作空间是成员登记与 DSW 实例归属的协作单元；复用已有还是同栈创建按生命周期所有权选择，创建前定稿项与字段约束见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。 |
-| 把用户加入 PAI 工作空间，或排查加入后仍看不到 DSW 开发机 | `ALIYUN::PAI::Member` | 登记成功不等于可见、可见不等于已授权；先核对成员与开发机同属一个工作空间，再核对角色列表与预期一致，最后查可见性。仍异常，或需核对字段约束、输入绑定、输出与启用条件时，读[排查成员加入后看不到 DSW 开发机](knowledge://clouds/aliyun/products/pai/troubleshoot-member-dsw-visibility.md)；该资源用于添加用户到工作空间，不是只读查询。 |
+| 把用户加入 PAI 工作空间，或排查加入后仍看不到 DSW 开发机 | `ALIYUN::PAI::Member` | 登记前先判别对象：工作空间创建者已自动成为负责人且该角色不可删除，不靠再登记取得负责人身份；受邀协作的 RAM 用户先按官方成员名单核对，未登记才按预期完整角色列表登记。判别与名单核对方式见[判别 PAI 工作空间成员登记对象](knowledge://clouds/aliyun/products/pai/identify-workspace-member-registration-targets.md)。登记成功不等于 DSW 可见或授权；配置与排查见[排查成员加入后看不到 DSW 开发机](knowledge://clouds/aliyun/products/pai/troubleshoot-member-dsw-visibility.md)。该资源用于添加用户到工作空间，不是只读查询。 |
 | 栈外已有成员要改由资源栈维护角色 | `ALIYUN::PAI::Member` | 先按官方工作空间成员管理入口核对现有用户、工作空间与完整角色基线，并判别资源栈是否应拥有这条成员关系；接管、角色覆盖与删栈后果未确认前，不把新建登记当作迁移完成，也不承诺保护既有成员。字段更新边界与未知服务行为见[迁移已有 PAI 工作空间成员到资源栈](knowledge://clouds/aliyun/products/pai/migrate-existing-workspace-member-to-stack.md)。 |
 | 需要注册业务签名，并由资源栈登记注册结果 | `ALIYUN::PAIPlugin::Signature` | 名称与申请说明须创建前定稿，创建成功不等于已生效；输入绑定、输出与生效边界见[注册 PAI 业务签名](knowledge://clouds/aliyun/products/pai/register-pai-signature.md)。 |
 | 需要新的交互式建模环境，并由资源栈管理实例生命周期 | `ALIYUN::PaiDswApi::Instance` | 创建前确定规格、镜像与实例名三项必填输入，工作空间归属不允许更新；网络、数据集、标签等按业务需要选配，见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。 |
