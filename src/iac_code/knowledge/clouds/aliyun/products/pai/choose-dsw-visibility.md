@@ -16,12 +16,11 @@
 ## 误选后果
 
 - 个人开发机误设 `PUBLIC`：可见范围从“自己及管理员”扩大到工作空间所有用户，个人实验环境被全员看到。
-- 设 `PRIVATE` 后误以为普通协作者可见：`PRIVATE` 下普通工作空间用户看不到实例；需要普通成员可见时应选 `PUBLIC`。
-- 把 `PRIVATE` 理解为“仅自己可见”也不准确：管理员仍在可见范围内。
+- 设 `PRIVATE` 后误以为普通协作者可见：需要普通成员可见时应选 `PUBLIC`；把 `PRIVATE` 理解为“仅自己可见”也不准确，管理员仍在可见范围内。
 
 ## PUBLIC 的边界
 
-- `PUBLIC` 的“公开”限定在工作空间所有用户范围内，不等于公网开放；不能据此推断实例访问入口对互联网可达。`Accessibility` 不表达网络可达性；实例访问入口是否公网可达属于网络与访问入口的服务行为，当前官方摘录未给出判定依据，需要确认时查[PAI 官方文档](https://help.aliyun.com/zh/pai/)，不要从 `Accessibility` 取值或 `UserVpc` 配置推断公网开放。
+- `PUBLIC` 的“公开”限定在工作空间所有用户范围内，不等于公网开放，`Accessibility` 也不表达网络可达性。实例访问入口是否公网可达属于网络与访问入口的服务行为，当前官方摘录未给出判定依据，需要确认时查[PAI 官方文档](https://help.aliyun.com/zh/pai/)，不要从 `Accessibility` 取值或 `UserVpc` 配置推断公网开放。
 - 该属性不表达角色授权：不要从 `PUBLIC` 或 `PRIVATE` 推断成员角色、权限变化或授权结果，也不要用它替代工作空间成员授权；成员角色与权限管理查[PAI 官方文档](https://help.aliyun.com/zh/pai/)，本组页面不推断授权规则。
 - 需要确认“自己及管理员”“所有用户”具体覆盖哪些成员时，查工作空间成员与管理员名单，不要从 `Accessibility` 取值反推：同栈创建的工作空间可读 `ALIYUN::PAI::Workspace` 的 `AdminNames`（管理员账户名称列表）与 `Users`（用户列表）输出（[工作空间资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-pai-workspace)）；栈外工作空间按[PAI 官方文档](https://help.aliyun.com/zh/pai/)的工作空间成员管理查询。名单只说明协作对象，`Accessibility` 不会改变名单、角色或授权。
 - 可见范围以实例归属的工作空间为边界；`WorkspaceId` 的选择与更新限制见[创建与配置 PAI-DSW 实例](knowledge://clouds/aliyun/products/pai/create-dsw-instance.md)。未指定 `WorkspaceId` 时的归属行为不能从可见性取值推断，不要虚构默认工作空间。
@@ -34,8 +33,5 @@
 
 ## 容易踩的坑
 
-- 把 `PUBLIC` 当公网开放或角色授权，或把 `PRIVATE` 当“仅自己可见”。
-- 把成员加入工作空间当作开发机已可见或已授权；成员登记核对与分层排查见[排查成员加入后看不到 DSW 开发机](knowledge://clouds/aliyun/products/pai/troubleshoot-member-dsw-visibility.md)。
-- 推断未设置时的默认值；官方资料未给出，保持未知。
-- 试图用数据源修改可见性：数据源只读，`RefreshOptions` 只控制查询刷新时机；可见性调整属于创建资源的属性更新。
-- 把 `Accessibility` 写成数据源输入：数据源必填输入只有 `InstanceId`，可见性只能在创建资源上配置。
+- 成员加入工作空间后仍看不到开发机：属成员登记与可见性的分层排查，见[排查成员加入后看不到 DSW 开发机](knowledge://clouds/aliyun/products/pai/troubleshoot-member-dsw-visibility.md)。
+- 在数据源侧配置或修改可见性：数据源只读，必填输入只有 `InstanceId`，`Accessibility` 不是数据源输入；`RefreshOptions` 只控制查询刷新时机，可见性调整属于创建资源的属性更新。

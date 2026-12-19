@@ -28,7 +28,7 @@
 
 - `EnvironmentVariables`：环境变量键值对。只放非敏感配置；密钥、令牌等凭据应由应用的密钥管理方案提供，不在模板正文或栈输出中暴露。
 - `Labels`：用户自定义标签，列表项字段为 `Properties.Labels[*].Key` 与 `Properties.Labels[*].Value`。已核实键值约束：`Key` 长度 1–128 个字符，`Value` 长度 0–128 个字符；两者均不能以 `aliyun` 或 `acs:` 开头，不能包含 `http://` 或 `https://`。用标签做归属或成本分摊标记时先按该约束校验取值，不要沿用其他产品宽松的标签习惯写入 `acs:` 前缀或 URL 形式的键值。
-- `Accessibility`：工作空间内可见性，可选且允许更新，已核实取值为 `PUBLIC` 与 `PRIVATE`。两值协作范围、误选后果与默认值边界见[选择 PAI-DSW 工作空间内可见性](knowledge://clouds/aliyun/products/pai/choose-dsw-visibility.md)；业务未明确要求共享或私有可见性时不主动添加。
+- `Accessibility`：工作空间内可见性，可选；两值语义、误选后果、默认值边界与是否主动添加的判断见[选择 PAI-DSW 工作空间内可见性](knowledge://clouds/aliyun/products/pai/choose-dsw-visibility.md)。
 - `SaveImage`：布尔值，`true` 表示保存环境后关闭实例，`false` 表示保存环境后不关闭实例。希望保存环境后继续用同一台开发机时选 `false`，希望保存即停机时选 `true`；仅在业务明确要求该运维语义时配置。官方摘录未给出默认值，保持未知。
 
 ## 创建前定稿与后续可改
