@@ -4,7 +4,7 @@
 
 ## 名称规则
 
-`CallbackName`（string，必填）：回调名称，不超过 20 个字符，允许中文、英文、数字、下划线（`_`）。与 `BizTypeName`（不超过 32 字符、不含中文，见[业务场景专题](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)）是两组独立规则，不得互套。
+`CallbackName`（string，必填）：回调名称，不超过 20 个字符，允许中文、英文、数字、下划线（`_`）。与 `BizTypeName`（不超过 32 字符、不含中文，见[业务场景专题](knowledge://clouds/aliyun/products/aligreen/biztype-scenario.md)）、`AuditCallbackName` 是三组独立规则，不得互套：审计回调名称的官方约束列为「无」，长度与字符集限制未核实，不能把这里的 20 字符与字符集规则搬过去（见[变更审计回调与既有配置保护](knowledge://clouds/aliyun/products/aligreen/auditcallback-change-migration.md)）。
 
 ## 决定通知范围
 
