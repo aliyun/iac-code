@@ -2,7 +2,7 @@
 
 返回 [Web应用防火墙（WAF）产品入口](knowledge://clouds/aliyun/products/waf/waf.md)。
 
-本页适用于用 `ALIYUN::WAF3::Instance` 在栈内新建实例、或在已有实例的账号中部署栈时，确定计费、版本、订阅时长、地域分组与复用策略。维护旧版 `ALIYUN::WAF::Instance` 模板（停售、共存升级、套餐代码与跨版本差异）只需[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)，不必读完本页。防护模块与容量扩展见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)。属性依据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)。
+本页适用于用 `ALIYUN::WAF3::Instance` 在栈内新建实例、或在已有实例的账号中部署栈时，确定计费、版本、订阅时长、付款与续费开关、地域分组与复用策略。维护旧版 `ALIYUN::WAF::Instance` 模板（停售、共存升级、套餐代码与跨版本差异）只需[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)，不必读完本页。防护模块与容量扩展见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)。属性依据[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)。
 
 ## 计费方式：PayType（string，必填）
 
@@ -15,11 +15,19 @@
 - [Agentic WAF 发布公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/waf-agentic-waf-release-notice)：自 2026-11-13 18:00（UTC+8）起，新购包年包月实例统一为 Agentic WAF，按版本以固定月总价购买、不可拆分；包年包月基础版停止新购、入口下线，存量实例可继续使用或按需升级至对应 Agentic WAF 版本；存量按量付费实例统一升级为 Agentic WAF，新增能力（Agentic 防护规则与 AI Engine）按 Credit 与 SeCU 计量。新购包年包月栈不要把 `WafVersion` 默认写成 `Basic`；schema 仍接受某枚举或属性组合，不代表当前可购，售卖状态以公告与售卖页为准。
 - 各版本内含 QPS 与域名额度差异大（常见示例：高级版版本内 2000 QPS、5 个域名；企业版版本内 5000 QPS、10 个域名），扩展容量前先按[版本功能对比](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/editions)核对对应版本额度，不要按 schema 范围上限估算免费额度。
 
-## 订阅时长与支付（包年包月场景）
+## 订阅时长：Period 与 PeriodUnit（包年包月场景）
 
 - `Period`（integer）× `PeriodUnit`（string）必须匹配：`PeriodUnit` 为 `Month` 时 `Period` 取 1、3、6；为 `Year` 时取 1、2、3。schema 对 `Period` 的 AllowedValues [1, 2, 3, 6] 是两种单位的并集，不是任意组合都合法（如 Month × 2 非法）。
 - `PeriodUnit` 官方默认值 `Month`（AllowedValues：`Month`、`Year`）；需要订阅时长时显式给出单位与时长，不要依赖默认值省略。
-- `AutoPay`（boolean）：是否自动支付订单，官方 schema 默认值 `false`。`AutoRenew`（boolean）：预付费实例是否自动续费，仅适用包年包月场景。
+
+## 长期订阅的付款与续费选择（AutoPay × AutoRenew）
+
+何时采用：新购 `PayType: Subscription` 且计划跨订阅周期长期使用时，把「是否自动付款」与「是否到期自动续费」作为两个独立决策逐项取值；购买时长组合见上节。官方语义（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)）：
+
+- `AutoPay`（boolean）：是否自动付款。`true` 自动付款，`false` 不自动付款。
+- `AutoRenew`（boolean）：是否到期自动续费。`true` 到期自动续费，`false` 到期不续费。
+- 两项不可互相替代：付款与到期续费是两个行为，开启 `AutoPay` 不等于到期会续费，开启 `AutoRenew` 也不等于费用自动支付；长期使用分别核对两项取值，不能只设其一并假定另一项随之生效。
+- 未核实边界：官方摘录未给出两项默认值、`PayAsYouGo` 场景是否适用，以及不自动付款或不自动续费时的订单与到期后续状态；不要据摘录推断，需确认时查官方资源文档或 ROS `GetResourceType` 完整定义。
 
 ## 地域分组：Region（string，必填）
 
@@ -35,11 +43,7 @@
 
 ## 计费功能调整对属性的影响
 
-沙箱触发、解除与「保护阈值还是弹性 QPS」的排查取舍见[WAF 3.0 实例沙箱与流量高峰排查](knowledge://clouds/aliyun/products/waf/waf-instance-sandbox.md)；本页保留计费调整与购买边界。[官方计费功能调整公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/announcement-notice-on-adjustments-to-waf-billing-features)（自 2026-05-28 00:00:00 起逐步对新购与存量用户生效）：
-
-- 包年包月：弹性后付费 QPS 默认开启且不支持手动关闭；实际 QPS 超出已购规格（版本内 QPS 与扩展 QPS 之和）时产生后付费账单，未超出则不受影响。
-- 按量付费：流量计费保护阈值功能取消，统一按实际 QPS 生成账单；QPS 超用进入沙箱的机制取消，统一设定最高保障水位（中国内地 100,000 QPS、非中国内地 50,000 QPS）。
-- schema 仍保留 `ElasticQps`（integer，范围 0–60000）与 `TrafficBillingProtectionThreshold`（integer，范围 1000–100000）。模板中仍声明这些属性时按 schema 范围核对，但不要假设阈值仍能封顶账单、或弹性 QPS 仍可手动关闭；当前计费行为以公告与官方文档为准。
+[官方计费功能调整公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/announcement-notice-on-adjustments-to-waf-billing-features)（自 2026-05-28 00:00:00 起逐步对新购与存量用户生效）：包年包月弹性后付费 QPS 默认开启且不可手动关闭，实际 QPS 超出已购规格（版本内 QPS 与 `QpsExtension` 之和）时产生后付费账单；按量付费取消流量计费保护阈值与 QPS 超用沙箱机制，统一按实际 QPS 出账并设定最高保障水位（中国内地 100,000 QPS、非中国内地 50,000 QPS）。schema 仍保留 `ElasticQps`（0–60000）与 `TrafficBillingProtectionThreshold`（1000–100000），声明时按范围核对，但不要假设阈值仍能封顶账单、或弹性 QPS 仍可手动关闭；沙箱触发与解除语义、当前口径核对见[WAF 3.0 实例沙箱与流量高峰排查](knowledge://clouds/aliyun/products/waf/waf-instance-sandbox.md)。
 
 ## 退订与关闭边界
 
@@ -55,12 +59,12 @@
 - 属性类型分组（官方 schema 已核实部分，非完整属性表）：string 为 `PayType`、`Region`、`PeriodUnit`、`WafVersion`；integer 为 `Period`、`LogStorage`、`QpsExtension`、`ElasticQps`、`AdditionalProtectionNodes`、`DomainsExtension`、`ExclusiveIPAddress`、`TrafficBillingProtectionThreshold`；boolean 为 `ApiSecurity`、`AutoPay`、`AutoRenew`、`BotWebProtection`、`BotAppProtection`、`FraudDetection`、`IgnoreExisting`、`IntelligentLoadBalancing`、`LogService`。经参数传入时参数 `Type` 与属性类型一致：boolean 用 `Boolean`、integer 用 `Number`、string 用 `String`，不要用 `String` 承载开关或把布尔写成 `Number`（参数语法见[官方 Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。未列出的属性按官方资源文档或 `GetResourceType` 核对，不据本分组推断完整属性表。
 - 已确认可用输出仅 `InstanceId`，后续防护配置可从本实例资源读取该输出，例如 `{"Fn::GetAtt": ["<WAF3实例资源>", "InstanceId"]}`。实例状态等只读信息按对应查询接口自身支持的返回属性核对，不能当作本创建资源的输出属性。
 - 外部输入按调用方对 `ALIYUN::WAF3::Instance` 的显式绑定与命名规则核对：`Properties` 的 `Ref` 与下游 `Fn::GetAtt` 都指向本资源实际逻辑 ID/输出，逐项核对参数类型与下游引用均对应本资源属性，不要复用旧版 `ALIYUN::WAF::Instance` 的输入或只读查询返回项。仅供 `Conditions` 使用的条件/交付开关参数不是业务属性输入，业务属性的 `Ref` 不得指向这类开关。
-- 「无默认值的必填参数」中 `Required` 与 `Default` 的区别见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)「存量模板的输入核对」。调用方要求「仅使用指定字段」时，参数定义只写其要求的字段（如 `Type` 与指定的 `AllowedValues`），不要额外添加 `Required` 等未要求字段；该约束不豁免模板格式骨架，顶层 `ROSTemplateFormatVersion`（必选，当前 `2015-09-01`）仍须保留（[官方模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)）。「指定的取值限制用 AllowedValues」指调用方逐项列出的限制，不是把官方 schema 约束镜像进参数：调用方未列出具体取值时，不要仅因官方定义存在枚举/范围就补写 `AllowedValues`（官方约束用于核对业务取值合法性，不改写参数定义）；仅当调用方明确要求覆盖官方完整枚举时，才按 schema 完整 AllowedValues 核对。
+- 「无默认值的必填参数」由省略 `Default` 表达：创建栈时未传入且无默认值，ROS 即报错；`Required` 仅影响控制台前端必填展示、不参与参数校验，不要为表达必填而添加。参数定义只写调用方要求的字段（如 `Type` 与指定的 `AllowedValues`）；顶层 `ROSTemplateFormatVersion`（必选，`2015-09-01`）仍须保留（[官方 Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)、[官方模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)）。
 - 官方属性表对全部属性（含 `PayType`、`Region`、`Period`、`PeriodUnit`、`AutoPay`、`FraudDetection`、`IgnoreExisting`、`LogStorage` 等）均标注「允许更新：否」。不要假设变更配置可通过栈内更新完成；调整配置前查官方属性表或 ROS `GetResourceType` 确认处理方式（如是否触发替换或中断）。
 
 ## 易错边界与失败归因
 
 分诊顺序见[产品入口](knowledge://clouds/aliyun/products/waf/waf.md)，本页只列 WAF3 侧归因：
 
-- 模板侧（改模板）：`Region` 填部署地域 ID、`Period` 与 `PeriodUnit` 组合非法、必填 `PayType`/`Region` 缺失、混入旧版属性、输出取非 `InstanceId` 属性或把只读查询返回项当创建输出、假设属性可栈内原地更新，按上文对应小节修正。
-- 账号与售卖侧（先处理存量或复用）：`IgnoreExisting` 为 `false` 时账号已有实例触发唯一性报错、新购 `WafVersion: Basic` 被拒、同账号 2.0 与 3.0 共存冲突（见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)）；改字段名或重试无效，唯一性报错是复用信号。`IgnoreExisting: true` 时被忽略的已有实例不随栈更新、删除。
+- 模板侧（改模板）：`Region` 填部署地域 ID、`Period` 与 `PeriodUnit` 组合非法、必填 `PayType`/`Region` 缺失、混入旧版属性、把 `AutoPay` 与 `AutoRenew` 当同一开关、输出取非 `InstanceId` 属性或把只读查询返回项当创建输出、假设属性可栈内原地更新，按上文对应小节修正。
+- 账号与售卖侧（先处理存量或复用）：`IgnoreExisting` 为 `false` 时账号已有实例触发唯一性报错、新购 `WafVersion: Basic` 被拒、同账号 2.0 与 3.0 共存冲突（见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)）；改字段名或重试无效，唯一性报错是复用信号。
