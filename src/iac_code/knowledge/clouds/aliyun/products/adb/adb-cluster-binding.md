@@ -1,6 +1,6 @@
 # 关联 AnalyticDB 集群与账号依赖
 
-本页是 [云原生数据仓库 AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的集群依赖专题，适用于 `ALIYUN::ADB::Account`（数仓版 MySQL 集群）与 `ALIYUN::ADBLake::Account`（湖仓版集群）。账号字段取值见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)；是否可跨引擎或跨形态复用见[确认 AnalyticDB 账号适用边界](knowledge://clouds/aliyun/products/adb/adb-account-scope.md)；存量变更与迁移保护见[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)。
+本页是 [云原生数据仓库 AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的集群依赖专题，适用于 `ALIYUN::ADB::Account`（数仓版 MySQL 集群）与 `ALIYUN::ADBLake::Account`（湖仓版集群）。账号字段取值见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)；是否可跨引擎或跨形态复用见[确认 AnalyticDB 账号适用边界](knowledge://clouds/aliyun/products/adb/adb-account-scope.md)；存量变更与迁移保护见[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)；湖仓账号与资源组的关联是独立绑定资源，前置对象与职责见[为 AnalyticDB 湖仓账号绑定资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。
 
 ## 复用已有集群还是同栈创建
 
@@ -13,10 +13,11 @@
 - `DBClusterId` 是两类账号资源的必填依赖，指向目标集群；湖仓版还须用 `Engine` 表达目标引擎，数仓版没有 `Engine` 属性。
 - 目标集群形态与账号资源不一致时，不能通过改账号属性弥补。跨形态迁移需要改用匹配的资源类型，并按[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)保护授权与连接。
 - 普通账号创建后仍需按产品权限模型授权；账号资源不包含数据库级授权项，也不负责创建 Spark 作业资源组或连接配置。
+- 湖仓账号要与资源组关联时，另建 `ALIYUN::ADBLake::ResourceGroupAccountBinding`：集群、资源组与账号都是前置对象，绑定不创建它们，也不替代账号授权；字段与输出见[为 AnalyticDB 湖仓账号绑定资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。
 
 ## 敏感输入与缺失约束
 
-- 密码属敏感输入，应经参数传入并避免硬编码或回显；账号名与密码取值规则见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)。调用方要求必填参数时，参数保持无 `Default`；未点名 `Required` 时不要自动添加 `Required: true`，它只是控制台展示标记（[ROS 参数属性说明](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- 密码属敏感输入，应经参数传入并避免硬编码或回显；账号名与密码取值规则见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)。调用方要求「必填」「无默认值」参数时，用不写 `Default` 表达：官方参数属性说明写明，创建资源栈时未传入指定值且无默认值即报错。`Required` 虽描述为「设定参数是否必填」，但同一官方说明指出它仅在前端体现效果、不影响参数的验证，不是必填开关；调用方说「必填参数」不等于点名 `Required` 字段，未逐字要求或既有模板未包含时不要补写 `Required: true`（[ROS 参数属性说明](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 - 必填性、枚举、长度与字符约束在官方 schema 或产品文档中未覆盖时，不凭记忆或跨资源类比补齐；查询入口见目标资源 schema（[数仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account)、[湖仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
 - 集群资源自身的网络、规格、计费与可用区选择不在本页范围，用前查对应官方产品文档。
 

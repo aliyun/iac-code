@@ -1,10 +1,11 @@
 # 为 AnalyticDB 集群创建数据库账号
 
-本页是 [云原生数据仓库 AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号操作专题，覆盖 `ALIYUN::ADB::Account`（数仓版 MySQL 集群）与 `ALIYUN::ADBLake::Account`（湖仓版集群）。是否适用于目标引擎先确认：产品级生态兼容不等于本页账号资源可跨引擎使用，判定见[确认 AnalyticDB 账号适用边界](knowledge://clouds/aliyun/products/adb/adb-account-scope.md)。必填集合与可用 `Fn::GetAtt` 输出见主入口核心选型；集群依赖与输入边界见[关联 AnalyticDB 集群与账号依赖](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。其他部署模式的条件必选项依对应资源定义核对，不凭摘录推断完整约束。
+本页是 [云原生数据仓库 AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号操作专题，覆盖 `ALIYUN::ADB::Account`（数仓版 MySQL 集群）与 `ALIYUN::ADBLake::Account`（湖仓版集群）。是否适用于目标引擎先确认：产品级生态兼容不等于本页账号资源可跨引擎使用，判定见[确认 AnalyticDB 账号适用边界](knowledge://clouds/aliyun/products/adb/adb-account-scope.md)。必填集合与可用 `Fn::GetAtt` 输出见主入口核心选型；集群依赖与输入边界见[关联 AnalyticDB 集群与账号依赖](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)；账号创建后需要与湖仓资源组关联时，绑定是独立资源，判定见[为 AnalyticDB 湖仓账号绑定资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。其他部署模式的条件必选项依对应资源定义核对，不凭摘录推断完整约束。
 
 ## 普通账号还是高权限账号
 
 - `AccountType` 合法值只有 `Normal`（普通/标准账号）与 `Super`（特权/超级账号），两类资源的 `AllowedValues` 一致（[数仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)、[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
+- 资源组绑定不改变账号类型选择：官方绑定资源说明数据库普通账号与高权限账号均可作为绑定对象；绑定职责与前置对象见[为 AnalyticDB 湖仓账号绑定资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。
 - 高权限账号一个集群只能创建一个，可管理所有普通账号和数据库、断开任意普通账号的连接，相当于 MySQL 的 root；普通账号一个集群最多 256 个，需手动授予指定数据库权限，不能断开其他普通账号的连接（[创建数据库账号](https://help.aliyun.com/zh/analyticdb/analyticdb-for-mysql/user-guide/create-database-accounts)）。业务读写用 `Normal`；需要精细化权限管理时用一个 `Super` 做管理、多个 `Normal` 承载业务并逐一授权，不规划多个高权限账号。
 - 同一篇产品文档把高权限账号的创建与管理限定在控制台；数仓版普通账号通过 SQL 创建，企业版、基础版与湖仓版集群可用 SQL 或控制台。用 ROS 编排 `Super` 前先确认目标集群形态与资源文档支持该组合，不据产品文档的渠道说明反推 ROS 能力，也不据 ROS 属性存在就认定云端一定接受。
 - 数仓版 `AccountType` 可选，已核实来源未给出服务端默认值，不要假定默认是 `Normal` 或 `Super`，需要确定类型时显式写入；湖仓版必填，漏写会在模板校验阶段失败。

@@ -1,6 +1,6 @@
 # 确认 AnalyticDB 账号适用边界
 
-本页是 [云原生数据仓库 AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号适用边界专题，用于在复用既有数据库账号模板前判断目标引擎与集群形态。官方总览说明 AnalyticDB 兼容 MySQL、PostgreSQL 与 Spark 生态（[AnalyticDB 产品文档](https://help.aliyun.com/zh/analyticdb/)）；这是产品能力描述，ROS 账号资源的适用范围由具体资源定义决定，不能从产品级兼容推导。字段必填、命名、密码、账号类型与引擎取值见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)；集群依赖与输入边界见[关联 AnalyticDB 集群与账号依赖](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)。
+本页是 [云原生数据仓库 AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号适用边界专题，用于在复用既有数据库账号模板前判断目标引擎与集群形态。官方总览说明 AnalyticDB 兼容 MySQL、PostgreSQL 与 Spark 生态（[AnalyticDB 产品文档](https://help.aliyun.com/zh/analyticdb/)）；这是产品能力描述，ROS 账号资源的适用范围由具体资源定义决定，不能从产品级兼容推导。字段必填、命名、密码、账号类型与引擎取值见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)；集群依赖与输入边界见[关联 AnalyticDB 集群与账号依赖](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)；湖仓账号创建后需要与资源组关联时，另见[为 AnalyticDB 湖仓账号绑定资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。
 
 ## 判定顺序
 
