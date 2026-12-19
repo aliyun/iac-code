@@ -11,6 +11,14 @@
 - **选择视频直播**：核心需求是实时推流和观看。点播面向已上传和处理的内容库，实时直播场景不要通过接入 VOD 存储来实现（[视频直播](https://help.aliyun.com/zh/live/)）。
 - **只读取已接入存储**：存储已经属于点播，模板只需要输出或引用 `GroupId`、`StorageUsage`、`StorageAcl` 等信息时，用只读的 `DATASOURCE::VOD::Storage`（[资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-vod-storage)）。输入、依赖、刷新策略与返回属性见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
 
+## 点播系统 Bucket 与 OSS 自有 Bucket
+
+确定使用点播后，存储有两种来源，只有自有 Bucket 才需要 `ALIYUN::VOD::Storage`（[存储管理](https://help.aliyun.com/zh/vod/user-guide/manage-vod-storage-media/)）：
+
+- **点播系统 Bucket**：由点播托管，开通服务后默认未启用，需在控制台「媒资管理配置 > 存储管理」启用并完成系统授权，无需在 OSS 侧管理；存储与流出流量等成本更低，且不收取 CDN 回源流量费与 API 请求费。只用系统 Bucket 时模板不需要接入资源，读取存储信息仍按存储标识用数据源查询。
+- **OSS 自有 Bucket**：媒资已在自有 Bucket 或需要 OSS 高级功能时选择，用 `ALIYUN::VOD::Storage` 接入；需点播与 OSS 双侧管理，费用按 OSS 计费，且直接在 OSS 端改动媒资易造成两侧信息不一致、引发播放失败，增删改建议统一通过点播进行。
+- 两者可组合使用，同一地域可把其中一个设为默认上传地址，该地域上传的媒资落到默认地址；接入前提与默认上传行为见[接入专题](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)。
+
 ## 选型条件与接入前提
 
 产品选型与 Bucket 接入前提回答两个不同问题，不能互相替代：
