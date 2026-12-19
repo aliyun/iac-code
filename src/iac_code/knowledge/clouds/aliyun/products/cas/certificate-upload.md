@@ -1,6 +1,6 @@
 # 上传并纳管已有证书（ALIYUN::CAS::Certificate）
 
-产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本资源把调用方已持有的 PEM 证书与私钥上传纳管，不发起新签发；本页用于多环境分支、条件化、敏感输入与复用细节，单资源上传且产品入口已列全字段时不必读取本页。需要新证书见[申请新证书（证书订单）](knowledge://clouds/aliyun/products/cas/certificate-order.md)。配置草稿未解析、误绑定、条件错位或运行期上传失败时，读[证书配置与故障排查](knowledge://clouds/aliyun/products/cas/certificate-troubleshooting.md)。本页列出的五项属性、必填/类型/不可更新、同账号同名约束与 `CertId` 输出已按官方资源定义核实；先以本页作答，官方 URL 仅记录来源，仅本页未列或标注未确认的项才在最后查询。
+产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本资源把调用方已持有的 PEM 证书与私钥上传纳管，不发起新签发；本页用于多环境分支、条件化、敏感输入、可选请求元数据边界与复用细节，单资源上传且产品入口已列全字段时不必读取本页。需要新证书见[申请新证书（证书订单）](knowledge://clouds/aliyun/products/cas/certificate-order.md)。配置草稿未解析、误绑定、条件错位或运行期上传失败时，读[证书配置与故障排查](knowledge://clouds/aliyun/products/cas/certificate-troubleshooting.md)。本页列出的五项属性、必填/类型/不可更新、同账号同名约束与 `CertId` 输出已按官方资源定义核实；先以本页作答，官方 URL 仅记录来源，仅本页未列或标注未确认的项才在最后查询。
 
 ## 多环境前置检查与查阅路径
 
@@ -15,13 +15,22 @@
 
 **仅未确认项才定向查询**：本页未列约束的可选字段定值、`Ref` 主标识语义、本页未列字段；官方资源定义未列出 `CertId` 以外的输出属性，不要为输出命名差异另查。其他产品的 `CertificateId` 记法按[证书配置与故障排查“证书ID命名易混边界”](knowledge://clouds/aliyun/products/cas/certificate-troubleshooting.md#证书ID命名易混边界)对号入座，不属未确认项。查询入口为[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-certificate#concept-xsc-jmm-4fb)或 ROS `GetResourceType`，同一资源合并一次查询；账号库存状态不走字段 schema 查询。
 
+## 可选请求元数据与证书生效条件的边界
+
+适用于同账号多环境已按开关条件化上传或复用，并且想按环境设置 `Lang` 或 `SourceIp` 的场景。依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-certificate#concept-xsc-jmm-4fb)，`Lang` 与 `SourceIp` 均为可选 String 且不允许更新：`Lang` 指定请求和接收消息的语言类型，`SourceIp` 指定请求的来源 IP 地址。二者只描述本次请求的元数据，不改变证书内容、域名、部署范围或生效状态。
+
+- 无调用方明确要求时可省略，不因“可选字段需补齐”而臆造默认值；官方约束列为“无”，未给出枚举或范围，不得把常见示例当作完整白名单。
+- 调用方明确要求按环境取值时，才经 String 参数逐项逐环境透传，不硬编码；二者仍只影响本次请求元数据，不得据此改写 `Conditions` 或期待云端限制效果。
+- 不得把 `SourceIp` 推断为证书访问白名单、部署范围或生效开关，也不得把 `Lang` 推断为证书内容或域名属性。
+- 条件分支仍按证书材料、账号内同名占用与复用目标判定；是否创建或复用由模板 `Conditions`、资源 `Condition` 与输出/下游引用的一致性决定，不能以这两个字段会改变证书生效范围为前提设计分支、输出或下游引用。
+
 ## 资源输入与敏感信息
 
 属性均位于资源 `Properties` 下，为平级字段，无嵌套配置对象或列表项，不得凭字段名或 API/SDK 参数推断 ROS 层级。
 
 - 必填 `Cert` 与 `Key`：证书内容与私钥内容，均须 PEM 编码；经调用方参数注入并逐属性核对 `Ref` 绑定，不硬编码。`NoEcho` 按调用方或安全要求逐项执行：明确要求防回显的敏感参数（如私钥）设 `NoEcho: true`；要求所有证书材料防回显时，`Cert` 与 `Key` 都设置。不要硬编码，也不要凭该取舍补写其他参数元信息。
 - 必填 `Name`：自定义证书名称，同账号不可重复；多环境都上传时各用不同名称。名称冲突属服务端约束，离线校验查不出，部署时才暴露。
-- 可选 `Lang`（请求与接收消息的语言类型）、`SourceIp`（请求源 IP）：仅在明确需求时启用，经 String 参数透传；二者无枚举或范围约束，调用方给出限制时按其设置，不为取值再查 schema。
+- 可选 `Lang` 与 `SourceIp`：语义、可省略条件与生效边界见[可选请求元数据与证书生效条件的边界](#可选请求元数据与证书生效条件的边界)；本节只保留操作规则：有明确需求时经 String 参数透传，不硬编码，也不据此改变条件分支。
 - 五项属性均不允许更新；更换证书内容、私钥或名称须新建纳管记录并更新引用，换发或迁移也按此新建路径处理，不能原地更新原资源。
 - `Cert`、`Key`、`Name` 不来自 `ALIYUN::CAS::Order` 或其他 CAS 资源返回值；官方未确认直接属性依赖，不得臆造跨资源 `Fn::GetAtt`。
 
