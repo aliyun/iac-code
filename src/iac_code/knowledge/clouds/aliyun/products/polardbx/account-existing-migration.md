@@ -40,7 +40,7 @@
 
 ## 与相邻资源的关系
 
-- `ALIYUN::DRDS::DrdsDB` 创建数据库，不创建实例级账号；垂直拆分的 `AccountName` 只是引用既有账号名，授权前提见[拆分方式选型](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)。
+- `ALIYUN::DRDS::DrdsDB` 创建数据库，不创建实例级账号；垂直拆分的 `AccountName` 只是引用既有账号名，授权前提见[拆分方式选型](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)；既有垂直拆分库迁入模板前另做逐实例逐库核对，见[既有垂直拆分库迁入前核对](knowledge://clouds/aliyun/products/polardbx/vertical-db-migration-readiness.md)。
 - `ALIYUN::DRDS::Account` 的 `DbPrivileges` 子项 `DbName` 指向目标库名；同栈先建库再授权时需显式建立依赖，规则见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
 - `DATASOURCE::DRDS::DrdsDB` 只读查询库属性，不提供账号接管或账号配置回填。
 

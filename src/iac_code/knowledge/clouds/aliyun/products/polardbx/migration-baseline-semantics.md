@@ -14,7 +14,7 @@
 - 库已存在且库名已知：数据源必填输入只有 `DrdsDatabaseName`，没有实例 ID 输入；官方返回值一节的 6 个已核实返回属性中也没有实例 ID，查询结果不能确认该库属于哪个实例。所属实例须在基线中由调用方另行注明（向控制台或管理该库的栈确认），不能用 `Schema` 或 `InstRole` 代替；迁移目标实例的前提由库的管理方或实例侧资料确认，不靠库名推断。
 - 基线值经 `Fn::GetAtt` 读返回属性，不用输入参数回显；输入 `DrdsDatabaseName` 与同名返回属性一个是查询条件、一个是查询结果。
 - 基线时效取决于查询时点与刷新策略：默认 `RefreshOptions=Never` 时栈更新不重查，输出沿用上一次查询结果。要确认现状按[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)复核，别把旧快照当当前状态。
-- 迁移目标侧前提（实例、账号与授权、底层存储）不由数据源提供，也不由本页判定。
+- 迁移目标侧前提（实例、账号与授权、底层存储）不由数据源提供，也不由本页判定；既有垂直拆分库迁入模板前的逐实例逐库核对见[既有垂直拆分库迁入前核对](knowledge://clouds/aliyun/products/polardbx/vertical-db-migration-readiness.md)。
 - **不用创建资源接管既有库**：`ALIYUN::DRDS::DrdsDB` 只在已有实例上新建数据库，不导入或接管既有对象；库名相同不代表同一对象，同名重建按核对项 5、6 以 `Schema` 与 `CreateTime` 区分，避免把新建库当成既有库的保护或迁移结果。只读基线只声明 `DATASOURCE::DRDS::DrdsDB`，不为“保护既有库”把既有库写进建库资源属性。
 
 ## 官方释义：两个反直觉字段

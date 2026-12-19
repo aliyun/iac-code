@@ -35,7 +35,7 @@
 
 1. **诉求映射到属性**：把变更诉求逐项映射到上表属性；字段含义不明时读[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)，不按参数名或产品术语猜。一个诉求可能对应多个属性（如垂直拆分调整同时涉及 `InstDbName` 与 `AccountName`），逐项记录。
 2. **逐项核对允许更新列**：按上表或官方资源定义逐项查看命中属性的“允许更新”列；本页已核对该资源全部属性为否。目标环境 schema 与官方摘录冲突时，以实时 `GetResourceType` 结果与官方文档为准并保留差异。
-3. **命中“否”先定替代路径**：不要把“改属性后提交更新”当作实施路径。先决定替代方向（如另行建库或迁移），并核对新路径前提：实例已存在、拆分字段组合与数量上限、垂直拆分账号授权等，见对应专题。替代方案的具体可行性、步骤、影响与停机要求不在 ROS 资源正文中，需按官方数据库管理/迁移资料或目标环境核实（可从 [PolarDB-X 官方产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/) 进入），本页不推断。
+3. **命中“否”先定替代路径**：不要把“改属性后提交更新”当作实施路径。先决定替代方向（如另行建库或迁移），并核对新路径前提：实例已存在、拆分字段组合与数量上限、垂直拆分账号授权等，见[拆分方式选型](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)；既有垂直拆分库迁入模板前另做逐实例逐库核对，见[既有垂直拆分库迁入前核对](knowledge://clouds/aliyun/products/polardbx/vertical-db-migration-readiness.md)。替代方案的具体可行性、步骤、影响与停机要求不在 ROS 资源正文中，需按官方数据库管理/迁移资料或目标环境核实（可从 [PolarDB-X 官方产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/) 进入），本页不推断。
 4. **不要绕行，未命中资源属性才走常规更新**：替代路径未定时，不改 `Type` 取值、不增删 `RdsInstance`/`InstDbName`、不更换资源类型或逻辑 ID，也不追加 `DATASOURCE::DRDS::DrdsDB` 来“刷新”建库配置。变更只涉及参数元数据、条件或依赖且不改该资源任何属性时，才继续常规模板更新检查，并逐项回读属性绑定与引用。
 5. **不臆测失败表现**：已核实资料只给出“允许更新为否”，未给出提交后的具体报错、替换或重建行为；实际表现以栈更新结果、目标环境与官方文档为准，排查时先看栈事件与资源状态，不预写未核实的行为。
 

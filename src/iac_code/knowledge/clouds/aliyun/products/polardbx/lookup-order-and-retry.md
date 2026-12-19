@@ -20,7 +20,7 @@
 
 ## 核对顺序与联网边界
 
-1. **先本地**：入口选定资源后读对应专题——字段、枚举、必填输入与返回属性释义查[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)，迁移前基线与语义冲突查[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)，实例级账号创建前提、绑定与变更逐项判定查[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)，输出误绑定与常见故障排查查[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)。已收录结论直接采用。
+1. **先本地**：入口选定资源后读对应专题——字段、枚举、必填输入与返回属性释义查[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)，迁移前基线与语义冲突查[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)，垂直拆分库迁入前的权限与清单核对查[既有垂直拆分库迁入前核对](knowledge://clouds/aliyun/products/polardbx/vertical-db-migration-readiness.md)，实例级账号创建前提、绑定与变更逐项判定查[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)，输出误绑定与常见故障排查查[DrdsDB 常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)。已收录结论直接采用。
 2. **再外部**：只有本地未覆盖、与调用方给的信息冲突，或需确认目标环境是否支持某字段/取值时，才查官方资源定义或实时 `GetResourceType`。
 3. **解析失败即止**：域名解析失败（`Errno -3`、name resolution）说明当前环境无法解析外网域名，属环境级限制，不是某个 URL 或某种抓取方式的问题。换一种联网方式（文档搜索、网页抓取）、换同站其他 URL 或换关键词，都不构成新的证据来源，直接回到已核实结论。
 4. **临时不可用只重试一次**：API 元数据或文档服务返回的非解析失败类临时错误（如 `GetResourceType` 元数据临时不可用），可在短暂等待后对同一调用重试一次；仍失败则按临时失败记录未核实点并回到本地已核实结论，不把资源/API 当作不受支持，也不连续重试、换 URL 或换工具寻找同一证据。

@@ -33,7 +33,7 @@
 数量与账号约束：
 
 - `InstDbName` 最多 5 项，即最多 5 个 RDS 实例；`RdsInstance` 同样最多 5 个实例。按资源 schema，这两个列表提供时长度为 1–5，不接受空列表。
-- `AccountName` 须为对所有相关 RDS 实例上的相应数据库均具备访问权限的账号；授权在 RDS 侧预先完成，`ALIYUN::DRDS::DrdsDB` 不负责创建账号或授权。`Password` 的安全传入方式见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
+- `AccountName` 须为对所有相关 RDS 实例上的相应数据库均具备访问权限的账号；授权在 RDS 侧预先完成，`ALIYUN::DRDS::DrdsDB` 不负责创建账号或授权；既有垂直拆分库迁入模板前的逐实例逐库权限与清单核对见[既有垂直拆分库迁入前核对](knowledge://clouds/aliyun/products/polardbx/vertical-db-migration-readiness.md)。`Password` 的安全传入方式见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
 
 ## 可检查的误配提示
 
