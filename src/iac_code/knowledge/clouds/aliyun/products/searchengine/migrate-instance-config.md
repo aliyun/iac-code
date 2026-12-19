@@ -17,7 +17,7 @@
 
 ## 第三步：在两条路径中选择
 
-- **A. 新建实例、迁移数据并切换连接地址引用**：适合必须变配、业务能接受新连接地址与双实例并行的场景。用新逻辑 ID 声明新实例，不要复用旧逻辑 ID 期待原地变配。ROS 只创建实例，不搬运索引数据；经产品支持的数据导入/推送通道写入或全量导入新实例，具体方式按 [OpenSearch 产品文档](https://help.aliyun.com/zh/open-search/) 核实，勿虚构接口。新旧并行校验检索结果与时效后再切换；并行期两个实例均按量付费，注意双份成本。旧实例先按下节保护，确认数据完整且无流量后再下线。
+- **A. 新建实例、迁移数据并切换连接地址引用**：适合必须变配、业务能接受新连接地址与双实例并行的场景。用新逻辑 ID 声明新实例，不要复用旧逻辑 ID 期待原地变配。ROS 只创建实例，不搬运索引数据；经产品支持的数据导入/推送通道写入或全量导入新实例，具体方式按 [OpenSearch 产品文档](https://help.aliyun.com/zh/open-search/) 核实，勿虚构接口。新旧并行校验检索结果与时效后再切换；并行期两个实例均按量付费，注意双份成本。旧实例先按下节保护，确认数据完整且无流量后再下线；观察期与释放时点见下文同名小节。
 - **B. 不在模板内做此变更**：适合不能承受替换、连接地址变化或数据重灌，或后果尚未核实的场景。模板保持原值；是否存在产品侧变配通道查 [OpenSearch 产品文档](https://help.aliyun.com/zh/open-search/) 或提交工单确认，不据 ROS 文档推断。若产品侧已调整，记录模板与实际配置漂移，避免后续栈更新按旧值覆盖或触发替换。
 - 选择依据：预览/更改集的 `Action` 与 `Replacement`、业务是否允许连接地址变化与短暂中断、数据能否重灌、旧实例是否必须保留；不要凭「不允许更新」直接选替换。
 
@@ -46,6 +46,16 @@
 - 栈级删除保护：`DeletionProtection` 取值 `Enabled`（默认 `Disabled`），创建栈时设置或用 [SetDeletionProtection](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-setdeletionprotection) 修改，防止整栈误删，与资源级保护叠加（[启用删除保护](https://help.aliyun.com/zh/ros/user-guide/enable-deletion-protection)）。
 - 流程与数据保护：保留旧实例资源声明；切换与回退窗口内旧实例不下线、不删数据；口令等敏感输入仍按创建期规则经 `NoEcho` 参数传入。
 - ROS 官方 Resources 文档通用资源属性包括 `DeletionPolicy`、`DependsOn`、`Condition`、`Count` 等，未见 AWS CloudFormation 的 `UpdateReplacePolicy`，勿照搬属性名。
+
+## 并行期时间换算与旧实例释放时点
+
+路径 A 并行期常按 `DATASOURCE::SearchEngine::Instances` 只读返回的 `Instances` 详情读取新实例 `CreateTime`/`UpdateTime`，计算运行时长、判定观察期是否结束与何时释放旧实例。[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-searchengine-instances#concept-5dc1ec6)明确：两字段均按 ISO8601 标准表示，并需要使用 UTC 时间，格式 `yyyy-MM-ddTHH:mm:ssZ`；`Z` 是 UTC 标记，不带本地时区偏移。
+
+- **典型错法**：把该字符串的时钟值直接当本地时间与东八区时钟作差。UTC 转东八区要加 8 小时，漏换算会把时长多算约 8 小时（其他时区按其 UTC 偏移计），观察期看似提前满足，旧实例被提前释放、失去回滚退路。
+- **换算步骤**：① 先按[实例列表基数与目标身份核对](knowledge://clouds/aliyun/products/searchengine/instance-list-target-identity.md)用目标实例 ID 全等唯一定位要取时间字段的详情项，不按 `CreateTime`/`UpdateTime` 先后挑选或猜新实例；② 确认参与比较的时钟时区，把字段按 UTC 解析后换算到该时区（东八区加 8 小时），或把本地时钟换算为 UTC；③ 同时区相减得运行时长，并记录字段、原值、目标时区与换算后时间；④ 释放判定只看换算后的时间差是否满足观察期，不看字符串表面时间或未换算差值。
+- **可检查示例**：`CreateTime` 为 `2026-01-01T02:00:00Z`、东八区本地时钟为 `2026-01-02 02:00:00` 时，换算后创建时间是 `2026-01-01 10:00:00`（+08:00），真实运行 16 小时；把 `02:00` 当本地时间会算成 24 小时。观察期为 24 小时时，错误口径立即判为可释放，正确口径还须再等 8 小时。
+- **释放时点口径**：换算只回答观察期是否结束；实际释放仍须顺序满足——引用已切换并回读无旧逻辑 ID、数据与流量确认、旧实例按上节保护后按计划移除，才从产品侧释放。任一项未满足继续并行、保留回滚退路。
+- **字段语义与证据边界**：官方仅说明 `CreateTime` 为实例创建时间、`UpdateTime` 为实例更新时间，未说明二者代表数据迁移完成或观察期起点；观察期以业务事件为起点时用该事件记录时间并统一时区比较，勿把 `UpdateTime` 当迁移完成时间。时间值以本次实际返回为准，重查规则按[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)的 `RefreshOptions`；比较属人工或外部决策，不在模板内做时间运算或自动分支。
 
 ## 易错边界与待核实项
 

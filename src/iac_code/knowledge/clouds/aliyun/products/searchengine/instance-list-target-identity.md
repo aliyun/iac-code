@@ -48,3 +48,4 @@
 
 - 用 `InstanceIds` 的长度代替身份核对：长度只说明基数，不代表目标已确认。
 - 目标实例 ID 变更或迁移到新实例后，用新 ID 重新查询并重新核对本页三分支，不沿用旧结论。
+- 配置迁移中区分新旧实例也不按 `CreateTime`/`UpdateTime` 先后挑选：身份只按实例 ID 全等核对，时间字段换算与释放时点判定见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)。

@@ -23,7 +23,7 @@
 - `Status` 官方仅说明「实例状态」，取值枚举未核实；确认实例可正常服务后再接入，勿把 `InDebt`/`LockMode` 的结论套到 `Status` 上，也不要虚构「运行中」等可用值。
 - `Network` 须满足调用方环境的连通要求（实例部署在 VPC 内），`Spec` 须满足索引规模、查询并发、延迟与容量规划，不满足会造成连接或性能故障。
 - `ChargeType` 返回值 `Postpay` 表示后付费（按量付费），复用前确认符合成本预期；属性表文字与返回值大小写不同，不能混写。创建期简判见[产品入口](knowledge://clouds/aliyun/products/searchengine/searchengine.md)，需要 schema 后付费写法时见[新建实例](knowledge://clouds/aliyun/products/searchengine/create-instance.md)。调用方坚持非按量付费而目标实例为 `Postpay` 时，改走新建同样不满足前提，按[非按量付费新建闸门](knowledge://clouds/aliyun/products/searchengine/new-instance-billing-gate.md)暂停核实，不在复用与新建之间循环改道。
-- `CreateTime`/`UpdateTime` 按 ISO8601 UTC 时间 `yyyy-MM-ddTHH:mm:ssZ` 表示，用于追溯，勿按本地时间解析。
+- `CreateTime`/`UpdateTime` 按 ISO8601 UTC 时间 `yyyy-MM-ddTHH:mm:ssZ` 表示，用于追溯，勿按本地时间解析；要用作时长比较或旧实例释放判定时先换算时区，见[配置迁移与既有实例保护](knowledge://clouds/aliyun/products/searchengine/migrate-instance-config.md)。
 
 ## 易错边界
 
