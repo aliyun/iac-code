@@ -8,7 +8,7 @@
 
 - **可原地更新**（官方均标“是”）：`CallbackUrl` 换接收地址，新地址的接收服务须先就绪；`CallbackName` 改名，仍按配置专题命名规则取值；`CallbackTypes` 增减通知的审核方式；`CallbackSuggestions` 增减触发通知的审核结论。后两者改列表时仍受配置专题的枚举与长度约束。这四项在原资源上改属性即可，不必新建回调；只改目标属性取值或参数传入值，其余既有配置逐项原样保留。
 - **不可更新**（官方标“否”）：仅 `CryptType`。签名算法在 `0` 与 `1` 之间切换不能靠原地改属性生效，按“切换签名算法”处理；一次变更同时含可更新属性与 `CryptType` 时，可更新部分拆开单独原地提交，算法切换走新建路径，不要整体按原地更新提交。
-- 判定以属性最终取值为准：经参数承载时按部署实际传入值核对，`Ref` 换到另一参数但传入同一取值只算引用写法调整，不触发变更路径升级。不要与 `ALIYUN::Aligreen::BizType` 的更新面互套：BizType 仅 `Description` 可原地更新（见[场景变更迁移专题](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)），两资源的允许更新判定各自独立。
+- 判定以属性最终取值为准：经参数承载时按部署实际传入值核对，`Ref` 换到另一参数但传入同一取值只算引用写法调整，不触发变更路径升级。不要与 `ALIYUN::Aligreen::BizType` 的更新面互套：BizType 仅 `Description` 可原地更新（见[场景变更迁移专题](knowledge://clouds/aliyun/products/aligreen/biztype-change-migration.md)），两资源的允许更新判定各自独立。也不要把本节结论用于 `ALIYUN::Aligreen::AuditCallback`：其 `AuditCallbackName` 不可更新，改名须新建并切换，见[变更审计回调与既有配置保护](knowledge://clouds/aliyun/products/aligreen/auditcallback-change-migration.md)。
 
 ## 切换签名算法（如合规要求改用国密 SM3）
 
