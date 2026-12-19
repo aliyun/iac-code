@@ -1,10 +1,10 @@
 # 视频监控空间创建与复用
 
-本专题适用于决定 `ALIYUN::VS::Group` 空间的生命周期归属、迁移既有空间或排查配置来源。产品用途与核心选型见[VS 产品入口](knowledge://clouds/aliyun/products/vs/vs.md)。字段能力与条件约束见[视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)；完整 schema 以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)为准。
+本专题适用于决定 `ALIYUN::VS::Group` 空间的生命周期归属、迁移既有空间或排查配置来源。标准新建不必读本页：输入绑定、参数写入与输出引用规则已在[新建决策顺序与查阅路径](knowledge://clouds/aliyun/products/vs/group-new-space-decision.md)闭合；本页用于复用/迁移/更新、绑定冲突与命名约定缺失的复核、前置依赖与资料核对边界。产品用途与核心选型见[VS 产品入口](knowledge://clouds/aliyun/products/vs/vs.md)。字段能力与条件约束见[视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)；完整 schema 以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)为准。
 
 ## 同栈创建还是复用
 
-- 同栈创建适用于空间生命周期由当前模板管理，且接入协议、播放协议、域名、地域等取值已能由调用方参数或明确固定值确定：声明 `ALIYUN::VS::Group`。
+- 同栈创建适用于空间生命周期由当前模板管理，且接入协议、播放协议、域名、地域等取值已能由调用方参数或明确固定值确定：声明 `ALIYUN::VS::Group`，新建按[决策顺序与查阅路径](knowledge://clouds/aliyun/products/vs/group-new-space-decision.md)推进。
 - 复用已有空间适用于空间已存在、后续逻辑只需引用其标识或属性：不再创建同语义副本，由调用方提供既有空间标识，或使用环境支持的查询/导入机制，具体先核对 ROS 官方支持。
 - 选择时优先看生命周期归属和配置变更责任，不因字段相似就重复创建。混合接入源是否拆分空间见[视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)的“混合接入源的空间划分”。
 
@@ -30,7 +30,7 @@
 - 必填字段必须显式满足；调用方明确要求写入的可选字段必须保留，即使取值与服务默认值相同。
 - 未被要求且没有业务条件触发的可选字段不要主动补齐；默认值已知也不为“看起来完整”补写，只有业务明确指定或需要改变默认行为时才写入。
 - 资源属性的必填性、默认值与取值约束只约束 `Properties`，不自动推出参数层元数据。`Type` 按属性类型映射；`Default`、`AllowedValues`、`NoEcho`、`AssociationProperty` 等仅按调用方明确要求写入，不由 Group schema 自动追加。调用方限定只使用要求字段时，顶层、属性、参数与输出层同样受限：未要求的顶层 `Description`、`Metadata` 等可选段与条件、依赖、元数据或策略不主动添加，参数层多写元数据同样越界，输出层不添加未被要求的可选装饰字段（可选性以官方 [Outputs](https://help.aliyun.com/zh/ros/user-guide/outputs) 为准），通用最佳实践建议不构成写入要求；但[官方模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)的 `ROSTemplateFormatVersion` 必选（`2015-09-01`），收敛字段时不得省略。
-- “必填且无默认值”只靠不定义 `Default` 实现：按官方[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，未传入参数值且模板未定义默认值即报错。`Required` 仅在前端体现效果、不影响参数验证，不能替代省略 `Default`，仅在调用方明确要求该前端标记时写入；调用方文字中的“必填参数”是校验语义，不是书写 `Required` 的指令。
+- “必填且无默认值”只靠不定义 `Default` 实现：按官方[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，未传入参数值且模板未定义默认值即报错。`Required` 只是前端标记、不影响参数验证，仅在调用方明确要求时写入；完整判定见新建决策专题的“参数写入边界”。
 - 协议多值格式与混合接入划分见[视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)；先核实属性约束再绑定外部输入，不自行拼接协议或改变参数类型。
 
 ## 外部输入与输出引用的复核
@@ -40,12 +40,12 @@
 1. **显式输入优先，固定值与绑定分开**：②类 `Ref` 指向调用方指定参数名，不改名、不改写取值，并优先占用该参数名；①类按原值写入 `Properties`，不另造参数。一个属性只有一条输入通道，已被固定值或显式参数承接的属性不再默认命名。协议、域名、地域、`App`、回调、描述与启用状态属于环境事实，按明确绑定或取值传递，不得因参数名相似改绑其他输入或另一资源的输入，不擅自改值。
 2. **仅③类用默认命名**：只有未显式提供固定值或绑定的属性，才按调用方给定命名约定取默认名，不另立通用拼接规则。无显式输入时清单内全部输入皆③类，逐个各建一个参数并各自被 `Ref`；默认命名只决定名字，不减少参数个数，也不把必填输入降级为固定值。每个属性至多一个输入参数，为已承接属性再生成默认参数会造成重复声明或使下游 `Ref` 落空。`Parameters` 以参数名为键，同名键只能有一个定义：默认名与显式参数名冲突时保留显式绑定，不覆盖或改写该定义，其余属性在约定内另取不冲突名；约定内无法消解时向调用方确认，不自行改绑或合并两个输入。
 3. **回读绑定、去重与集合**：逐属性核对固定值或 `Ref` 目标与清单一致，无漏接、重复接、写错属性原名。声明参数＝显式绑定参数＋其余输入默认参数＋另行要求的非属性参数，固定值属性不占参数；每个参数均被实际引用，无两个参数服务同一属性，无多余默认参数，无 `Ref` 指向未声明参数。显式绑定不缩减必填集合，未显式提供的必填属性仍须各自获得输入。条件、开关或编排输入不自动成为资源属性，除非明确绑定到某属性，不写入 `Properties`。
-4. **类型按资源属性定义映射**：本资源 `Name`、`InProtocol`、`OutProtocol`、`PlayDomain`、`PushDomain`、`Region`、`App`、`Callback`、`Description` 为 string，`Enabled`、`LazyPull` 为 boolean；参数层对应 `String`、`Boolean`。不要因为 `OutProtocol` 可多值就把字符串属性改成列表类型；`InProtocol` 不能据此类推断多值，混合接入选型见[视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)。
-5. **输出只取本创建资源的返回值**：`Fn::GetAtt` 首元素必须是本模板实际声明的该空间资源逻辑 ID，属性名取自官方返回值清单，清单外属性（含 `Properties` 输入属性）不能作为目标；空间标识读取 `Id`（语义与适用条件见[视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)的“输出属性”）。`GbId`、`GbIp`、`GbPort` 仅国标（`gb28181`）接入空间适用，`rtmp` 空间不依赖这些输出；接入协议由参数传入且未限定为 `gb28181` 时，输出优先只用 `Id`，确需 `Gb*` 时先确认接入条件成立。不用输入参数、固定值、产品类型名、另一资源或只读查询类资源的输出顶替返回值，也不用对资源自身的 `Ref` 冒充返回值；创建与只读查询资源的返回属性以各自官方“返回值”为准，不互相套用。按条件创建且仅创建时输出时，资源与引用它的输出关联同一条件；官方 [Outputs](https://help.aliyun.com/zh/ros/user-guide/outputs) 的 `Condition` 为 true 才输出，只给资源加条件会使输出无条件求值。
+4. **类型按资源属性定义映射**：本资源属性只有 string 与 boolean 两类，参数层对应 `String`、`Boolean`，没有 Number/Json 属性；逐字段类型见[决策顺序与查阅路径](knowledge://clouds/aliyun/products/vs/group-new-space-decision.md)的“生成所需最小闭合事实”。多值 `OutProtocol` 仍是字符串，不改列表类型；`InProtocol` 不能据此类推多值，混合接入选型见[视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)。
+5. **输出只取本创建资源的返回值**：`Fn::GetAtt` 首元素必须是本模板实际声明的该空间资源逻辑 ID，属性名取自官方返回值清单（`Id`、`GbId`、`GbIp`、`GbPort`），清单外属性（含 `Properties` 输入属性）不能作为目标；空间标识读取 `Id`，`Gb*` 的适用条件与“不得用输入参数、固定值、产品类型名、另一资源或自身 `Ref` 顶替返回值”的禁令见[决策顺序与查阅路径](knowledge://clouds/aliyun/products/vs/group-new-space-decision.md)第 5 步，语义见[视频监控空间能力与约束](knowledge://clouds/aliyun/products/vs/group-capabilities.md)的“输出属性”。创建与只读查询资源支持的返回属性以各自官方“返回值”为准，不互相套用。按条件创建且仅创建时输出时，资源与引用它的输出关联同一条件；官方 [Outputs](https://help.aliyun.com/zh/ros/user-guide/outputs) 的 `Condition` 为 true 才输出，只给资源加条件会使输出无条件求值。
 
 ## 资料核对边界
 
-- 字段必填性、类型、默认值、允许更新与返回值以[官方 `ALIYUN::VS::Group` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)为准；已记录的官方结论直接作为生成依据，不重复联网复核同一页面。
+- 字段必填性、类型、默认值、允许更新与返回值以[官方 `ALIYUN::VS::Group` 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vs-group#concept-2473472)为准。
 - 仅摘录未覆盖、冲突、完整枚举、版本差异或待核实项才查询：一次只走一个入口，不并发多个在线工具探路；域名解析或连接失败即在线渠道整体不可用，不再换另一在线工具重试。`ROS/GetResourceType` 核对目标 schema 的字段、必填性、类型和输出，同样依赖在线渠道，不推断元数据未出现的业务能力；混合接入等运行时能力仍需官方产品或操作依据。
 - 官方资料暂时不可得不等于产品不支持：按已记录结论生成，未确认项保持未知，不引入未验证示例、组合取值或放宽必填约束。主机全盘搜索、校验器实现或测试夹具不是产品 schema。
 
@@ -53,4 +53,3 @@
 
 - 本资源没有“已有空间 ID”属性；复用既有空间走外部输入或官方查询/导入机制。
 - 不为“配套”创建业务不需要的空间或域名资源；先确认生命周期、授权与官方资源能力。
-- `Enabled` 不是资源创建开关；启用状态与模板层创建/跳过决策分属不同层次。
