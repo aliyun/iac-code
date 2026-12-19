@@ -12,6 +12,7 @@
 | 移除可用区 | 属于 `Zone` 列表成员调整，可按删除可用区处理；先确认剩余可用区满足高可用与业务连续性。 |
 | 改写既有条目的 `ZoneId` | 项内字段不可更新；按“移除旧可用区成员、加入目标可用区成员”或替换终端节点规划，不在旧条目上原地改字段。 |
 | 改写既有条目的 `VSwitchId` 或 `Ip` | 项内字段不可更新；同可用区内应先移除旧条目再加入携带新 `VSwitchId`（需要固定地址时填写 `Ip`）的条目，或替换终端节点。 |
+| 调整每区私网 IP 数量或 `ZonePrivateIpAddressCount` | 不是可用区成员或指定 IP 迁移：官方属性表仅允许取 `1` 且标注不允许更新；多地址需求另行核对官方[创建和管理终端节点](https://help.aliyun.com/zh/privatelink/create-and-manage-endpoints/)或其他官方文档中的已证实方案，不用该字段扩缩。 |
 | 更换 `VpcId`、`ServiceId`/`ServiceName` | 资源顶层不可更新字段；属于按替换终端节点规划的另一类变更，不混入可用区或 IP 迁移。 |
 | 调整 `SecurityGroupId`、`EndpointName`、`EndpointDescription`、`Tags` | 官方标注允许更新；仅按明确请求调整，迁移可用区或 IP 时保持原值。 |
 
@@ -28,7 +29,7 @@
 - `Zone` 列表项内的 `ZoneId`、`VSwitchId`、`Ip` 官方均标注不允许更新。`Zone` 可更新不代表这三个字段可在既有条目上原地改写。
 - 判断顺序：先确认字段所在层级（资源顶层属性还是 `Zone` 列表项字段），再对照官方“允许更新”标注；“列表可更新”只说明成员可调整，“项内三字段不可更新”意味着改写既有条目不能承诺原地生效。
 - 官方控制台和 API 提供“添加可用区”与“删除可用区”操作：`AddZoneToVpcEndpoint`、`RemoveZoneFromVpcEndpoint` 均为异步接口，分别可用 `ListVpcEndpointZones` 查询状态。添加时 `Creating` 表示仍在添加中，查询到该可用区才算添加完成；删除时 `Deleting` 表示仍在删除中，查询不到该可用区才算删除完成。添加接口不支持并发添加可用区，删除接口不支持并发删除可用区；添加重复可用区会返回 `EndpointZoneDuplicated`。这些是成员调整的操作边界，不改变项内三字段不可更新的事实。
-- 与迁移直接相关的其他不可更新字段：`VpcId`、`ServiceId`、`ServiceName`；`EndpointType`、`ProtectedEnabled`、`ZonePrivateIpAddressCount` 同为不可更新，本页不展开，以官方属性表为准（`ProtectedEnabled` 引发的 STS 修改/删除拒绝见[终端节点写操作被拒](knowledge://clouds/aliyun/products/privatelink/diagnose-endpoint-sts-protection.md)）。迁移可用区或 IP 时保持它们不变；更换 VPC 或服务关联属于按替换规划的另一类变更，不要混入本次迁移。
+- 与迁移直接相关的其他不可更新字段：`VpcId`、`ServiceId`、`ServiceName`；`EndpointType`、`ProtectedEnabled`、`ZonePrivateIpAddressCount` 同为不可更新；其中 `ZonePrivateIpAddressCount` 官方约束仅取 `1`，本页不展开创建字段含义，以官方属性表为准（`ProtectedEnabled` 引发的 STS 修改/删除拒绝见[终端节点写操作被拒](knowledge://clouds/aliyun/products/privatelink/diagnose-endpoint-sts-protection.md)）。迁移可用区或 IP 时保持它们不变；更换 VPC 或服务关联属于按替换规划的另一类变更，不要混入本次迁移。
 - `SecurityGroupId`、`EndpointName`、`EndpointDescription`、`Tags` 官方标注允许更新，可原地调整；未请求变更时保持原样。
 
 ## 迁移处理方式
@@ -54,13 +55,13 @@
 - 在旧条目上改字段失败后反复提交同一改写，不切换到“新增新条目并处理旧条目”或替换/重建路径。
 - 迁移时顺手修改 `VpcId`、`ServiceId`、`ServiceName` 等不可更新字段，把可用区迁移扩大成 VPC 或服务关联变更。
 - 只改交换机不核对可用区交集、交换机归属与 IP 余量；指定 `Ip` 前不确认地址可用。
-- 把 `ZonePrivateIpAddressCount` 当成修改某个可用区 IP 的字段；它是资源顶层属性，当前取值为 `1`，不是 `Zone` 列表项字段。
+- 把 `ZonePrivateIpAddressCount` 当成修改某个可用区 IP、创建后调大或多地址扩缩的字段；它是资源顶层属性，官方仅允许 `1` 且不可更新，也不是 `Zone` 列表项字段，与指定 `Ip` 的迁移不同。
 - 未复核 `EndpointDomain`/`ZoneDomains` 与实际 ENI 地址就认为客户端访问地址不变。
 - 仅凭模板更新成功判断业务恢复，未重新验证连接审批、安全组与端到端连通性。
 
 ## 来源
 
-- [ALIYUN::PrivateLink::VpcEndpoint ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpoint)：`Zone` 列表允许更新且最多 10 个可用区；项内 `ZoneId`、`VSwitchId`、`Ip` 不允许更新；`VpcId`、`ServiceId`、`ServiceName` 不可更新，`SecurityGroupId`、`EndpointName`、`EndpointDescription`、`Tags` 允许更新。
+- [ALIYUN::PrivateLink::VpcEndpoint ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpoint)：`Zone` 列表允许更新且最多 10 个可用区；项内 `ZoneId`、`VSwitchId`、`Ip` 不允许更新；`VpcId`、`ServiceId`、`ServiceName` 不可更新，`ZonePrivateIpAddressCount` 仅取 `1` 且不可更新，`SecurityGroupId`、`EndpointName`、`EndpointDescription`、`Tags` 允许更新。
 - [创建和管理终端节点](https://help.aliyun.com/zh/privatelink/create-and-manage-endpoints/)：添加/删除可用区操作、至少 2 个可用区的高可用建议、可用区、网卡与 IP 系统保留地址说明。
 - [AddZoneToVpcEndpoint API](https://help.aliyun.com/zh/privatelink/developer-reference/api-privatelink-2020-04-15-addzonetovpcendpoint)、[RemoveZoneFromVpcEndpoint API](https://help.aliyun.com/zh/privatelink/developer-reference/api-privatelink-2020-04-15-removezonefromvpcendpoint)、[ListVpcEndpointZones API](https://help.aliyun.com/zh/privatelink/developer-reference/api-privatelink-2020-04-15-listvpcendpointzones)：异步添加/删除、`Creating`/`Deleting` 状态查询；添加接口不支持并发添加，删除接口不支持并发删除，重复可用区返回 `EndpointZoneDuplicated`。
 - [创建终端节点接入](knowledge://clouds/aliyun/products/privatelink/create-vpc-endpoint.md)、[私网连接工作原理](https://help.aliyun.com/zh/privatelink/working-principle)。
