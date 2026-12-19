@@ -4,6 +4,8 @@
 
 本专题适用于通过 `ALIYUN::GA::IpSets` 为已有标准型 GA 实例创建、配置 EIP 加速地域，尤其是规划多个地域、分配带宽或更新现有地域时。Anycast 不配置独立加速地域，基础型应查询 `BasicIpSet`，不能套用本页的属性路径。以下静态约束来自 [ROS `ALIYUN::GA::IpSets` 官方资源页](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-ipsets)；当前账号、地域和线路是否可用仍须实时查询。
 
+包年包月实例须先绑定基础带宽包，才能添加加速地域并分配带宽；绑定条件、换 ID 与解绑前置见[基础带宽包与实例绑定条件与排查](knowledge://clouds/aliyun/products/ga/bandwidth-package-accelerator-binding.md)。
+
 ## 创建前核对资源依赖
 
 `ALIYUN::GA::IpSets` 创建加速地域，不是只读查询，也不创建 GA 实例、监听或终端节点组。`AcceleratorId`、`AccelerateRegion` 均为必填：`AcceleratorId` 填目标 GA 实例 ID；每个 `AccelerateRegion` 列表项必填 `AccelerateRegionId` 和 `Bandwidth`，可选 `IpVersion`、`IspType`。完整属性、嵌套定义和可运行示例以官方资源页为准。

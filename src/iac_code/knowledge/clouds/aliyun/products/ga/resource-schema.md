@@ -4,7 +4,7 @@
 
 地域、线路和已有资源查询见[运行时可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
 
-查询资源链前先在[GA 产品入口](knowledge://clouds/aliyun/products/ga/ga.md)确定实例、付费和路由类型，并查阅终端节点组与访问安全说明。
+查询资源链前先在[GA 产品入口](knowledge://clouds/aliyun/products/ga/ga.md)确定实例、付费和路由类型，再只读目标资源依赖链上的专题：绑定/关联类资源只需绑定双方对象的说明，链路涉及监听、终端节点组或访问安全时才读对应专题，未涉及的专题不预读。
 
 ## 工具选择与查询顺序
 
@@ -42,7 +42,7 @@ ROS 用 `GetResourceType` 查询目标 ROS 类型，例如 `ALIYUN::GA::Domain`�
 | 转发规则 | `ALIYUN::GA::ForwardingRules`（[迁移与保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)） | 查询 `alicloud_ga_*` 当前对应资源 |
 | 监听 ACL 关联 | `ALIYUN::GA::Acl`、`ALIYUN::GA::AclsListenerAssociation`（[迁移与保护](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)） | 查询 `alicloud_ga_*` 当前对应资源 |
 | HTTPS 监听扩展证书 | `ALIYUN::GA::CertificatesListenerAssociation`（[配置与排查](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)） | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
-| 基础带宽包及绑定 | `ALIYUN::GA::BandwidthPackage`、`ALIYUN::GA::BandwidthPackageAcceleratorAddition` | `alicloud_ga_bandwidth_package`、`alicloud_ga_bandwidth_package_attachment` |
+| 基础带宽包及绑定 | `ALIYUN::GA::BandwidthPackage`、[`ALIYUN::GA::BandwidthPackageAcceleratorAddition`](knowledge://clouds/aliyun/products/ga/bandwidth-package-accelerator-binding.md) | `alicloud_ga_bandwidth_package`、`alicloud_ga_bandwidth_package_attachment` |
 | 基础型（加速 IP 与绑定） | 查询当前 `ALIYUN::GA::Basic*`；加速 IP 用 `ALIYUN::GA::BasicAccelerateIp`（[创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)），加速 IP 与终端节点绑定用 `ALIYUN::GA::BasicAcceleratorIpEndpointRelation`（[迁移与保护](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)） | 查询当前 `alicloud_ga_basic_*` 对应资源 |
 | 自定义路由 | 查询当前 `ALIYUN::GA::*CustomRouting*` 及关联 Schema | 查询当前 `alicloud_ga_custom_routing_*` 完整资源链 |
 
