@@ -13,6 +13,8 @@
 3. 再查询运行时地域、线路、账号资格和已有资源；静态 Schema 与实时可用性不能互相替代。
 4. Schema 缺失完整资源链或准确属性时，报告限制并询问是否切换实现；不得编造属性、用其他资源冒充或静默改用另一套 IaC。
 
+ROS 模板的 `ROSTemplateFormatVersion` 必填，当前官方支持版本为 `2015-09-01`；不要套用其他 IaC 或相邻示例的版本号。模板结构见[ROS 模板语法](https://help.aliyun.com/zh/ros/user-guide/template-syntax-1/)。
+
 ROS 用 `GetResourceType` 查询目标 ROS 类型，例如 `ALIYUN::GA::Domain`；Terraform 用 IaCService 的 `GetResourceType` 查询目标 Terraform 类型。请求参数、路径和返回结构以当前 API 文档为准。
 
 **先确认通道，再发起查询**：当前 Schema 只能来自本次会话实际暴露的元数据接口，工具清单以会话为准，不按记忆假设某个元数据工具存在。`aliyun_doc_search`、`aliyun_api_doc`、`web_fetch` 是文档通道，返回文档而不是当前 Schema。会话未暴露元数据接口时，不要为补 Schema 改用这些通道去抓同一官方资源页：直接复用产品入口与专题中已按官方资源页核对的静态约束（必填、可更新、上限、返回属性）和调用方逐项要求完成配置，并一次性标注当前 Schema 未确认。
@@ -35,6 +37,7 @@ ROS 用 `GetResourceType` 查询目标 ROS 类型，例如 `ALIYUN::GA::Domain`�
 | 监听 | `ALIYUN::GA::Listener` | `alicloud_ga_listener` |
 | EIP 加速地域 | `ALIYUN::GA::IpSets`（[配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)） | `alicloud_ga_ip_set` |
 | 智能路由终端节点组 | `ALIYUN::GA::EndpointGroup`、`ALIYUN::GA::EndpointGroups` | `alicloud_ga_endpoint_group` |
+| 终端节点组日志库关联 | `ALIYUN::GA::LogStoreToEndpointGroupAttachment`（[关联条件与变更](knowledge://clouds/aliyun/products/ga/endpoint-group-logstore-attachment.md)） | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
 | CNAME 加速域名 | [`ALIYUN::GA::Domain`](knowledge://clouds/aliyun/products/ga/ga.md) | 查询当前 `alicloud_ga_*` 对应资源，不从 ROS 名称推导 |
 | 转发规则 | `ALIYUN::GA::ForwardingRules`（[迁移与保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)） | 查询 `alicloud_ga_*` 当前对应资源 |
 | 监听 ACL 关联 | `ALIYUN::GA::Acl`、`ALIYUN::GA::AclsListenerAssociation`（[迁移与保护](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)） | 查询 `alicloud_ga_*` 当前对应资源 |
@@ -43,4 +46,18 @@ ROS 用 `GetResourceType` 查询目标 ROS 类型，例如 `ALIYUN::GA::Domain`�
 | 基础型（含加速 IP） | 查询当前 `ALIYUN::GA::Basic*`；加速 IP 用 `ALIYUN::GA::BasicAccelerateIp`（[创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)） | 查询当前 `alicloud_ga_basic_*` 对应资源 |
 | 自定义路由 | 查询当前 `ALIYUN::GA::*CustomRouting*` 及关联 Schema | 查询当前 `alicloud_ga_custom_routing_*` 完整资源链 |
 
-选定 IaC 后，只生成该 Schema 当前返回的资源、属性、枚举和必填字段。Schema 返回的 `AllowedValues` 约束资源属性取值；只有调用方逐项点名参数取值限制时才写入参数的 `AllowedValues`，不要把资源枚举或范围约束自动复制到参数（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。不存在直接映射时报告差异。官方产品指南用于判断能力前提，资源 Schema 用于判断模板字段。
+选定 IaC 后，只生成该 Schema 当前返回的资源、属性、枚举和必填字段；参数层的类型映射与字段纪律见下文“参数字段与取值限制纪律”。不存在直接映射时报告差异。官方产品指南用于判断能力前提，资源 Schema 用于判断模板字段。
+
+## 参数字段与取值限制纪律
+
+本节适用于本产品各 ROS 资源的参数层，依据[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，按调用方逐项点名的字段落实，不整段照抄官方示例。各资源专题只补充该资源特有的绑定、上限与易错点，不重复本节。
+
+- 参数类型按所承载属性的 Schema 类型选择：字符串用 `String`，对象或列表用 `Json`，整数用 `Number`。列表与对象用一个 `Json` 参数整体承载并整体引用，不拆成逐项字符串参数，也不平铺为 `Properties` 顶层属性。
+- 调用方要求“无默认值的必填参数”时逐项绑定且不写 `Default`：创建资源栈时未传入值且无默认值，ROS 会报错，参数因此已经必填。不要把“必填”改写成 `Required: true`；`Required` 仅在控制台前端体现效果，不影响参数校验，未被点名时不添加。反向同样成立：资源属性必填不推出参数必须无 `Default`，是否给默认值按调用方要求。
+- 资源 Schema 的 `AllowedValues` 约束资源属性取值，不自动复制到参数层。参数层 `AllowedValues` 只落实调用方逐项点名的取值限制，值与顺序原样沿用；仅要求类型遵循资源定义或限定不额外加字段时不补写枚举，也不把范围约束展开成枚举。
+- 参数定义内的字段逐项清点：`Json` 参数按调用方要求开启 `NoEcho` 时写布尔值 `true`；未点名不补 `Description`、`Label`、`AssociationProperty`、`AssociationPropertyMetadata`、`MinLength`、`MaxLength` 等字段，也不添加 `Metadata` 参数分组。
+- 保留调用方给出的参数名与 `Ref`、`Fn::GetAtt` 绑定和引用目标，逐项核对是否误用相邻资源的同名或近名属性，不因参数名或列表形状相似改接另一资源的输入；输出不用输入参数替代资源返回值。各资源专属的绑定与易混字段见对应专题。
+
+## 实例付费字段映射
+
+选型判断见[GA 产品入口](knowledge://clouds/aliyun/products/ga/ga.md)。标准型按量付费 + 智能路由：ROS `InstanceChargeType:POSTPAY`、`BandwidthBillingType:CDT`，Terraform `payment_type:PayAsYouGo`、`bandwidth_billing_type:CDT`，无需基础带宽包。标准型包年包月：ROS `PREPAY` + `BandwidthPackage`，Terraform `Subscription` + `BandwidthPackage`，创建并绑定基础带宽包。基础型：ROS `ChargeType`，Terraform `payment_type`。`Spec`、价格与可售带宽以当前 Schema 和售卖能力为准。

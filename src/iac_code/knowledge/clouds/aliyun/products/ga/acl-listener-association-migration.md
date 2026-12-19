@@ -40,9 +40,8 @@
 ## 参数字段与取值限制纪律
 
 - 逐项核对 `AclType`、`AclIds`、`ListenerId` 的调用方参数名与 `Ref` 目标，防止把另一个资源的输入误接；`AclIds` 是策略组 ID 列表，外部输入用一个 `Json` 参数整体承载并整体引用，不拆成多个字符串，也不把 IP 条目当作策略组 ID。
-- 外部输入要求为“无默认值的必填参数”时，逐项绑定且不写 `Default`：创建资源栈时未传入值且无默认值，ROS 会报错，参数因此已经必填。不要把“必填”改写成 `Required: true`；`Required` 仅在控制台前端体现效果，不影响参数校验，未被点名时不添加，避免引入调用方未要求的字段（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
-- 资源 Schema 的 `AllowedValues` 约束资源属性取值，不自动复制到参数层。参数层 `AllowedValues` 只落实调用方逐项点名的取值限制，值与顺序原样沿用；调用方仅要求类型遵循资源定义或限定不额外加字段时，不为 `AclType` 补写 `white`/`black` 枚举，也不把范围约束展开成枚举。
-- 参数定义内的字段逐项清点：`Json` 参数按调用方要求开启 `NoEcho` 时写布尔值 `true`；未点名不补 `Description`、`Label`、`AssociationProperty`、`AssociationPropertyMetadata`、`MinLength`、`MaxLength` 等字段，也不添加 `Metadata` 参数分组。
+- 调用方仅要求类型遵循资源定义或限定不额外加字段时，不为 `AclType` 补写 `white`/`black` 枚举，也不把取值范围展开成枚举。
+- 参数层通用纪律（类型映射与列表整体承载、`Default` 与 `Required`、`NoEcho`、未点名字段、`AllowedValues` 只落实点名项）见[IaC 资源定位与校验的参数字段纪律](knowledge://clouds/aliyun/products/ga/resource-schema.md)，本页不重复。
 
 ## 按不可更新约束设计变更
 

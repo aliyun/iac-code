@@ -6,7 +6,7 @@ IaC 调用与临时故障边界见[资源定位与校验](knowledge://clouds/ali
 
 ## 查询入口
 
-GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDomain`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-createdomain) 的 `RegionId` 当前资料仅列 `cn-hangzhou`；调用其他接口前仍查其最新文档，不把该取值当作所有接口的统一默认值。
+GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDomain`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-createdomain) 的 `RegionId` 当前资料仅列 `cn-hangzhou`，日志库关联相关接口同样如此；该值是 GA 控制面地域，既不是 `SlsRegionId` 也不是加速地域。调用其他接口前仍查其最新文档，不把该取值当作所有接口的统一默认值。
 
 | 用途 | API | 关键输入与判断 |
 |------|-----|----------------|
@@ -16,6 +16,10 @@ GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDom
 | 公网线路类型 | `ListIspTypes` | `BusinessRegionId`、实例类型和可选实例 ID |
 | CNAME 域名现状 | 从当前 GA API 文档选择域名查询 API | 核对已有域名及其实例关联；接入判断见[主入口的 Domain 说明](knowledge://clouds/aliyun/products/ga/ga.md) |
 | 源站验证 | ECS、VPC、SLB、OSS 等对应产品 API | 资源 ID、地域、VPC/VSwitch、地址 |
+| SLS 项目/日志库与地域 | 从当前 SLS 官方 API 文档选择项目、日志库查询接口 | 核对 `SlsProjectName`、`SlsLogStoreName` 存在且所属地域即 `SlsRegionId`；官方投递目标是终端节点组所在地域，控制台默认与之一致，但不能用 GA 加速地域或控制面 `cn-hangzhou` 代替。关联条件见[终端节点组日志库关联专题](knowledge://clouds/aliyun/products/ga/endpoint-group-logstore-attachment.md) |
+| 终端节点组日志关联现状 | [`DescribeLogStoreOfEndpointGroup`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-describelogstoreofendpointgroup)、[`ListEndpointGroups`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listendpointgroups) | `DescribeLogStoreOfEndpointGroup` 必填 `RegionId`、`AcceleratorId`、`ListenerId` 和**单个** `EndpointGroupId`，返回 `SlsProjectName`/`SlsLogStoreName`/`SlsRegionId` 与绑定状态 `Status`（如 `on`）；`ListEndpointGroups` 必填 `RegionId`、`AcceleratorId`，可用 `ListenerId`、`AccessLogSwitch`（`on`）筛选，按 `PageNumber`/`PageSize`（每页最大 10）翻页。据此区分新建关联与变更既有配置 |
+| 终端节点组归属与状态 | [`DescribeEndpointGroup`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-describeendpointgroup) | 必填 `RegionId`、`EndpointGroupId`；返回 `AcceleratorId`/`ListenerId`/`EndpointGroupRegion` 及 `SlsProjectName`/`SlsLogStoreName`/`SlsRegion`/`AccessLogSwitch`，一次核对组归属、地域与日志关联；`State` 为 `updating` 表示仍在配置（只允许查询类操作），`active` 表示完成 |
+| 解除关联与改日志配置 | [`DetachLogStoreFromEndpointGroup`](https://www.alibabacloud.com/help/zh/ga/developer-reference/api-ga-2019-11-20-detachlogstorefromendpointgroup)、[`UpdateLogStoreConfig`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-updatelogstoreconfig) | 解绑必填 `RegionId`、`AcceleratorId`、`ListenerId` 与 `EndpointGroupIds` **列表**；`UpdateLogStoreConfig` 必填 `RegionId`、`SlsProjectName`、`SlsLogStoreName`、`AcceleratorId`、`ListenerId` 与单个 `EndpointGroupId`，可选自定义 Header 开关，按项目/日志库定位既有关联而非更换关联对象。关联与解绑接口均为异步且同一实例内不可并发。变更判断见[终端节点组日志库关联专题](knowledge://clouds/aliyun/products/ga/endpoint-group-logstore-attachment.md) |
 | 监听与 ACL 现状 | 从当前 GA API 文档选择监听与 ACL 查询 API | 核对监听、策略组、IP 条目及现有关联；迁移判断见[监听访问控制专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md) |
 | HTTPS 监听扩展证书现状 | [`DescribeListener`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-describelistener)、[`ListListeners`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listlisteners)、[`ListListenerCertificates`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listlistenercertificates) | `DescribeListener` 必填 `RegionId`、`ListenerId`，返回 `Protocol`/`AcceleratorId`/`State`/证书引用 `Certificates`（`Type`/`Id`）；`ListListeners` 必填 `RegionId`、`AcceleratorId`，按 `PageNumber`/`PageSize` 分页；`ListListenerCertificates` 必填 `RegionId`、`AcceleratorId`、`ListenerId`，不传 `Role` 时默认与扩展证书都返回，沿 `NextToken` 取全，返回项含 `CertificateId`/`IsDefault`/`Domain`/`State`。配置与排查见[HTTPS 监听扩展证书专题](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md) |
 
