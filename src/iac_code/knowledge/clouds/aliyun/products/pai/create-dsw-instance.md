@@ -6,7 +6,7 @@
 
 ## 必填输入与取值来源
 
-以下输入均位于 `Properties` 下。必填集合已对照[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)核实：官方属性表中只有 `EcsSpec`、`ImageUrl`、`InstanceName` 标注必填，其余属性均为可选，判断“是否还有别的必填属性”无需再在线抓取该页或全库检索；其他部署模式若出现条件必选项，仍按官方资源定义核对：
+以下输入均位于 `Properties` 下。必填集合已对照[ROS 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-paidswapi-instance)核实：官方属性表中只有 `EcsSpec`、`ImageUrl`、`InstanceName` 标注必填，其余属性均为可选；其他部署模式若出现条件必选项，仍按官方资源定义核对：
 
 - `EcsSpec`：必填字符串，表示 DSW 实例使用的 ECS 规格。可用规格受账号、地域和工作空间等运行时条件影响；取值由调用方提供，或在[PAI 官方文档](https://help.aliyun.com/zh/pai/)与官方资源页中确认，不要凭常见规格推断白名单。
 - `ImageUrl`：必填字符串，表示镜像地址。取值由调用方提供，或按官方镜像说明确认；不要把任意镜像 URL 当作可用镜像。
@@ -44,7 +44,7 @@
 
 创建资源可通过 `Fn::GetAtt` 输出（集合已对照官方资源页核实，无需在线复核）：`Accessibility`、`Datasets`、`EcsSpec`、`EnvironmentVariables`、`ImageUrl`、`InstanceId`、`InstanceName`、`InstanceUrl`、`JupyterlabUrl`、`Labels`、`PaymentType`、`TerminalUrl`、`UserVpc`、`WebIDEUrl`、`WorkspaceId`。
 
-`Ref` 该资源返回实例 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源；需要显式读取“实例 ID”这一返回属性时，`Fn::GetAtt` 的属性名就是 `InstanceId`，可直接引用，不必为确认该属性名再抓取官方页。`InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl` 是访问入口类输出；`PaymentType` 只能读取，不能写入 `Properties` 配置支付方式。
+`Ref` 该资源返回实例 `InstanceId`，可作为同模板数据源的查询输入或栈输出来源；需要显式读取“实例 ID”这一返回属性时，`Fn::GetAtt` 的属性名就是 `InstanceId`，可直接引用。`InstanceUrl`、`JupyterlabUrl`、`TerminalUrl`、`WebIDEUrl` 是访问入口类输出；`PaymentType` 只能读取，不能写入 `Properties` 配置支付方式。
 
 ## 容易踩的坑
 

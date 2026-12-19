@@ -35,6 +35,7 @@
 ## 容易踩的坑
 
 - 把 `PUBLIC` 当公网开放或角色授权，或把 `PRIVATE` 当“仅自己可见”。
+- 把成员加入工作空间当作开发机已可见或已授权；成员登记核对与分层排查见[排查成员加入后看不到 DSW 开发机](knowledge://clouds/aliyun/products/pai/troubleshoot-member-dsw-visibility.md)。
 - 推断未设置时的默认值；官方资料未给出，保持未知。
 - 试图用数据源修改可见性：数据源只读，`RefreshOptions` 只控制查询刷新时机；可见性调整属于创建资源的属性更新。
 - 把 `Accessibility` 写成数据源输入：数据源必填输入只有 `InstanceId`，可见性只能在创建资源上配置。
