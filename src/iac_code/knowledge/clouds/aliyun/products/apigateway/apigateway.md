@@ -8,9 +8,10 @@
 - **创建还是复用**：`ALIYUN::ApiGateway::Instance` 创建并管理专享实例生命周期，但传统版自 2026年8月23日起已停止实例新购，新建场景先按形态专题评估云原生 API 网关；沿用存量传统体系确需新建时，先经官方渠道确认地域可售。必填属性、计费与生命周期决策见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)。
 - **保护既有实例**：迁移复用栈外既有实例或只读取其配置时，改用 `DATASOURCE::ApiGateway::Instance` 按必填且允许更新的 `InstanceId` 只读查询单个已存在实例，不接管生命周期，既有实例不受栈变更影响；切换复用目标时修改 `InstanceId`，`RefreshOptions` 只控制资源栈更新时是否重新查询、不承载实例 ID。实例 ID 来源、复用决策与更新边界见[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。
 - **日志配置须单独声明**：创建实例与只读查询都不创建日志配置；用 ROS 交付日志配置时另声明 `ALIYUN::ApiGateway::LogConfig`，`SlsProject` 与 `SlsLogStore` 均为必填 String、允许更新，`Fn::GetAtt` 仅返回这两项、不能取实例等其他输出；适用形态与绑定对象官方正文未说明，不据此推断。职责区分、必填与输出边界见[创建网关日志配置](knowledge://clouds/aliyun/products/apigateway/create-log-config.md)。
+- **流控策略与绑定分开交付**：已有自定义流控策略要作用到分组内 API 的指定环境时，另声明 `ALIYUN::ApiGateway::TrafficControlBinding` 设置 API 用户自定义流控；策略已创建或已存在不等于绑定完成，实例、数据源与日志资源都不承担绑定职责。`ApiIds`、`GroupId`、`StageName`、`TrafficControlId` 四项均必填；数量上限、环境枚举、无 `Fn::GetAtt` 输出、待核实依赖与排查顺序见[绑定自定义流控策略](knowledge://clouds/aliyun/products/apigateway/bind-traffic-control.md)。
 - **输出归属与栈外变更**：实例资源与数据源的合法输出集不同，`AclId` 等配置详情仅数据源可输出，`Fn::GetAtt` 取错资源类型会失败；数据源栈更新默认不刷新，需跟踪栈外修改后的出口地址、ACL 等最新输出时显式设 `RefreshOptions` 为 `Always`。归属对比、取值语义与取舍只在[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)展开。
 - **计费与可用区**：默认按量付费；包年包月的条件必填、时长联动、历史计费别名与 `DescribeZones` 可用区查询见[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)。
-- **查阅顺序**：产品问题先按上述链接定位，不必跨目录检索；只读复用场景通常只需本入口与查询专题，日志配置场景通常只需本入口与[创建网关日志配置](knowledge://clouds/aliyun/products/apigateway/create-log-config.md)；生成或改写模板且调用方给出逻辑 ID、参数命名或引用写法约束时，加读[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)。专题已标注按官方正文核实的字段可直接采用、无需联网复核；字段未覆盖、被截断、版本冲突或工具失败时同样按该页处置。
+- **查阅顺序**：产品问题先按上述链接定位，不必跨目录检索；只读复用场景通常只需本入口与查询专题，日志配置场景通常只需本入口与[创建网关日志配置](knowledge://clouds/aliyun/products/apigateway/create-log-config.md)，流控绑定场景通常只需本入口与[绑定自定义流控策略](knowledge://clouds/aliyun/products/apigateway/bind-traffic-control.md)；生成或改写模板且调用方给出逻辑 ID、参数命名或引用写法约束时，加读[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)。专题已标注按官方正文核实的字段可直接采用、无需联网复核；字段未覆盖、被截断、版本冲突或工具失败时同样按该页处置。
 
 ## 关键约束
 
