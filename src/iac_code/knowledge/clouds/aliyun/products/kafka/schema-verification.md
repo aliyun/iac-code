@@ -11,6 +11,8 @@
 3. 概念、计费与规格上限问题再查官方帮助文档，如[实例版本说明](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
 4. ROS 属性语义与层级以 ROS 资源文档为准，不凭字段名或 Kafka OpenAPI/SDK 参数推断。
 
+入口或专题已覆盖的事实，不因外部查询失败而换工具重复查找；查询失败本身不证明资料缺口。确有字段缺口、冲突或执行失败时，再按上表选择对应入口；仍查不到就保留待核对边界，不用猜测补齐。
+
 ## 字段归属边界
 
 - `ALIYUN::KAFKA::Instance` 的属性用于创建或更新实例；`DATASOURCE::KAFKA::Instance` 的 `InstanceId` 用于定位已有实例，返回值用于读取实例当前信息。两类资源的输入表与输出表不能互相搬用。
