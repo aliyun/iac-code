@@ -8,6 +8,7 @@
 
 - 迁移既有实例配置，并计划在迁移后释放或退订源实例：先按本页核对保护与关联，再排处置顺序。
 - 迁移前盘点源实例的保护、计费与灾备关联：同样先查这三类返回值并记录。
+- 迁移前还要数据库级清单（库名、字符集、状态、描述与账号信息）：用 `DATASOURCE::RDS::Databases` 只读盘点，见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)；实例级保护、计费与灾备仍按本文核对。两类都需要时，先按 [配置迁移前的查询分流与查阅顺序](knowledge://clouds/aliyun/products/rds/migration-query-routing.md) 判定任务边界并安排查阅顺序。
 - 只引用既有实例、不处置它：无需处置决策；查询输入、刷新策略与状态锁定判定见[引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)。
 
 ## 迁移前先读保护与关联信息
@@ -79,3 +80,4 @@
 - 对包年包月实例直接排释放，或忽略 `GuardDBInstanceId` 指示的灾备挂载，源实例释放后灾备链路悬空。
 - 关闭保护或处置灾备后未重查确认就排释放；用 `RefreshOptions: Never` 的旧查询结果做处置决策。
 - 以为 `DeletionProtection` 能阻止一切释放：欠费、合规风险触发的自动释放不受保护。
+- 用 `DATASOURCE::RDS::Databases` 的库名、状态、字符集、描述或账号权限信息推断实例级释放保护、计费、灾备或状态锁定结论。

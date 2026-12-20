@@ -8,8 +8,9 @@
 
 - **复用既有实例**：实例由其他流程或团队维护，本模板只读取其配置、网络、状态或保护配置，用于输出或下游配置；新建、变更或释放实例改用对应资源或操作，本类型不承担生命周期。
 - **为同栈下游提供实例信息**：下游需要实例 ID、端口等值时，先查询再绑定返回属性，避免手写不一致。
+- **迁移前保护核对**：任务包含源实例处置、释放保护、计费、灾备或状态锁定核对时，先用本类型读取实例级返回值；只确定数据库清单时改用 `DATASOURCE::RDS::Databases`。分流顺序见 [配置迁移前的查询分流与查阅顺序](knowledge://clouds/aliyun/products/rds/migration-query-routing.md)。
 
-仅查询或输出既有实例属性时本页足够，输入、参数绑定、输出引用与核对要点均已覆盖，无需其他产品专题；只有新建/变配选型才需要读 [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)。
+仅查询或输出既有实例属性时本页足够，输入、参数绑定、输出引用与核对要点均已覆盖；本类型返回实例属性，不含实例下的数据库清单，需要库名、字符集或各库账号信息时改用 `DATASOURCE::RDS::Databases`，见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)；只有新建/变配选型才需要读 [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)。
 
 ## 声明位置与只读改写
 
@@ -101,6 +102,6 @@
 
 ## 排查顺序与易错边界
 
-校验或引用失败时按序核对：① `Type` 为完整 `DATASOURCE::RDS::DBInstance` 且声明在 `Resources` 下，没有自造的顶层 `DataSources` 段；② `DBInstanceId`、`RefreshOptions` 的类型（均 `String`，单值不声明 `Json`）、取值与调用方明确绑定，参数名按调用方约定而非属性名，必填由无 `Default` 表达而非 `Required: true`，不添加调用方未要求的参数字段，也不因业务场景词引入其他产品资源或其输入；③ 每个 `Fn::GetAtt` 的第一项是资源逻辑 ID（不是实例 ID、输出名或参数名），第二项是该类型官方返回属性，不借用其他 ROS 类型的属性名。静态核对无误后再查 `RefreshOptions` 对更新后取值的影响或网络、权限；完整属性与枚举查官方资源页或 `GetResourceType`，临时失败按产品入口查证顺序处理。
+校验或引用失败时按序核对：① `Type` 为完整 `DATASOURCE::RDS::DBInstance` 且声明在 `Resources` 下，没有自造的顶层 `DataSources` 段；② `DBInstanceId`、`RefreshOptions` 的类型（均 `String`，单值不声明 `Json`）、取值与调用方明确绑定，参数名按调用方约定而非属性名，必填由无 `Default` 表达而非 `Required: true`，不添加调用方未要求的参数字段，也不因业务场景词引入其他产品资源或其输入；③ 每个 `Fn::GetAtt` 的第一项是资源逻辑 ID（不是实例 ID、输出名或参数名），第二项是该类型官方返回属性，不借用其他 ROS 类型的属性名。静态核对无误后再查 `RefreshOptions` 对更新后取值的影响或网络、权限；完整属性与枚举查官方资源页或 `GetResourceType`。
 
 其余易错点：把查询成功等同于可继续下游配置，或直接比较磁盘用量与总存储（先按「查询成功后的条件判定」分支与换算）；查询结果不符或栈更新后属性未变（核对 `DBInstanceId` 指向与 `RefreshOptions`）；把 `IncrementSourceDBInstanceId` 有值直接判定为只读或灾备（见「选择输出字段」）；输出全部字段（只选下游需要的属性，避免暴露不必要的实例详情）。
