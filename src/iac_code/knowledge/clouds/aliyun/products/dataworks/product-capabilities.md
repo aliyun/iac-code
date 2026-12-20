@@ -11,11 +11,13 @@ DataWorks 不是 MaxCompute、E-MapReduce、Hologres、Flink、AnalyticDB、Star
 ## 能力边界
 
 - 平台能力覆盖数据集成、开发、分析与治理的协同管理，不等于底层引擎的容量、版本或网络配置已经自动满足业务要求。
-- 工作空间成员与权限、调度任务、数据集成任务、数据治理配置等超出本目录已覆盖 ROS 资源的范围；涉及具体 ROS 字段时先查目标资源 schema。
+- 官方产品能力包含权限管控等数据安全能力；工作空间成员授权属于平台权限管控场景，由 `ALIYUN::DataWorks::ProjectMember` 承载，见[配置 DataWorks 工作空间成员授权](knowledge://clouds/aliyun/products/dataworks/workspace-member-authorization.md)。
+- 调度任务、数据集成任务、数据治理配置等超出本目录已覆盖 ROS 资源的范围；涉及具体 ROS 字段时先查目标资源 schema。
 - 当前 `ALIYUN::DataWorks::Project` schema 摘录未包含引擎绑定字段；创建或绑定引擎时先查对应引擎资源与 DataWorks 产品文档，不要把引擎参数塞进 Project。
 
 ## ROS 资源入口
 
 - 创建工作空间使用 `ALIYUN::DataWorks::Project`，用于承载开发、调度、权限与治理相关配置；详细判断见[《创建 DataWorks 工作空间》](knowledge://clouds/aliyun/products/dataworks/create-workspace.md)。
+- 为已存在工作空间管理既有租户成员的工作空间角色使用 `ALIYUN::DataWorks::ProjectMember`，它不创建空间、RAM 用户或租户身份；详细判断见[《配置 DataWorks 工作空间成员授权》](knowledge://clouds/aliyun/products/dataworks/workspace-member-authorization.md)。
 - 为 DataWorks 网络资源配置目的路由使用 `ALIYUN::DataWorks::Route`；详细判断见[《创建 DataWorks 网络路由》](knowledge://clouds/aliyun/products/dataworks/create-network-route.md)。
 - 把已确认的资源组绑定到工作空间使用 `ALIYUN::DataWorks::ResourceGroupRelation`，它只表达绑定关系，不创建空间或资源组；详细判断见[《工作空间与资源组关联》](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md)。
