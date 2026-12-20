@@ -1,18 +1,18 @@
 # PolarDB-X 实例级账号创建与变更可行性
 
-本页面向账号已由本栈 `ALIYUN::DRDS::Account` 在既有 PolarDB-X 1.0（DRDS）实例上创建、之后要改密码、描述、授权库、权限取值、账号名或实例的场景：先逐项判定能否经栈更新原地完成，再决定模板改动与是否提交更新。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。可更新性逐项依据 [`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) 属性表与 `DbPrivileges` 子属性表的“允许更新”列。
+本页覆盖 `ALIYUN::DRDS::Account` 在既有 PolarDB-X 1.0（DRDS）实例上创建实例级账号的必填项、授权结构、返回属性，以及密码、描述、授权库、权限取值、账号名或实例的变更可行性。产品入口见 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。可更新性逐项依据 [`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account) 属性表与 `DbPrivileges` 子属性表的“允许更新”列。
 
 ## 何时采用
 
 - 在已有实例上新建实例级账号并声明库权限用本类型，由栈新建或配置，不是只读查询；建库资源 `ALIYUN::DRDS::DrdsDB` 不创建账号。
 - 复用既有账号：账号已由控制台或其他栈创建、下游只需其账号名（如垂直拆分建库的 `AccountName`）时，由调用方传入账号名，不为此声明本资源；要把该账号的密码、描述或库授权迁入本栈模板管理，先读[既有账号配置迁移与旧账号保护](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md)。
 - 账号已由本栈该资源创建并管理，要判断某项改动能否经栈更新原地生效。
-- 只新建账号、无变更诉求：入口“关键约束”已给必填项、类型、子项、项数与返回清单，授权取值由使用方输入决定，据此即可确定必填与授权，不必为确认取值或可更新性读本页；仅变更可行性、组合权限语义、同栈先建库再授权或字段边界未定时读对应节。
+- 只新建账号、无变更诉求：按本页必填项、结构与返回清单绑定即可；授权取值由使用方输入决定。变更可行性、组合权限语义或同栈先建库再授权见对应节。
 - 不适用：只想建账号、暂不授权任何库（`DbPrivileges` 长度下限 1，不能声明空列表）；建库配置变更见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)；只读查库与刷新取值见[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)；实例形态、规格与升级见[产品形态分层判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)；栈操作已失败或报错按[账号故障排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)的决策顺序直达单行，不在本页逐节遍历。
 
 ## 用途、依赖与对象标识
 
-- 本类型用于创建**实例级账号**，不创建实例、数据库、网络或底层存储。必填 `InstanceId`、`DrdsAccountName`、`Password`、`DbPrivileges`，类型、子项结构与返回清单见入口“关键约束”账号行；另有可选 `Description`（String，账号描述）。
+- 本类型用于创建**实例级账号**，不创建实例、数据库、网络或底层存储。必填 `InstanceId`、`DrdsAccountName`、`Password`、`DbPrivileges`，类型、子项结构与返回清单见下文；另有可选 `Description`（String，账号描述）。
 - `InstanceId` 指向已存在的 PolarDB-X/DRDS 实例，不是底层 RDS 实例 ID，也不是库名。
 - `DbPrivileges` 的 schema 长度约束为 1–1000，即创建时至少声明 1 项、最多 1000 项库权限；每项必填子属性 `DbName`（String，数据库名称）与 `Privilege`（String，账户权限）。官方取值说明列出 `R`（读取权限）、`W`（写入权限）、`DDL`（执行数据定义语言操作）、`DML`（执行数据操作语言操作）；这是取值说明而非完整枚举校验，完整定义查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account)。
 - 授权目标库由既有库或 `ALIYUN::DRDS::DrdsDB` 提供：本资源只声明权限，不建库，子项 `DbName` 与建库资源的 `DbName` 同名但分属不同资源。同栈先建库再授权时，引用同一库名参数不产生执行依赖（建库资源无返回属性可引用），需显式 `DependsOn` 建库资源或等效引用，规则见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。官方摘录未说明 `DbName` 指向的库不存在、或声明同名既有账号时的行为，需查官方定义或目标环境。
