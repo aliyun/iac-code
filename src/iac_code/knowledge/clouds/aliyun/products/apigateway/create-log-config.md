@@ -9,6 +9,7 @@
 - **采用**：目标是由 ROS 栈创建或更新 API 网关日志配置，且能提供 SLS 项目与 Logstore 名称时，声明 `Type: ALIYUN::ApiGateway::LogConfig`，并把两个必填项作为模板输入逐项绑定。
 - **不是实例交付**：目标是创建并管理专享实例时，走[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)；只读取已有实例配置时，走[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)。实例创建或查询成功不能证明日志配置已存在、已更新或已生效。
 - **不是只读查询**：本资源类型不带 `DATASOURCE` 前缀，会在资源栈中管理日志配置；仅查看既有配置不是本资源的用途。
+- **迁移既有配置**：目标不是新建一份日志配置，而是把栈外已有配置纳入 ROS 统一管理时，先读[迁移网关日志配置与既有资源保护](knowledge://clouds/aliyun/products/apigateway/migrate-log-config.md)：核对既有 SLS 项目与 Logstore 的名称及归属，确认接管/导入、更新替换与删除保护语义；本页的必填、更新与输出边界不能证明接管。
 - 交付前自检：模板中存在独立的日志配置资源，且没有把实例创建或实例只读查询当作日志配置的完成证据。
 
 ## 必填项与更新边界
