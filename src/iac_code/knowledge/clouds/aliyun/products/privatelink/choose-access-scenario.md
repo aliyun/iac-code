@@ -27,13 +27,13 @@
 - 共享自建服务却只创建终端节点：没有已发布的服务，使用方没有可关联的服务名称，接入不成立。
 - 接入他方已发布的自建服务时套用提供方模板：消费侧只需终端节点与对端给出的服务标识，重复声明终端节点服务与挂载会多出无人接入的服务和后端挂载关系。
 - 混用两类服务名称来源：阿里云服务名称出自官方清单，自建服务名称出自提供方服务输出，二者不可互换或臆造；也不要把清单中的某个名称示例当成所有服务与地域通用的格式。
-- 把未核实的服务、地域或连通性写成已支持；把产品场景支持的 NLB/CLB/ALB 直接当作目标 schema 的完整枚举，或把服务级类型与列表项后端类型混用。
+- 把未核实的服务、地域或连通性写成已支持；后端类型是否可作为挂载准入，不按产品场景说明判断。
 - 把网关终端节点与 PrivateLink 接口终端节点混为一谈：官方说明网关终端节点不依赖 PrivateLink，仅支持访问有限的阿里云服务。
 - 把“仅消费外部服务时不声明服务”误推为消费场景不需要任何资源：使用方仍需创建 `ALIYUN::PrivateLink::VpcEndpoint`。
 
 ## 边界
 
-官方正文另有“访问网络虚拟设备”场景（涉及网关型负载均衡），其发布判断不在本页两条分支内，本页不展开；提供方能否把 GWLB 作为独立挂载后端，先按[挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)的后端类型准入核对，消费侧 GWLBe 或终端节点 `EndpointType` 不是挂载证据。反向终端节点与 GWLBe 的准入与可用条件以目标 schema 和官方文档为准，见[创建终端节点接入](knowledge://clouds/aliyun/products/privatelink/create-vpc-endpoint.md)。
+官方正文另有“访问网络虚拟设备”场景（涉及网关型负载均衡），不在本页两条分支内；提供方挂载后端的类型准入只按[挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)核对。反向终端节点与消费侧 GWLBe 的准入见[创建终端节点接入](knowledge://clouds/aliyun/products/privatelink/create-vpc-endpoint.md)，本页不展开。
 
 ## 来源
 
