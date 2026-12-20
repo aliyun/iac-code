@@ -1,6 +1,6 @@
 # 云剪辑工程配置迁移（ALIYUN::VOD::EditingProject）
 
-产品入口与核心选型见[视频点播 VOD](knowledge://clouds/aliyun/products/vod/vod.md)。本页处理云剪辑工程的创建、配置更新与下游引用；批量只读查询已有工程见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)，存储选型、接入、查询与存储替换保护分别见主入口链接的存储专题。调用方已明确工程由本栈新建或配置时，可直接用本页，不必再读[选型专题](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)。
+产品入口与核心选型见[视频点播 VOD](knowledge://clouds/aliyun/products/vod/vod.md)。本页处理云剪辑工程的创建、配置更新、更新后返回值核对与下游引用；批量只读查询已有工程见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)，存储选型、接入、查询与存储替换保护分别见主入口链接的存储专题。调用方已明确工程由本栈新建或配置时，可直接用本页，不必再读[选型专题](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)。
 
 ## 何时采用
 
@@ -42,6 +42,23 @@
 - **可更新字段走配置更新**：`Title`、`EditingProjectName`、`Timeline` 均允许更新。调整已部署栈时修改同一资源的属性，不默认删旧建新，也不为此开启替换更新（[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)）。
 - **不要跨资源外推**：`ALIYUN::VOD::Storage` 的 `StorageLocation` / `StorageType` 不允许更新，其迁移才进入替换更新与既有资源保护流程（[存储迁移专题](knowledge://clouds/aliyun/products/vod/vod-storage-migration.md)）；工程配置不因存储字段不可更新而变成替换字段，工程的原地更新结论也不改写存储接入的替换要求。
 - 更新已有栈前用更改集或 `PreviewStack` 预览（[PreviewStack](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-previewstack)、[CreateChangeSet](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-createchangeset)）：确认计划为 `Action=Modify` 且 `Replacement=False`；`Replacement=Conditional` 执行时才确定是否替换，不能当作安全更新；预览成功不代表执行成功。若预览结果与官方「允许更新」标注冲突，先复核资源页与 `GetResourceType` schema，不要继续套用存储替换流程。
+
+## 更新后返回值核对与误判排查
+
+原地更新已有工程的 `Title`、`EditingProjectName` 或 `Timeline` 后，按官方资源页的 `Fn::GetAtt` 返回值分三类核对，不用「创建时间是否变化」判断更新成败。
+
+- **稳定标识与依赖**：`EditingProjectId` 是工程 ID，供下游 `Fn::GetAtt` 引用；原地更新保留同一资源，引用目标不变；`Title`、`EditingProjectName` 会随配置变化，不作引用键。
+- **配置是否按预期写入**：用返回的 `Title`、`EditingProjectName`、`Timeline` 比对本次目标值；取值来自参数时，先核对 `Ref` 绑定目标与实际生效取值（多个标题类参数或开关参数并存时逐个核对，不把开关取值当标题），仍不符先查绑定与参数取值，不直接判为写入失败。
+- **时间字段**：`CreateTime` 是工程创建时间，原地更新只改配置、不重建工程，创建时间不变属预期，**不等于更新失败**；`ModifiedTime` 是上次修改时间，只用于理解最后一次修改，不证明配置内容正确。
+
+按症状选择核对项：
+
+1. **`CreateTime` 未变化**：预期现象，继续核对配置类返回值；不要据此删除重建，否则指向该逻辑 ID 的 `Fn::GetAtt`、`Ref` 与 Outputs 会失去目标，云端工程去留见下节。
+2. **返回的标题、时间线或名称与本次目标不符**：先核对参数绑定与取值来源（`Ref`、默认值、条件）及下游引用是否指向本次更新的工程；仍不符再核对云端实际值与资源定义，不先删除重建。
+3. **下游读到旧的标题或修改时间**：经 `DATASOURCE::VOD::EditingProjects` 取值时，默认 `RefreshOptions: Never` 不重查，旧值属预期，需最新值才显式 `Always`；该数据源不返回 `Timeline`、`CreateTime`、`EditingProjectName`，不能用其核对这三项，见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)。
+4. **栈操作报错**：按报错信息对照官方资源页与 `GetResourceType` schema；摘录未覆盖具体云端错误原因，不猜测，也不以删除重建代替排查。
+
+时间线 JSON 结构校验与素材上传/转码等前置依赖，摘录未覆盖，不在本页推断；核对入口为[官方资源页](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)与[点播产品文档](https://help.aliyun.com/zh/vod/)，必要时先在测试栈验证。
 
 ## 删除/替换与素材链路的证据边界
 

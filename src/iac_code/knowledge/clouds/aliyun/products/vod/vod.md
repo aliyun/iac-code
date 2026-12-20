@@ -6,7 +6,7 @@
 
 - **先判断产品边界，再选 VOD 存储资源**：只需对象存储能力用 OSS，媒资已在 OSS 不等于要接入点播；实时推流和观看用视频直播；需要上传、转码、媒资管理、分发播放链路的点播内容库才选点播存储。场景对照见[视频点播存储选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-storage-selection.md)。
 - **在线剪辑是可选的内容生产能力**：已确定使用点播后，先确认本次是否需要在线剪辑；官方概述列于广电传媒（广播电视、新闻机构等）。产品支持该能力、已接入存储或需转码分发，均不要求创建工程。未定是否建工程→[云剪辑工程产品选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)；已明确本栈创建或维护→用下一条。
-- **工程由本栈创建或维护**（标题、名称或时间线进模板，下游引用工程标识）→ `ALIYUN::VOD::EditingProject`：创建云剪辑工程，`Title` 必填，`EditingProjectName`、`Timeline` 可选，均允许更新，已上线工程原地更新、不套用存储替换流程；`EditingProjectId` 等返回属性供 `Fn::GetAtt` 引用。详见[云剪辑工程配置迁移](knowledge://clouds/aliyun/products/vod/vod-editing-project-migration.md)与[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)。
+- **工程由本栈创建或维护**（标题、名称或时间线进模板，下游引用工程标识）→ `ALIYUN::VOD::EditingProject`：创建云剪辑工程，`Title` 必填，`EditingProjectName`、`Timeline` 可选，均允许更新，已上线工程原地更新、不套用存储替换流程；更新后按返回值核对配置，`CreateTime` 不变不等于更新失败，勿据此删除重建；`EditingProjectId` 等返回属性供 `Fn::GetAtt` 引用。详见[云剪辑工程配置迁移](knowledge://clouds/aliyun/products/vod/vod-editing-project-migration.md)与[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)。
 - **只读批量查询已有云剪辑工程**：工程由控制台或其他栈管理，盘点或下游只需工程 ID、标题、状态、上次修改时间或地域归属时，用 `DATASOURCE::VOD::EditingProjects`；查询结果不含时间线、创建时间与项目名称。需要这些字段、或工程由本栈创建维护时如何取值，见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)。
 - **只读取一个已接入存储**（分组 ID、使用率、ACL、是否默认上传等，供 `Outputs` 或下游引用）→ 数据源 `DATASOURCE::VOD::Storage`，按存储标识只读查询，不创建也不修改。输入、依赖、刷新策略与返回属性见[存储查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
 - **一次核对多个已接入存储**（迁移期核对新旧接入并存与默认上传归属，或按资源组筛选）→ 数据源 `DATASOURCE::VOD::Storages`，无必填输入，可选 `ResourceGroupId` 过滤；列表项不含 `StorageAcl`，需要 ACL 时改用单存储数据源。适用条件与返回语义见[存储查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
@@ -23,7 +23,7 @@
 
 ## 按操作取用专题
 
-- **云剪辑工程**：是否需要工程未定 → [选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)；已明确由本栈创建、更新或迁移工程配置 → [配置迁移](knowledge://clouds/aliyun/products/vod/vod-editing-project-migration.md)，不必再读选型与存储专题；只读已有工程、按所需字段分流、切换查询目标、旧 ID/顺序核对、标题绑定与标题/ID 区分、空结果与刷新时点 → [查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)。
+- **云剪辑工程**：是否需要工程未定 → [选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)；已明确由本栈创建、更新或迁移工程配置 → [配置迁移](knowledge://clouds/aliyun/products/vod/vod-editing-project-migration.md)（含更新后返回值核对与误判排查），不必再读选型与存储专题；只读已有工程、按所需字段分流、切换查询目标、旧 ID/顺序核对、标题绑定与标题/ID 区分、空结果与刷新时点 → [查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)。
 - **点播存储**：尚未确定是否该用点播 → [存储选型](knowledge://clouds/aliyun/products/vod/vod-storage-selection.md)；新增接入自有 Bucket、判断 `StorageType` → [接入专题](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)，不必读查询与迁移专题；补全或核对单个只读查询、列举多个存储或按资源组筛选 → [存储查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)，不必读接入与迁移专题；变更已接入存储的地址/类型、迁移既有接入 → [迁移专题](knowledge://clouds/aliyun/products/vod/vod-storage-migration.md)。
 - 只取当前操作所需专题；多操作分别取用，不通读目录。
 
