@@ -7,7 +7,7 @@
 - 业务已确定使用点播，且需要由 ROS 栈创建和管理在线编辑项目：用 `ALIYUN::VOD::EditingProject`，不要用只读数据源或存储资源替代（[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)）。
 - 已上线的云剪辑工程由本栈管理，标题、名称或时间线需随栈调整：先按官方「允许更新」标注规划原地更新，保留原资源逻辑 ID 并修改属性；不要为改配置先删旧工程再建新工程。
 - 下游需要引用工程本身：优先取 `EditingProjectId` 返回属性，不要把标题或工程名称当作稳定标识。
-- 不适用：只需对象存储、接入存储、读取存储信息或编排实时直播时，分别使用 OSS、`ALIYUN::VOD::Storage`、VOD 存储数据源或视频直播资源；只读批量查询已有云剪辑工程用 `DATASOURCE::VOD::EditingProjects`，见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)。本页的工程字段不能补这些资源的输入。
+- 不适用：只需对象存储、接入存储、读取存储信息或编排实时直播时，分别使用 OSS、`ALIYUN::VOD::Storage`、VOD 存储数据源或视频直播资源；只读批量查询已有云剪辑工程用 `DATASOURCE::VOD::EditingProjects`，见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)；仅把本栈数据源的 `Title` 过滤切到另一工程属查询条件变更，不是工程配置迁移，决策见该专题「查询目标迁移与既有工程保护」。本页的工程字段不能补这些资源的输入。
 - 存储接入地址/类型变更与既有接入保护是另一类问题，见[点播存储配置迁移与既有资源保护](knowledge://clouds/aliyun/products/vod/vod-storage-migration.md)；各资源的必填性、可更新性与返回属性按自身资源定义核对。
 
 ## 字段、返回值与依赖
