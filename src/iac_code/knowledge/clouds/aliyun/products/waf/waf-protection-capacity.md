@@ -43,4 +43,4 @@
 - 布尔模块开关与数值容量是不同属性：不能用容量数值代替开关，也不能只开开关就假定容量已扩展。
 - 把 schema 的取值范围当作免费额度：范围外的取值会被校验拒绝，范围内的用量按计费规则结算；版本内含额度先查[版本功能对比](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/editions)。
 - 把 `LogService` 与 `LogStorage` 混为一谈，或把旧版 string 型 `LogStorage` 的取值写进 WAF3。
-- 各属性的更新行为见[WAF 3.0 实例模板属性与输出核对](knowledge://clouds/aliyun/products/waf/waf-instance-template.md)（官方属性表标注全部属性不允许更新）；其余未覆盖的默认值与完整语义用 ROS `GetResourceType`（`ResourceType` 传 `ALIYUN::WAF3::Instance`）或官方资源文档核对，不据摘录推断缺失细节。
+- 各属性的更新行为见[WAF 3.0 实例模板属性与输出核对](knowledge://clouds/aliyun/products/waf/waf-instance-template.md)（官方正文已列属性均标注不允许更新，未列属性查官方完整属性表）；其余未覆盖的默认值与完整语义用 ROS `GetResourceType`（`ResourceType` 传 `ALIYUN::WAF3::Instance`）或官方资源文档核对，不据摘录推断缺失细节。

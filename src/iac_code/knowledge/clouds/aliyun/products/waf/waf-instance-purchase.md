@@ -11,6 +11,7 @@
 ## 计费方式：PayType（string，必填）
 
 - 官方规范取值为 `Subscription`（包年包月）与 `PayAsYouGo`（按量付费）。业务判断（[WAF 3.0 计费概述](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/overview-7)）：预算制、业务稳定、中长期选包年包月，按购买周期预付费；短期、临时或用量波动大选按量付费，按实际用量每天（UTC+8）以 SeCU 结算（1 SeCU=0.05 元），可搭配预付费 SeCU 资源包，无需续费。
+- 存量实例想改计费方式（含短期活动包年包月↔按量、活动后改回）：`PayType` 不允许更新，不能靠改模板原地切换；先按[WAF 3.0 实例计费迁移与存量保护](knowledge://clouds/aliyun/products/waf/waf-instance-billing-migration.md)核对存量计费、创建方式与售卖状态，再选保留原计费复用或退订/关闭后新购；后者属于释放与重建，不是原地变更。
 - 官方资源文档正文与示例只展示规范值 `Subscription`、`PayAsYouGo`；ROS schema（`GetResourceType` 摘要）`AllowedValues` 完整 15 项，大小写敏感、按原顺序：`PayAsYouGo`、`PostPaid`、`PayOnDemand`、`Postpaid`、`PostPay`、`Postpay`、`POSTPAY`、`POST`、`Subscription`、`PrePaid`、`Prepaid`、`PrePay`、`Prepay`、`PREPAY`、`PRE`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)）。
 - `AllowedValues` 规则：调用方逐项指定取值限制时以其清单为准；明确要求把资源枚举限制写入参数且未逐项列值时，按上述 15 项完整镜像，不筛选别名、不改大小写与顺序；调用方未指定取值限制时，不要因 schema 存在枚举就自动补写，`Region`、`Period`、`PeriodUnit`、`WafVersion` 等枚举同理。
 
@@ -51,6 +52,7 @@
 - 退订仅针对包年包月实例；按量付费实例可直接关闭，关闭后 T+1 天起不再计费。
 - 退订与关闭都会释放实例，操作前先把全部 Web 流量从 WAF 切回源站，否则请求无法被转发、网站无法访问。
 - 开启多云/混合云防护、Bot 管理（Web/APP）、重保场景包或 API 安全的包年包月实例，暂不支持控制台自助退订。
+- 把退订或关闭作为计费迁移的一步时，先按[WAF 3.0 实例计费迁移与存量保护](knowledge://clouds/aliyun/products/waf/waf-instance-billing-migration.md)核对存量计费、创建方式、售卖状态与已接入域名的流量切回顺序，再决定是否释放实例。
 
 ## 模板核对入口
 
