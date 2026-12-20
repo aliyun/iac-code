@@ -17,7 +17,7 @@
 
 ## 运行类症状的排查顺序
 
-1. 归属与 worker：核对 `Namespace` 与 `GroupId` 是否属于同一命名空间，应用分组是否有可用 worker。客户端机器有健康/繁忙状态，默认不向繁忙机器下发任务；所有机器繁忙会导致任务下发失败，无 worker 先处理接入与健康问题（[应用管理文档](https://help.aliyun.com/zh/schedulerx/schedulerx-serverless/user-guide/application-management)）。
+1. 归属与 worker：核对 `Namespace` 与 `GroupId` 是否属于同一命名空间，应用分组是否有可用 worker。客户端机器有健康/繁忙状态，默认不向繁忙机器下发任务；所有机器繁忙会导致任务下发失败，无 worker 先处理接入与健康问题（[应用管理文档](https://help.aliyun.com/zh/schedulerx/schedulerx-serverless/user-guide/application-management)）；分组自身配置、更新许可与改绑核对见[排查应用分组故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/app-group-troubleshooting.md)。
 2. 形态与时间：核对 `JobType`、`ExecuteMode`、`TimeType`、`TimeExpression` 及条件必填字段；类型或时间表达式不匹配时先修正配置，再考虑重试。
 3. 「未触发」检查 `MaxConcurrency`、上一实例状态和时间表达式；「重复执行」检查重试配置与任务幂等性；「失败后没有自动重试」按下方小节逐项排查。
 4. 超时结合 `Timeout`、`TimeoutEnable`、`TimeoutKillEnable` 判断是业务慢、任务卡死还是阈值/终止配置问题；失败告警按[任务运行治理](knowledge://clouds/aliyun/products/schedulerx/job-governance.md)辨析 `FailEnable`/`FailTimes` 口径后核对通知渠道，不把失败重试开关当作告警已生效的证据。

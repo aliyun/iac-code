@@ -32,7 +32,7 @@
 `Name`、`Uid` 不可更新，不能当作原地改名。改描述、输出名或参数名不改变命名空间标识；调用方要求换标识即属替换命名空间。方案未确认前不改模板，也不擅自新建替代资源：
 
 1. 与调用方确认替代方案（新建再迁移或维持既有），并确认旧资源处置（保留、停用或删除）及 AppGroup/Job 改绑范围。
-2. 评估分组与任务改绑：同栈 AppGroup 的 `Namespace`、Job 的 `Namespace` 都指向命名空间标识；Job 的 `Namespace`/`GroupId` 不可更新，任务改绑按[任务配置迁移](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)处理。AppGroup 可更新性以官方属性表为准，不按必填性推断；删除分组后关联任务不能再执行。
+2. 评估分组与任务改绑：同栈 AppGroup 的 `Namespace`、Job 的 `Namespace` 都指向命名空间标识；Job 的 `Namespace`/`GroupId` 不可更新，任务改绑按[任务配置迁移](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)处理。AppGroup 的 `Namespace` 同样不可原地更新，换命名空间不能按普通调参处理，须先确认替代方案与分组/任务改绑；是否触发资源替换以官方行为与栈事件为准，不按必填性推断可更新性；分支顺序与改绑核对见[排查应用分组故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/app-group-troubleshooting.md)。删除分组后关联任务不能再执行。
 3. 逐项核对 `NamespaceUid` 下游引用后再动手。删除旧 Namespace 对分组/任务的影响以官方文档与 ROS 栈事件核实，不臆测级联结果，不为迁移擅自重建或改动既有分组/任务。
 
 ## NamespaceUid 下游影响

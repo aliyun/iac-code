@@ -4,7 +4,7 @@
 
 ## 先定位层级
 
-先看 ROS 栈事件中实际失败的资源，再核对任务与分组实际归属；栈最终成功不能证明归属正确。Namespace 自身失败时先查名称与显式 UID，不先改任务；Namespace 已存在或已创建而 Job 失败、归属不符时，再查任务绑定与分组归属。复用栈外 Namespace 时，先确认外部资源存在及实际 UID。
+先看 ROS 栈事件中实际失败的资源，再核对任务与分组实际归属；栈最终成功不能证明归属正确。Namespace 自身失败时先查名称与显式 UID，不先改任务；Namespace 已存在或已创建而 Job 失败、归属不符时，再查任务绑定与分组归属。复用栈外 Namespace 时，先确认外部资源存在及实际 UID。失败资源是 AppGroup 自身，或要改分组 `GroupId`/`Namespace`/`MaxJobs` 时，按[排查应用分组故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/app-group-troubleshooting.md)的更新许可分支处理，不在本页按命名空间归属推断。
 
 若栈成功但 Namespace 或 Job 未创建，按[按环境复用或条件创建命名空间](knowledge://clouds/aliyun/products/schedulerx/namespace-environment-reuse.md)核对条件定义，以及 AppGroup/Job 绑定与输出是否随同一业务条件切换；条件为 false 时不创建资源，不能按 UID 冲突或归属错误处理。确认进入创建流程后使用下表。
 
