@@ -13,7 +13,7 @@
 
 官方资源属性表的“允许更新”列对全部 10 个属性均标注为“否”：`DbInstType`、`Type`、`DrdsInstanceId`、`RdsInstance`、`DbInstanceIsCreating`、`InstDbName`、`DbName`、`Encode`、`AccountName`、`Password`；`InstDbName` 的子属性 `ShardDbName`、`DbInstanceId` 同为“否”。修改模板中这些属性再提交栈更新，不构成本资源的原地属性更新路径。其中 `DbInstanceIsCreating` 是建库时的设计输入，建库时如何按底层 RDS 创建状态取 `true`/`false` 见[建库时序标志取值](knowledge://clouds/aliyun/products/polardbx/database-creation-timing.md)。
 
-本页只判定建库资源，其中“账号或密码不可原地更新”指 `DrdsDB` 自身的 `AccountName`/`Password` 字段。实例级账号由 `ALIYUN::DRDS::Account` 管理，是另一套属性：官方把其 `Password`、`Description` 标为允许更新，账号名、实例与授权库列表不可原地更新。不要把本页结论套到账号资源，逐项判定与权限子项/列表标注不一致的边界见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)。本页“均否”结论也不适用于 `ALIYUN::PolarDBX::Database`（2.0）：该资源存在允许更新的属性，逐项可更新性与替代路径见[建库模式与账号授权选型](knowledge://clouds/aliyun/products/polardbx/database-mode-selection.md)，不互套。
+本页只判定建库资源，其中“账号或密码不可原地更新”指 `DrdsDB` 自身的 `AccountName`/`Password` 字段。实例级账号由 `ALIYUN::DRDS::Account` 管理，是另一套属性：官方把其 `Password`、`Description` 标为允许更新，账号名、实例与授权库列表不可原地更新。不要把本页结论套到账号资源，逐项判定与权限子项/列表标注不一致的边界见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)。本页“均否”结论也不适用于 `ALIYUN::PolarDBX::Database`（2.0）：该资源存在允许更新的属性；2.0 既有库的归属核实、逐项可更新性与替代路径见[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)，字段与授权语义见[建库模式与账号授权选型](knowledge://clouds/aliyun/products/polardbx/database-mode-selection.md)，不互套。
 
 ## 按变更诉求逐项判定
 

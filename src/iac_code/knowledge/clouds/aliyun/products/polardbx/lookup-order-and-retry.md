@@ -8,6 +8,7 @@
 - DRDS 创建资源字段、枚举、数量上限与允许更新：[`ALIYUN::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583)。
 - 数据源输入、刷新策略与返回属性：[`DATASOURCE::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)。
 - 数据库清单数据源的实例 ID、库名输入、刷新与名称/详情输出：[`DATASOURCE::PolarDBX::Databases` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-polardbx-databases)，操作判定见[数据库清单只读查询决策](knowledge://clouds/aliyun/products/polardbx/database-list-query.md)。
+- 既有 2.0 数据库配置迁移的归属核实、逐项可更新性与旧库保护：[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)。
 - 实例清单数据源的共享/专享筛选、描述与资源组条件、刷新与 ID/详情输出：[`DATASOURCE::DRDS::DrdsInstances` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsinstances)，操作判定见[DRDS 实例清单只读查询决策](knowledge://clouds/aliyun/products/polardbx/instance-list-query.md)。
 - 实例级账号字段、`DbPrivileges` 子属性、允许更新与返回属性：[`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account)。
 - 产品/实例形态能力：[PolarDB-X 产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/)。
@@ -16,7 +17,7 @@
 ## 核对顺序与未决处理
 
 1. **先定位专题**：按产品入口资源行进入对应专题；已收录并标明官方来源的字段、枚举与返回属性可直接采用。官方 URL 记录出处，不是必须先访问网络的复验步骤；与调用需求无冲突时不重复发起文档检索。
-2. **再核官方或目标环境**：本地未覆盖、与目标环境实际返回冲突，或需确认当前环境是否支持某字段/取值时，查官方资源定义或实时 `GetResourceType`；实例、数据库与账号的存在性、归属和同名冲突向控制台或管理该对象的栈核实。
+2. **再核官方或目标环境**：本地未覆盖、与目标环境实际返回冲突，或需确认当前环境是否支持某字段/取值时，查官方资源定义或实时 `GetResourceType`；实例、数据库与账号的存在性、归属和同名冲突向控制台或管理该对象的栈核实；2.0 既有库配置迁移先按专题判定归属与路径，不用清单命中代替归属证据。
 3. **证据不足即保留未决点**：不改写已核实的字段、枚举、必填范围与释义，不放宽校验、不补猜默认值，也不把资料缺失或一次检索失败当作资源或 API 不受支持；待官方资料或目标环境可核对时再确认。
 
 ## 未决边界
@@ -31,6 +32,7 @@
 - 账号环境侧行为：实例与授权目标库的存在性、既有同名账号会被导入还是冲突失败、权限取值的组合与包含关系，官方资源正文未说明；失败分流与停手条件见[实例级账号常见故障与配置排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)。
 - `ALIYUN::PolarDBX::Database` 的 `Accounts` 账号归属表述（“新创建的账号”还是“已有账号”）与省略 `Mode` 时的默认模式均未决，不推断；影响范围与停手条件见[建库模式与账号授权选型](knowledge://clouds/aliyun/products/polardbx/database-mode-selection.md)。
 - 产品层“无损升级”不等于库配置迁移可行；迁移可行性需按数据库管理/迁移资料与目标环境核实。
+- 官方资源定义未给出既有 2.0 数据库导入/接管或数据迁移结果；同名建库声明不是接管，需按[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)停手核实。
 
 ## 容易踩什么坑
 
