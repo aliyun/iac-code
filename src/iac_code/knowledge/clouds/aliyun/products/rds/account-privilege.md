@@ -1,6 +1,6 @@
 # 为数据库账号授权
 
-返回：[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。四项必填输入、`Ref` 输出与「改权限/改绑定」分流见主入口「账号、数据库与授权」；纯声明资源与输出或判断分流，主入口已够，无需本页。本页只写落地细节。[AccountPrivilege 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
+返回：[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。四项必填输入、`Ref` 输出与「改权限/改绑定」分流见主入口「账号与数据库授权」；纯声明资源与输出或判断分流，主入口已够，无需本页。本页只写落地细节。[AccountPrivilege 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
 
 ## 何时采用
 

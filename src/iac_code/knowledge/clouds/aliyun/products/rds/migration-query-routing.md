@@ -2,7 +2,7 @@
 
 返回：[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。
 
-适用场景：把既有 RDS 实例的配置迁入新模板或新环境前，既要确定“迁哪些数据库”，也可能要核对源实例保护并在迁移后处置它。本页只处理查询选择与查阅顺序；数据搬迁、业务切换、释放或退订按官方流程和对应专题执行。主入口已给出分流判断、关键输入与最短声明片段，仅选类型、绑输入或写输出时主入口已够；本页展开前置条件、字段分工、查阅顺序与误用边界，供需要核对、排障或模板复核时读取。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases) · [DBInstance 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-dbinstance)
+适用场景：把既有 RDS 实例的配置迁入新模板或新环境前，既要确定“迁哪些数据库”，也可能要核对源实例保护并在迁移后处置它。本页只处理查询选择与查阅顺序；数据搬迁、业务切换、释放或退订按官方流程和对应专题执行。主入口已给出分流判断与关键输入；最短声明与输出片段见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)；本页展开前置条件、字段分工、查阅顺序与误用边界，供需要核对、排障或模板复核时读取。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases) · [DBInstance 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-dbinstance)
 
 ## 前置条件
 
