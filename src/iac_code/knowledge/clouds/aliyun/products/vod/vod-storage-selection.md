@@ -32,6 +32,7 @@
 1. 先判断产品边界：对象存储、实时直播、点播内容库分别对应 OSS、视频直播、VOD。
 2. 已确定使用 VOD 后，再判断存储是否已经接入：只读取已接入存储的信息，用 `DATASOURCE::VOD::Storage`；需要把已有 OSS 自有 Bucket 纳入点播统一处理与分发，用 `ALIYUN::VOD::Storage`。
 3. 决定接入后，再核对 Bucket 前提：同地域、标准存储、未绑定 MPS、存量媒资注册等，见接入专题。
+4. 本次若还涉及在线剪辑内容生产，再按[云剪辑工程产品选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)判断是否由栈创建 `ALIYUN::VOD::EditingProject`；接入存储或需要转码分发本身不构成创建工程的理由。
 
 ## 容易踩的坑
 
