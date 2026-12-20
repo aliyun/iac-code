@@ -12,7 +12,7 @@
 - **必填 = 省略 `Default`，参数没有「必填开关」**：官方 `Default` 语义是创建资源栈时未传值就用默认值、没有定义默认值则 ROS 报错（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），所以要求调用方显式传值的唯一表达就是省略 `Default`。`Required` 不承担必填语义：官方注明「该参数仅在前端体现效果，并不影响参数的验证」，补上 `Required: true` 既不会让参数变必填，也不替代取值校验。需要输入侧取值校验时，按下文可选参数约束表达。
 - **参数字段集以调用方明确要求为准，合法≠该写**：调用方限定参数字段集时，每个参数只写其明确要求的字段（类型、`Default`、`AllowedValues`、`NoEcho`、指定元数据等）。`Required` 只是可选的前端展示元数据，调用方未要求时写入它就是多写了字段——即使 ROS 接受、取值合法，也违反最小字段集约定，复核时应删除。复核时逐个参数比对字段集：删掉自行补上的 `Required` 等未要求元数据，并确认必填参数确实没有 `Default`。
 - 需要参数化时，每个必填属性绑定承载该属性语义的输入；逐项核对 `Ref` 指向的参数确实承载该属性的值，不要把另一资源或另一属性的输入误接到当前属性。调用方明确指定参数名或绑定时，以调用方绑定为准，不套用其他资源的输入命名。
-- 参数侧可用 `AllowedPattern`/`MinLength`/`MaxLength`（名称）、`AllowedValues`（规格）、`MinValue`/`MaxValue`（副本）做前置校验，但**参数约束不替代资源属性约束**，传入值仍须满足主入口「关键约束」的格式、枚举与范围。资源 schema 的取值限制（规格枚举、名称格式、副本范围）是权威合同；这些参数约束字段均为可选（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。仅当调用方明确要求输入侧限制，或设计需要前置校验时才添加；资源存在枚举不自动要求把 `AllowedValues` 复制到参数，未要求且无校验需要时不主动补齐。
+- 参数侧可用 `AllowedPattern`/`MinLength`/`MaxLength`（名称）、`AllowedValues`（规格）、`MinValue`/`MaxValue`（副本）做前置校验，但**参数约束不替代资源属性约束**，传入值仍须满足主入口「关键约束」的格式、枚举与范围。资源 schema 的取值限制（规格枚举、名称格式、副本范围）是权威合同；这些参数约束字段均为可选（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。仅当调用方明确要求输入侧限制，或设计需要前置校验时才添加。资源 schema 的枚举只约束属性最终取值，不自动要求把 `AllowedValues` 复制到参数；调用方未指定取值限制且无前置校验需要时，自行补上的 `AllowedValues` 属于未要求字段，复核时应删除。
 - 只声明必填与确需的属性，不主动补齐可选默认值（如 `IgnoreExisting`）；使用 `Label`、`AssociationProperty` 等参数元数据前先查官方[模板结构](https://help.aliyun.com/zh/ros/user-guide/template-syntax-1/)核实语法。
 
 ## 按环境条件创建

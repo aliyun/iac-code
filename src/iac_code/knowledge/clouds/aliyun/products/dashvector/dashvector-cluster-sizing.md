@@ -1,6 +1,6 @@
 # 选择 DashVector 集群规格与副本数
 
-返回主入口：[向量检索服务 DashVector](knowledge://clouds/aliyun/products/dashvector/dashvector.md)。规格与副本的硬约束（必填、枚举、1–5 范围）见主入口「关键约束」与[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)。
+返回主入口：[向量检索服务 DashVector](knowledge://clouds/aliyun/products/dashvector/dashvector.md)。主入口「关键约束」给出必填属性、名称格式与副本范围；本文负责 `ALIYUN::DashVector::Cluster` 的 `ClusterType` 字面值清单、逐字判定与档位口径冲突处理（依据[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)与 `GetResourceType` 属性摘要）。本文的枚举判定只适用于该 ROS 资源属性，不适用于 DashVector API/SDK 或控制台参数名。
 
 ## 规格族怎么选
 
@@ -10,7 +10,12 @@
 - **存储型 `S.*`（官方推荐）**：存储容量约为性能型 5 倍，性价比最高，能满足大部分场景；大规模向量数据优先选它。
 - **`Serverless`（先核实口径）**：产品文档的 Serverless 型不限数据容量、按用户数据自动扩缩、按实际请求计费，适合低频查询（QPS<2）、延迟不敏感场景，总体性能与存储型接近。但 ROS 资源文档把 `ClusterType=Serverless` 描述为「免费试用Cluster：采用Serverless架构，适用于快速体验产品」，与付费 Serverless 型是两种类型；通过 ROS 选 `Serverless` 前先按下文免费试用边界核实计费与到期释放，勿直接用于生产。
 
-`S.*` 与 `P.*` 的档位后缀从 `small` 到 `16xlarge` 共七档，与前缀逐字组合（如 `S.2xlarge`、`P.small`），不同档位主要差异是存储容量；完整合法取值以资源文档的 `AllowedValues` 为准。规格语义与性能指标见[实例类型规格与性能指标](https://help.aliyun.com/zh/document_detail/2636861.html)。
+## `ClusterType` 字面值清单与判定条件
+
+- **先逐字比对，再写模板**：任一候选规格值先与下述核实清单逐字匹配，前缀、点号、后缀与大小写完全一致才命中；命中才能写入 `ClusterType`。未命中时改选清单内字面值，或经 `GetResourceType`（`ResourceType=ALIYUN::DashVector::Cluster`）复核当前 `AllowedValues` 后再改判；不得按后缀规律、相邻档位或产品规格表拼新值。
+- **经核实的 ROS 合法枚举共 15 个字面值**：`Serverless`；存储型 `S.small`、`S.large`、`S.xlarge`、`S.2xlarge`、`S.4xlarge`、`S.8xlarge`、`S.16xlarge`；性能型 `P.small`、`P.large`、`P.xlarge`、`P.2xlarge`、`P.4xlarge`、`P.8xlarge`、`P.16xlarge`。来源为官方[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)对应的 `AllowedValues`/`GetResourceType` 属性摘要；枚举可能随 schema 更新，复核以最新返回为准。
+- **档位数量以核实结果为准**：资源文档正文写「存储型和性能型Cluster分别提供6种可选规格」，但当前 ROS 枚举每族列出 7 档（含 `xlarge`）；档位数量与清单都以此核实清单为准，不要按正文「6 种」删减清单，也不要按产品规格表档位增删字面值。产品规格表、正文数量或后缀序列与 ROS 枚举不一致时，模板合法性只认 ROS `AllowedValues`/`GetResourceType` 核实结果；产品规格页只用于容量、QPS 与档位语义选型。
+- 规格档位越高存储容量越大；容量与性能指标见[实例类型规格与性能指标](https://help.aliyun.com/zh/document_detail/2636861.html)，该页不用于枚举校验。
 
 ## 免费试用边界
 
