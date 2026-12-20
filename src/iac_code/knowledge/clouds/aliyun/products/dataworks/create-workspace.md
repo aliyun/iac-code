@@ -14,7 +14,7 @@
 
 - `ProjectIdentifier` 是官方属性表唯一必填属性；资源 schema `AllowedPattern` 为 `^[a-zA-Z][a-zA-Z0-9_]{2,27}$`：字母开头，总长 3–28，可含字母、数字和下划线。官方文字描述曾称可字母或数字开头；常规创建满足 schema 正则即可，仅目标环境校验失败时再查当前定义。标识不可更新，创建前确定。
 - `ProjectName` 是显示名，长度 3–28；`ProjectDescription` 最长 80；二者未提供时回落到 `ProjectIdentifier`。不可混用两个长度约束，二者均不可更新。
-- `ProjectMode` 允许 `2`（简单工作空间模式，官方默认值）与 `3`（标准工作空间模式）；业务指定模式时显式写入，即使等于默认值；未指定时不添加可选字段。该字段不可更新。
+- `ProjectMode` 允许 `2`（简单工作空间模式，官方默认值）与 `3`（标准工作空间模式）；业务指定模式时显式写入，即使等于默认值；未指定时不添加可选字段。该字段不可更新。首次创建前按环境隔离与发布流程选择模式，见[选择 DataWorks 工作空间模式](knowledge://clouds/aliyun/products/dataworks/workspace-mode.md)。
 - `DisableDevelopment` 控制 Development 角色：`false` 为启用且为官方默认值，`true` 为禁用；不可更新。
 - `IsAllowDownload` 控制 DataStudio 查询结果下载；当前 ROS schema 为 Boolean，用 `true`/`false`，默认 `true`。中文资源页曾以 `1`/`0` 描述，属文档差异，不要据此写整数。有明确管控要求时显式写入；不可更新。
 - `ResourceGroupId` 指定工作空间所在资源组，ROS 侧不可更新。官方创建文档区分任务运行使用的 DataWorks 资源组与阿里云资源管理中的资源分组，见[创建工作空间](https://help.aliyun.com/zh/dataworks/user-guide/create-a-workspace)；ROS 属性映射未明确，传值或比对前按当前资源定义与环境核对是哪一种 ID。资源组应已存在或由同栈对应资源创建；先核对资源组资源类型的输出与依赖，不假设 Project 能创建资源组。需要把资源组绑定到工作空间时另按[工作空间与资源组关联](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md)选择独立关联关系；不得仅凭同名 `ResourceGroupId` 推断本字段与关联输入等价。
@@ -25,7 +25,7 @@
 - 可选属性只在业务或调用方明确要求时写入，不默认补齐官方可选字段，避免引入无关输入、默认值或依赖。
 - 参数 `Type` 按官方属性类型选择：`ProjectIdentifier`、`ProjectName`、`ProjectDescription`、`ResourceGroupId` 为 String；`ProjectMode` 为 Number；`DisableDevelopment`、`IsAllowDownload` 为 Boolean；`Tags` 为 Json。需要参数级校验或元数据时，再按[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对通用写法。
 - 资源 schema 的 `AllowedPattern`、长度与取值范围是资源侧校验，不默认复制到参数层；仅调用方明确要求参数级校验时声明，并使用同一约束，以免收窄允许输入或写出未要求定义。
-- 必填外部输入用“不设 `Default`”表达：参数无默认值且创建栈时未传值，ROS 即报错，等效必填；官方参数字段 `Required` 仅在前端体现效果，并不影响参数校验，不能用它替代无默认值来表达必填（见[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。调用方要求最小字段集时，参数只保留 `Type` 与其明确要求的校验或元数据，不默认补 `Description`、`Default`、`AllowedValues`、`NoEcho`、`AssociationProperty`；这些元数据的通用写法见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)，共享规范的通用默认做法与调用方明确约束冲突时以调用方为准，不据共享规范补写未要求字段。
+- 必填外部输入用“不设 `Default`”表达：参数无默认值且创建栈时未传值，ROS 即报错，等效必填；官方参数字段 `Required` 仅在前端体现效果，并不影响参数校验，不能用它替代无默认值来表达必填（见[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。调用方要求最小字段集时，参数只保留 `Type` 与其明确要求的校验或元数据，不默认补 `Description`、`Default`、`Required`、`AllowedValues`、`NoEcho`、`AssociationProperty`；这些元数据的通用写法见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)，共享规范的通用默认做法与调用方明确约束冲突时以调用方为准，不据共享规范补写未要求字段。
 - 整数与布尔属性不写成字符串：`ProjectMode` 的 `2`/`3` 是整数；Boolean 不写 `1`/`0`。
 - `ProjectIdentifier` 的引用目标是承载工作空间标识的参数或字面量。模板同时存在显示名、工作空间 ID 或其他业务参数时，按调用方明确绑定选择，不按参数名相似度推断；逐资源核对调用方的明确绑定、其余参数按调用方约定的命名与下游引用，检查是否误用另一资源的输入或语义不同的业务开关参数。可检查信号：标识属性所引参数的 `AllowedValues` 或取值域仅为启用/暂停等业务开关枚举，与标识语义不符即属误绑；应改回真正承载该属性取值的输入，而不是改属性名、资源类型或给开关参数扩值。调用方改用新输入后，未被引用的旧标识参数可保留，其存在不改变取值来源。
 

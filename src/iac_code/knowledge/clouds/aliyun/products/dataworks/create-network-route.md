@@ -23,7 +23,7 @@
 - `DwResourceGroupId` 是可选 string，表示路由所属资源组 ID。资源组归属必须创建前确定，不要留待栈更新时补写或改绑。它与 Project 的 `ResourceGroupId` 字段名不同，不可互换；也不等同于 `ALIYUN::DataWorks::ResourceGroupRelation` 必填的 `ResourceGroupId`（绑定到空间的资源组唯一标识），路由归属与空间绑定是两回事，见[工作空间与资源组关联](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md)。
 - 官方资源正文的属性表只列出上述三项；不要把 Project 的 `ProjectIdentifier`、`ResourceGroupId`、`Tags` 等输入误用到 Route，也不要把 `RouteId`、`ResourceId`、`CreateTime` 等返回值当作可写属性。未列出的字段先查当前官方资源定义，不按 API 参数名补写。
 - Route 官方属性表未列出对象或列表类可写属性，不要为 Route 虚构 Json 参数或把 Project 的 `Tags` 结构搬过来；通用参数映射规则见[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)。
-- 参数必填性由“不提供 `Default`”表达：创建栈时未传值且无默认值会报错。官方参数字段 `Required` 只在前端体现效果，并不影响参数校验，不能用它替代无默认值来表达必填；调用方未要求时不额外添加参数字段。参数定义只写明确要求的字段：调用方要求最小字段集时，参数只保留 `Type` 与其明确要求的校验或元数据，不默认补 `Description`、`Default`、`AllowedValues`；其余字段先按[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对。
+- 参数必填性由“不提供 `Default`”表达：创建栈时未传值且无默认值会报错。官方参数字段 `Required` 只在前端体现效果，并不影响参数校验，不能用它替代无默认值来表达必填；调用方未要求时不额外添加参数字段。参数定义只写明确要求的字段：调用方要求最小字段集时，参数只保留 `Type` 与其明确要求的校验或元数据，不默认补 `Description`、`Default`、`Required`、`AllowedValues`；其余字段先按[ROS 参数（Parameters）语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对。
 - 必填项以官方属性表的“必须”列为准：常规路径只需 `DestinationCidr` 与 `NetworkId`。`GetResourceType` 摘要提示其他部署模式可能存在条件必选项；仅在采用非默认部署形态或创建报必填属性缺失时查[当前资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dataworks-route)，不预先补写未确认字段。
 - 允许更新标记与变更失败分流见[排查 DataWorks 网络路由变更失败](knowledge://clouds/aliyun/products/dataworks/network-route-update-troubleshooting.md)。
 
