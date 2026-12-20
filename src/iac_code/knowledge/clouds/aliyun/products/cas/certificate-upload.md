@@ -28,7 +28,7 @@
 - **必填性看 `Default`**：创建资源栈时若未传入某参数，ROS 检查模板是否定义 `Default`，有则用默认值、没有则报错。因此“无默认值的必填参数”就是只声明 `Type` 与调用方要求的约束字段、不写 `Default`；给必填参数补 `Default` 会让它变成可省略输入。
 - **`Required` 不是必填开关**：官方参数表确有可选字段 `Required`（设定参数是否必填），但明确说明它“仅在前端体现效果，并不影响参数的验证”。它只改变控制台展示，不产生校验约束，也不能替代省略 `Default`。调用方要求“只用指定字段、不加元数据”时写 `Required: true` 属于多加展示字段，回读参数定义时应删除，必填语义仍由无 `Default` 承担。
 - **约束字段按调用方要求写**：`AllowedValues` 只列调用方指定且与官方资源定义一致的取值；私钥、PEM 内容与调用方要求保护的 Json 输入用 `NoEcho: true`；未要求的 `AllowedPattern`、长度/数值范围等不自行补。
-- **展示与关联字段按需**：`Description`、`Label`、`AssociationProperty`、`AssociationPropertyMetadata` 属参数元数据而非资源属性。共享参数规范高频表与已核实 CAS 材料均未给出 PEM 长文本、证书名称或开关参数的可用关联取值，不得凭文本长度或字段用途推断。确需启用时用一次 `aliyun_doc_search(keywords="AssociationProperty <产品名>", category_id=28850)` 查询官方资料，仍无法确认则保留未确认状态，不编造、不反复重试。参数字段规范另见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
+- **展示与关联字段按需**：`Description`、`Label`、`AssociationProperty`、`AssociationPropertyMetadata` 属参数元数据而非资源属性。共享参数规范高频表与已核实 CAS 材料均未给出 PEM 长文本、证书名称或开关参数的可用关联取值，不得凭文本长度或字段用途推断。确需启用时先查官方参数规范或对应资源定义，仍无法确认则保留未确认状态，不凭字段用途推断。参数字段规范另见[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。
 
 最短局部示意（占位符，非完整模板）：必填开关参数与必填 Json 输入参数各自只保留必要字段，均无 `Default`、无 `Required`。
 
@@ -62,8 +62,6 @@
 - 本资源没有 `Csr` 输入，CSR 自备/自动创建的分支属于证书申请环节，见[创建 SSL 证书](knowledge://clouds/aliyun/products/cas/ssl-certificate-create.md)；不要把另一资源的输入误加到本资源。
 - 本专题字段约束仅适用于 `ALIYUN::CAS::Certificate`，不据此改写其他 CAS 资源或其他产品的既有配置。
 
-## 官方 schema 查询与离线回退（CAS 通用）
+## 证据边界与官方核对入口（CAS 通用）
 
-查询顺序：先复用入口与专题的已核实约束（规则见入口关键边界）→ 再查共享 ROS 规范页（[模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)、[参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)）→ 仍未确认的字段用 ROS `GetResourceType` 查询目标资源 schema（例如 `product=ros`、`action=GetResourceType`、`detail=full`），或用 `aliyun_doc_search` 检索官方文档 → 仍无法确认的字段保持未知，不把猜测写入配置或说明。
-
-查询失败先分类再决定重试：`web_fetch` 等抓取出现 DNS 解析失败（如 `Temporary failure in name resolution`）通常是执行环境无外网，不是文档缺失或字段不存在，重试同一抓取通常无效，直接转离线；“暂时不可用”、限流等服务侧瞬时错误才值得短暂等待后对同一调用重试一次。两类都先判断是否仍需要该次查询结果：入口与专题的已核实约束覆盖本次所需字段时直接离线定稿，不发起也不重试查询；仅当未确认字段仍依赖该查询时才重试一次，仍失败则如实记录失败、回退到已知官方 URL 作为查询入口，字段保持未知。检索失败不能证明产品或 API 不支持，也不能用来补造字段。
+已核实条目可直接用于模板判断；未确认字段先查对应官方资源页或 ROS 资源目录，仍无法确认时保持未知，不把猜测写入配置或说明。官方摘录截断处不推断完整枚举或合法组合，也不用其他资源字段补造本资源约束。

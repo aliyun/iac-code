@@ -23,11 +23,11 @@
 ## 资源依赖与输出
 
 - 已核实材料标注本资源“可用输出属性”但未列出属性名，`Ref` 返回的主标识语义也未给出。`Ref` 引用已声明资源在通用 ROS 结构上合法，但返回值含义没有可引用的产品级结论；下游依赖其含义或写入 `Fn::GetAtt` 前，必须经 ROS `GetResourceType` 或官方资源页确认，不得臆造属性名或语义，也不把“`Ref` 结构合法”当作“返回值语义已确认”。
-- 参数 `AssociationProperty` 的取舍与查询规则见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的“参数字段与元数据取舍”，同样适用于本资源的参数。
+- 参数 `AssociationProperty` 的取舍与证据边界见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的“参数字段与元数据取舍”，同样适用于本资源的参数。
 
 ## 易错边界
 
 - 本资源字段约束仅适用于 `ALIYUN::CAS::Order`，不外推到其他资源。
 - 离线结构与取值核对不证明证书库存、账号权限、实际部署或运行时状态。
 
-未确认字段的查询顺序、瞬时失败重试与离线回退见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的“官方 schema 查询与离线回退”（CAS 通用）。
+未确认字段以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-order)与 ROS 资源目录为准，不臆断属性名或取值。
