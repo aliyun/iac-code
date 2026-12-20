@@ -20,7 +20,7 @@
 2. 创建方式与栈归属：实例由本栈创建、由其他栈创建，还是控制台/API 等非 ROS 创建；栈内逻辑 ID 与实际 `InstanceId` 是否对应。这决定栈更新与删除能否作用于该实例：非 ROS 创建的实例在 `IgnoreExisting: true` 下于更新和删除阶段被忽略；ROS 创建实例在 `true` 下的更新/删除行为官方未描述，不推断（见复用专题）。
 3. 账号售卖状态：账号是否已有 WAF3 实例（唯一性检查，不能并行保留两套）、是否仍有 WAF 2.0 实例（同账号两代不共存，见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)「与 WAF 3.0 的关系」）、目标版本当前是否可新购（新购包年包月的 Agentic WAF 口径与基础版停售见购买专题「版本：WafVersion」）。
 4. 在线防护对象与退订资格：已接入的生产域名、防护规则与依赖该实例的其他资源；是否开启多云/混合云防护、Bot 管理（Web/APP）、重保场景包或 API 安全等使包年包月实例暂不支持控制台自助退订的功能（完整清单见购买专题「退订与关闭边界」）。资格不满足时路径 B 在控制台走不通，先按官方退订说明或官方支持确认可用处理方式，不要改模板或删栈绕过。
-5. 模板与下游依赖：该资源及相关输出是否受条件控制、`IgnoreExisting` 当前取值，以及是否有依赖实例 ID 的资源（如 `ALIYUN::WAF::LogServiceEnable` 的 `InstanceId`）；换实例意味着这些引用与域名接入前提要重新核对，见[按域名开启 WAF 日志采集](knowledge://clouds/aliyun/products/waf/waf-domain-logging.md)。
+5. 模板与下游依赖：该资源及相关输出是否受条件控制、`IgnoreExisting` 当前取值，以及是否有依赖实例 ID 的资源（如 `ALIYUN::WAF::LogServiceEnable` 的 `InstanceId`）；换实例时先按[按域名开启 WAF 日志采集](knowledge://clouds/aliyun/products/waf/waf-domain-logging.md)「换实例迁移」核对域名重新接入、更改集预览、控制台核实与旧配置保留/移除时机。
 
 ## 两条路径怎么选
 
