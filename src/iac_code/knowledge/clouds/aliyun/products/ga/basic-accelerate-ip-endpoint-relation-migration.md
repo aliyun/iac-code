@@ -1,16 +1,17 @@
 # 基础型加速 IP 与终端节点绑定迁移与保护
 
-返回[阿里云全球加速 GA 选型指南](knowledge://clouds/aliyun/products/ga/ga.md)。本页处理 `ALIYUN::GA::BasicAcceleratorIpEndpointRelation` 的绑定创建、既有绑定迁入与变更保护；只新增加速 IP 时的资源选择与两类 ID 辨析见[基础型加速 IP 创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)。Schema 查询与临时故障边界见[IaC 资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)，只读查询入口见[运行时可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
+返回[阿里云全球加速 GA 选型指南](knowledge://clouds/aliyun/products/ga/ga.md)。本页处理 `ALIYUN::GA::BasicAcceleratorIpEndpointRelation` 的绑定创建、既有绑定迁入与变更保护；只新增加速 IP 时的资源选择与两类 ID 辨析见[基础型加速 IP 创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)。仅换绑定且三项 ID 已确认时，入口+本页即完整依据；只在需要发起真实查询、Schema 冲突或重试边界时才读[IaC 资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)与[运行时可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
 
 ## 适用条件摘要
 
 本资源用于为基础型全球加速实例创建加速 IP 与终端节点的绑定关系：只表达“绑定”，不创建基础型实例、加速 IP、加速地域或终端节点，也不是只读查询。实例、加速 IP 与终端节点应已存在或已由用户确认；标准型 GA 的监听、终端节点组、转发规则与 `ALIYUN::GA::IpSets` 体系不适用本资源，反向也不能用本资源创建标准型接入或路由对象。
 
-静态约束来自[ROS `ALIYUN::GA::BasicAcceleratorIpEndpointRelation` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-basicacceleratoripendpointrelation)：`AccelerateIpId`、`AcceleratorId`、`EndpointId` 均必填且均不允许更新；`Fn::GetAtt` 可返回 `AccelerateIpId`、`AcceleratorId`、`EndpointId`。基础型与标准型能力边界见[什么是全球加速](https://help.aliyun.com/zh/ga/product-overview/what-is-global-accelerator)。生成与变更前仍须用 `GetResourceType` 核对当前 Schema 与真实云端状态。`IpSetId` 是 `ALIYUN::GA::BasicAccelerateIp` 的创建输入，不是本资源属性；不要为绑定资源补 `IpSetId`。
+静态约束来自[ROS `ALIYUN::GA::BasicAcceleratorIpEndpointRelation` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-basicacceleratoripendpointrelation)：`AccelerateIpId`、`AcceleratorId`、`EndpointId` 均必填且均不允许更新；`Fn::GetAtt` 可返回 `AccelerateIpId`、`AcceleratorId`、`EndpointId`。基础型与标准型能力边界见[什么是全球加速](https://help.aliyun.com/zh/ga/product-overview/what-is-global-accelerator)。生成或变更模板前核对一次当前 Schema：会话暴露 `GetResourceType` 时用它，未暴露时复用本页已按官方资源页核对的静态约束并一次性标注未确认，不用文档通道补 Schema（通道判定与重试边界见[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)）；按绑定分支核对所需云端状态，同一请求已有有效 Schema/现状结果复用，缺失、冲突或被本次变更作废才重查。`IpSetId` 是 `ALIYUN::GA::BasicAccelerateIp` 的创建输入，不是本资源属性；不要为绑定资源补 `IpSetId`。
 
 ## 何时采用
 
 - 需要为基础型实例建立加速 IP 与终端节点的绑定，或把既有绑定纳入模板管理时采用；只新增加速 IP 用 `ALIYUN::GA::BasicAccelerateIp`，不要把本资源当作创建加速 IP 的入口或查询接口。
+- 从[基础型加速 IP 专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)按“仅换绑定”转入时，复用已确认且未变化的实例与地域结论，不重复实例/地域查询；三项绑定 ID 缺失或冲突才补查，列表取全分页再判存在性。
 - 准备更换绑定的加速 IP、终端节点或目标实例时也先读本页：三项 ID 均不允许更新，不能按原地修改处理。
 - 同栈创建基础型实例、加速 IP 或终端节点时，先确认当前 `ALIYUN::GA::Basic*` 资源链是否覆盖这些依赖；缺失时报告限制并改用真实查询结果，不在本资源上编造属性或资源。
 
@@ -37,13 +38,13 @@
 
 - 三项 ID 均不允许更新。更换绑定的加速 IP、终端节点或实例时不是原地修改；先比较原配置与目标配置，再按当前 ROS 的替换路径评估旧绑定删除与新绑定创建的先后顺序、入口 IP 变化、流量切换、下游引用与业务中断。
 - 重复提交同一模板不能让不可更新字段生效。执行替换前确认回退方案：恢复原 ID 绑定、旧入口与流量路径；未确认影响时不执行。
-- 仅调整绑定时，不顺带修改实例、加速 IP、加速地域或终端节点；确需调整时另列授权范围并单独评估，加速 IP 自身的替换边界见[基础型加速 IP 创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)。
+- 仅调整绑定时，不顺带修改实例、加速 IP、加速地域或终端节点；确需调整时另列授权范围并单独评估，加速 IP 自身的替换边界见[既有加速 IP 纳管与迁移保护](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-migration-protection.md)。
 
 ## 排查顺序
 
 1. 确认实例类型是基础型，且本次目标是绑定关系而非新创建加速 IP 或终端节点。
 2. 逐项核对三项 ID 的来源与所属实例；`AccelerateIpId` 不是 `IpSetId` 或 IP 地址，`EndpointId` 不是终端节点组 ID。
-3. 用 `GetResourceType` 查询本资源当前 Schema，核对必填属性、类型、可更新性与 `Fn::GetAtt` 输出；不要用另一 ROS 资源、Terraform 字段或只读 API 响应补缺。
+3. 生成或变更前核对当前 Schema（已有有效结果复用），确认必填属性、类型、可更新性与 `Fn::GetAtt` 输出；不要用另一 ROS 资源、Terraform 字段或只读 API 响应补缺。
 4. 创建或迁移失败时，先核对 ID 混淆、跨实例引用、既有绑定冲突、授权范围与云端状态，再核对 Schema；查询为空、资源不存在、无权限与接口临时失败是不同结论。
 5. 部署结果以变更预览和云端查询确认；本地结构校验通过不等于绑定成功，“资源创建成功”不等于“导入接管成功”或“无中断换绑完成”。价格与售卖能力不在本页推断。
 
