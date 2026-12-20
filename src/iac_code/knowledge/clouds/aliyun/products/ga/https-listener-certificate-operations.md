@@ -2,7 +2,7 @@
 
 返回[GA 选型指南](knowledge://clouds/aliyun/products/ga/ga.md)。Schema 与临时故障见[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)；现状查询见[运行时可用性](knowledge://clouds/aliyun/products/ga/availability.md)。ACL 见[访问控制专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)，转发规则见[转发规则专题](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)。
 
-本页适用于已有全球加速实例和 HTTPS 监听，要为单个或多个业务域名关联 SNI 扩展（附加）证书，或调整已关联证书并排查创建、更新失败。静态约束、完整属性与单/多域名 SNI、完整 HTTPS 链路可运行示例见[ROS `ALIYUN::GA::CertificatesListenerAssociation` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-certificateslistenerassociation)。生成与变更前核对云端配置和授权范围；Schema 未确认按创建前第 6 步标注。
+本页适用于已有全球加速实例和 HTTPS 监听，要为单个或多个业务域名关联 SNI 扩展（附加）证书，或调整已关联证书并排查创建、更新失败。目标监听或实例与现状不一致时，先按[HTTPS 监听扩展证书迁移决策](knowledge://clouds/aliyun/products/ga/https-listener-certificate-migration.md)区分分支。静态约束、完整属性与单/多域名 SNI、完整 HTTPS 链路可运行示例见[ROS `ALIYUN::GA::CertificatesListenerAssociation` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-certificateslistenerassociation)。生成与变更前核对云端配置和授权范围；Schema 未确认按创建前第 6 步标注。
 
 ## 何时采用，何时不是它
 

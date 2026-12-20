@@ -39,7 +39,7 @@
 
 - `ALIYUN::GA::IpSets` 为标准型实例创建或配置 EIP 加速地域，按客户端地域选入口，依赖 `AcceleratorId`；按完整目标规划，非增量追加。接管与预览见[加速地域专题](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)。
 - Anycast 适合海外多地域统一入口 IP，不配置独立加速地域；Schema 未返回 Anycast 属性时说明限制并改用受支持方案，不编造 `ip_set_config`、`access_mode`。
-- **基础型加速 IP**：`ALIYUN::GA::BasicAccelerateIp` 只创建加速 IP，依赖既有基础型实例与加速地域，不用标准型 `IpSets`；`AcceleratorId`、`IpSetId` 即全部必填属性且不可更新，`Fn::GetAtt` 返回 `AccelerateIpId`。**先判是否需创建 IP**：仅换绑定（两项 ID 不变）→[绑定专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)；纳管→[纳管保护](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-migration-protection.md)；补类型、新增、换所属或只改表达→[配置契约](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)。
+- **基础型加速 IP**：`ALIYUN::GA::BasicAccelerateIp` 只创建加速 IP，依赖既有基础型实例与加速地域，不用标准型 `IpSets`；两项 ID 必填且不可更新。仅换绑定、纳管、补类型或换所属分别见[绑定专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)、[纳管保护](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-migration-protection.md)、[配置契约](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)。
 - **基础型 IP 与终端节点绑定**：`ALIYUN::GA::BasicAcceleratorIpEndpointRelation` 只建绑定，不创建三者，依赖既有实例、加速 IP 与终端节点；三项 ID 必填且不可更新。现状与换 ID 见[绑定迁移](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)。
 
 ### 监听与智能路由
@@ -48,11 +48,11 @@
 
 ### 监听访问控制
 
-`ALIYUN::GA::AclsListenerAssociation` 只把策略组关联到监听，不创建或填充策略组与 IP 条目；三项必填不可更新、最多两项。只放行指定 IP 选 `white`、只拦截选 `black`，并写入该 IP。新建/补类型/迁移仅读[创建与迁移](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)，不为补齐预读校验页；放行与意图相反或仍全量转发才读[放行方向排查](knowledge://clouds/aliyun/products/ga/acl-listener-association-troubleshooting.md)：先查空组与类型方向，勿盲目重建。
+`ALIYUN::GA::Acl` 创建访问控制策略组并定义可选 IP 条目，见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-acl)；`ALIYUN::GA::AclsListenerAssociation` 只把策略组关联到监听，不创建监听，也不创建或填充策略组及 IP 条目；三项必填不可更新、最多两项。`white` 只放行指定 IP，`black` 只拦截。新建、补类型或迁移读[创建与迁移](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)；放行异常才读[排查](knowledge://clouds/aliyun/products/ga/acl-listener-association-troubleshooting.md)。
 
 ### HTTPS 监听扩展证书
 
-`ALIYUN::GA::CertificatesListenerAssociation` 为 HTTPS 监听绑定或调整 SNI 扩展证书，只关联，不上传证书、不建实例或监听。三项必填；实例与监听 ID 不可更新，证书列表及其项可更新。上限与排查见[扩展证书专题](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)。
+`ALIYUN::GA::CertificatesListenerAssociation` 只为 HTTPS 监听关联或调整 SNI 扩展证书，不上传证书、不建实例或监听；实例与监听 ID 必填且不可更新，证书列表及项内 `Domain`/`Id` 可更新，单次最多 10 项。迁入既有配置时先区分仅纳管、同监听清单调整、跨监听或实例迁移；契约与排查见[扩展证书专题](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)，迁移决策见[迁移专题](knowledge://clouds/aliyun/products/ga/https-listener-certificate-migration.md)。
 
 ### 自定义路由
 
@@ -61,7 +61,7 @@
 
 ### 终端节点组：单组与批量
 
-为智能路由配置终端节点组，依赖 GA 实例和监听，地域应与源站一致；单组用 `ALIYUN::GA::EndpointGroup`，协议允许批量时用 `ALIYUN::GA::EndpointGroups`。`EndpointGroups` 的实例与监听 ID 必填，组配置 1–10 项且每项必填地域，属性不可更新，用 `Fn::GetAtt` 取 `EndpointGroupIds`。**HTTP/HTTPS 监听每次仅支持创建一个终端节点组**。见[批量创建条件与排查](knowledge://clouds/aliyun/products/ga/batch-endpoint-groups-creation.md)。
+单组用 `ALIYUN::GA::EndpointGroup`，协议允许批量时用 `ALIYUN::GA::EndpointGroups`；两者依赖 GA 实例和监听，地域应与源站一致。`EndpointGroups` 属性不可更新，组配置 1–10 项，`Fn::GetAtt` 取 `EndpointGroupIds`；HTTP/HTTPS 每次仅支持一个终端节点组。见[批量创建条件与排查](knowledge://clouds/aliyun/products/ga/batch-endpoint-groups-creation.md)。
 
 ### 终端节点组日志库关联
 
@@ -73,4 +73,4 @@
 
 ### 加速域名与 CNAME 接入
 
-`ALIYUN::GA::Domain` 配置加速域名与 GA 实例关联，`Domain` 和 `AcceleratorIds` 必填，后者为 1–50 个实例 ID。已有域名先查现有关联，再核验 GA 与权威 DNS；DNS 指向 CNAME 不等于关联正确。字段见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-domain)，查询见[可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
+`ALIYUN::GA::Domain` 关联加速域名与 GA 实例，`Domain` 与 1–50 个 `AcceleratorIds` 必填。已有域名先查现有关联，再分别核验 GA 与权威 DNS；CNAME 指向不等于关联正确。字段见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-domain)，查询见[可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
