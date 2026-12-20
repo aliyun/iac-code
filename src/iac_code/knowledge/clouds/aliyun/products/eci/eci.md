@@ -23,7 +23,7 @@
 
 ### DATASOURCE::ECI::ImageCaches（批量查询与筛选）
 
-批量查询镜像缓存，只读、不创建缓存；适用于 ID 不确定、按缓存 ID/名称/资源组/快照 ID 筛选或盘点。筛选属性全部可选，`Limit` 限制结果条数；返回 `ImageCacheIds` 与 `ImageCaches` 均为列表，字段清单与单数数据源不通用，要完整判据字段时先筛出 ID 再逐个单查。用法与单复数差异见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)。
+批量查询镜像缓存，只读、不创建缓存；适用于 ID 不确定、按缓存 ID/名称/资源组/快照 ID 筛选或盘点。`SnapshotId`、`ResourceGroupId`、`ImageCacheId`、`ImageCacheName`、`Limit` 与 `RefreshOptions` 全部可选且允许更新，`Limit` 限制结果条数；返回 `ImageCacheIds` 与 `ImageCaches` 均为列表，字段清单与单数数据源不通用，要完整判据字段时先筛出 ID 再逐个单查。栈外缓存池持续新增或退役、更新流程或下游需要最新候选列表，或筛选条件/`Limit` 变更后需按新边界重筛时，默认 `RefreshOptions: Never` 不重查，旧列表可能漏掉新建缓存或保留已退役 ID，应显式 `Always` 重筛；筛选不变且接受旧结果可保留默认，刷新后仍先定位再逐个单查。批量候选列表刷新、筛选条件与 `Limit` 变更决策见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)，用法与单复数差异见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)。
 
 ## 关键操作判断
 

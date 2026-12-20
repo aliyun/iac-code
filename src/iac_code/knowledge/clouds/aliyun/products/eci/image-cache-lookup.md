@@ -74,10 +74,10 @@
 
 官方定义：[DATASOURCE::ECI::ImageCaches](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)。
 
-- 筛选属性全部可选：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`ResourceGroupId`（均 String），`Limit`（Integer，结果条数上限；官方未给出取值范围，精确上限核对官方定义）。结果集较大时用 `Limit` 限制条数。
+- 查询属性全部可选且官方标注允许更新：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`ResourceGroupId`（均 String），`Limit`（Integer，结果条数上限；官方未给出取值范围，精确上限核对官方定义）。结果集较大时用 `Limit` 限制条数。
 - 返回值：`ImageCacheIds`（ID 列表）、`ImageCaches`（详情列表），均为列表而非单值。列表项字段为：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`Progress`、`ContainerGroupId`、`ResourceGroupId`、`ExpireDateTime`、`Images`（镜像列表）、`Events`（拉取镜像事件）。
 - 单复数差异：`CreateTime`、`EliminationStrategy`、`FlashSnapshotId`、`ImageCacheSize`、`ImageCacheTags` 是单数查询的返回字段，复数 `ImageCaches` 列表项不含这些字段（依两份官方定义对比）；需要这些详情时用单数查询。两类的属性与返回清单不能互相套用。
-- 复数类型公开文档未列出 `RefreshOptions`；需要刷新策略时以官方 schema 核实，不要照搬单数类型写法。
+- `RefreshOptions`（String，可选）：资源栈更新时数据源资源的刷新策略，取值 `Never`（默认值，栈更新不重查）或 `Always`（栈更新始终重查）；批量候选列表的时效性、筛选条件变更与何时必须重筛见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
 
 ## 依赖与引用方式
 
