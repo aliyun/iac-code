@@ -2,7 +2,7 @@
 
 返回[消息队列Kafka版产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)。
 
-何时采用：产品入口与专题未覆盖某字段、资料标注截断或未给出、需要确认字段属于创建资源还是只读数据源时，按本页核对官方 schema。适用于 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）、`ALIYUN::KAFKA::ConsumerGroup`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-consumergroup)）、`DATASOURCE::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）与 `DATASOURCE::KAFKA::Topics`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-topics)）。
+何时采用：产品入口与专题未覆盖某字段、资料标注截断或未给出、需要确认字段属于创建资源还是只读数据源时，按本页核对官方 schema；本页不是基础创建核对页，入口已覆盖的必填属性与返回属性直接采用。适用于 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）、`ALIYUN::KAFKA::ConsumerGroup`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-consumergroup)）、`DATASOURCE::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）与 `DATASOURCE::KAFKA::Topics`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-topics)）。
 
 ## 官方查询优先级
 
@@ -17,6 +17,14 @@
 - `ALIYUN::KAFKA::ConsumerGroup` 的 `InstanceId`、`ConsumerId`、`Tags` 是输入字段，`ConsumerId`（Group ID）与 `Arn` 是 `Fn::GetAtt` 返回属性；不要把类型名 `ConsumerGroup` 当属性名，也不要用不存在的 `ConsumerGroupId` 当输出名。标签条件及 `Key`、`Value` 不可更新边界见[管理 Kafka 消费组标签与变更边界](knowledge://clouds/aliyun/products/kafka/kafka-manage-consumer-group-tags.md)，不要与实例或数据源字段表互搬。
 - `DATASOURCE::KAFKA::Topics` 的 `InstanceId` 与 `Topic` 是必填定位输入；`PartitionNum`、`LocalTopic`、`CompactTopic` 等属于 `Topics` 返回列表的信息，不是该数据源输入。Topic 查询条件、刷新与字段归属见[核对已有 Topic 分区与存储引擎](knowledge://clouds/aliyun/products/kafka/kafka-query-topics.md)。
 - `RefreshOptions` 只属于数据源，不是实例资源属性；常用刷新结论见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)，完整排查顺序与接入点、网络位置、配置类输出的拼写差异见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
+
+## 错误分流
+
+先定位错误类别，再修正与该错误对应的字段、绑定或引用：
+
+- 输入参数、绑定或引用错误：逐个核对调用方明确给出的参数名、资源属性归属、其余参数命名和下游引用，检查是否误用另一资源的输入；字段归属按上文核对。
+- 类型或输出错误：分别核对创建资源与只读查询各自官方支持的输入和返回属性；`Fn::GetAtt` 属性名逐字一致，不用输入参数或类型名替代返回值。
+- 数据源输出陈旧：先核对 `RefreshOptions` 与返回字段，再按实例或 Topic 查询专题排查刷新与字段层级。
 
 ## 参数映射与模板必填性
 
