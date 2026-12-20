@@ -49,9 +49,9 @@
 - 操作前盘点 `Fn::GetAtt`、`Ref`、`DependsOn`、`Condition` 与 Outputs 中的引用；离线校验、预览或栈执行成功不证明云端工程保留或业务可用。
 - 需要保留旧工程时：先用可原地更新的字段保持原资源不变；确需移除或替换，先记录必要的时间线与工程标识并云端核对，必要时把旧工程留在原管理方、先切换下游引用再操作。
 
-## 查证边界
+## 字段与示例的边界
 
-1. 本页列出的字段类型、必填性、允许更新与返回属性已按[官方资源页](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)核实，创建工程与输出绑定可离线直接使用，不必为再确认这些结论检索全库或在线文档；只有本页未覆盖的字段或出现冲突时才查官方资源页或 `GetResourceType` schema（查证顺序与重试见主入口）。不要从 `DATASOURCE::VOD::Storage`、`ALIYUN::VOD::Storage` 或其他产品资源的返回清单补位。
+1. 字段类型、必填性、允许更新与返回属性以[官方资源页](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)为准；本页未覆盖的字段或出现冲突时，再查官方资源页或 `GetResourceType` schema。不要从 `DATASOURCE::VOD::Storage`、`ALIYUN::VOD::Storage` 或其他产品资源的返回清单补位。
 2. 得出「类型不存在、字段不存在、输出不可用」前，先确认查的是创建/更新资源本身；需要只读查询时另找对应数据源或官方 API，不用本资源的创建返回属性当查询能力。
 3. 摘录或页面示例只覆盖部分内容时，称为常见示例并链接完整定义；不把示例写成完整枚举或校验白名单。
 
