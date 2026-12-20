@@ -16,7 +16,7 @@
 2. **仅确定库级迁移范围时，用 `DATASOURCE::RDS::Databases`**。必填 `DBInstanceId` 绑定源实例；按需用 `DBName`、`DBStatus` 筛选；输出按需要绑定 `DBNames`（库名列表）或 `Databases`（逐库返回库名、状态、字符集、描述与账号权限信息）。`Accounts` 只作源库权限线索的只读核对，不能当作授权变更，也不能证明目标侧权限已落地。输入、筛选、返回细节与既有库保护见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
 3. **两类都需要时分工读取**：分别声明实例级与库级两个只读数据源，绑定同一个明确源实例 ID；先完成实例级保护与状态判定，再用库级清单确定迁移范围。不要在同一问题上反复切换查询类型，也不要为同一目标重复声明同类数据源。
 4. **最后决定刷新**：资源栈更新后需要重新取数时，把对应数据源的 `RefreshOptions` 设为 `Always`；默认 `Never` 表示栈更新不刷新。实例级与库级刷新需求分别判断；改查询目标或筛选条件后需要重查的，同样显式 `Always`。刷新只重取数据，不冻结或变更云上对象。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases) · [DBInstance 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-dbinstance)
-5. **再排配置落地与处置动作**：先按库级清单确定迁移范围，再在目标实例落地配置；处置源实例前按实例级专题完成灾备、释放保护与计费核对。查询成功只说明读到可复核信息，不证明迁移完成或源实例可释放。
+5. **再排配置落地与处置动作**：先按库级清单确定迁移范围，再在目标实例落地配置，授权落地的源/目标分离与既有授权保护见 [迁移授权配置并保护既有授权](knowledge://clouds/aliyun/products/rds/privilege-migration.md)；处置源实例前按实例级专题完成灾备、释放保护与计费核对。查询成功只说明读到可复核信息，不证明迁移完成或源实例可释放。
 
 同一数据源资源可在多个输出用 `Fn::GetAtt` 读取不同返回属性：实例级同时要迁移配置与处置字段时读同一个 `DATASOURCE::RDS::DBInstance`；库级同时要清单与详情时读同一个 `DATASOURCE::RDS::Databases`；不要为保护、计费、状态分别声明多个同类数据源。 [模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)
 

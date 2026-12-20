@@ -1,6 +1,6 @@
 # 为数据库账号授权
 
-返回：[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。四项必填输入、`Ref` 输出与「改权限/改绑定」分流见主入口「账号与数据库授权」；纯声明资源与输出或判断分流，主入口已够，无需本页。本页只写落地细节。[AccountPrivilege 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
+返回：[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。四项必填输入、`Ref` 输出与「改权限/改绑定」分流见主入口「账号与数据库授权」；调用方已给定类型、绑定与取值的常规声明或草稿交付，主入口已够，无需本页。本页只写落地细节。[AccountPrivilege 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
 
 ## 何时采用
 
@@ -10,7 +10,7 @@
 
 ## 绑定目标与输入声明
 
-授权须绑定真实目标，不手写与创建资源不一致的值：实例 ID 用调用方明确绑定的参数、数据源返回的 `DBInstanceId` 或同栈创建资源的返回，勿把逻辑 ID 当实例 ID，勿挪用其他资源的业务输入。同栈新建优先用 `Fn::GetAtt` 读 `ALIYUN::RDS::Account` 的 `AccountName`、`ALIYUN::RDS::Database` 的 `DBInstanceId` 与 `DBName` 再绑定，避免名称或实例归属写错。`Properties` 键固定用官方属性名，参数名是 `Parameters` 层由调用方命名规则决定的另一套名字，两者不互相顶替；调用方显式写出的参数名、逻辑 ID 或 `Ref` 目标优先。四项均单值 `String`（不声明 `Json`），必填用无 `Default` 的参数表达，不用只影响控制台展示的 `Required`；`AllowedValues`、`NoEcho` 按调用方明确要求写，不替代资源返回引用。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database) · [Parameters](https://help.aliyun.com/zh/ros/user-guide/overview-10)
+授权须绑定真实目标，不手写与创建资源不一致的值：实例 ID 用调用方明确绑定的参数、数据源返回的 `DBInstanceId` 或同栈创建资源的返回，勿把逻辑 ID 当实例 ID，勿挪用其他资源的业务输入。同栈新建优先用 `Fn::GetAtt` 读 `ALIYUN::RDS::Account` 的 `AccountName`、`ALIYUN::RDS::Database` 的 `DBInstanceId` 与 `DBName` 再绑定，避免名称或实例归属写错。`Properties` 键固定用官方属性名，参数名是 `Parameters` 层由调用方命名规则决定的另一套名字，两者不互相顶替；调用方显式写出的参数名、逻辑 ID 或 `Ref` 目标优先。四项均为 `String`（不声明 `Json`），必填用无 `Default` 的参数表达，不用只影响控制台展示的 `Required`；`AllowedValues`、`NoEcho` 按调用方明确要求写，不替代资源返回引用。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database) · [Parameters](https://help.aliyun.com/zh/ros/user-guide/overview-10)
 
 ## 同栈新建与既有绑定的依赖分支
 
@@ -43,7 +43,7 @@
 
 `DBName` 与 `AccountPrivilege` 各用半角逗号分隔，官方约束是数量一致：填几个库名就要填几个权限值，两列按顺序逐位置核对，错位会把权限配到错误的数据库；每个位置的值还须分别满足目标实例的引擎与存储形态条件，不能只检查第一个值。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
 
-资料冲突以官方定义为准：库内旧页 `database-accounts.md` 提示「不要据此推断逐位置映射」，与官方等量配对约束不符，不采用；其账号类型、同栈依赖与既有绑定说明已由主入口和本页覆盖，无需再读。`ALIYUN::POLARDB::AccountPrivilege` 是另一产品的授权资源（绑定集群 `DBClusterId` 而非 RDS 实例），其权限枚举与更新语义不适用于本资源，检索命中时不据此推断。
+资料冲突以官方 AccountPrivilege 定义为准：其他资料若提示「不要据此推断逐位置映射」，与官方等量配对约束不符，不采用。`ALIYUN::POLARDB::AccountPrivilege` 是另一产品的授权资源（绑定集群 `DBClusterId` 而非 RDS 实例），其权限枚举与更新语义不适用于本资源，检索命中时不据此推断。
 
 ## 变更授权与更换绑定对象
 
@@ -51,6 +51,7 @@
 
 - **只改权限级别**：实例、账号与库名都不变时（如 `ReadOnly` 改为 `ReadWrite`），在原授权资源上更新 `AccountPrivilege`；新取值仍须满足上表分支，多库逐位置核对，不借更新把不匹配的值带进来。
 - **更换绑定对象（含同时改权限）**：换实例、换账号或改库名（含多库列表增删）不属于原地更新，勿直接改这三项并假定授权平滑迁移。本资源无返回属性，读不回自身授权结果；需要在模板内只读核对既有实例各库的账号信息时，可查询 `DATASOURCE::RDS::Databases` 并读取其 `Databases` 返回列表中各库的 `Accounts`，见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)，该查询不代替授权变更。变更前先经控制台或 RDS 官方 API 核实当前授权，并核对目标实例、账号、库名（新对象已存在且归属一致），再按官方定义与 ROS 栈更新语义确认变更路径与业务影响，不推断替换、重建、权限中断范围或云端结果。改到同栈新建的库与账号时，仍核对 Database 资源上指向 Account 的 `DependsOn`。
+- **跨实例迁到已有账号与库的目标实例**：源/目标分离与三类授权处置（含目标已有栈外授权）按 [迁移授权配置并保护既有授权](knowledge://clouds/aliyun/products/rds/privilege-migration.md) 分流；本页不重复迁移判据，也不把声明当导入或接管，不把移除当撤权。
 
 ## 常见故障与配置排查
 
