@@ -1,6 +1,6 @@
 # 云剪辑工程配置迁移（ALIYUN::VOD::EditingProject）
 
-产品入口与核心选型见[视频点播 VOD](knowledge://clouds/aliyun/products/vod/vod.md)。本页处理云剪辑工程的创建、配置更新与下游引用；批量只读查询已有工程见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)，存储选型、接入、查询与存储替换保护分别见主入口链接的存储专题。
+产品入口与核心选型见[视频点播 VOD](knowledge://clouds/aliyun/products/vod/vod.md)。本页处理云剪辑工程的创建、配置更新与下游引用；批量只读查询已有工程见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)，存储选型、接入、查询与存储替换保护分别见主入口链接的存储专题。调用方已明确工程由本栈新建或配置时，可直接用本页，不必再读[选型专题](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)。
 
 ## 何时采用
 
@@ -26,6 +26,7 @@
 
 - `Title` 承接调用方输入时，按调用方明确指定的参数用 `Ref` 绑定；模板存在多个标题类参数时，逐个核对绑定目标、命名规则与下游引用，不因名称相似误用另一资源的输入。调整绑定后，原参数声明仍按模板要求保留，除非确认无引用且明确可移除。
 - 必填输入只有 `Title`；`EditingProjectName` 与 `Timeline` 是可选属性，调用方未要求时不要为「补齐配置」把它们提升成无默认值的外部必填参数。
+- **参数字段按调用方要求保持最小**：`Title` 承接外部输入时，绑定参数写 `Type: String` 且不设 `Default`，必填性由无默认值保证；`Required` 只是控制台表单标记、不参与参数验证，与 `Description`、`Label`、`AssociationProperty` 等元数据一样，调用方未明确要求时不追加（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。参数命名与类型按调用方约定和资源定义填写。
 - **同栈资源或 Outputs 引用工程**：用 `Fn::GetAtt` 取本资源的 `EditingProjectId`，既取得标识又形成资源间依赖；不要手写云端已存在的工程 ID 代替同栈引用。
 - **输出工程元信息**：`EditingProjectId` 是稳定引用键；`Title` / `EditingProjectName` 便于人工识别，但会随配置更新而变化；`CreateTime` / `ModifiedTime` 只作核对和审计线索。
 - **按环境启用工程**：工程资源与引用它的 Outputs 挂同一 `Condition` 并复用已有条件，避免条件关闭时留下悬空引用。条件函数的一般写法见[ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)。
@@ -50,13 +51,14 @@
 
 ## 查证边界
 
-1. 核对官方资源页或 `GetResourceType` schema 的字段类型、必填性、允许更新与返回属性；不要从 `DATASOURCE::VOD::Storage`、`ALIYUN::VOD::Storage` 或其他产品资源的返回清单补位。
+1. 本页列出的字段类型、必填性、允许更新与返回属性已按[官方资源页](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)核实，创建工程与输出绑定可离线直接使用，不必为再确认这些结论检索全库或在线文档；只有本页未覆盖的字段或出现冲突时才查官方资源页或 `GetResourceType` schema（查证顺序与重试见主入口）。不要从 `DATASOURCE::VOD::Storage`、`ALIYUN::VOD::Storage` 或其他产品资源的返回清单补位。
 2. 得出「类型不存在、字段不存在、输出不可用」前，先确认查的是创建/更新资源本身；需要只读查询时另找对应数据源或官方 API，不用本资源的创建返回属性当查询能力。
 3. 摘录或页面示例只覆盖部分内容时，称为常见示例并链接完整定义；不把示例写成完整枚举或校验白名单。
 
 ## 容易踩的坑
 
 - **必填与可选混淆**：`Title` 必填；`EditingProjectName` 与 `Timeline` 可选，不追加未要求的默认值、示例时间线或元数据。
+- **给必填参数加未要求的 `Required: true`**：必填由无 `Default` 表达，`Required` 不参与验证；调用方未要求的参数元数据不追加。
 - **把可更新变更误判为替换**：先改属性，不删旧工程、换逻辑 ID 或套用存储替换流程。
 - **`Timeline` 类型错误**：属性类型为 String，内容须为 JSON 格式字符串；传对象或非 JSON 字符串都会引入配置错误。
 - **把标题当工程标识**：下游引用 `EditingProjectId`；`Title` / `EditingProjectName` 会随配置更新而变化。
