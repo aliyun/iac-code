@@ -2,17 +2,25 @@
 
 返回主入口：[向量检索服务 DashVector](knowledge://clouds/aliyun/products/dashvector/dashvector.md)。
 
+## 前置核对路径
+
+按环境条件新建向量检索集群时，先按决策先后定位信息，不要先通读各专题再拼顺序。单项属性合法不算完成；创建路径（第 1–2 步）、配置约束（第 3 步）、条件传播（第 4 步）依次核对完才算完成。复核也按第 1→4 步给出对应入口，且不把 `IgnoreExisting` 的默认值或完整行为当作已知。各步要点已内联；链接专题仅在对应决策需要深入时打开，不为走完路径而通读：
+
+1. **是否创建**：确认 DashVector 服务已开通、本分支确实走新建路径，并按环境条件决定是否创建——见本页[能力与前提](#能力与前提)与[按环境条件创建](#按环境条件创建)。
+2. **同名冲突与处理开关**：新建前核对同账户内 `ClusterName` 是否已存在；`IgnoreExisting` 的默认值与完整行为按待核实边界处理，启用前先核实——要点即本条，仅当确实要容忍同名或启用该开关时，才读[复用已有集群](knowledge://clouds/aliyun/products/dashvector/reuse-and-outputs.md#复用已有集群)。
+3. **配置约束**：核对名称格式、`ClusterType` 字面值与副本范围，并确认参数绑定没有误接其他资源输入——硬约束见主入口[「关键约束」](knowledge://clouds/aliyun/products/dashvector/dashvector.md#关键约束)与本页[参数化](#参数化)；仅当需要规格字面值清单或做规格族取舍时，才读[选择集群规格与副本数](knowledge://clouds/aliyun/products/dashvector/dashvector-cluster-sizing.md#clustertype-字面值清单与判定条件)。
+4. **条件传播**：逐个检查直接引用集群输出属性的下游资源与 Output 条目是否被等价或更严格条件覆盖，或已改接经核实的替代输入——见本页[条件创建的下游依赖决策](#条件创建的下游依赖决策)。
+
 ## 能力与前提
 
 `ALIYUN::DashVector::Cluster` 创建一个向量检索集群，可独立声明，[官方资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)未声明对其他 ROS 资源的强制依赖。使用前需开通 DashVector 服务（[开通向量检索服务DashVector](https://help.aliyun.com/zh/document_detail/2568083.html)）。三个必填属性确定集群身份与容量（硬约束见主入口「关键约束」，规格与副本选择见[选择集群规格与副本数](knowledge://clouds/aliyun/products/dashvector/dashvector-cluster-sizing.md)）；创建后应用通过输出属性接入（见[复用已有集群与引用输出](knowledge://clouds/aliyun/products/dashvector/reuse-and-outputs.md)）。
 
 ## 参数化
 
-- 名称、规格由 `String` 参数、副本数由 `Number` 参数承载，属性内用 `Ref` 引用；希望调用方显式传值的参数不设 `Default`。
-- **必填 = 省略 `Default`，参数没有「必填开关」**：官方 `Default` 语义是创建资源栈时未传值就用默认值、没有定义默认值则 ROS 报错（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），所以要求调用方显式传值的唯一表达就是省略 `Default`。`Required` 不承担必填语义：官方注明「该参数仅在前端体现效果，并不影响参数的验证」，补上 `Required: true` 既不会让参数变必填，也不替代取值校验。需要输入侧取值校验时，按下文可选参数约束表达。
-- **参数字段集以调用方明确要求为准，合法≠该写**：调用方限定参数字段集时，每个参数只写其明确要求的字段（类型、`Default`、`AllowedValues`、`NoEcho`、指定元数据等）。`Required` 只是可选的前端展示元数据，调用方未要求时写入它就是多写了字段——即使 ROS 接受、取值合法，也违反最小字段集约定，复核时应删除。复核时逐个参数比对字段集：删掉自行补上的 `Required` 等未要求元数据，并确认必填参数确实没有 `Default`。
-- 需要参数化时，每个必填属性绑定承载该属性语义的输入；逐项核对 `Ref` 指向的参数确实承载该属性的值，不要把另一资源或另一属性的输入误接到当前属性。调用方明确指定参数名或绑定时，以调用方绑定为准，不套用其他资源的输入命名。
-- 参数侧可用 `AllowedPattern`/`MinLength`/`MaxLength`（名称）、`AllowedValues`（规格）、`MinValue`/`MaxValue`（副本）做前置校验，但**参数约束不替代资源属性约束**，传入值仍须满足主入口「关键约束」的格式、枚举与范围。资源 schema 的取值限制（规格枚举、名称格式、副本范围）是权威合同；这些参数约束字段均为可选（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。仅当调用方明确要求输入侧限制，或设计需要前置校验时才添加。资源 schema 的枚举只约束属性最终取值，不自动要求把 `AllowedValues` 复制到参数；调用方未指定取值限制且无前置校验需要时，自行补上的 `AllowedValues` 属于未要求字段，复核时应删除。
+- 名称、规格由 `String` 参数、副本数由 `Number` 参数承载，属性内用 `Ref` 引用。
+- **必填 = 省略 `Default`；参数字段集以调用方明确要求为准，合法≠该写**：官方 `Default` 语义是未传值就用默认值、没有定义默认值则 ROS 报错，要求调用方显式传值就省略 `Default`（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。`Required` 仅在前端体现效果、不影响参数验证：补 `Required: true` 既不变必填也不校验取值，调用方未要求时写入还属多写字段。调用方限定参数字段集时，每个参数只写其明确要求的字段（类型、`Default`、`AllowedValues`、`NoEcho`、指定元数据等）；复核时逐个参数比对字段集，删除未要求的 `Required` 等元数据，确认必填参数确实没有 `Default`。
+- 每个必填属性绑定承载该属性语义的输入；逐项核对 `Ref` 指向的参数确实承载该属性的值，不要把另一资源或另一属性的输入误接到当前属性。调用方明确指定参数名或绑定时，以调用方绑定为准，不套用其他资源的输入命名。
+- **参数约束可选，且不替代资源属性约束**：需要前置校验时，参数侧可用 `AllowedPattern`/`MinLength`/`MaxLength`（名称）、`AllowedValues`（规格）、`MinValue`/`MaxValue`（副本）（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），传入值仍须满足主入口「关键约束」的格式、枚举与范围。**「指定的取值限制用 `AllowedValues`」只指调用方明确写出的输入侧取值限制**：调用方点名取值集合或要求限定某参数输入，才按其点名集合写 `AllowedValues`；资源 schema 自带的 `AllowedValues`、范围或正则是属性取值合法性合同，已由资源合同保证，不构成这种指定，「按资源定义补齐必填属性」也不是复制枚举的要求。调用方未点名且无前置校验需要时不补写约束字段；自行补上的 `AllowedValues`、`MinValue`/`MaxValue`、`AllowedPattern` 均属未要求字段——取值全合法也不等于字段被要求，复核时删除，也不必为复制枚举另读规格专题。字段取舍只依据调用方明确文字与已声明的设计需要，不按猜测的偏好补写。
 - 只声明必填与确需的属性，不主动补齐可选默认值（如 `IgnoreExisting`）；使用 `Label`、`AssociationProperty` 等参数元数据前先查官方[模板结构](https://help.aliyun.com/zh/ros/user-guide/template-syntax-1/)核实语法。
 
 ## 按环境条件创建

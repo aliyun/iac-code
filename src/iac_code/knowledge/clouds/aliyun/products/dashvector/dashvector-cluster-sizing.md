@@ -14,6 +14,7 @@
 
 - **先逐字比对，再写模板**：任一候选规格值先与下述核实清单逐字匹配，前缀、点号、后缀与大小写完全一致才命中；命中才能写入 `ClusterType`。未命中时改选清单内字面值，或经 `GetResourceType`（`ResourceType=ALIYUN::DashVector::Cluster`）复核当前 `AllowedValues` 后再改判；不得按后缀规律、相邻档位或产品规格表拼新值。
 - **经核实的 ROS 合法枚举共 15 个字面值**：`Serverless`；存储型 `S.small`、`S.large`、`S.xlarge`、`S.2xlarge`、`S.4xlarge`、`S.8xlarge`、`S.16xlarge`；性能型 `P.small`、`P.large`、`P.xlarge`、`P.2xlarge`、`P.4xlarge`、`P.8xlarge`、`P.16xlarge`。来源为官方[资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-dashvector-cluster)对应的 `AllowedValues`/`GetResourceType` 属性摘要；枚举可能随 schema 更新，复核以最新返回为准。
+- 本清单只用于核对写入 `ClusterType` 的属性字面值与枚举冲突，不自动变成参数字段：是否把取值限制写进 `Parameters` 的 `AllowedValues`，以调用方是否点名取值限制为准，见[创建 DashVector 集群](knowledge://clouds/aliyun/products/dashvector/create-cluster.md#参数化)。
 - **档位数量以核实结果为准**：资源文档正文写「存储型和性能型Cluster分别提供6种可选规格」，但当前 ROS 枚举每族列出 7 档（含 `xlarge`）；档位数量与清单都以此核实清单为准，不要按正文「6 种」删减清单，也不要按产品规格表档位增删字面值。产品规格表、正文数量或后缀序列与 ROS 枚举不一致时，模板合法性只认 ROS `AllowedValues`/`GetResourceType` 核实结果；产品规格页只用于容量、QPS 与档位语义选型。
 - 规格档位越高存储容量越大；容量与性能指标见[实例类型规格与性能指标](https://help.aliyun.com/zh/document_detail/2636861.html)，该页不用于枚举校验。
 
