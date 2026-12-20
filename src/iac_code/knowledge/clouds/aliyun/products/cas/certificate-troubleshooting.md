@@ -1,6 +1,6 @@
 # 证书配置与故障排查（ALIYUN::CAS::Certificate）
 
-产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本页处理已选上传路径后的配置草稿与运行期故障。先区分两类“复用”：复用已有证书是多环境分支决策，前置检查与完整条件化设计见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)；复用已声明的 `Conditions` 条件名或既有绑定表达式属草稿修复，本页可直接作答。需求已明确为单资源上传、草稿修复或“复用现有条件”时，直接按本页排查，不必先读上传专题、订单专题或通用 ROS 页。
+产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本页处理已选上传路径后的配置草稿与运行期故障。先区分两类“复用”：复用已有证书是多环境分支决策，前置检查与完整条件化设计见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)；复用已声明的 `Conditions` 条件名或既有绑定表达式属草稿修复，本页可直接作答。需求已明确为单资源上传、草稿修复或“复用现有条件”时，直接按本页排查，不必先读上传专题、订单专题或通用 ROS 页。`SslCertificate` 新建路径的草稿与条件化创建排查见[创建 SSL 证书的配置与排查](knowledge://clouds/aliyun/products/cas/certificate-creation.md)。
 
 ## 排查顺序
 
@@ -14,7 +14,7 @@
 
 草稿存在 `UNRESOLVED` 项、属性误绑定或启用条件错位时，先按以下顺序离线定位；这些判断本页与产品入口可直接作答，不需要 `GetResourceType` 或账号查询：
 
-1. **资源 `Type` 未解析**：已持有 PEM 材料要纳管用 `ALIYUN::CAS::Certificate`；尚无证书内容需要新签发改用 `ALIYUN::CAS::Order`。本资源是创建型资源，不能用只读查询型资源替代。
+1. **资源 `Type` 未解析**：已持有 PEM 材料要纳管用 `ALIYUN::CAS::Certificate`；尚无证书内容需要下单新签发改用 `ALIYUN::CAS::Order`，按域名列表直接创建新证书用 `ALIYUN::CAS::SslCertificate`（其草稿与配置排查读[创建 SSL 证书的配置与排查](knowledge://clouds/aliyun/products/cas/certificate-creation.md)，不在本页处理）。本资源是创建型资源，不能用只读查询型资源替代。
 2. **参数 `Type` 未解析**：与所引属性的类型一致；本资源五项属性均为 String，对应输入参数直接用 `String`，不为参数类型另查 schema。
 3. **业务属性误绑定**：先列属性、参数名、类型、实际参数键与下游引用的映射，逐个资源核对调用方的明确绑定、其余参数命名规则和下游引用，检查是否误用另一资源输入（常见是把开关参数当业务内容）；调用方给出明确绑定时直接按其表达式恢复。CAS 资源本身不规定模板参数名；未给出明确绑定时，按模板既有命名约定与调用方参数清单核对，`Lang`、`SourceIp` 不因 API 常用名或大小写变体而改写。仍需通用参数命名规则时读[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)；敏感信息防回显见[上传并纳管已有证书“资源输入与敏感信息”](knowledge://clouds/aliyun/products/cas/certificate-upload.md#资源输入与敏感信息)；`Lang`、`SourceIp` 语义与生效边界见[上传并纳管已有证书“可选请求元数据与证书生效条件的边界”](knowledge://clouds/aliyun/products/cas/certificate-upload.md#可选请求元数据与证书生效条件的边界)，仅在确需时再读，不为命名修复另查。
 4. **启用条件错位**：先看开关取值与 `Conditions` 的对应关系，把资源、输出与下游引用对齐到目标启用条件；调用方要求“复用现有条件”时直接使用已声明的条件名（例如把资源 `Condition` 从相反条件改为目标条件），不新建等价条件，也不因此读上传专题。输出值经 `Fn::GetAtt` 取 `CertId`，这是本资源唯一输出。
@@ -32,6 +32,7 @@
 与 `CertId` 并存的 `CertificateId` 记法按下列分工对号入座，不要据此改写本资源输出，也不为命名差异反复检索：
 
 - `CertId`：本资源唯一 `Fn::GetAtt` 输出，读取或输出证书 ID 一律用它，依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-certificate#concept-xsc-jmm-4fb)。
+- `ALIYUN::CAS::SslCertificate` 的 `CertificateId`、`OrderId`：该创建型资源自身的已核实 `Fn::GetAtt` 输出，依据其[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-sslcertificate)，创建路径排查见[创建 SSL 证书的配置与排查](knowledge://clouds/aliyun/products/cas/certificate-creation.md)；不是本资源（`Certificate`）的输出，与 `CertId` 不通用，不得互相改写。
 - `ALIYUN::CAS::Certificate::CertificateId`：参数 `AssociationProperty` 取值，官方说明为“SLB实例的证书”，用于选择当前地域既有证书；它不是本资源输出属性，依据[AssociationProperty 参数说明](https://help.aliyun.com/zh/ros/cas-resources)。
 - 下游监听类资源（如 `ALIYUN::ALB::Listener`）的 `Certificates[].CertificateId`：下游资源自有 String 字段，官方描述为“证书ID”，依据[ALB Listener 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-alb-listener)。
 

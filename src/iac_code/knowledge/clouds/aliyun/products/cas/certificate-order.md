@@ -1,6 +1,6 @@
 # 申请新证书（ALIYUN::CAS::Order）
 
-产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本专题覆盖按品牌与证书类型向 CA 下单申请/购买新证书的订单资源，适用于还没有证书内容、需要新签发的场景；已持有 PEM 证书与私钥只需纳管时改用[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)，不必下单。两条路径可在同一模板并列声明，组合完成“证书申请 + 统一管理”。
+产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本专题覆盖按品牌与证书类型向 CA 下单申请/购买新证书的订单资源，适用于还没有证书内容、需要新签发的场景；已持有 PEM 证书与私钥只需纳管时改用[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)，不必下单。各路径可在同一模板并列声明，组合完成“证书申请 + 统一管理”；按域名列表直接创建新证书（最多 5 个域名）另见[创建 SSL 证书的配置与排查](knowledge://clouds/aliyun/products/cas/certificate-creation.md)。
 
 ## 品牌与证书类型
 
@@ -17,7 +17,7 @@
 
 以下可选属性仅在用户提出相应需求时启用并说明启用条件，不主动补齐默认值。
 
-- `DomainCnt`：证书包含的域名数量，范围 1–500。
+- `DomainCnt`：证书包含的域名数量，范围 1–500，仅适用 `Order` 订单路径；不得套用到 `ALIYUN::CAS::SslCertificate` 创建路径（`Domains` 最多 5 个域名，见[创建 SSL 证书的配置与排查](knowledge://clouds/aliyun/products/cas/certificate-creation.md)）。
 - `DomainType`：已核实枚举为 `one`、`all`、`multiple`；各取值语义及与 `DomainCnt` 的组合约束（单域名/通配符/多域名搭配规则）未在离线摘要中给出，涉及此类场景先查官方 schema，不得凭字段名推断。
 - `Period`：证书服务时长，单位年，范围 1–3。官方描述含自 2020-09-01 起的证书签发政策注记且离线摘要在此截断，涉及签发有效期承诺时先核对官方资源页。
 - `Service`：是否开通其他服务，已核实枚举为 `VipProduct`、`NoNeed`、`ExpeditedProduct`、`DeployProduct`、`SM2DeployProduct`。已核实语义仅 `NoNeed`＝不申请任何服务、`ExpeditedProduct`＝请求协助服务；其余枚举说明在离线材料中被截断，不得凭枚举名推断含义，启用前查询官方 schema。
