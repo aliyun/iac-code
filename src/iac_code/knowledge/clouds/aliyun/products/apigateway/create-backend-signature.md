@@ -12,6 +12,16 @@
 - **复用栈外签名**：官方摘录未提供签名对应的只读查询类型，本页不作断言；迁移绑定配置时复用既有 `SignatureId` 并单独声明 `ALIYUN::ApiGateway::SignatureBinding`，不要为纳管绑定而重建签名或轮换 Key/Secret。只为把既有签名绑定到 API 时不必新建签名资源；确需读取或接管既有签名对象本身时，先经官方资源目录确认可用入口。绑定输入、分组与环境核对及既有关系保护见[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)。
 - **不要套用实例结论**：官方正文未说明本类型适用于传统 API 网关、云原生 API 网关或 AI 网关中的哪一类，也未说明创建签名是否依赖实例、分组或 API、是否受传统版退市影响、名称或取值是否云端唯一；需要这些事实时经[产品指南](https://help.aliyun.com/zh/api-gateway/)或官方资源文档核实，不要据类型名、属性名或实例资源结论推断。
 
+## 条件化新建与复用的一致性
+
+同一模板要在“新建后端签名”与“复用既有签名”之间按条件切换，并交付签名绑定时，先区分“模式选择”与“交付开关”，再逐分支核对引用。官方资源正文说明 `ALIYUN::ApiGateway::Signature` 的属性、更新标志与 `SignatureId` 输出，未说明云端绑定生效条件（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-signature)）；本节只做模板级一致性核验，不把提交结果当生效证据。
+
+- **新建分支**：仅在“新建”条件为真时提交 `ALIYUN::ApiGateway::Signature`；`SignatureName`、`SignatureKey`、`SignatureSecret` 三项必填逐项存在，并按“创建前自检”核对长度、首字符与字符集。`SignatureName` 不允许更新，新建时按长期名称规划。
+- **复用分支**：不提交新建签名；`SignatureId` 沿用既有签名 ID，不 `Ref` 或 `Fn::GetAtt` 本次未创建、被条件跳过的 `Signature`。不要为了让引用可解析而在复用分支仍提交新建签名；若用 `Fn::If` 在新建输出与既有 ID 间切换，逐分支展开核对。
+- **绑定与输出同条件**：`ALIYUN::ApiGateway::SignatureBinding` 与需要交付的输出须在目标交付场景为真；新建分支的绑定 `SignatureId` 引用本次签名资源，复用分支的绑定与输出来自既有 ID。不要让绑定提交而签名创建被跳过，也不要让输出引用本次未创建的资源。
+- **逐项回读条件与引用**：不凭条件名判断，逐项回读 `Conditions` 的函数、引用与操作数顺序；模式条件与交付条件可以是两个既有条件，不强行合并，也不新造条件。调用方给定的条件名、输出名、逻辑 ID、参数命名与引用写法原样沿用。
+- **生效证据边界**：取得 `SignatureId`、输出回显、签名创建成功或资源栈成功只说明对应条件下的模板对象交付，不证明 API 已绑定或云端已生效。绑定输入、复用保护与无输出边界见[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)。
+
 ## 创建前自检
 
 以下约束按官方资源正文核实（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-apigateway-signature)）：
@@ -45,6 +55,6 @@
 3. **取值**：按“创建前自检”逐项核对长度、首字符、字符集与必填状态；名称不得短于 4 个字符，Key 不得数字开头或含连字符，Secret 特殊字符仅限官方列出的 `@`、`#`、`!`、`*`。
 4. **更新**：先确认改动字段是否允许更新；名称改动按官方更新标志判为不可行，Key/Secret 轮换先确认新值合法，替换语义未经官方说明不推断。
 5. **输出**：只从本资源取 `SignatureId`；需要实例、日志或流控输出时按对应资源的合法输出集读取。出现类型或输出错误时，分别核对创建资源与只读查询各自支持的返回属性，本资源不是数据源。
-6. **绑定**：模板只声明本资源时，最多证明创建签名及输出 ID；若问题是 API 未启用签名，先区分创建动作与绑定动作，再按[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)核对独立绑定声明与既有签名复用，不凭创建成功推断。
+6. **绑定**：模板只声明本资源时，最多证明创建签名及输出 ID；若问题是 API 未启用签名，先区分创建动作与绑定动作，再按[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)核对独立绑定声明与既有签名复用。同一模板含新建/复用分支时，先回读各资源与输出的 `Condition` 及 `SignatureId` 来源，不凭创建成功推断。
 
 调用方给出逻辑 ID、参数命名或引用写法约束时的通用逐项核对见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)。本页是官方正文摘要，不是完整 schema；未列出的字段不代表不存在，追加属性前先查官方资源文档。
