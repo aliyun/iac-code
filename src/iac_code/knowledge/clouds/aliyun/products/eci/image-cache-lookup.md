@@ -7,7 +7,7 @@
 适用场景：已有缓存因创建属性不可更新而需调整配置（镜像清单、版本或创建期变化），判断是否继续用、何时新建与旧缓存处置。官方正文所列创建属性的“允许更新”均为否（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-eci-imagecache)）。按固定先后执行，不要先新建再回头查，也不要把刷新当作迁移；命中哪一步再读对应专题。
 
 1. **先判目标配置是否变化**：比对目标 `Image` 清单与版本、缓存名、网络与仓库访问、容量与保留要求；未变才进入第 2 步查询，任一变化直接进入第 3 步新建评估。当前状态与复用判据见[排查专题](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
-2. **按是否已知缓存 ID 选查询路径**：已知 ID 直接单查，不要先批量再单查；未知 ID 先按[批量专题](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)确认名称精确/包含取舍与受支持线索，再筛候选并逐个单查。核验 `Images`、`Progress`、`ExpireDateTime`、`EliminationStrategy`，全部通过才只读复用；查不到合格候选才进入第 3 步。
+2. **按是否已知缓存 ID 选查询路径**：已知 ID 直接单查，不要先批量再单查；未知 ID 先按[批量专题](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)确认名称精确/包含取舍与受支持线索，再筛候选并逐个单查。核验 `Images`、`Progress`、`ExpireDateTime`、`EliminationStrategy`，全部通过才只读复用；`EliminationStrategy` 为空是“一直保留”的正常取值、不是未通过，按下文空值判读先给保留语义再完成其余核验；查不到合格候选才进入第 3 步。
 3. **确需变更才新建，先满足前提**：另建 `ALIYUN::ECI::ImageCache`；必填项、公网出口、仓库凭证与容量评估，以及合并迁移的计数拆分和另建→确认→切换顺序见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。
 4. **最后处理旧缓存**：切换引用不删除旧缓存；旧缓存承载的镜像全部被“制作完成且引用已切换”的新缓存覆盖后才可退役，任一承接方未完成或未切换就保留。退役条件与共享保护见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)，快照失效与复用风险见[排查专题](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
 
@@ -47,17 +47,19 @@
 - `ImageCacheId`（必填，String）：目标缓存必须已存在；栈外已有缓存由调用方经 String 参数传入真实 ID，不得虚构，也不能无 ID 枚举；到期删除的缓存无法查询。
 - `RefreshOptions`（可选，String）：控制栈更新时是否重查，语义与取舍见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
 
-返回字段（`Fn::GetAtt` 合法目标，共 14 个，依官方定义）：`ContainerGroupId`、`CreateTime`、`EliminationStrategy`、`Events`、`ExpireDateTime`、`FlashSnapshotId`、`ImageCacheId`、`ImageCacheName`、`ImageCacheSize`、`ImageCacheTags`、`Images`、`Progress`、`ResourceGroupId`、`SnapshotId`。
+返回字段（`Fn::GetAtt` 合法目标，共 14 个）的完整清单见[产品入口](knowledge://clouds/aliyun/products/eci/eci.md)资源选择表，依上述官方定义；本页只给字段取舍与判读。
 
 字段取舍：`SnapshotId` 是镜像缓存对应的快照 ID，`FlashSnapshotId` 是本地快照 ID，两者是不同字段，不得混用或替代；`Progress` 为对应快照的创建进度，`100%` 表示制作完成；`Events` 为拉取镜像的事件信息，用于定位拉取环节；`ExpireDateTime` 为到期时间。判断与动作见[排查专题](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
 
-### 淘汰策略为空：复用还是新建
+### 淘汰策略为空：先给保留语义，再判复用或退役
 
-适用场景：已拿到真实 `ImageCacheId`，用 `DATASOURCE::ECI::ImageCache` 单查成功，返回的 `EliminationStrategy` 为空。官方口径是“默认为空，表示一直保留”（[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)）。
+适用场景：复用或退役已有缓存时，用 `DATASOURCE::ECI::ImageCache` 按真实 `ImageCacheId` 单查成功，返回的 `EliminationStrategy` 为空。该判读只针对单查返回的这个字段：批量列表项不含 `EliminationStrategy`，列表里没出现该字段不等于策略为空，须先单查取值再判读。官方口径是“默认为空，表示一直保留”（[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)）。判读顺序固定：先给出“一直保留”的保留语义，再说明仍须完成的核验；不因空值直接判缓存不可用，也不停留在语义就判可复用。若只拿到空策略、其余状态未核验，结论只能停在“一直保留，复用或退役待核验”，并列出待核验项，不得直接判可复用、已退役或需续期。
 
-- **空值不是失效，也不是必须新建**：按官方口径理解为默认保留，不是字段缺失、查询失败或缓存不可用，不要因此再批量查询或另建同配置缓存。若当前结果是 `RefreshOptions: Never` 沿用的旧查询值，按刷新策略在栈更新时重查，不为空值本身反复重试。
-- **空值只解决淘汰维度，不单独证明可复用**：仍须用当前查询结果核对 `Images` 为目标镜像与版本、`Progress` 为 `100%`、`ExpireDateTime` 未到期，且目标配置未变化时才只读复用；任一项不满足按“配置迁移的决策顺序”处理，分诊见[排查专题](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
-- **与保留期、自动缓存生命周期区分**：`EliminationStrategy` 是数据源返回字段；`RetentionDays` 是创建侧保留天数属性，未设置只表示模板未显式指定，其 ROS 默认与到期行为须按实时 schema 核实；ECI 自动创建缓存另有系统回收策略，不是空淘汰策略或 `RetentionDays` 未设置的默认值。空值不改变 `ExpireDateTime`，也不免除快照费用与不再使用后的清理判断。除空值与常见 `LRU` 外的其他取值和阈值官方摘录未给出，按官方定义或实时 schema 核实。
+- **空值即一直保留，不是异常信号**：不表示策略缺失、查询失败或缓存不可用，也不表示即将淘汰或必须续期；不要因此再批量查询、另建同配置缓存或为“续期”更新栈。若当前结果是 `RefreshOptions: Never` 沿用的旧查询值，按刷新策略在栈更新时重查，不为空值本身反复重试。
+- **空值只解决淘汰维度，不证明制作完成或可复用**：仍须用当前查询结果核对 `Images` 为目标镜像与版本、`Progress` 为 `100%`、`ExpireDateTime` 未到期（为空按下条核对），且目标配置未变化时才只读复用；任一项不满足按“配置迁移的决策顺序”处理，分诊见[排查专题](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
+- **空值语义只属于 `EliminationStrategy`**：官方正文未给 `Progress`、`Images`、`ExpireDateTime` 定义同样的空值含义；它们为空时不套用“一直保留”，仍按各自判据核验制作进度、镜像清单与到期状态，`ExpireDateTime` 为空按创建保留配置核对。
+- **退役同样不由空值决定**：一直保留只说明不会被 `LRU` 自动淘汰，不等于永久可用；到期删除或快照被删除仍会使缓存失效。是否退役按上文决策顺序第 4 步——镜像全部被“制作完成且引用已切换”的新缓存覆盖后才退役；保留期间快照费用持续，不再使用时及时清理。空值不改变 `ExpireDateTime`，也不免除清理判断。
+- **不反推创建缺省，区分自动缓存生命周期**：`EliminationStrategy` 是数据源返回字段，其为空不是创建属性 `RetentionDays` 缺省值的证据；`RetentionDays` 未设置只表示模板未显式指定，到期删除与未确认的 ROS 默认见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。ECI 自动创建缓存另有系统回收策略，不是空淘汰策略或 `RetentionDays` 未设置的默认值。除空值与常见 `LRU` 外的其他取值和阈值官方摘录未给出，按官方定义或实时 schema 核实。
 
 ## DATASOURCE::ECI::ImageCaches：批量定位
 

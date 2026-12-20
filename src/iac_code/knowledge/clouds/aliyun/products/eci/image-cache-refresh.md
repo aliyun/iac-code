@@ -4,7 +4,7 @@
 
 ## 统一刷新规则
 
-`RefreshOptions` 只在资源栈更新时决定数据源是否重查，适用于 `DATASOURCE::ECI::ImageCache` 与 `DATASOURCE::ECI::ImageCaches`：`Never` 为默认值，更新资源栈时从不刷新数据源资源；`Always` 为更新资源栈时始终刷新数据源资源（[单个数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)、[批量数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)）。
+`RefreshOptions` 只在资源栈更新时决定数据源是否重查，适用于 `DATASOURCE::ECI::ImageCache` 与 `DATASOURCE::ECI::ImageCaches`：`Never` 为默认值，更新资源栈时从不刷新数据源资源；`Always` 为更新资源栈时始终刷新数据源资源（[单个数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)、[批量数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)）。官方 `AllowedValues` 完整枚举即 `Always`、`Never` 两值（单查资源 schema 约束为 `["Always","Never"]`，批量定义列出同样两值），没有 `Auto` 等第三值；不得以其他产品数据源的刷新枚举推断本类型存在额外取值。
 
 - 刷新对象是查询结果，不是缓存资源：数据源只读，刷新不创建、修改或删除缓存，也不是轮询、等待、续期或修复动作；缓存生命周期仍由 `ALIYUN::ECI::ImageCache` 或栈外流程负责（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
 - 官方标注查询条件与 `RefreshOptions` 允许更新，只表示可在模板更新中调整查询目标或边界，不等于强制重查；是否在栈更新时重查仍由 `RefreshOptions` 决定。
