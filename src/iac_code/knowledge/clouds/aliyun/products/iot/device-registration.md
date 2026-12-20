@@ -16,9 +16,9 @@
 
 - **产品**：`ProductKey` 是唯一 schema 必填属性，指向已存在的产品，全局唯一，可在控制台或 `QueryProductList` 核对；复用已有产品时传入其 `ProductKey`，同栈创建产品时先查其官方 GetResourceType schema 再引用输出建立依赖，不硬编码运行期才确定的值。
 - **实例**：公共实例不指定 `IotInstanceId`，有实例 ID 的实例按官方资源文档要求传入（该条件在离线摘录中被截断，需要时查官方页面），不要一律省略或当作无条件必填；实例 ID 在控制台概览页查看，与同栈 `ALIYUN::IOT::Rule` 同一实例。
-- **命名**：`DeviceName` 可选，4–32 字符（字母、数字与 `-._@:`，完整约束见官方文档），不指定时随机生成，与 `ProductKey` 组合为设备标识，需固定名称时显式指定或引用输出；`Nickname` 可选，4–64 字符（汉字、英文大小写字母、数字、下划线，汉字按 2 字符计），不指定时不生成别名（与 `DeviceName` 不同）。规则 `Name` 约束不同，见规则专题。
+- **命名**：`DeviceName` 可选，4–32 字符（字母、数字与 `-._@:`，完整约束见官方文档），不指定时随机生成，与 `ProductKey` 组合为设备标识，需固定名称时显式指定或引用输出；`Nickname` 可选，4–64 字符（汉字、英文大小写字母、数字、下划线，汉字按 2 字符计），不指定时不生成别名（与 `DeviceName` 不同）。规则 `Name` 约束不同，见规则专题；分组 `GroupName` 另有独立命名约束，设备名不能未经验收直接沿用为分组名，见[创建设备分组与命名验收](knowledge://clouds/aliyun/products/iot/device-group.md)。
 - **LoRaWAN**：创建 LoRaWAN 设备时 `DevEui` 与 `PinCode` 均必填，成对传入，`PinCode` 用于校验 DevEUI 合法性；普通设备不需要。
-- **属性边界**：官方语法块仅 `DevEui`、`DeviceName`、`IotInstanceId`、`Nickname`、`PinCode`、`ProductKey` 六个属性，均为 String，派生输入参数类型随之为 String；`Required` 不是 ROS 参数级字段。`LoraNodeType` 只出现在 `PinCode` 的官方描述里，不是本资源 ROS 属性，不写入 `Properties`。只写必填、条件必填与明确需要的属性。
+- **属性边界**：官方语法块仅 `DevEui`、`DeviceName`、`IotInstanceId`、`Nickname`、`PinCode`、`ProductKey` 六个属性，均为 String，派生输入参数类型随之为 String；参数名与必填的表达方式（含 `Required` 的实际效力）见[核对资源定义与输出](knowledge://clouds/aliyun/products/iot/schema-validation.md)。`LoraNodeType` 只出现在 `PinCode` 的官方描述里，不是本资源 ROS 属性，不写入 `Properties`。只写必填、条件必填与明确需要的属性。
 
 ## 注册后的变更边界
 
