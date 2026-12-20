@@ -1,6 +1,6 @@
 # 创建 SSL 证书的配置与排查（ALIYUN::CAS::SslCertificate）
 
-产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本专题覆盖 `ALIYUN::CAS::SslCertificate` 的条件化创建、测试规格分支选择与常见故障排查；读取触发以入口查阅规则为准；本页“待官方核对”只作用于所在字段或分支，不重开入口已核实的必填性、类型与输出。已持有 PEM 证书与私钥只需纳管改用[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)，按品牌、数量、时长与增值服务下单读[申请新证书（证书订单）](knowledge://clouds/aliyun/products/cas/certificate-order.md)。本页结论依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-sslcertificate)；标注待官方核对的项不作为已证实约束。
+产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本专题覆盖本资源的条件化创建、测试规格分支选择、不可更新字段迁移检查与常见故障排查；读取触发以入口查阅规则为准；本页“待官方核对”只作用于所在字段或分支，不重开入口已核实的必填性、类型与输出。已持有 PEM 证书与私钥只需纳管改用[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)，按品牌、数量、时长与增值服务下单读[申请新证书（证书订单）](knowledge://clouds/aliyun/products/cas/certificate-order.md)。本页结论依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-sslcertificate)；标注待官方核对的项不作为已证实约束。
 
 ## 何时采用与依赖
 
@@ -17,7 +17,10 @@
 - `CertBrand`/`CertType`：已核实取值分别为 `Rapid`、`Globalsign`、`vTrus`、`Wosign`、`Digicert`、`Digicert pro`、`Geotrust`、`CFCA` 与 `DV`、`OV`、`EV`，完整枚举以官方页为准。官方注记提示 `CertType`/`DomainType`/`CertBrand` 有联合指定规则，摘录截断、待官方核对；其他部署模式的条件必选项按官方定义核对。
 - `ProductCode`：证书规格；个人测试规格的分支选择见下文[测试规格分支选择](#测试规格分支选择)。生产/商用/多域名分支须显式核对规格与域名类型/数量匹配，不得依赖默认值；规格代码字面不代表域名形态（官方描述 `symantec-dv-1-starter` 为 DV 通配符、`symantec-ov-1-personal` 为 OV 单域名，常见示例），完整取值与匹配规则待官方核对，不得把示例当白名单。
 - `ValidateType`：域名所有权验证方式，已核实枚举 `DNS`、`FILE`；`DNS` 为添加 TXT 记录验证，`FILE` 的具体操作摘录未给出，待官方核对。
-- 官方属性表已列出的属性均不允许更新：变更域名、类型或规格须新建证书资源并更新下游引用，不能原地更新。
+
+## 不可更新字段迁移检查
+
+适用于本资源存量栈只改域名/联系人且要保留证书。以下字段允许更新均为否：`CertBrand`、`CertType`、`CompanyName`、`Csr`、`Domains`、`DomainType`、`Email`、`Phone`、`ProductCode`，依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-sslcertificate)。逐字段对照；命中不得按原地更新放行，先确认保留既有证书还是经核验替换/新建，并核对下游 CertificateId/OrderId 指向拟保留资源。缺字段判定、处置决策或下游指向，不提交存量栈变更。未列字段按官方定义核对，不套用上传专题结论。
 
 ## 测试规格分支选择
 
@@ -34,7 +37,7 @@
 "ProductCode": {"Fn::If": ["<pro 测试分支条件名>", "symantec-free-1-free", "digicert-free-1-free"]}
 ```
 
-入口常用判据见[资源选型与依赖](knowledge://clouds/aliyun/products/cas/cas.md#资源选型与依赖)。
+入口选型见[资源选型与依赖](knowledge://clouds/aliyun/products/cas/cas.md#资源选型与依赖)。
 
 ## 条件化创建的排查顺序
 
