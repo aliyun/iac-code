@@ -6,7 +6,7 @@
 
 同一模板服务多环境，调用方用 `String` 环境参数（可用 `AllowedValues` 限定）决定是否创建角色或执行资源组查询；条件不成立的资源不创建、不执行。调用方未要求条件时不声明 `Conditions`，无需按本页排查。管控策略的条件创建与引用处置见[按条件创建管控策略](knowledge://clouds/aliyun/products/resourcemanager/control-policy-conditional.md)。
 
-资源组场景先分清目的：只传已有资源组 ID 时无需声明数据源，调用方直接传 ID；需要账号、状态、标签等元数据才查询。选型与属性判断见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「只传组 ID 与查询元数据」，查询目标绑定与账号 ID 输出核对见同页「调用方绑定与输出核对」。查询只在部分环境启用、下游用状态或标签做分账与启用判断、资源组又可能在栈外变更时，另按本页「资源组查询启用后的刷新决策」核对栈更新是否取到最新元数据。
+资源组场景先分清目的：只传已有资源组 ID 时无需声明数据源，调用方直接传 ID；需要账号、状态、标签等元数据才查询。选型与属性判断见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「只传组 ID 与查询元数据」，查询目标绑定与账号 ID 输出核对见同页「调用方绑定与输出核对」。查询只在部分环境启用、下游用状态或标签做分账与启用判断、资源组又可能在栈外变更时，另按[资源组查询的刷新决策](knowledge://clouds/aliyun/products/resourcemanager/resource-group-refresh.md)核对栈更新是否取到最新元数据；条件为真而栈表现异常时按「条件启用资源组查询的故障分诊」分诊。
 
 ## 条件链与语义核对
 
@@ -43,40 +43,19 @@
 对被跳过的 `DATASOURCE::ResourceManager::ResourceGroup`，同样先做全模板引用清单（覆盖其他资源 Properties 与全部 Outputs），再按引用目的分流：
 
 - 只需资源组 ID：复用为该组 ID 声明的专用输入参数，引用处用 `{"Ref": "<参数名>"}`；参数名在调用方点名时逐字保留，未点名时按资源逻辑 ID 拼接属性原名的约定命名，规则见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「调用方绑定与输出核对」。若下游输出/资源本身也被条件控制，按调用方要求保持条件关联；不要改为引用被跳过数据源的 `ResourceGroupId` 返回值，也不得挪用角色 `RoleId`/`Arn`。
-- 需要组元数据（`AccountId`、`Status`、`RegionStatuses`、`Name`、`DisplayName`、`CreateDate`、`Tags`）：引用项必须携带与数据源同名且启用语义正确的 `Condition`，随查询一起跳过；若该环境确实仍需这些元数据，应不跳过查询或改为已核来源，不留无条件 `Fn::GetAtt`，也不得改用角色输出替代。需要标签时另核 `IncludeTags`；启用后是否随栈更新刷新元数据（默认 `Never`，需最新值才显式 `Always`）见下文「资源组查询启用后的刷新决策」；取值与输出语义见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「依赖与配置判断」「输出与引用」。
+- 需要组元数据（`AccountId`、`Status`、`RegionStatuses`、`Name`、`DisplayName`、`CreateDate`、`Tags`）：引用项必须携带与数据源同名且启用语义正确的 `Condition`，随查询一起跳过；若该环境确实仍需这些元数据，应不跳过查询或改为已核来源，不留无条件 `Fn::GetAtt`，也不得改用角色输出替代。需要标签时另核 `IncludeTags`；启用后是否随栈更新刷新元数据（默认 `Never`，需最新值才显式 `Always`）见[资源组查询的刷新决策](knowledge://clouds/aliyun/products/resourcemanager/resource-group-refresh.md)；取值与输出语义见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「依赖与配置判断」「输出与引用」。
 - 角色与查询各自核对返回属性：数据源返回组元数据，`RoleId`、`Arn` 属于角色。组 ID 与组元数据的区分及引用写法见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「只传组 ID 与查询元数据」；输出属性核对见同页「调用方绑定与输出核对」。
 
 依据：[ALIYUN::ResourceManager::Role 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-role) 与[DATASOURCE::ResourceManager::ResourceGroup 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-resourcemanager-resourcegroup) 的 `Fn::GetAtt` 返回值。
 
-## 资源组查询启用后的刷新决策
+## 条件启用资源组查询的故障分诊
 
-适用场景：同一模板仅在治理环境按条件启用 `DATASOURCE::ResourceManager::ResourceGroup`，下游用 `Status`、`RegionStatuses` 或 `Tags` 做分账、启用判断，而资源组可能在栈外被改动（状态、地域状态、标签、显示名变化）。
+条件应为真而栈表现异常时，先按该数据源逻辑 ID 的栈事件与条件实际取值（按「条件链与语义核对」核出，不凭环境名或模板写法推断）分三态；执行失败不是预期跳过。每态逐项记录证据与来源：条件实际取值取自调用方或栈参数，是否执行与失败点取自栈事件，绑定写法取自模板文本（只证明写法，不证明云端事实），组存在且可读取自云端控制台/API 或调用方证据，元数据新旧取自查询时点与刷新策略；任一项无证据即标「未核实」并保守处置。
 
-先纠正误判：**「条件为真」或「发生栈更新」都不等于取到最新元数据**。条件启用、标签返回、更新刷新是三层独立判断，互不替代；条件启用本身不强制 `Always`，只有下游判断必须随栈外变更更新时才显式 `Always`：
+- **未执行**：栈事件无该数据源创建/查询记录或显示跳过。条件实际为假且该环境本就应跳过，属预期，引用走「下游引用处置：资源组查询」；预期启用却为假，按「条件链与语义核对」核资源所挂 `Condition` 名与启用语义、环境参数实际取值、比较字面量及 `AllowedValues`/拼写大小写。条件为真却无执行记录，标「未核实」并复核栈事件与条件绑定，不直接改模板。
+- **执行失败**：条件为真且栈事件显示失败。先看失败事件属于该数据源本身还是下游引用方：失败落在下游资源/输出时按「下游引用处置：资源组查询」核条件与引用，不改数据源。属数据源自身失败时，先核输入 `ResourceGroupId` 与调用方目标组一致：明确绑定逐字保留，未点名参数按命名规则核对，检查是否误绑控制开关或挪用另一资源输入（见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「调用方绑定与输出核对」）；再核传入值形态，须是资源组 ID 本身，不能用 `Name`、`DisplayName` 或角色标识替代，长度约束按同页「依赖与配置判断」核对。最后以云端控制台/API 或调用方证据核实目标组存在且当前身份可读；离线核对不证明存在性。证据不足标「未核实」，不臆断失败原因。
+- **已执行但值异常**：条件为真且栈事件显示查询成功，但下游元数据不符预期。先核 `Fn::GetAtt` 指向该数据源逻辑 ID 并读取实际返回属性，不直接引用数据源自身，创建类与只读查询返回属性不互用（见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「输出与引用」）。缺 `Tags` 核 `IncludeTags`；值过期核 `RefreshOptions` 与上次查询时点，按[资源组查询的刷新决策](knowledge://clouds/aliyun/products/resourcemanager/resource-group-refresh.md)处置；账号、显示名等不符核是否绑错组；状态类值不符时，按模板 `Fn::GetAtt` 第二元素与官方返回值清单分清下游读的是 `Status`（资源组状态）还是 `RegionStatuses`（各个地域的资源组状态），读错属性、绑错组与值过期是不同原因，分别记录核对项与证据，不由其一推断其余；查询成功但下游输出未生成或为空时，先核输出自身 `Condition` 与引用条件是否随查询启用，不把它当作查询失败。
 
-1. 条件启用（`Condition`）：只决定本环境是否执行查询。为真才执行只读查询；为假则数据源不创建，没有任何返回属性可引用。它不保证栈更新时重新读取。
-2. 标签返回（`IncludeTags`）：只决定查询结果是否包含 `Tags`，默认 `false` 不返回，需要标签内容才显式设 `true`。它不改变结果新旧，也不触发刷新。
-3. 更新刷新（`RefreshOptions`）：只决定栈更新时是否重新查询。官方默认 `Never`：更新栈时从不刷新数据源，下游 `Fn::GetAtt` 沿用上次查询结果，可能已过期；`Always`：每次栈更新都重新查询。它不决定标签是否返回。取值语义见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「依赖与配置判断」。
+三态均禁止：为消错删除条件、把条件改成永真/永假或随意改挂；把只读查询换成创建类资源强行建组；硬编码或臆造账号、状态、标签等元数据绕过核实。已证实条件名或启用语义挂错时，按「条件链与语义核对」修正并保留调用方要求的启用语义；证据不足时保留条件、绑定与引用现状，不据猜测改动。
 
-按启用/跳过分支给出可执行结论：
-
-- 启用分支，下游依赖最新状态、地域状态、所属账号或标签（判断须随栈外变更更新）：显式写 `RefreshOptions: Always`；需要标签时同时显式 `IncludeTags: true`。两个开关互不替代，按本次栈更新是否重查判断：
-  - `Never`＋`IncludeTags: false`（默认）：本次栈更新不重查，沿用上次结果；不能靠当前开关补取标签。
-  - `Never`＋`IncludeTags: true`：本次栈更新仍不重查；只有上次查询已返回标签时才有 `Tags`，栈外改标签不会随栈更新进入引用。
-  - `Always`＋`IncludeTags: false`：每次栈更新重查，但重查不返回 `Tags`，标签判断无值可用。
-  - `Always`＋`IncludeTags: true`：每次栈更新重查并返回 `Tags`，是需要最新状态与标签时的组合。
-- 启用分支，下游只需查询时点的既有结果（栈外变更不影响判断）：可保留默认 `Never`（可省略该属性），但要接受栈外变更不会进入栈内引用；日后改用最新值时把 `RefreshOptions` 改为 `Always`，该属性允许更新，原地修改步骤见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「存量栈迁移：切换查询目标与既有资源保护」。
-- 启用分支的元数据引用：经 `Fn::GetAtt` 读实际返回属性（`AccountId`、`Status`、`RegionStatuses`、`Name`、`DisplayName`、`CreateDate`、`Tags`），不直接引用数据源自身，也不挪用角色 `RoleId`/`Arn`；输出语义见[查询已有资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)「输出与引用」。
-- 跳过分支：该环境无查询结果；`RefreshOptions` 无论省略（默认 `Never`）还是显式 `Never`/`Always`，`IncludeTags` 无论 `false`/`true`，都写在数据源 `Properties` 内并随资源一起不生效，不能靠它们让被跳过的查询返回值。组 ID 需求走调用方传入的既有组 ID 专用输入参数，元数据引用与数据源同条件跳过或改用调用方提供的已核来源，逐项处置见上文「下游引用处置：资源组查询」。不为取最新值删条件、强行启用查询，也不把 `Always` 当补救。
-
-启用分支同时需要标签与最新值时的最短局部片段（常见示例，完整属性定义见官方资源定义）：
-
-```json
-"IncludeTags": true, "RefreshOptions": "Always"
-```
-
-触发边界：官方把刷新策略的作用时机定义为「资源栈更新」。资源组在栈外的变更不会主动写回栈，也不会触发数据源重新查询；默认 `Never` 下即使发生栈更新也取不到这些变更。要把栈外变更纳入下游判断，须显式 `Always` 并在变更后经由一次栈更新重新查询，核对以栈事件与实际输出（`Status`、`RegionStatuses`、`Tags`）为准。摘录未展开的其他触发时机不作推断，查[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-resourcemanager-resourcegroup)或 ROS `GetResourceType`。
-
-核对时按启用/跳过分支分别记录：`RefreshOptions` 实际取值或省略时的默认 `Never`、本次栈更新是否重查、`IncludeTags` 是否返回 `Tags`、下游 `Fn::GetAtt` 是同条件跳过/改用已核来源/读取实际返回属性；不用一句「已刷新」代替逐项结论。
-
-依据：[DATASOURCE::ResourceManager::ResourceGroup 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-resourcemanager-resourcegroup)的 `RefreshOptions`（默认 `Never`）、`IncludeTags`（默认 `false`）与返回值清单。
+依据：[DATASOURCE::ResourceManager::ResourceGroup 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-resourcemanager-resourcegroup)（只读查询语义、输入约束与返回属性）；条件链、引用处置与刷新结论复用本页及对应专题。

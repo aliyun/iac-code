@@ -1,6 +1,6 @@
 # 核对角色授权就绪
 
-产品入口见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)「关键约束与排查」；条件分支的标识处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「下游引用处置：角色」，新建属性与输出见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)；栈外存量角色纳管迁移中先核授权再切换引用的顺序见[迁移栈外角色进栈与既有角色保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-role.md)。
+产品入口见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)「关键约束」「查阅与复核」；条件分支的标识处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「下游引用处置：角色」，新建属性与输出见[创建资源管理角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)；栈外存量角色纳管迁移中先核授权再切换引用的顺序见[迁移栈外角色进栈与既有角色保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-role.md)。
 
 ## 何时采用
 

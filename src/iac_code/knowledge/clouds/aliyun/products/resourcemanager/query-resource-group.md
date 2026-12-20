@@ -36,7 +36,7 @@
 
 - `ResourceGroupId`（string）：要查询的资源组 ID，长度 1–50。要定位目标资源组就显式传入，常见做法是由调用方经 `String` 参数以 `{"Ref": "<参数名>"}` 传入。省略时的查询行为官方摘录未给出，不要推断为查询默认资源组。
 - `IncludeTags`（boolean）：查询结果是否包含资源组标签，默认 `false`（不返回）；需要引用 `Tags` 输出时显式设为 `true`。
-- `RefreshOptions`（string）：栈更新时数据源资源的刷新策略，官方有效取值为 `Always`、`Never`。默认 `Never`：更新栈时从不刷新数据源结果，引用方可能拿到过期元数据；`Always`：每次栈更新都刷新数据源结果。按条件启用或下游依赖最新状态、标签时的取舍见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「资源组查询启用后的刷新决策」；存量栈切换查询目标见「存量栈迁移：切换查询目标与既有资源保护」。经参数传入时，`AllowedValues` 只按调用方要求限定为 `Always`、`Never`；属性默认 `Never` 不替代参数默认，参数不设 `Default` 仍须传值。
+- `RefreshOptions`（string）：栈更新时数据源资源的刷新策略，官方有效取值为 `Always`、`Never`。默认 `Never`：更新栈时从不刷新数据源结果，引用方可能拿到过期元数据；`Always`：每次栈更新都刷新数据源结果。按条件启用或下游依赖最新状态、标签时的取舍见[资源组查询的刷新决策](knowledge://clouds/aliyun/products/resourcemanager/resource-group-refresh.md)；存量栈切换查询目标见「存量栈迁移：切换查询目标与既有资源保护」。经参数传入时，`AllowedValues` 只按调用方要求限定为 `Always`、`Never`；属性默认 `Never` 不替代参数默认，参数不设 `Default` 仍须传值。
 
 依据：[DATASOURCE::ResourceManager::ResourceGroup 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-resourcemanager-resourcegroup)。
 
@@ -45,9 +45,9 @@
 已部署的栈因业务重组、成本分摊调整等需要把查询目标从旧资源组切到新资源组时，先分清「改查询」与「迁资源」，再按以下顺序判断：
 
 1. 只读保护边界：该数据源仅查询资源组信息，不改动任何资源。切换 `ResourceGroupId` 只是改变读取对象：不会把任何资源迁入新资源组，也不会修改或删除新旧资源组，两组内资源的归属、按组分账与授权关系都不变。资源在资源组之间的实际迁移不在本数据源能力内，迁移途径须另查[资源管理产品指南](https://help.aliyun.com/zh/resource-management/)中资源组相关操作文档核实，不要把「改查询目标」当作「完成资源迁移」。
-2. 可否原地更新：官方资源定义的属性表对三个属性的「允许更新」列均标注为是——`ResourceGroupId` 可直接改成新资源组 ID（仍须满足长度 1–50），`IncludeTags` 可按新口径开关标签返回，`RefreshOptions` 可直接把 `Never` 改成 `Always`。三者都可在已有栈上经栈更新原地修改，无需删除重建数据源，逻辑 ID 与下游 `Fn::GetAtt` 引用可保持不变。
-3. 输入绑定与下游引用：切换目标一般只需把 `ResourceGroupId` 的 `{"Ref": "<参数名>"}` 改指调用方指定的新输入；调用方要求保留的原有参数继续在 `Parameters` 中声明，不因不再被引用而删除，也不要让新旧输入混用或彼此替代。数据源的输出属性集合不随查询目标变化（仍是 `AccountId`、`Status`、`RegionStatuses`、`Name`、`DisplayName`、`Tags` 等），下游 `Fn::GetAtt` 的逻辑 ID 与属性名都无需改写，变的只是取到的值。若同时调整启用条件，条件复用与资源/输出的条件关联见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「条件链与语义核对」。
-4. 刷新策略选择：切换目标后沿用默认 `Never`，下游可能仍引用切换前旧组的过期元数据，导致成本分摊、授权判断出错。是否需要显式 `Always`、标签是否返回，按[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「资源组查询启用后的刷新决策」逐分支判断；取值语义见「依赖与配置判断」。
+2. 可否原地更新：官方资源定义的属性表对三个属性的「允许更新」列均标注为是——`ResourceGroupId` 可直接改成新资源组 ID（仍须满足长度 1–50），`IncludeTags` 可按新口径开关标签返回，`RefreshOptions` 可直接把 `Never` 改成 `Always`。三者都可在已有栈上经栈更新原地修改，无需删除重建数据源。
+3. 输入绑定与下游引用：切换目标一般只需把 `ResourceGroupId` 的 `{"Ref": "<参数名>"}` 改指调用方指定的新输入；调用方要求保留的原有参数继续在 `Parameters` 中声明，不因不再被引用而删除，也不要让新旧输入混用或彼此替代。数据源的输出属性集合不随查询目标变化，下游 `Fn::GetAtt` 的逻辑 ID 与属性名都无需改写，变的只是取到的值。若同时调整启用条件，条件复用与资源/输出的条件关联见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「条件链与语义核对」。
+4. 刷新策略选择：切换目标后沿用默认 `Never`，下游可能仍引用切换前旧组的过期元数据，导致成本分摊、授权判断出错。是否需要显式 `Always`、标签是否返回，按[资源组查询的刷新决策](knowledge://clouds/aliyun/products/resourcemanager/resource-group-refresh.md)逐分支判断；取值语义见「依赖与配置判断」。
 5. 更新后核对：以栈事件与实际输出（如 `AccountId`、`Status`）核对下游读到的确是新目标组的元数据，并逐项检查依赖旧组元数据的输出、分账与授权逻辑是否需同步调整。「允许更新」是 ROS 层面结论，云端实际效果以栈更新结果为准；资源是否已实际迁入新组仍须在资源管理侧核实，数据源结果不能证明迁移完成。
 
 依据：[DATASOURCE::ResourceManager::ResourceGroup 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-resourcemanager-resourcegroup)属性表的「允许更新」列与 `RefreshOptions`、`IncludeTags` 默认值说明。
@@ -64,5 +64,5 @@
 - `Name` 是资源组唯一标识，`DisplayName` 是显示名；不得臆造 `ResourceGroupName` 或凭 RAM API/SDK 字段名推断未列出属性。
 - 新查询是否返回 `Tags` 取决于 `IncludeTags`；`Never` 沿用上次结果时，标签有无取决于上次查询，未开启过标签查询不要假定能取到标签内容。
 - 存量栈切换目标的三类误判：沿用默认 `Never` 而拿到旧组过期元数据、为切换而重建数据源或改写下游 `Fn::GetAtt` 属性名、把改查询目标当作资源迁移；判断与处置见「存量栈迁移」小节。
-- 按条件启用查询时的条件核对与下游引用处置，见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「下游引用处置：资源组查询」；启用后是否随栈更新刷新见该专题「资源组查询启用后的刷新决策」。
+- 按条件启用查询时的条件核对与下游引用处置，见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「下游引用处置：资源组查询」；条件为真而栈表现异常（未执行、执行失败、值异常）按同专题「条件启用资源组查询的故障分诊」三态分诊；启用后是否随栈更新刷新见[资源组查询的刷新决策](knowledge://clouds/aliyun/products/resourcemanager/resource-group-refresh.md)。
 - 创建类与只读查询的输入、输出清单不同：`RoleId`、`Arn` 是 `ALIYUN::ResourceManager::Role` 的输出，本数据源输出列表不含这两项；两类资源的输入参数与返回属性不可互用，逐项以各自官方定义为准。

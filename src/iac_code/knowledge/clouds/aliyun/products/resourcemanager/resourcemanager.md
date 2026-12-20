@@ -10,10 +10,11 @@
 - `ALIYUN::ResourceManager::ControlPolicyAttachment`：把已核实策略绑定到 Root 节点、资源夹或成员账号；创建或复用策略不等于绑定。绑定标识、必填与不可更新边界、漏绑错绑与预期跳过见[按条件绑定管控策略](knowledge://clouds/aliyun/products/resourcemanager/control-policy-attachment-conditional.md)。
 - `ALIYUN::ResourceManager::Role`：确需可被受信主体扮演的身份才声明；单账号分组分账走资源组，跨账号直接用指定资源走资源共享，多账号组织关系走资源目录；不是 `ALIYUN::RAM::Role`，创建/更新/迁移不等于授权完成。见[创建角色](knowledge://clouds/aliyun/products/resourcemanager/create-role.md)、[角色选型](knowledge://clouds/aliyun/products/resourcemanager/role-selection-by-condition.md)、[授权核对](knowledge://clouds/aliyun/products/resourcemanager/role-authorization.md)、[更新角色](knowledge://clouds/aliyun/products/resourcemanager/update-role.md)、[迁移角色](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-role.md)。
 - `ALIYUN::ResourceManager::SavedQuery`：创建自定义查询模板以沉淀查询表达式，创建模板不等于执行搜索；必填与命名、输入参数契约、条件启用与被跳过引用处置见[配置约束与条件启用](knowledge://clouds/aliyun/products/resourcemanager/saved-query-configuration.md)。
-- `DATASOURCE::ResourceManager::ResourceGroup`：只读查询已存在资源组，不创建、修改、删除或迁移；只需组 ID 时用专用输入参数，不为取 ID 启用查询，同栈新建另选创建类资源。见[查询资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)、[条件启用与引用](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)。
+- `DATASOURCE::ResourceManager::ResourceGroup`：只读查询已存在资源组，不创建、修改、删除或迁移；只需组 ID 时用专用输入参数，不为取 ID 启用查询，同栈新建另选创建类资源。见[查询资源组](knowledge://clouds/aliyun/products/resourcemanager/query-resource-group.md)、[刷新决策](knowledge://clouds/aliyun/products/resourcemanager/resource-group-refresh.md)、[条件启用与引用处置](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)。条件为真而栈表现异常时，按栈事件与条件实际取值区分未执行、执行失败、已执行但值异常三态，执行失败不是预期跳过，分诊见该条件专题「条件启用资源组查询的故障分诊」。
 
 ## 关键约束
 
+- 原生 ROS 模板（JSON/YAML）的 `ROSTemplateFormatVersion` 是必选头部字段，当前版本号 `2015-09-01`；不凭印象另写版本号，也不因调用方限制资源级条件、依赖、元数据或策略而省略该头部（[ROS 模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)）。
 - 标识各属其资源、不互换，语义见对应专题；创建资源与只读数据源的返回属性不可互用。官方摘录未给出固有栈依赖，组合部署按各自定义核对。
 - 不为消错删条件、强行创建或挪用另一资源的输入；调用方指定的专用输入优先，同一属性不重复设参，控制开关只供条件比较。
 
