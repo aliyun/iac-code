@@ -12,13 +12,14 @@
 ## 依赖与准备
 
 - 修改对象是调用方模板中已声明的 `ALIYUN::SchedulerX::Job`，以调用方提供的原始模板为唯一基线；缺少基线时先向调用方索取当前模板，不凭记忆重建。
-- 任务归属（`Namespace`、`GroupId`）与 worker 可用性不因本次编辑改变，归属依赖与复用选择见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)。
+- 任务归属（`Namespace`、`GroupId`）与 worker 可用性不因本次编辑改变，归属依赖与复用选择见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)；同一模板按环境切换命名空间来源时，先读[按环境复用或条件创建命名空间](knowledge://clouds/aliyun/products/schedulerx/namespace-environment-reuse.md)。
 
 ## 允许更新不等于应当修改
 
 - **不允许更新**：`GroupId`、`JobType`、`Namespace`、`NamespaceSource`。改挂应用分组或命名空间、更换任务类型、变更命名空间来源都属于迁移，直接修改模板中这些取值并期待原地更新生效是错误做法。
 - **允许更新**：`ExecuteMode`、`Name`、`TimeType`、`TimeExpression`，以及重试、并发、超时、告警等多数可选属性（如 `MaxAttempt`、`AttemptInterval`、`MaxConcurrency`、`Timeout`、`FailEnable`）。本文未逐项覆盖的属性以官方属性表当前「允许更新」列为准，证据不全时查官方文档或 ROS `GetResourceType`，不要按「多数属性允许更新」推断个别字段，也不要按属性是否必填或控制台能否编辑来推断可更新性。
 - 「允许更新」只说明修改该属性不会触发资源替换，不构成修改授权：允许变更的字段不等于本次要变更的字段，未被本次请求点名的既有属性，无论是否允许更新，都属于必须原样保留的既有配置。
+- **直接调用 UpdateJob API 不同于 ROS 栈最小差异更新**：官方 [UpdateJob](https://help.aliyun.com/en/schedulerx/schedulerx-serverless/developer-reference/api-schedulerx2-2019-04-30-updatejob) 提示，更新定时任务时对应参数的原有配置不会自动保留，须先调用 `GetJobInfo` 取得目标既有配置，再按实际需求配置参数。只改 `MaxConcurrency`、重试或告警等字段时，也不要只传被改字段而假定其余配置自动保留；ROS 栈更新仍按本页最小差异规则保护模板既有属性。
 
 ## 最小差异编辑规则
 
@@ -40,9 +41,10 @@
 - 替换任务资源会产生新的 `JobId`：逐项列出引用 `JobId` 的位置（下游 `Fn::GetAtt` 引用、栈输出与外部系统），说明哪些引用会随替换变化、需要同步调整；旧任务的触发与告警链路也要在方案中明确。
 - 不臆测替换后的云端结果（如旧任务是否自动下线、新任务是否立即接管调度）；以 ROS 栈事件与官方文档可核实的行为为准，方案未经调用方确认不执行替换。
 - 更换任务类型（如 java 改 shell）按迁移处理，并按新类型重配 `ClassName`、`Content`、`XAttrs` 等条件必填项，而不是期待原地切换。
-- 保护既有共享资源：不得为任务迁移擅自重建或改动既有应用分组与命名空间；`Namespace` 与 `GroupId` 是对既有对象的引用，复用与同栈创建的选择及分组改动影响范围见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)。命名空间自身作为变更对象时的描述更新与名称/UID 迁移决策见[命名空间配置迁移与既有资源保护](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)。
+- 保护既有共享资源：不得为任务迁移擅自重建或改动既有应用分组与命名空间；`Namespace` 与 `GroupId` 是对既有对象的引用，复用与同栈创建的选择及分组改动影响范围见[复用或创建命名空间与应用分组](knowledge://clouds/aliyun/products/schedulerx/namespace-and-app-group.md)。命名空间自身作为变更对象时的描述更新与名称/UID 迁移决策见[命名空间配置迁移与既有资源保护](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)；分组自身哪些属性可原地更新、改绑前核对什么见[排查应用分组故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/app-group-troubleshooting.md)。
 
 ## 官方资料
 
 - [`ALIYUN::SchedulerX::Job` 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job)
+- [UpdateJob API](https://help.aliyun.com/en/schedulerx/schedulerx-serverless/developer-reference/api-schedulerx2-2019-04-30-updatejob)
 - [SchedulerX 产品文档](https://help.aliyun.com/zh/schedulerx/)
