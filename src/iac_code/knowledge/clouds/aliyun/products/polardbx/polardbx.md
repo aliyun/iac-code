@@ -1,26 +1,23 @@
-# 云原生分布式数据库 PolarDB-X（DRDS）产品入口
+# 云原生分布式数据库 PolarDB-X 产品入口
 
-云原生数据库 PolarDB 分布式版（简称 PolarDB-X）是阿里云面向高吞吐、大存储、低延时、易扩展和超高可用需求研发的云原生分布式数据库（[官方产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/)）。本入口覆盖官方摘要已核实的 PolarDB-X 1.0（DRDS）数据库对象资源：`ALIYUN::DRDS::DrdsDB` 在已有实例上创建数据库，`DATASOURCE::DRDS::DrdsDB` 按库名只读查询既有数据库。实例、账号、网络与底层存储的完整生命周期不在本入口推断；字段与输出边界见 [PolarDB-X 数据库能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)，复用、同栈创建与查询衔接见 [PolarDB-X 数据库创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
+PolarDB-X（云原生数据库 PolarDB 分布式版）面向高吞吐、大存储、低延时、易扩展、超高可用的业务增长场景，采用集中式/分布式一体化架构：标准版 100% 兼容原生 MySQL，企业版高度兼容 MySQL；需要分布式扩展时，标准版可原地无损升级为企业版，无需数据迁移与应用改造（[官方产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/)）。
 
-## 核心选型
+## 短路判断
 
-| 业务目标 | ROS 类型 | 关键前提 |
-| --- | --- | --- |
-| 在已有实例上创建数据库 | `ALIYUN::DRDS::DrdsDB` | 实例已存在，传入实例 ID |
-| 只读查询已有数据库 | `DATASOURCE::DRDS::DrdsDB` | 数据库已存在，传入库名 |
+先判产品/实例形态还是已有实例上的建库对象，只走命中分支：
 
-- 数据库已由其他栈或控制台管理、本栈只需要读取属性时，只声明数据源，不要为查询而重复创建数据库。
-- 数据库生命周期由本栈管理时，用创建资源；创建后需要查询属性时，先完成创建、再按同一库名查询，衔接细节见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
-- 读取库属性时，先核对[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)中的已核实返回值；不要凭属性名或资源类型猜测。
-- 数据库密码等敏感值的传入方式见[创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)。
+- **形态、适用场景或标准版→企业版升级**：首段能力与形态边界足以作答，不声明建库资源，不进 `Mode`、字符集与账号授权；需能力细节或跨层对照才读[产品形态分层判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)。
+- **已确认本栈在已有实例上建库/查库/配账号**：建库输入到此才需要，按资源行只读命中专题（2.0 建库只读 Database 行专题）；实例不存在或建库路径未核实即停手。
 
-## 关键边界
+资源行已给出各类型对应专题，不按类型名或通用规则全库检索；已收录字段、枚举与返回属性直接采用，不联网复核、不改模板试探。本地未覆盖、冲突或需确认目标环境才读[资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)。
 
-- 创建资源必填 `DrdsInstanceId`，指向已存在的实例；查询资源必填 `DrdsDatabaseName`，指向已存在的数据库。实例 ID、库名和底层 RDS 实例 ID 不能互相替代。
-- `DATASOURCE::DRDS::DrdsDB` 的资源属性仅包含 `DrdsDatabaseName` 与 `RefreshOptions`，不要按 API/SDK 参数推断并添加实例 ID 等字段。
-- 字段允许值、列表长度、返回属性与未确认项统一见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；使用前按官方资源定义或目标环境 `GetResourceType` 核对。
-- 本入口仅支撑产品选型、模板设计与离线结构判断，不表示实例库存、账号权限、部署可行性或运行时健康已经验证。
+## 资源选型与关键约束
 
-资料入口：[PolarDB-X 产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/) · [`ALIYUN::DRDS::DrdsDB`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583) · [`DATASOURCE::DRDS::DrdsDB`](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)。
+建库依赖已有实例，不创建实例/网络/底层存储、不执行形态升级；两代实例、库名、模式/拆分标识不互套；模板不证明实例库存、账号权限或运行时健康。
 
-相关 Wiki：[ROS 原生模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md) · [模板参数规范（AssociationProperty 等）](knowledge://clouds/aliyun/products/ros/template-parameters.md) · [产品知识导航](knowledge://clouds/aliyun/products/index.md)。
+- [`ALIYUN::PolarDBX::Database`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-polardbx-database)：已有 2.0 实例上新建或创建时配置数据库，依赖调用方提供实例 ID；字段、模式、授权、返回与报错见[建库模式与账号授权选型](knowledge://clouds/aliyun/products/polardbx/database-mode-selection.md)。
+- [`ALIYUN::DRDS::DrdsDB`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583)：已有 1.0 实例上建库，生命周期归本栈，依赖 `DrdsInstanceId`；无 `Fn::GetAtt` 返回，读库属性另接数据源。按需：[字段边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)、[拆分](knowledge://clouds/aliyun/products/polardbx/database-sharding.md)、[时序](knowledge://clouds/aliyun/products/polardbx/database-creation-timing.md)、[创建后查询](knowledge://clouds/aliyun/products/polardbx/database-operations.md)、[变更](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)、[故障](knowledge://clouds/aliyun/products/polardbx/drdsdb-troubleshooting.md)。
+- [`DATASOURCE::DRDS::DrdsDB`](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)：只读查询既有库，不接管生命周期；按 `DrdsDatabaseName` 查询、无实例 ID 输入，库名经 `Fn::GetAtt` 读返回。按需：[刷新与输出](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)、[迁移基线](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)。
+- [`ALIYUN::DRDS::Account`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account)：已有实例上创建实例级账号并声明库权限，不建库；目标库须已存在或同栈建库提供。必填/授权/返回/可更新性见[账号创建与变更](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)；报错见[账号故障](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)。
+
+栈外既有库/账号迁入先分仅引用、同名新建、栈纳管，未核实接管前保护旧对象与访问路径：[既有库迁入](knowledge://clouds/aliyun/products/polardbx/database-existing-migration.md)、[垂直拆分迁入](knowledge://clouds/aliyun/products/polardbx/vertical-db-migration-readiness.md)、[既有账号迁入](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md)。
