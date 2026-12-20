@@ -1,6 +1,6 @@
 # 按条件创建管控策略
 
-产品入口见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)「核心选型」；属性约束、参数类型与输出见[创建自定义管控策略](knowledge://clouds/aliyun/products/resourcemanager/create-control-policy.md)，角色与资源组查询的条件处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)。本页只补管控策略的条件创建排障。
+产品入口见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)「核心选型」；属性约束、参数类型与输出见[创建自定义管控策略](knowledge://clouds/aliyun/products/resourcemanager/create-control-policy.md)，角色与资源组查询的条件处置见[按条件启用角色与资源组查询](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)。栈外既有策略纳入模板的归属与保护见[既有管控策略纳入模板的归属与保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-control-policy.md)。本页只补管控策略的条件创建排障。
 
 ## 何时采用
 

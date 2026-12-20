@@ -1,6 +1,6 @@
 # 按条件绑定管控策略的配置排查
 
-产品入口与核心选型见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)「核心选型」；策略创建、复用与输出见[创建自定义管控策略](knowledge://clouds/aliyun/products/resourcemanager/create-control-policy.md)，策略条件创建与被跳过策略的引用处置见[按条件创建管控策略](knowledge://clouds/aliyun/products/resourcemanager/control-policy-conditional.md)。本页只处理 `ALIYUN::ResourceManager::ControlPolicyAttachment` 的常见绑定故障与配置排查：目标与策略配对、预期跳过与漏绑错绑分流、不可更新字段处置；不改变既有策略创建、资源目录、委派管理员、角色与资源组专题结论。
+产品入口与核心选型见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)「核心选型」；策略创建、复用与输出见[创建自定义管控策略](knowledge://clouds/aliyun/products/resourcemanager/create-control-policy.md)，策略条件创建与被跳过策略的引用处置见[按条件创建管控策略](knowledge://clouds/aliyun/products/resourcemanager/control-policy-conditional.md)。栈外既有策略纳管迁移中的绑定与下游标识保护见[既有管控策略纳入模板的归属与保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-control-policy.md)。本页只处理 `ALIYUN::ResourceManager::ControlPolicyAttachment` 的常见绑定故障与配置排查：目标与策略配对、预期跳过与漏绑错绑分流、不可更新字段处置；不改变既有策略创建、资源目录、委派管理员、角色与资源组专题结论。
 
 ## 何时采用
 

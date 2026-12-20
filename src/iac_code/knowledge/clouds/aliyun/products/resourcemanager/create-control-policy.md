@@ -1,11 +1,12 @@
 # 创建自定义管控策略
 
-产品入口与核心选型见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)；多环境条件创建、预期跳过与配置错误分流见[按条件创建管控策略](knowledge://clouds/aliyun/products/resourcemanager/control-policy-conditional.md)。
+产品入口与核心选型见[阿里云资源管理（Resource Management）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)；调用方要求按环境条件启用时，条件创建、预期跳过与配置错误分流见[按条件创建管控策略](knowledge://clouds/aliyun/products/resourcemanager/control-policy-conditional.md)；栈外存量策略只引用还是纳入栈管理的归属分流与保护顺序见[既有管控策略纳入模板的归属与保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-control-policy.md)。
 
-## 何时采用：栈内新建还是复用既有策略
+## 何时采用：新建、复用还是纳入既有策略
 
 - 栈内新建自定义管控策略并随栈管理生命周期：声明 `ALIYUN::ResourceManager::ControlPolicy`。官方定义说明该类型用于创建自定义管控策略，必填 `ControlPolicyName`、`PolicyDocument`、`EffectScope`。
 - 只需引用既有策略，且该策略由栈外治理流程维护：不声明本资源，由调用方经专用输入参数传入已核实的既有 `PolicyId`，引用处用 `{"Ref": "<参数名>"}`；不为取得 ID 强行创建重复策略。
+- 栈外已生效、可能已绑定的既有策略要改由模板治理：先判维护归属，再选继续复用、纳入或按字段可更新性变更；同名声明不等于接管，引用也不改变维护归属。核对清单、接管证据与保护顺序见[既有管控策略纳入模板的归属与保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-existing-control-policy.md)。
 - 与 `ALIYUN::ResourceManager::Role`、`DATASOURCE::ResourceManager::ResourceGroup` 无固有属性依赖，可独立或组合声明。`EffectScope` 表示管控策略对 RAM 用户或 RAM 角色生效的作用范围，不因此产生模板内引用关系：`RoleId`/`Arn` 是角色标识，资源组 ID 与组元数据属于资源组，都不是策略标识。
 - 官方资源定义未给出把策略绑定或挂载到目标对象的属性；本资源只负责创建策略，`AttachmentCount` 仅是「被引用的次数」返回值，不能证明绑定完成。绑定、解绑等治理操作另查[资源管理产品指南](https://help.aliyun.com/zh/resource-management/)，不在模板中臆造属性或机制。
 
@@ -13,7 +14,7 @@
 
 属性位于 `Resources.<逻辑ID>.Properties` 顶层，共四项：
 
-- `ControlPolicyName`（String，必填，允许更新）：策略名称，长度 1–128 个字符，必须以英文字母开头，可包含英文字母、数字、下划线（`_`）和短划线（`-`）。
+- `ControlPolicyName`（String，必填，允许更新）：策略名称，长度 1–128 个字符，必须以英文字母开头，可包含英文字母、数字和短划线（`-`）。
 - `PolicyDocument`（String，必填，允许更新）：管控策略内容，最大 2048 个字符；策略语言与示例按资源定义页所链官方资料核对，不在本页转述。
 - `EffectScope`（String，必填，不允许更新）：生效范围，官方定义给出取值 `RAM`，表示管控策略仅针对 RAM 用户或 RAM 角色生效。「允许更新」为否：改生效范围不能当作原地调整；直接改模板前先经官方定义或 ROS `GetResourceType` 核实实际更新行为（替换重建还是更新被拒绝），未说明时标注「未核实」，并核对 `PolicyId` 等输出与下游引用。
 - `Description`（String，可选，允许更新）：描述，长度 1–1024 个字符，必须以英文字母开头，可包含英文字母、数字、下划线（`_`）和短划线（`-`）。
