@@ -7,6 +7,7 @@
 ## 何时采用
 
 - **采用**：用户已有指定专有网络内的 ECS 或 SLB 后端实例，准备随 ROS 栈新建或更新 VPC 授权，让专有网络 API 对外服务，且能逐项提供 `InstanceId`、`Name`、`Port`、`VpcId` 四个必填输入。
+- **迁移既有授权**：目标是把栈外已有 VPC 授权迁入 ROS 统一管理时，先走[迁移 VPC 授权与既有资源保护](knowledge://clouds/aliyun/products/apigateway/migrate-vpc-access.md)核对身份、管理方式与保护边界；本页处理新建或栈内更新，不把同名声明当作接管。
 - **不创建后端**：ECS、SLB 等后端实例由对应产品资源或用户既有资源提供；本资源只登记授权，不代表后端已就绪、可达或健康。
 - **不是实例交付或查询**：创建并管理网关实例走[新建网关实例](knowledge://clouds/aliyun/products/apigateway/create-instance.md)，只读查询既有实例走[查询已有网关实例](knowledge://clouds/aliyun/products/apigateway/query-instance.md)；两者都不产生 VPC 授权。
 - **不是 API 绑定**：把 VPC 授权应用到 API、发布环境并使其对外可达的流程，官方资源正文未覆盖；本页不据此推断配置提交即绑定或生效。
