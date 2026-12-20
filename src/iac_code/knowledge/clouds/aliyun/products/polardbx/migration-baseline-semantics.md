@@ -47,7 +47,7 @@
 
 1. **先停推断**：把冲突写成“属性名＋本地或他处释义＋官方释义”三元组，定位哪一栏被误读（典型是把 `SplitMode` 当拆分模式）。
 2. **以官方释义为准**：统一为 `StorageType`＝数据库拆分模式、`SplitMode`＝数据库类型，据此重记基线；本地专题与官方冲突时保留差异并按官方记录，不引入第三种解释。
-3. **核对目标环境**：仅当目标环境实际返回值或 schema 与官方释义冲突时，查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)或实时 `GetResourceType`；保留差异与未核实点，资料入口见[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)。隔离环境无法联网时，按已核实的官方释义记录基线并把冲突列为未核实点，只读查询与基线记录可继续，但这不等于冲突已消解，第 4 步仍适用。
+3. **核对目标环境**：仅当目标环境实际返回值或 schema 与官方释义冲突时，查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsdb)或实时 `GetResourceType`；保留差异与未核实点，资料入口见[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)。资料不足时按已核实官方释义记录基线并把冲突列为未核实点；只读查询与基线记录可继续，但这不等于冲突已消解，第 4 步仍适用。
 4. **冲突未消解不推进变更**：不按误读基线选迁移或替代路径，也不据字段名改绑其他属性；记录未核实点，回到[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)决定路径。
 5. **修正后复核输出**：确认输出仍 `Fn::GetAtt` 该数据源返回属性、不是回显输入参数，并按[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)与库侧实际值逐项比对。
 
