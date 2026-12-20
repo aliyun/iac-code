@@ -18,7 +18,7 @@
 
 ## 访问控制与合规
 
-- 监听只开放业务端口，固定客户端使用 ACL 白名单前核对策略组条目、现有关联与空组行为，见[监听访问控制专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)。
+- 监听只开放业务端口，固定客户端使用 ACL 白名单前核对策略组条目、现有关联与空组行为，见[监听访问控制专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)。放行方向排查见[放行方向排查专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-troubleshooting.md)。
 - HTTPS 证书作为外部输入，扩展证书关联见[HTTPS 监听扩展证书专题](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)。
 - 中国内地 Web 服务检查 ICP 备案，跨境线路按资质与可用性选择。
 

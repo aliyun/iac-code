@@ -2,7 +2,7 @@
 
 返回[阿里云全球加速 GA 选型指南](knowledge://clouds/aliyun/products/ga/ga.md)。Schema 查询与临时故障处理见[IaC 资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)；只读查询入口见[运行时可用性专题](knowledge://clouds/aliyun/products/ga/availability.md)。
 
-本页适用于用 ROS `ALIYUN::GA::AclsListenerAssociation` 为 GA 监听关联访问控制策略组（ACL），或把已有监听的白名单、黑名单配置整理进模板并规划变更。静态约束来自[ROS `ALIYUN::GA::AclsListenerAssociation` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-aclslistenerassociation)；生成与变更前仍须核对当前 Schema、真实云端配置和业务授权范围。
+本页是 `ALIYUN::GA::AclsListenerAssociation` 的创建与迁移契约页，列全新建关联的必填属性、`Fn::GetAtt` 返回属性、参数绑定与不可更新变更设计。适用于为 GA 监听关联访问控制策略组（ACL），或把已有监听的白名单、黑名单配置整理进模板并规划变更。静态约束来自[ROS `ALIYUN::GA::AclsListenerAssociation` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-aclslistenerassociation)；当前 Schema 按入口规定的时机核对，真实云端配置与业务授权范围在生成或变更前确认。放行范围与意图相反或关联后仍全量转发的症状分流与纠正见[放行方向排查专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-troubleshooting.md)。
 
 ## 先区分新建、迁移与只读查询
 
@@ -41,7 +41,7 @@
 
 - 逐项核对 `AclType`、`AclIds`、`ListenerId` 的调用方参数名与 `Ref` 目标，防止把另一个资源的输入误接；`AclIds` 是策略组 ID 列表，外部输入用一个 `Json` 参数整体承载并整体引用，不拆成多个字符串，也不把 IP 条目当作策略组 ID。
 - 调用方仅要求类型遵循资源定义或限定不额外加字段时，不为 `AclType` 补写 `white`/`black` 枚举，也不把取值范围展开成枚举。
-- 参数层通用纪律（类型映射与列表整体承载、`Default` 与 `Required`、`NoEcho`、未点名字段、`AllowedValues` 只落实点名项）见[IaC 资源定位与校验的参数字段纪律](knowledge://clouds/aliyun/products/ga/resource-schema.md)，本页不重复。
+- 调用方已逐项点名参数名、类型、`NoEcho` 与取值限制时，按点名项落实即可，不为补齐或确认预读校验页；仅未点名、与资源属性冲突或需通用纪律（类型映射与列表整体承载、`Default` 与 `Required`、`NoEcho`、未点名字段、`AllowedValues` 只落实点名项）时才读[IaC 资源定位与校验的参数字段纪律](knowledge://clouds/aliyun/products/ga/resource-schema.md)，本页不重复。
 
 ## 按不可更新约束设计变更
 
