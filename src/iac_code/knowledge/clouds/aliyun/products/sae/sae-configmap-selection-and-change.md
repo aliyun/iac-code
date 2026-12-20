@@ -7,6 +7,7 @@
 - **选用**：目标命名空间已确定，且键值配置需要由 ROS 栈创建并持续维护时，用 `ALIYUN::SAE::ConfigMap`。官方定义该类型用于在指定命名空间中创建 ConfigMap 实例（[ALIYUN::SAE::ConfigMap 资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-configmap)）。
 - **不选用**：只做环境隔离、命名空间查询或批量盘点时，沿用[SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)的 Namespace 分流；只读需求用数据源满足，需要栈创建并维护配置实例时只读数据源不能满足。不要虚构 `DATASOURCE::SAE::ConfigMap`；本知识库未核实该类型。
 - **职责边界**：`ALIYUN::SAE::Namespace` 管理运行环境与命名空间生命周期，不因此自动创建键值配置；`ALIYUN::SAE::ConfigMap` 管理配置项实例，不替代命名空间，也不承担应用部署。
+- **存量接管**：控制台已创建、应用正在引用的配置项要改由 ROS 栈维护，或迁移时顺带改名、换命名空间，先读[存量 SAE 配置项迁入栈管理与替换保护](knowledge://clouds/aliyun/products/sae/sae-configmap-import-and-protection.md)；导入支持未核实前不得新建同名资源冒充接管。
 - **凭据另分流**：私有镜像仓库鉴权等凭据继续按[SAE 保密字典（Secret）常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)处理。配置项是否加密、是否适合存敏感数据不在本资源定义内，不互相推断。
 
 ## 创建前逐项核对
@@ -29,7 +30,7 @@
 
 - **可更新**：`Data`、`Description`。栈更新前确认改动确实落在对应属性，且新值仍满足 JSON 键值格式与描述约束。
 - **不可更新**：`NamespaceId`、`Name`。更换命名空间或修改名称不是原地更新；先按新建或替换规划，用更改集预览替换、删除与下游引用影响，再执行变更（[CreateChangeSet](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-createchangeset)、[资源（Resources）](https://help.aliyun.com/zh/ros/user-guide/resources)）。官方摘录未给出具体替换语义，未确认前不写成「自动重建」或「必然失败」。
-- 需要保留旧实例或防止误删时，按 ROS 删除策略与保护机制另行设计；`DeletionPolicy` 位于资源级，不写入 `Properties`。
+- 存量实例迁入栈、改名、换命名空间或需要保护旧实例时，转[存量 SAE 配置项迁入栈管理与替换保护](knowledge://clouds/aliyun/products/sae/sae-configmap-import-and-protection.md)；`DeletionPolicy` 位于资源级，不写入 `Properties`，导入与替换前的核实在该页执行。
 
 ## 输出引用与生效边界
 
@@ -45,7 +46,7 @@
 ```
 
 - 不要对本资源引用 `Name`、`Data`、`Description` 等输入属性；也不要用输入参数、资源自身或命名空间数据源的详情字段替代本资源返回值。`Ref` 返回值未被现有官方摘录覆盖，使用前按[SAE 资源字段核对与查询入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)核实。
-- `ConfigMapId` 与 `NamespaceId` 只是标识引用。创建或输出成功不代表目标应用已引用、已挂载或已加载配置；应用加载与生效方式另查 [SAE 产品文档](https://help.aliyun.com/zh/sae/)，不推断自动挂载、自动加密、自动部署或自动刷新。
+- `ConfigMapId` 与 `NamespaceId` 只是标识引用。创建或输出成功不代表目标应用已引用、已挂载或已加载配置；应用引用与生效方式见[管理和使用配置项（K8s ConfigMap）](https://help.aliyun.com/zh/sae/manage-and-use-configuration-items-k8s-configmap)，不推断自动挂载、自动加密、自动部署或自动刷新。
 
 ## 易错边界
 
@@ -54,6 +55,7 @@
 - `Name` 以数字或下划线开头、包含字母数字下划线以外的字符；`Description` 含空格或超过 255 个字符。
 - 把「必填参数」写成 `Required: true`，而不是保留无 `Default` 的参数声明。
 - 期望修改 `Name` 或 `NamespaceId` 可以原地完成，未预览替换影响就更新栈。
+- 存量配置项未核实导入支持就新建同名资源冒充接管，或未核对应用引用与保留安排就删除旧配置。
 - 把 `ConfigMapId` 返回当成应用已加载配置，或把配置项、命名空间、保密字典、NLB 绑定的职责混用。
 - 对本资源引用未列出的输出属性，或凭字段相似性套用 Secret、命名空间短版 ID 或其他资源的约束。
 
