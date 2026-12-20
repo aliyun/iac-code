@@ -2,7 +2,7 @@
 
 返回[GA 选型指南](knowledge://clouds/aliyun/products/ga/ga.md)。Schema 与临时故障见[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)；现状查询见[运行时可用性](knowledge://clouds/aliyun/products/ga/availability.md)。ACL 见[访问控制专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)，转发规则见[转发规则专题](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)。
 
-本页适用于已有全球加速实例和 HTTPS 监听，要为单个或多个业务域名关联 SNI 扩展（附加）证书，或调整已关联证书并排查创建、更新失败。目标监听或实例与现状不一致时，先按[HTTPS 监听扩展证书迁移决策](knowledge://clouds/aliyun/products/ga/https-listener-certificate-migration.md)区分分支。静态约束、完整属性与单/多域名 SNI、完整 HTTPS 链路可运行示例见[ROS `ALIYUN::GA::CertificatesListenerAssociation` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-certificateslistenerassociation)。生成与变更前核对云端配置和授权范围；Schema 未确认按创建前第 6 步标注。
+本页补主入口未覆盖的输入形态、启用条件、云端核验与失败排查。调用方已给全类型、三项绑定、参数名/类型/条件与输出时，栈内新建/配置、补类型和模板修正均按[GA 入口](knowledge://clouds/aliyun/products/ga/ga.md)静态契约完成，不读本页；迁移或调整已有关联先按[HTTPS 监听扩展证书迁移决策](knowledge://clouds/aliyun/products/ga/https-listener-certificate-migration.md)“先分支后补查”。静态约束、完整属性与可运行示例见[ROS `ALIYUN::GA::CertificatesListenerAssociation` 官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-certificateslistenerassociation)。Schema 未确认按第 6 步标注。
 
 ## 何时采用，何时不是它
 
@@ -11,7 +11,7 @@
 - 它不是只读查询。填写现有 ID 只表达期望配置，不证明 ROS 已导入或接管现有关联，也不保证自动去重；现状查询见「现状查询与云端状态」，不能用本资源代替。
 - 监听自身的协议、端口、证书引用与 TLS 策略属于 `ALIYUN::GA::Listener`；访问控制、转发规则、加速域名关联分别用 `ALIYUN::GA::AclsListenerAssociation`、`ALIYUN::GA::ForwardingRules`、`ALIYUN::GA::Domain`。证书项的 `Domain` 只描述附加证书生效域名，不能替代 `ALIYUN::GA::Domain` 的加速域名关联。
 
-## 创建前核对顺序
+## 进入本页后的核对顺序
 
 1. **监听协议**：确认目标监听确为 HTTPS，且本次授权范围只包含扩展证书关联。
 2. **实例归属**：`ListenerId` 必须是 `AcceleratorId` 所指 GA 实例下的监听。两个 ID 来源不同、不能互相推断，也不能用终端节点组 ID、加速地域实例 ID 或域名代替；复用已有资源取用户确认或真实查询结果，同栈创建取对应资源实际返回值。
@@ -44,7 +44,7 @@
 
 ## 创建或更新失败的排查顺序
 
-1. **先查现状与依赖**：复核监听协议、实例归属、真实证书 ID 与现有关联（创建前第 1–4 步，只读 API 见「现状查询与云端状态」），不要先重试模板。
+1. **先查现状与依赖**：复核监听协议、实例归属、真实证书 ID 与现有关联（本页第 1–4 步，只读 API 见「现状查询与云端状态」），不要先重试模板。
 2. **输入参数或类型错误**：逐个资源核对调用方明确绑定、其余参数命名用途与下游引用，检查是否误用另一资源的输入；确认三项必填、`Certificates` 整体绑定对象列表，列表 1–10 项、每项 `Domain`/`Id` 必填。
 3. **更新失败或替换提示**：定位是否改动 `AcceleratorId` 或 `ListenerId`；仅调整证书列表时确认没有顺带改动这两个不可更新属性，并复核项内字段与单次上限。更换实例/监听按「会改变设计或变更结果的约束」评估，不重复提交同一模板。
 4. **类型或输出错误**：核对创建与只读查询各自支持的返回属性。创建型 `Fn::GetAtt` 只用 `Certificates`、`ListenerId`；只读响应中的 `CertificateId` 等不是 ROS 输出。需要实例 ID 时回到来源资源或接口，并核对下游引用与启用条件一致。
