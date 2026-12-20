@@ -2,6 +2,10 @@
 
 本页自足覆盖 `ALIYUN::PolarDBX::Database` 在已有 PolarDB-X 2.0 实例上建库的字段、授权、返回与变更边界，足以完成绑定与输出核对；只读查询、1.0（DRDS）建库或形态/升级评估不适用，已有 2.0 库的配置迁移与旧库保护另见[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)，实例不存在时本资源无法补救，回[产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。依据 [`ALIYUN::PolarDBX::Database` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-polardbx-database) 与 [PolarDB-X 产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/)。
 
+## 查阅与工具边界
+
+本页已覆盖建库所需的类型、字段、绑定与输出核对；无本地缺口或目标环境冲突时，不再发起官方资料检索、`GetResourceType` 或遍读其他专题。确有新增缺口才进入[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)，并按该页核对与停手规则处理。
+
 ## 字段对照（防跨资源误用）
 
 - 实例标识是 `DBInstanceId`（非 `DrdsInstanceId`）；库名是 `DatabaseName`（非 `DbName`/`DrdsDatabaseName`）。
@@ -42,4 +46,4 @@
 
 ## 变更与易错边界
 
-不可更新项有改动诉求先停手核对替代路径（如新建库再迁移），不把改模板属性当原地更新；允许更新项按栈更新提交。目标是既有 2.0 库时，先按[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)核实归属、路径与停手条件，允许更新项仅对已核实本栈管理的对象处理。未覆盖或与目标环境 schema 冲突时保留未决点、不猜默认值、不放宽校验；本页已标注的未决点只影响环境侧前置确认，不影响字段绑定与输出核对，无需另读核对页。
+不可更新项有改动诉求先停手核对替代路径（如新建库再迁移），不把改模板属性当原地更新；允许更新项按栈更新提交。目标是既有 2.0 库时，先按[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)决策先后判停：不可更新项立即停手保护旧库，仅可更新项才核实本栈归属；允许更新项仅对已核实本栈管理的对象处理。未覆盖或与目标环境 schema 冲突时保留未决点、不猜默认值、不放宽校验；本页已标注的未决点只影响环境侧前置确认，不影响字段绑定与输出核对，无需另读核对页。

@@ -5,7 +5,7 @@
 ## 何时采用与资源分流
 
 - **只读盘点既有数据库**：实例已由前置资源、其他栈或控制台提供，调用方只要清单做输出或下游引用，不改任何对象。本数据源只读，不创建、不修改、不删除数据库、账号或实例，也不接管其生命周期。
-- **已有 2.0 数据库要迁配置或保护旧库**：先读[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)；本页只覆盖其中的只读清单分支，查询结果不证明归属或接管。
+- **已有 2.0 数据库要迁配置或保护旧库**：先按[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)的决策顺序判停；本页只覆盖其中按需读现状的清单分支，查询结果不证明归属或接管，不为证明归属反复查询。
 - **本栈创建或创建时配置 2.0 数据库**：改用 `ALIYUN::PolarDBX::Database`，其模式、字符集、库级授权与返回属性见[建库模式与账号授权选型](knowledge://clouds/aliyun/products/polardbx/database-mode-selection.md)。不要因需要库名或账户信息把只读盘点写成创建资源。
 - **1.0 建库或查库**：分别走 `ALIYUN::DRDS::DrdsDB` 与 `DATASOURCE::DRDS::DrdsDB`，对象层决策见[数据库创建与查询操作决策](knowledge://clouds/aliyun/products/polardbx/database-operations.md)，字段边界见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。两代实例标识、库名与返回字段不互套。
 - **账号创建或授权**：不是本数据源职责；创建实例级账号或声明库权限走 `ALIYUN::DRDS::Account`，见[账号创建与变更可行性](knowledge://clouds/aliyun/products/polardbx/account-update-decisions.md)。返回详情中的 `Accounts` 只是查询到的账户列表，不是授权动作或权限结论。
