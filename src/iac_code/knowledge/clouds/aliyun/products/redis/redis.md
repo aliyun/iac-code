@@ -1,27 +1,24 @@
 # 阿里云 Redis 选型指南
 
-云数据库 Tair（兼容 Redis）是阿里云全托管、兼容 Redis 协议的数据库服务，提供亚毫秒级稳定时延，常用于缓存与应用加速；提供 Redis 开源版与 Tair（企业版）两种内核，分别对应下文「产品系列」中的社区版与企业版。本页给出选型结论与操作导航，配置细节见各专题。[产品概述](https://help.aliyun.com/zh/redis/product-overview/what-is-apsaradb-for-redis)
+云数据库 Tair（兼容 Redis）是阿里云全托管、兼容 Redis 协议的数据库服务，提供亚毫秒级稳定时延，常用于缓存与应用加速；提供 Redis 开源版与 Tair（企业版）两种内核，即社区版与企业版。本页给出选型结论与导航，细节见各专题。[产品概述](https://help.aliyun.com/zh/redis/product-overview/what-is-apsaradb-for-redis)
 
 ## 相关知识
 
 - [可用性查询](knowledge://clouds/aliyun/products/redis/availability.md)：部署或扩容前核对目标地域与可用区的规格库存与售卖限制。
 - [申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)：`ALIYUN::REDIS::Connection` 的资源依赖、不可更新项、重复申请限制与变更路径。
-- [审计日志配置迁移核对](knowledge://clouds/aliyun/products/redis/audit-log-migration.md)：`ALIYUN::REDIS::AuditLogConfig` 纳管既有审计保留天数时的写入语义、地域共享约束、迁移前核对步骤，以及审计能力、成本与性能影响。
-- [IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)：`ALIYUN::REDIS::Whitelist` 的资源依赖、更新边界、默认分组、`hidden` 分组排查、只读查询核对、返回值与参数类型。
+- [审计日志配置迁移核对](knowledge://clouds/aliyun/products/redis/audit-log-migration.md)：`ALIYUN::REDIS::AuditLogConfig` 纳管审计保留天数的写入语义、地域共享约束与迁移前核对。
+- [IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)：`ALIYUN::REDIS::Whitelist` 的资源依赖、更新边界、默认分组、`hidden` 分组排查与返回值。
+- [分布式子实例查询条件与漏查排查](knowledge://clouds/aliyun/products/redis/instance-query.md)：`DATASOURCE::REDIS::Instances` 的筛选语义与子实例漏查排查。
 
 ## 资料查询顺序
 
-- 已知 ROS 类型时先读上方「相关知识」对应专题：必填项、取值范围、更新边界与返回值已按官方资源文档核对，常规模板填写据此即可。
-- 需要完整属性表或可运行示例时再打开对应官方 ROS 资源文档；仍有缺口按单个资源类型查 ROS [`GetResourceType`](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)（`ResourceType` 传 `ALIYUN::REDIS::Whitelist`、`ALIYUN::REDIS::AuditLogConfig` 或 `ALIYUN::REDIS::Connection`）的当前 schema，不要拉取整份产品元数据，也不要凭记忆补约束或把截断摘录当完整枚举。
+- 已知 ROS 类型时先读「相关知识」专题；需要完整属性表或可运行示例时再打开官方 ROS 资源文档。
+- 仍有缺口按单个资源类型查 ROS [`GetResourceType`](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)（`ResourceType` 传 `DATASOURCE::REDIS::Instances`、`ALIYUN::REDIS::Whitelist`、`ALIYUN::REDIS::AuditLogConfig` 或 `ALIYUN::REDIS::Connection`）的当前 schema，不要拉取整份产品元数据，也不要凭记忆补约束或把截断摘录当完整枚举。
 - 知识库与官方 schema 口径冲突时，以官方资源定义为准。
 
 ## 版本选择
 
-| 版本 | 说明 | 推荐 |
-|------|------|------|
-| Redis 7.0 | 最新，Function 支持，性能提升 | 新项目首选 |
-| Redis 6.0 | 多线程 IO，稳定 | 已有项目 |
-| Redis 5.0 | 成熟稳定 | 兼容性要求高 |
+新项目首选 Redis 7.0（最新，支持 Function）；已有项目沿用 Redis 6.0（多线程 IO，稳定）或 Redis 5.0（成熟稳定，兼容性要求高）。
 
 ## 产品系列
 
@@ -46,13 +43,7 @@
 
 ## 规格推荐
 
-| 场景 | 推荐规格 | 内存 |
-|------|----------|------|
-| 开发/测试 | redis.master.micro.default | 1 GB |
-| 小型应用（Session/缓存） | redis.master.small.default | 2 GB |
-| 中型应用 | redis.master.mid.default | 8 GB |
-| 高并发应用 | redis.master.large.default | 16 GB |
-| 大容量需求 | 集群版，按分片数扩展 | 32 GB+ |
+开发测试用 `redis.master.micro.default`（1 GB），小型应用用 `redis.master.small.default`（2 GB），中型应用用 `redis.master.mid.default`（8 GB），高并发用 `redis.master.large.default`（16 GB）；大容量需求选集群版并按分片数扩展（32 GB+）。
 
 ## 网络配置
 
@@ -67,40 +58,29 @@
 
 ## 持久化配置
 
-- RDB（快照）：定期全量快照，恢复快，数据可能有少量丢失
-- AOF（追加日志）：近实时持久化，数据更安全，性能略低
-- 推荐：生产环境开启 RDB + AOF 双持久化
+生产环境建议 RDB + AOF 双持久化：RDB 定期全量快照，恢复快但可能少量丢失；AOF 近实时持久化，数据更安全但性能略低。
 
 ## 集群版选型
 
-适用条件（满足任一即考虑集群版）：
-- 单实例内存需求 > 64 GB
-- QPS 超过 10 万
-- Key 数量超过 1 亿
-
-集群版注意事项：
-- 不支持跨 Slot 的多 Key 操作（MSET、Pipeline 需同 Slot）
-- 不支持 SELECT 切换 DB（固定 DB 0）
-- Lua 脚本需确保所有 Key 在同一 Slot
+满足任一条件即考虑集群版：单实例内存 > 64 GB、QPS > 10 万、Key 数量 > 1 亿。注意事项：不支持跨 Slot 的多 Key 操作（MSET、Pipeline 需同 Slot）、SELECT 切换 DB（固定 DB 0），Lua 脚本需所有 Key 在同一 Slot。
 
 ## 读写分离版
 
-- 适合读 QPS 远大于写 QPS 的场景（如新闻、商品详情）
-- 只读节点数量：1-5 个，按读流量动态调整
-- 主节点和只读节点数据同步有微秒级延迟，读业务需容忍
+适合读 QPS 远大于写 QPS 的场景（如新闻、商品详情）；只读节点 1-5 个，按读流量调整，主从同步有微秒级延迟，读业务需容忍。
 
 ## 最佳实践
 
-- Key 命名规范：`{业务}:{模块}:{ID}`，如 `user:session:12345`
-- 设置合理 TTL，避免 Key 无限增长（内存打满）
-- 大 Value（> 10 KB）拆分或存 OSS，Redis 存引用
-- 禁止生产环境执行 `KEYS *`、`FLUSHALL` 等危险命令
-- 监控内存使用率，超过 80% 及时扩容
-- 慢查询阈值设为 10 ms，定期分析优化
+- Key 命名规范：`{业务}:{模块}:{ID}`；设置合理 TTL，避免 Key 无限增长（内存打满）。
+- 大 Value（> 10 KB）拆分或存 OSS，Redis 存引用。
+- 禁止生产环境执行 `KEYS *`、`FLUSHALL` 等危险命令；监控内存使用率，超过 80% 及时扩容；慢查询阈值设为 10 ms。
 
 ## 审计日志配置迁移
 
 `ALIYUN::REDIS::AuditLogConfig` 用于修改已有实例的审计日志设置，不创建实例，依赖一个已存在的实例。纳管是配置写入而非只读登记：创建或更新即按模板保留天数写入，不会沿用实例现值，且该值对当前地域全部 Redis 实例生效。纳管前先核对实例当前生效的保留天数与同地域其他实例的留存要求，确认一致或可接受后再写入；资源不含审计开关，纳管不等于开启审计。核对顺序、必填字段与更新边界、审计能力与成本影响见[审计日志配置迁移核对](knowledge://clouds/aliyun/products/redis/audit-log-migration.md)。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-auditlogconfig)
+
+## 实例查询与子实例核对
+
+`DATASOURCE::REDIS::Instances` 只读查询已有实例信息，不接管实例生命周期。核对分布式实例的子实例时显式传 `GlobalInstance=true`：`true` 只返回子实例，不是父子全量；`false` 仅表示不返回子实例，不能据此判断没有子实例，也不能承诺返回父实例。结果为空先核对筛选条件。详见[分布式子实例查询条件与漏查排查](knowledge://clouds/aliyun/products/redis/instance-query.md)。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-redis-instances)
 
 ## 库存与可用区
 
