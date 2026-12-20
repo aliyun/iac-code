@@ -1,6 +1,6 @@
 # 镜像缓存查询刷新与切换
 
-返回产品入口：[弹性容器实例 ECI](knowledge://clouds/aliyun/products/eci/eci.md)。本页处理栈更新重查、查询目标切换、批量候选时效与 `Limit` 上限边界；仅接入 `DATASOURCE::ECI::ImageCaches` 的属性与返回清单时，先看入口，不必读本页。
+返回产品入口：[弹性容器实例 ECI](knowledge://clouds/aliyun/products/eci/eci.md)。本页处理栈更新重查、查询目标切换、批量候选时效与 `Limit` 上限边界；仅按入口接入已知 ID 的查询属性与返回清单、且不涉及栈更新重查或 `Limit` 边界时，不必读本页。
 
 ## 统一刷新规则
 
@@ -32,7 +32,7 @@
 
 - 达到 `Limit` 不能确认候选已穷尽；目标缓存未出现不能单独证明不存在，不能据此直接新建。
 - 官方摘录未给出 `Limit` 默认值、取值范围、排序或分页协议，不要虚构翻页参数或“还有下一页”判据；需要精确边界时查官方定义或实时 schema。
-- 继续用已支持的 `ImageCacheName`、`ResourceGroupId`、`SnapshotId`、`ImageCacheId` 收窄定位；对候选再逐个用 `DATASOURCE::ECI::ImageCache` 查 `Images`、`Progress`、`ExpireDateTime` 等完整判据。若仍无合格候选，可按创建前提评估新建，但决策依据是业务需要与创建前提，不是“目标不存在”已获证明。
+- 继续用已支持的 `ImageCacheName`、`ResourceGroupId`、`SnapshotId`、`ImageCacheId` 收窄定位；名称匹配语义未证实，精确/包含取舍见[镜像缓存批量查询筛选](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)。对候选再逐个用 `DATASOURCE::ECI::ImageCache` 查 `Images`、`Progress`、`ExpireDateTime` 等完整判据。若仍无合格候选，可按创建前提评估新建，但决策依据是业务需要与创建前提，不是“目标不存在”已获证明。
 - 需要在栈更新时重新执行同一筛选时设置 `Always`；重查不改变 `Limit` 的截断边界，也不能代替更精确的条件定位。
 
 查询目标选择、已知/未知 ID 的查询顺序与单复数字段差异见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)。

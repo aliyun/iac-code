@@ -1,35 +1,41 @@
 # 镜像缓存批量查询筛选（DATASOURCE::ECI::ImageCaches）
 
-返回产品入口：[弹性容器实例 ECI](knowledge://clouds/aliyun/products/eci/eci.md)。本页处理不知道缓存 ID 时的批量定位，重点是仅持 `ContainerGroupId` 时它是否可作查询入口，还是只能在返回列表中读取；单查字段、复用判据与引用方式见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，栈更新重查与 `Limit` 截断见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
+返回产品入口：[弹性容器实例 ECI](knowledge://clouds/aliyun/products/eci/eci.md)。本页处理未知 ID 的批量定位、名称精确/包含取舍与 `ContainerGroupId` 边界；仅按入口接线已知 ID 时不必读本页。单查字段与复用判据见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，栈更新重查与 `Limit` 截断见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
 
 ## 何时采用
 
-- 不知道镜像缓存 ID，需要先定位候选：用 `DATASOURCE::ECI::ImageCaches` 按官方支持的线索筛选，取回 `ImageCacheIds` 与 `ImageCaches` 列表；列表只用于定位，最终逐个单查完整判据。
-- 已知真实 `ImageCacheId`：直接用 `DATASOURCE::ECI::ImageCache` 单查，不要先批量再单查。
-- 仅持 `ContainerGroupId`：不能把它当作筛选条件，按下文先补齐受支持线索或真实缓存 ID。
+- 未知 ID：按受支持线索批量筛候选，取 `ImageCacheIds` 与 `ImageCaches`，再按“取得列表之后”逐个单查。
+- 已知真实 `ImageCacheId`：默认直接单查；调用方明确指定本批量类型时按其绑定 `ImageCacheId`，不擅自改类型；仅需 ID 列表直接取 `ImageCacheIds`。
+- 只有名称线索：不要默认“有名称就能筛出目标”，先按下节分清精确还是包含。
+- 仅持 `ContainerGroupId`：它不是查询入口，按下文补齐受支持线索或真实缓存 ID。
 
-## 查询条件与返回字段是两份清单
+## 名称线索：先确认精确匹配还是包含匹配
 
-官方批量查询正文列出的查询属性只有 `ImageCacheId`、`ImageCacheName`、`SnapshotId`、`ResourceGroupId`、`Limit`、`RefreshOptions`，全部可选且允许更新；`ContainerGroupId` 只出现在返回的 `ImageCaches` 列表项中，不是官方查询属性，也不是批量查询入口（[官方批量数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)）。
+官方把 `ImageCacheName` 列为可选查询属性，描述仅为“镜像缓存名称”，未说明精确还是包含匹配（[官方批量数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)）。先确认调用方要哪一种，再选路径：
 
-- `Properties` 只写官方列为查询属性的字段；`Fn::GetAtt` 能取到某字段，不代表它能作为筛选条件，返回清单与查询清单不能互相套用。
-- `ContainerGroupId` 的正确位置是读取：批量查询成功后从 `ImageCaches` 列表项取值，用于把已查到的缓存与容器组记录对应；它不是 `Properties` 输入，也不能填进 `ImageCacheId`、`ImageCacheName` 或 `SnapshotId` 冒充筛选。
-- 该数据源顶层 `Fn::GetAtt` 返回为 `ImageCacheIds` 与 `ImageCaches`；`ContainerGroupId` 是列表项字段，不能作为数据源资源的顶层取值目标。
-- 单数 `DATASOURCE::ECI::ImageCache` 也只把 `ContainerGroupId` 列为返回字段，必填输入仍是 `ImageCacheId`（[官方单个数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)）。
-- 是否支持某字段以本资源官方定义或实时 schema 为准，不从容器组资源或其他产品页面借同名字段推断。
+| 调用方意图 | 可走的路径 | 不可做的假设 |
+| --- | --- | --- |
+| 完整名称、要精确命中 | 完整名称作受支持线索批量筛选，命中后按“取得列表之后”核对名称与完整复用判据 | 不据此断言服务端就是精确匹配 |
+| 部分名称、要包含匹配 | 先向调用方或既有记录补齐完整名称、`ResourceGroupId`、`SnapshotId` 或真实 `ImageCacheId` 等受支持线索，再批量筛候选并逐个单查 | 不把片段填入 `ImageCacheName` 并期望筛出目标，不假定子串或模糊筛选 |
+| 线索补不齐 | 说明匹配语义未证实，向调用方或既有记录索要受支持线索后再定位 | 不虚构包含筛选，也不据未命中断言目标不存在 |
 
-## 仅有容器组 ID 时的处理顺序
+“未证实”不等于已支持，也不等于已证实不支持；确需按部分名称检索，先核对官方 ROS 定义或实时 schema，确认存在该能力后再接入。
 
-适用场景：调用方只提供 `ContainerGroupId`，需要定位对应的镜像缓存。
+## ContainerGroupId 只是返回字段
 
-1. 先取得受支持线索或真实缓存 ID：向调用方、既有记录或上游流程索要 `ImageCacheId`、`ImageCacheName`、`SnapshotId` 或 `ResourceGroupId`。已知真实缓存 ID 直接单查；只有其他线索时先批量筛候选。
-2. 确实只有 `ContainerGroupId` 时，不要把它写入 `Properties`，也不要为它另造同名参数传给数据源。已按受支持条件取得列表后，可在返回的 `ImageCaches` 列表项中比对 `ContainerGroupId` 辅助定位，命中后取该列表项的 `ImageCacheId`，再逐个单查核验 `Images`、`Progress`、`ExpireDateTime` 等完整判据。
-3. 宽泛枚举未命中或返回条数达到 `Limit` 不能证明不存在；继续收窄官方支持的筛选条件，或向持有容器组记录的一方取得缓存 ID。是否新建按创建前提与业务需要判断，不以“未找到”为充分依据。
-4. 必须按容器组精确检索时，先核对官方 ROS 定义或实时 schema，确认存在该入口后再接入，不要在 ROS 模板里虚构筛选能力。
+查询属性全部可选、允许更新，六项清单见[产品入口](knowledge://clouds/aliyun/products/eci/eci.md)资源选择表。`ContainerGroupId` 只出现在返回的 `ImageCaches` 列表项中，不是查询属性；单数 `DATASOURCE::ECI::ImageCache` 也只把它列为返回字段，必填输入仍是 `ImageCacheId`（[官方批量定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)、[官方单数定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)）。查询清单与返回清单不能互相套用：`Properties` 只写官方查询属性，不另造同名参数；顶层 `Fn::GetAtt` 只取 `ImageCacheIds` 与 `ImageCaches`，`ContainerGroupId` 不能作顶层取值目标，也不能填进 `ImageCacheId`、`ImageCacheName` 或 `SnapshotId` 冒充筛选。字段是否支持以本资源官方定义或实时 schema 为准，不从容器组资源或其他产品页面借同名字段推断。
+
+仅持 `ContainerGroupId` 时按序处理：
+
+1. 向调用方、既有记录或上游流程索要 `ImageCacheId`、完整 `ImageCacheName`、`SnapshotId` 或 `ResourceGroupId`（名称取舍见上节）；已知真实缓存 ID 直接单查，只有其他线索时先批量筛候选。
+2. 按受支持条件取得列表后，按下节比对列表项 `ContainerGroupId` 定位；必须按容器组精确检索时，先核对官方 ROS 定义或实时 schema，确认存在该入口后再接入，不虚构筛选能力。
+
+## 取得列表之后
+
+- 在返回的 `ImageCaches` 列表项中比对 `ImageCacheName` 或 `ContainerGroupId` 辅助定位，这是读取返回字段，不是查询能力；命中后取该列表项 `ImageCacheId`，逐个用 `DATASOURCE::ECI::ImageCache` 单查 `Images`、`Progress`、`ExpireDateTime` 等完整判据，候选可用性以单查结果为准。
+- 片段未命中、宽泛枚举未命中或条数达到 `Limit`，都不能断言目标不存在；继续收窄受支持条件，或向持有记录的一方取得缓存 ID。是否新建按创建前提与业务需要判断，不是“目标不存在”已获证明。
 
 ## 易错边界
 
-- 把 `ContainerGroupId` 从返回列表抄进查询条件，是把返回字段当输入；该写法没有官方依据，不能当作可用筛选。
-- 不要把容器组 ID 冒充缓存 ID、快照 ID 或缓存名称；`ImageCacheIds` 是镜像缓存 ID 列表，不是容器组 ID 列表。
-- 批量查询只读，不接管缓存生命周期；`RefreshOptions` 只决定栈更新时是否重查。
-- 候选可用性以单查结果为准；达到 `Limit` 或宽泛枚举未命中都不等于无可用缓存。
+- 批量只读；`ImageCacheIds` 是镜像缓存 ID 列表，不是容器组 ID 列表，不要把容器组 ID 冒充缓存 ID、快照 ID 或缓存名称。
+- `Limit` 截断后的重查与切换见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。

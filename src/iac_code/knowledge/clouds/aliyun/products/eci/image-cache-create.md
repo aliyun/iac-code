@@ -12,7 +12,7 @@
 - **公网出口**：拉取公网镜像推荐为交换机配置 NAT 网关，或用 `EipInstanceId` 绑定已有 EIP，二者居其一。
 - **私有仓库**：用 `ImageRegistryCredential` 提供登录信息，最多 10 组；列表项含 `Server`（不带 `http://` 或 `https://` 前缀）、`UserName`、`Password`。阿里云 ACR 镜像可不填；使用自定义域名的 ACR 企业版镜像须用 `AcrRegistryInfo` 指定实例并设置 `AcrRegistryInfo.N.InstanceId`（[CreateImageCache](https://help.aliyun.com/zh/eci/developer-reference/api-eci-2018-08-08-createimagecache)）。凭证类参数可按需设置 `NoEcho: true` 避免回显。
 - **容量与制作期**：待缓存镜像总大小不得超过 `ImageCacheSize`，超过会创建失败。制作过程自动创建中转 ECI 实例和一块 ESSD PL1 云盘，生成的缓存对应快照；制作期间删除中转资源会导致创建失败，删除快照会使缓存失效。
-- **参数接入**：真实资源 ID 与镜像值由调用方提供，经无 `Default` 的参数用 `Ref` 绑定；上游以专用参数交付某属性值时直接绑定该参数，不再为同一属性另设参数，专用参数名不必与 ROS 属性名一致。`Required`、`Label` 等展示元数据不参与校验，表达“必填且无默认值”应省略 `Default`，不要为标记必填添加 `Required: true`；调用方限定字段时，参数与输出只保留所需字段（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。`EipInstanceId` 只接收已有 EIP 实例 ID，不得误用数据源输入 `ImageCacheId`。
+- **参数接入**：真实资源 ID 与镜像值由调用方提供；必填表达、调用方指定绑定与 `Required`、`Label` 取舍见产品入口「外部输入与真实 ID」，专用参数名不必与 ROS 属性名一致。`EipInstanceId` 只接收已有 EIP 实例 ID，不得误用数据源输入 `ImageCacheId`。
 
 ## 容量、保留期与归属
 
