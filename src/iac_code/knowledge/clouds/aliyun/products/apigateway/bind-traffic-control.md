@@ -11,6 +11,7 @@
 - **不是只读查询**：本类型不带 `DATASOURCE` 前缀，会随资源栈提交绑定配置；仅查看既有绑定关系不是本资源的用途。
 - **最常见漏读**：把「流控策略已创建或已存在」当成「限流已完成」。策略存在只是前提之一；绑定声明缺失时，模板内没有资源承担绑定职责。
 - **与插件绑定区分**：把插件作用到单个 API 的指定环境是另一资源 `ALIYUN::ApiGateway::PluginAttachment`，它三项必填且均不允许更新、有两个返回值，与本资源不同；前置条件与属性、输出差异见[绑定插件到 API](knowledge://clouds/aliyun/products/apigateway/bind-plugin.md)，不要互相套用输入或输出。
+- **与签名绑定区分**：`ALIYUN::ApiGateway::SignatureBinding` 同样用 `ApiIds`、`GroupId`、`StageName` 描述范围，但第四项是 `SignatureId`（后端签名）而不是 `TrafficControlId`，绑定对象不同，不能互换输入（见[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)）。
 
 ## 绑定输入逐项核对
 

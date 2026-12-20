@@ -8,8 +8,8 @@
 
 - **采用**：ROS 栈需要新建或维护后端签名，且能同时给出名称、Key 与 Secret 的合法值时，声明 `Type: ALIYUN::ApiGateway::Signature`。
 - **不是只读查询**：本类型不带 `DATASOURCE` 前缀，会在资源栈中创建签名；调用方明确要求栈“新建或配置”时，不能改成数据源，也不能用实例、日志配置或流控绑定资源替代。
-- **不是绑定动作**：创建签名只生成签名对象；要让它作用到 API，还需另外完成绑定。官方资源正文未说明绑定方式、所需资源或接口，不要把“创建成功”“栈更新成功”或输出 `SignatureId` 当作已绑定证据；绑定动作须另行经官方资料核实。插件与 API 的绑定另有 `ALIYUN::ApiGateway::PluginAttachment`（见[绑定插件到 API](knowledge://clouds/aliyun/products/apigateway/bind-plugin.md)），但官方正文未说明签名对象是否以插件形式绑定，不能据此认为签名的绑定方式已核实。
-- **复用栈外签名**：官方摘录未提供签名对应的只读查询类型或引用属性，本页不作断言；确需复用已有签名时，先经官方资源目录确认可用入口，不要用创建资源代替复用。
+- **不是绑定动作**：创建签名只生成签名对象；要让它作用到 API，还需另外声明 `ALIYUN::ApiGateway::SignatureBinding`（见[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)）。不要把“创建成功”“栈更新成功”或输出 `SignatureId` 当作已绑定证据。插件与 API 的绑定另有 `ALIYUN::ApiGateway::PluginAttachment`（见[绑定插件到 API](knowledge://clouds/aliyun/products/apigateway/bind-plugin.md)），不能替代后端签名绑定。
+- **复用栈外签名**：官方摘录未提供签名对应的只读查询类型，本页不作断言；迁移绑定配置时复用既有 `SignatureId` 并单独声明 `ALIYUN::ApiGateway::SignatureBinding`，不要为纳管绑定而重建签名或轮换 Key/Secret。只为把既有签名绑定到 API 时不必新建签名资源；确需读取或接管既有签名对象本身时，先经官方资源目录确认可用入口。绑定输入、分组与环境核对及既有关系保护见[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)。
 - **不要套用实例结论**：官方正文未说明本类型适用于传统 API 网关、云原生 API 网关或 AI 网关中的哪一类，也未说明创建签名是否依赖实例、分组或 API、是否受传统版退市影响、名称或取值是否云端唯一；需要这些事实时经[产品指南](https://help.aliyun.com/zh/api-gateway/)或官方资源文档核实，不要据类型名、属性名或实例资源结论推断。
 
 ## 创建前自检
@@ -45,6 +45,6 @@
 3. **取值**：按“创建前自检”逐项核对长度、首字符、字符集与必填状态；名称不得短于 4 个字符，Key 不得数字开头或含连字符，Secret 特殊字符仅限官方列出的 `@`、`#`、`!`、`*`。
 4. **更新**：先确认改动字段是否允许更新；名称改动按官方更新标志判为不可行，Key/Secret 轮换先确认新值合法，替换语义未经官方说明不推断。
 5. **输出**：只从本资源取 `SignatureId`；需要实例、日志或流控输出时按对应资源的合法输出集读取。出现类型或输出错误时，分别核对创建资源与只读查询各自支持的返回属性，本资源不是数据源。
-6. **绑定**：模板只声明本资源时，最多证明创建签名及输出 ID；若问题是 API 未启用签名，先区分创建动作与绑定动作，再按官方资料核实绑定入口，不凭创建成功推断。
+6. **绑定**：模板只声明本资源时，最多证明创建签名及输出 ID；若问题是 API 未启用签名，先区分创建动作与绑定动作，再按[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)核对独立绑定声明与既有签名复用，不凭创建成功推断。
 
 调用方给出逻辑 ID、参数命名或引用写法约束时的通用逐项核对见[核验模板字段与引用](knowledge://clouds/aliyun/products/apigateway/schema-verification.md)。本页是官方正文摘要，不是完整 schema；未列出的字段不代表不存在，追加属性前先查官方资源文档。

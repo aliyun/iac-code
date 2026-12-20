@@ -37,7 +37,7 @@
 ## 与相近资源区分
 
 - `ALIYUN::ApiGateway::TrafficControlBinding` 的 `ApiIds` 是 List（入参 `Json`），四项必填且允许更新、无 `Fn::GetAtt` 返回值；本资源 `ApiId` 是单个 String，三项均不允许更新，返回 `PluginId`/`ApiId`。两者环境枚举相同，但属性集、更新标志与输出集不同，不要互换输入、参数类型、更新或输出结论（见[绑定自定义流控策略](knowledge://clouds/aliyun/products/apigateway/bind-traffic-control.md)）。
-- `ALIYUN::ApiGateway::Signature` 只创建后端签名对象，官方正文未说明签名如何绑定到 API（见[创建后端签名](knowledge://clouds/aliyun/products/apigateway/create-backend-signature.md)）；不要把签名创建或 `SignatureId` 当成插件绑定。出现输入参数问题时，逐个资源核对调用方的明确绑定、其余参数的命名规则和下游引用，检查是否误用实例 ID、分组 ID、流控策略 ID、签名 ID 等另一资源的输入。
+- `ALIYUN::ApiGateway::Signature` 只创建后端签名对象（见[创建后端签名](knowledge://clouds/aliyun/products/apigateway/create-backend-signature.md)）；后端签名绑定到 API 由 `ALIYUN::ApiGateway::SignatureBinding` 单独声明（见[迁移后端签名绑定](knowledge://clouds/aliyun/products/apigateway/migrate-backend-signature-binding.md)），不要用本资源替代。不要把签名创建或 `SignatureId` 当成插件绑定。出现输入参数问题时，逐个资源核对调用方的明确绑定、其余参数的命名规则和下游引用，检查是否误用实例 ID、分组 ID、流控策略 ID、签名 ID 等另一资源的输入。
 
 ## 输出边界
 
