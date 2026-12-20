@@ -8,41 +8,41 @@ Serverless 应用引擎 SAE 是零代码改造、自适应弹性的应用全托�
 - 成本治理在隔离边界确定后进行：用一键启停、按量计费或资源包降低测试闲置成本，不为降本牺牲隔离。见[隔离与成本分开决策](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-and-cost.md)。
 - 输入先分三类：`NamespaceName` 是显示名称，`NamespaceDescription` 是描述，`NamespaceId` 的 `LogicalId` 是标识短段。仅改名称或描述不是换标识；标识必须变化才走新建/替换。见[名称、描述与标识短段约束分流](knowledge://clouds/aliyun/products/sae/sae-namespace-name-id-constraints-and-change.md)。
 
-承载既有应用的命名空间先判断是否由栈接管；接管时是否必须更换 `NamespaceId`，还是只改名称、描述等可更新属性，按命中行读专题。
+承载既有应用的命名空间先判断是否由栈接管；是否必须换 `NamespaceId` 或只改名称、描述，按命中行读专题。
 
 | 入口判断 | 类型与动作 |
 |---|---|
 | 不接管命名空间，盘点多个目标；列表要给下游单标识 | `DATASOURCE::SAE::Namespaces` 只读列表；见[批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)。收敛单目标先确认唯一命中。 |
 | 不接管命名空间，已定位单目标 | `DATASOURCE::SAE::Namespace` 只读查询；见[复用与查询](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。 |
 | 接管既有命名空间，首次纳管且不改 `NamespaceId` | 先核实导入支持；可行则导入 `ALIYUN::SAE::Namespace` 并设 `DeletionPolicy: Retain`，不可行转新建替换。见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。 |
-| 栈内管理，仅调整名称或描述 | 保持 `NamespaceId` 不变，按 `NamespaceName`、`NamespaceDescription` 的可更新属性走栈更新；不导入、不新建替换。见[约束分流](knowledge://clouds/aliyun/products/sae/sae-namespace-name-id-constraints-and-change.md)。 |
+| 栈内管理，仅调整名称或描述 | 保持 `NamespaceId` 不变，按 `NamespaceName`、`NamespaceDescription` 走栈更新；不导入、不新建替换。见[约束分流](knowledge://clouds/aliyun/products/sae/sae-namespace-name-id-constraints-and-change.md)。 |
 | 已由栈管理，必须更换 `NamespaceId`（含短段或地域前缀变化） | `NamespaceId` 不允许更新，用 `ALIYUN::SAE::Namespace` 新建替换；先核对应用与网络影响并保护旧资源。见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。 |
 
 ## 配置项与保密字典选型
 
-- 目标命名空间已定、需由栈创建并维护键值配置：用 `ALIYUN::SAE::ConfigMap`；必填、命名与更新边界见[配置项专题](knowledge://clouds/aliyun/products/sae/sae-configmap-selection-and-change.md)，迁入与替换保护见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-configmap-import-and-protection.md)。
-- 承载凭据而非普通配置：转下文 `ALIYUN::SAE::Secret` 分流，先核对用途匹配，不互相推断加密与适用范围。
-- 只做环境隔离、查询或盘点：沿用上文 Namespace 分流；生命周期管理不等于配置管理，返回 `ConfigMapId` 不代表应用已加载配置。
+- 目标命名空间已定、键值配置需由栈新建并维护：用 `ALIYUN::SAE::ConfigMap`；新建字段、依赖与输出见[配置项专题](knowledge://clouds/aliyun/products/sae/sae-configmap-selection-and-change.md)。
+- 目标实例已存在的接管、改名或换命名空间：仅 `Data`、`Description` 变化可原地更新；`Name`、`NamespaceId` 变化须新建或替换，先保护旧配置项并核对应用引用；导入支持未核实前不得新建同名资源冒充接管。执行细节见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-configmap-import-and-protection.md)。
+- 承载凭据而非普通配置：转 `ALIYUN::SAE::Secret` 分流，先核对用途匹配，不互相推断加密与适用范围。
+- 只做环境隔离、查询或盘点：沿用上文 Namespace 分流。
 
 ## 资源导航
 
 下列条目即完整 ROS 类型名，只给资源短名（如 NlbBinding）时可直接用作 `Type`。
 
-- `ALIYUN::SAE::ConfigMap`：命名空间内键值配置实例，依赖已确定目标命名空间；选型与变更见[配置项专题](knowledge://clouds/aliyun/products/sae/sae-configmap-selection-and-change.md)。
+- `ALIYUN::SAE::ConfigMap`：在已确定的目标命名空间内创建并维护键值配置实例；新建、存量接管与输出见上节。
 - `ALIYUN::SAE::Namespace`：创建并管理命名空间；`NamespaceId`、`NamespaceName` 必填，仅输出 `NamespaceId`。创建约束见[创建命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)，更新边界与名称、描述、标识短段归属见上表。
 - `DATASOURCE::SAE::Namespace`：只读查询单个命名空间，不接管生命周期；输出含网络、应用数与发布单状态。见[复用与查询](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
 - `DATASOURCE::SAE::Namespaces`：只读批量盘点，顶层输出为 `NamespaceIds` 与 `Namespaces`；列表转单目标唯一匹配见[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)。
-- `ALIYUN::SAE::Secret`：由栈在已有命名空间内新建保密字典，非只读查询；官方资源页当前仅列出镜像仓库鉴权类型，非镜像凭据用途不匹配即停止选用，不推断可存任意敏感数据或已加密。必填项、更新边界、`Data` 包裹格式、默认命名空间写法与输出见[保密字典用途与变更边界](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)。
-- `ALIYUN::SAE::NlbBinding`：为已有 SAE 应用绑定 NLB，不创建应用或 NLB；应用与实例由栈外或同栈供值。新建必填、取值与输出见[NLB 绑定约束](knowledge://clouds/aliyun/products/sae/sae-nlb-binding-constraints.md)。官方所列字段均不允许更新：零差异纳管先核实导入，任一差异只能规划替换；导入支持或删除语义未核实即停止，见[既有绑定迁入与替换保护](knowledge://clouds/aliyun/products/sae/sae-nlb-binding-import-and-protection.md)。
+- `ALIYUN::SAE::Secret`：由栈在已有命名空间内新建保密字典，非只读查询；官方资源页当前仅列出镜像仓库鉴权类型，非镜像凭据停止选用，不推断可存任意敏感数据或已加密。必填项、更新边界、`Data` 包裹格式、默认命名空间写法与输出见[保密字典用途与变更边界](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)。
+- `ALIYUN::SAE::NlbBinding`：为已有 SAE 应用绑定 NLB，不创建应用或 NLB；应用与实例由栈外或同栈供值。新建必填、取值与输出见[NLB 绑定约束](knowledge://clouds/aliyun/products/sae/sae-nlb-binding-constraints.md)。官方所列字段均不允许更新：零差异纳管先核实导入，任一差异只能规划替换；未核实处停止，见[既有绑定迁入与替换保护](knowledge://clouds/aliyun/products/sae/sae-nlb-binding-import-and-protection.md)。
 
 其他 SAE 类型先查[官方 ROS 资源目录](https://help.aliyun.com/zh/ros/)与 `GetResourceType`，不凭字段名推断属性或约束。
 
-## 查阅顺序
+## 查阅顺序与纠偏
 
-- 命中入口已列类型后直接读对应专题，不预读其他分支。Secret、NlbBinding 单资源任务各以保密字典、NLB 绑定约束专题为准；命名空间绑定专题只在命名空间资源接线或引用报错时读。调用方参数名不是 SAE 字段，按绑定属性查专题。
-- 新建或变更配置项先读配置项专题；存量迁入、改名或换命名空间直接读[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-configmap-import-and-protection.md)；模板接线再读[参数绑定与输出核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。
-- NLB 绑定新建或无存量接入的模板编辑、改绑与条件复用读 NLB 绑定约束专题；存量接入纳管或替换才读迁入与替换保护专题。
-- 只改名称或描述、或核对名称与标识短段约束归属时，按上文约束分流处理；确认必须换标识后才读迁入与保护。
-- 已定位单目标读[复用与查询](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)；批量列表转单个 `NamespaceId`，或下游把 `NamespaceIds`、`Namespaces` 当单标识、引用列表项字段报错时，先读[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)。
-- 已核实结论直接使用，官方链接只作出处；字段未覆盖、截断、版本差异或冲突才读[字段核对入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)。核对失败或证据仍不足即标记未确认。
-- 需发布单判读写[故障排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)；迁入前刷新复核读[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)；准备执行导入才读[导入操作细节](knowledge://clouds/aliyun/products/sae/sae-namespace-ros-import-procedure.md)；换标识后仍见旧目标读[换标识后旧目标排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)。
+- 先按业务诉求命中一个分支，只读该分支对应专题；无输入、引用或字段报错时不预读字段核对、参数绑定或其他资源专题。入口与专题标注已核实的属性、输出与更新边界直接使用，官方链接只作出处。调用方参数名不是 SAE 字段，按绑定属性查专题。
+- 输入参数或引用报错：读[参数绑定与输出核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)，逐个核对调用方绑定、参数命名与下游引用，不误用另一资源的输入。
+- 类型或输出错误：先区分创建资源与只读数据源，再按对应专题核对各自支持的返回属性；字段未覆盖、截断、版本差异或冲突读[字段核对入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)，仍不足即标记未确认。
+- 已定位单目标读[复用与查询](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)；列表转单个 `NamespaceId`，或把 `NamespaceIds`、`Namespaces` 当单标识、引用列表项字段报错时，先读[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)。
+- 新建、改绑或条件复用 NLB 绑定读 NLB 绑定约束专题；存量接入纳管或替换才读迁入与替换保护专题。
+- 发布单判读写[故障排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)；迁入前刷新复核读[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)；执行导入才读[导入操作细节](knowledge://clouds/aliyun/products/sae/sae-namespace-ros-import-procedure.md)；换标识后仍见旧目标读[换标识后旧目标排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)。
