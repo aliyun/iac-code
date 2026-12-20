@@ -1,10 +1,10 @@
 # 申请新证书（ALIYUN::CAS::Order）
 
-产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本专题覆盖向 CA 下单申请/购买新证书的订单资源；已持有 PEM 证书与私钥、只需统一管理时改用[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)，不必下单。路径独立（含 `DependsOn` 创建顺序与跨资源引用限制）、条件挂载与敏感参数规则见入口。
+产品入口：[SSL 证书（CAS）](knowledge://clouds/aliyun/products/cas/cas.md)。本专题覆盖向 CA 下单申请/购买新证书的订单资源；已持有 PEM 证书与私钥、只需统一管理时改用[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)，不必下单；需要由栈创建 SSL 证书并选择 CSR 来源时见[创建 SSL 证书](knowledge://clouds/aliyun/products/cas/ssl-certificate-create.md)。路径独立（含 `DependsOn` 创建顺序与跨资源引用限制）、条件挂载与敏感参数规则见入口。
 
 ## 何时采用与会影响选择的条件
 
-尚无可上传的证书内容、需要新签发证书时采用本资源。约束依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-order)。
+尚无可上传的证书内容、需要按订单规格与服务时长向 CA 下单申请/购买新证书时采用本资源。若调用方要求由栈创建证书资源、提交申请信息（绑定域名、联系人、CSR、域名验证方式），改用[创建 SSL 证书](knowledge://clouds/aliyun/products/cas/ssl-certificate-create.md)；两者输入字段与输出属性名各自独立，不互相套用。约束依据[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-order)。
 
 必填 `CertBrand` 与 `CertType` 决定下单的 CA 品牌与证书类型，已核实取值如下（完整枚举以官方资源页为准）：
 
@@ -23,7 +23,7 @@
 ## 资源依赖与输出
 
 - 已核实材料标注本资源“可用输出属性”但未列出属性名，`Ref` 返回的主标识语义也未给出。`Ref` 引用已声明资源在通用 ROS 结构上合法，但返回值含义没有可引用的产品级结论；下游依赖其含义或写入 `Fn::GetAtt` 前，必须经 ROS `GetResourceType` 或官方资源页确认，不得臆造属性名或语义，也不把“`Ref` 结构合法”当作“返回值语义已确认”。
-- 参数 `AssociationProperty` 的取舍与查询规则见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的“参数元数据取舍”，同样适用于本资源的参数。
+- 参数 `AssociationProperty` 的取舍与查询规则见[上传并纳管已有证书](knowledge://clouds/aliyun/products/cas/certificate-upload.md)的“参数字段与元数据取舍”，同样适用于本资源的参数。
 
 ## 易错边界
 
