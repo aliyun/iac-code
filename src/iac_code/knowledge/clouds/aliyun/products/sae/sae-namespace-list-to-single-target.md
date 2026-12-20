@@ -1,6 +1,6 @@
 # SAE 命名空间列表转单目标引用：匹配与基数排查
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)之后的引用判断：`DATASOURCE::SAE::Namespaces` 已返回列表，而下游配置或栈输出只接受一个命名空间标识。收敛出唯一标识后的单项详情见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)，参数与输出拼写核对见[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。本页只处理匹配、基数与只读边界，不重复创建、迁入或单项查询细节。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)之后的引用判断：`DATASOURCE::SAE::Namespaces` 已返回列表，而下游配置或栈输出只接受一个命名空间标识。收敛出唯一标识后的单项详情见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)，参数与输出拼写核对见[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。本页只处理匹配、基数与只读边界，不重复创建、迁入或单项查询细节。本页对应入口四步的第 3 步（收敛单目标），通过后接第 4 步放行或停止。
 
 ## 何时采用
 

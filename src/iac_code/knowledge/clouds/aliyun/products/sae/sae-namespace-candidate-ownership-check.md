@@ -1,6 +1,6 @@
 # SAE 命名空间候选归属复核：唯一命中后的地域与租户比对
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)与[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)之后、把单个 `NamespaceId` 交给下游之前的最后一道判断。本页只处理 `DATASOURCE::SAE::Namespaces` 详情字段的地域与租户归属比对，不重复刷新策略、命中计数与单项查询细节。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接[存量 SAE 命名空间批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)与[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)之后、把单个 `NamespaceId` 交给下游之前的最后一道判断。本页只处理 `DATASOURCE::SAE::Namespaces` 详情字段的地域与租户归属比对，不重复刷新策略、命中计数与单项查询细节。本页对应入口四步的第 3–4 步：先选查询方式、定刷新并唯一命中，再做归属比对与放行/停止。
 
 ## 何时采用
 
