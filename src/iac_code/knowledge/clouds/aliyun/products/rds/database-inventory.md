@@ -2,13 +2,13 @@
 
 返回：[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。
 
-`DATASOURCE::RDS::Databases` 与普通资源一样声明在 `Resources` 下，只读查询一个 RDS 实例下的数据库信息，并把库名列表与数据库详情暴露给 `Fn::GetAtt`；它不创建、修改或释放数据库、账号和授权，不执行数据迁移，也不接管既有对象生命周期。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
+`DATASOURCE::RDS::Databases` 与普通资源一样声明在 `Resources` 下，只读查询一个 RDS 实例下的数据库信息，并把库名列表与数据库详情暴露给 `Fn::GetAtt`；它不创建、修改或释放数据库、账号和授权，不执行数据迁移，也不接管既有对象生命周期。本页输入、返回集合与刷新取值已按官方定义核对，生成模板与输出所需信息本页已足；完整枚举、最新变更或本页未列字段再查官方页。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
 
 ## 何时采用
 
-- **迁移前盘点**：把既有实例的数据库配置迁入新模板或新环境前，先读库名、状态、字符集、描述和账号信息，确定迁移范围与需要在目标侧落地的配置；清单只是决策依据，不代替建库、授权或数据迁移。
+- **迁移前盘点**：把既有实例的数据库配置迁入新模板或新环境前，先读库名、状态、字符集、描述和账号信息，确定迁移范围与需要在目标侧落地的配置。
 - **源库变更后复核**：源实例新增、删除数据库或调整账号权限后，要用最新清单复核迁移范围时，设 `RefreshOptions: Always` 并更新资源栈重查；不要沿用默认不刷新的旧清单做决定。
-- **实例级与数据库级分工**：实例规格、状态、锁定、网络、释放保护等实例级属性用 `DATASOURCE::RDS::DBInstance`，见 [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)；本类型只回答该实例下有哪些数据库及每库的数据库级信息。
+- **实例级与数据库级分工**：实例级属性与迁移前按任务边界分流的查阅顺序见 [配置迁移前的查询分流与查阅顺序](knowledge://clouds/aliyun/products/rds/migration-query-routing.md) 与 [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)；本类型只回答该实例下有哪些数据库及每库的数据库级信息。
 - **不采用本类型的分支**：只建库、建账号或授权时直接使用对应创建型资源；只查实例属性时用实例数据源；数据搬迁、切换和源实例处置另按官方迁移与处置流程决策，见 [配置迁移后的源实例处置](knowledge://clouds/aliyun/products/rds/migration-disposal.md)。
 
 ## 输入与刷新决策
@@ -17,6 +17,11 @@
 - `DBName`、`DBStatus` 是可选 `String`，分别按库名与状态筛选清单；`DBName` 匹配语义按官方定义核对。`DBStatus` 官方取值为 `Creating`、`Running`、`Deleting`；迁移决策逐项核对状态，创建中或删除中的库需复查，不能把瞬时状态当作最终可迁移配置。全量盘点不要误设筛选导致只盘点部分库；筛掉非 `Running` 库前先确认其确实无需迁移或需复查。筛选未命中不能直接断言实例下没有数据库，先核对实例指向、库名拼写与状态条件。
 - `RefreshOptions` 是可选 `String`，官方有效值仅 `Never`（默认，资源栈更新时不刷新数据源）与 `Always`（资源栈更新时始终刷新）。只用首次清单时可保持默认；源库可能变更且更新栈后必须复核时显式设 `Always`。栈更新中改 `DBInstanceId`、`DBName` 或 `DBStatus` 也属于需要重查的输入变化，默认 `Never` 不会因这些输入变化自动刷新。刷新策略不冻结或变更云上数据库。
 - 上述输入均允许更新：栈更新中改 `DBInstanceId` 是更换查询目标，改 `DBName`、`DBStatus` 是调整筛选，都不是在云上创建、改名或删除数据库；但重新取数仍受 `RefreshOptions` 控制，默认 `Never` 时不会随栈更新自动刷新。完整属性与最新约束以 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases) 为准。
+
+## 参数声明
+
+- 外部提供的实例 ID 用无 `Default` 的参数表达必填；`Parameters` 的 `Required` 字段仅在前端体现必填效果、不影响参数验证，不能用它表达必填，调用方未要求时不添加。 [Parameters](https://help.aliyun.com/zh/ros/user-guide/overview-10)
+- 参数类型按本数据源官方属性定义：`DBInstanceId`、`DBName`、`DBStatus`、`RefreshOptions` 均为单值 `String`；参数化 `RefreshOptions` 时用 `AllowedValues` 列出官方 `Always`、`Never`。参数名按调用方给定的命名约定声明，不是 RDS 产品枚举；`Properties` 的键仍固定用官方属性名，两套命名不互相顶替。
 
 ## 返回与输出绑定
 
@@ -38,7 +43,7 @@
 
 ## 迁移落地与既有对象保护
 
-1. **先只读盘点**：绑定源实例 `DBInstanceId`，按需设置 `DBName`、`DBStatus` 筛选，读取 `DBNames` 与 `Databases`，记录库名、所属实例、状态、字符集、描述和账号信息；需要复核时更新栈并确认 `RefreshOptions`。
+1. **先只读盘点**：绑定源实例 `DBInstanceId`，按上文输入、筛选与返回规则读取 `DBNames`、`Databases`，记录迁移范围与逐库配置；需要复核时更新栈并确认 `RefreshOptions`。
 2. **再拆分目标配置**：目标侧建库用 `ALIYUN::RDS::Database`，建账号用 `ALIYUN::RDS::Account`，普通账号逐库授权用 `ALIYUN::RDS::AccountPrivilege`，授权细节见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。这些资源改变目标实例，不能反过来当查询资源读取源库清单。 [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database) · [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
 3. **保护既有库**：盘点确认已存在于同一实例的库，不要再用同名 `ALIYUN::RDS::Database`「导入」或「补齐资源」；库名在实例内唯一，重复走创建路径会冲突。要在新实例重建配置时，另建目标库并逐项核对引擎、字符集、账号与授权。
 4. **配置清单不等于数据迁移**：数据搬迁、切换与验证按官方 RDS 迁移方案另行执行；查询成功只说明读到可复核清单，不证明迁移完成，也不证明源实例可以释放。 [云数据库 RDS](https://help.aliyun.com/zh/rds/) 迁移完成后的源实例处置见 [配置迁移后的源实例处置](knowledge://clouds/aliyun/products/rds/migration-disposal.md)。
