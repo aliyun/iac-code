@@ -34,7 +34,7 @@
 
 ## 不可更新字段的迁移决策
 
-`DeployType`、`DiskType`、`PayType`、`DeployOption`、`OpenConnector` 属于创建前必须规划的字段。业务确需变更部署形态、磁盘类型、付费方式或部署选项时，另行规划“新建目标实例、迁移数据与切换客户端、再处理旧实例”的路径；具体迁移步骤、切换顺序与删除流程查[官方产品文档](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/)，本页不据摘录推断。Topic 侧的只读源基线与目标核对见[迁移 Topic 查询基线与切换前核对](knowledge://clouds/aliyun/products/kafka/kafka-migrate-topic-query.md)，不能与实例资源迁移互相替代。旧实例删除时是否清理 Topic 与消费组由 `DeletionForce` 控制，默认不强制删除。
+`DeployType`、`DiskType`、`PayType`、`DeployOption`、`OpenConnector` 属于创建前必须规划的字段。业务确需变更部署形态、磁盘类型、付费方式或部署选项时，另行规划“新建目标实例、迁移数据与切换客户端、再处理旧实例”的路径；具体迁移步骤、切换顺序与删除流程查[官方产品文档](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/)，本页不据摘录推断。若迁移对象还包括随栈管理的 `ALIYUN::KAFKA::ConsumerGroup`，不能把消费组声明的 `InstanceId` 直接改成目标实例来跟随实例迁移；源组与目标组分别声明，旧组更新/删除行为先核对，见[跨实例迁移 Kafka 消费组并保护既有组](knowledge://clouds/aliyun/products/kafka/kafka-migrate-consumer-group.md)。Topic 侧的只读源基线与目标核对见[迁移 Topic 查询基线与切换前核对](knowledge://clouds/aliyun/products/kafka/kafka-migrate-topic-query.md)，不能与实例资源迁移互相替代。旧实例删除时是否清理 Topic 与消费组由 `DeletionForce` 控制，默认不强制删除。
 
 ## 既有引用影响核实
 

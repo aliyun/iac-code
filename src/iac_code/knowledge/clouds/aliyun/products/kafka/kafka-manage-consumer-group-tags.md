@@ -16,4 +16,4 @@
 
 复核消费组标签方案时逐项列出：`Tags` 可选且允许更新、`Key` 与 `Value` 均不允许更新、填写数量 1～20、`Key` 必填非空、`Value` 可选可空、128 字符上限、`aliyun`/`acs:` 前缀限制、`http://`/`https://` 内容限制。任一项不满足时先修正模板或输入，不能把 `Tags` 的“允许更新”当作标签键值可改的通过依据。
 
-不要把实例资源 `Tags` 的更新结论直接搬给消费组；两类资源分别按各自官方定义核对，实例标签见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)与[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)。
+不要把实例资源 `Tags` 的更新结论直接搬给消费组；两类资源分别按各自官方定义核对，实例标签见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)与[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)。跨实例迁移时，标签只按本页边界核对，总体分流与既有组保护见[跨实例迁移 Kafka 消费组并保护既有组](knowledge://clouds/aliyun/products/kafka/kafka-migrate-consumer-group.md)。

@@ -5,7 +5,7 @@
 ## 资源选择
 
 - `ALIYUN::KAFKA::Instance`：随栈创建并管理计费实例，适合需要 ROS 接管实例生命周期的场景；必填 `DeployType`，删除栈会释放实例，`DeletionForce` 只控制删除前是否清理 Topic 与消费组。创建选型见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)，网络部署见[部署实例网络与初始配置](knowledge://clouds/aliyun/products/kafka/kafka-deploy-network.md)，增量变更见[迁移 Kafka 实例配置并保护既有资源](knowledge://clouds/aliyun/products/kafka/kafka-update-instance.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)。
-- `ALIYUN::KAFKA::ConsumerGroup`：在已确定的 Kafka 实例下随栈创建消费组，把一组消费客户端归入同一个消费组，适合需要由 ROS 创建并纳管消费组的场景；它不是只读查询入口。`InstanceId` 与 `ConsumerId` 必填：复用已有实例时绑定既有实例 ID，同栈创建实例时用 `Fn::GetAtt` 读取实例 `InstanceId` 输出，形成“先实例、后消费组”依赖。`ConsumerId` 创建后不能修改，组名创建前定稿；输出经 `Fn::GetAtt` 读取本资源返回的 `ConsumerId`（Group ID）或 `Arn`。填写标签时先分流核对：`Tags` 可选且允许更新，但 `Key`、`Value` 均不允许更新，不能据此承诺键值原地修改；条件与更新边界见[管理 Kafka 消费组标签与变更边界](knowledge://clouds/aliyun/products/kafka/kafka-manage-consumer-group-tags.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-consumergroup)。
+- `ALIYUN::KAFKA::ConsumerGroup`：在已确定的 Kafka 实例下随栈创建消费组，把一组消费客户端归入同一个消费组，适合需要由 ROS 创建并纳管消费组的场景；它不是只读查询入口。`InstanceId` 与 `ConsumerId` 必填：复用已有实例时绑定既有实例 ID，同栈创建实例时用 `Fn::GetAtt` 读取实例 `InstanceId` 输出，形成“先实例、后消费组”依赖。`ConsumerId` 创建后不能修改，组名创建前定稿；输出经 `Fn::GetAtt` 读取本资源返回的 `ConsumerId`（Group ID）或 `Arn`。跨实例迁移或担心更新、删除动到既有组时，先按[跨实例迁移 Kafka 消费组并保护既有组](knowledge://clouds/aliyun/products/kafka/kafka-migrate-consumer-group.md)分流，不要把直接改 `InstanceId` 当作原地迁移；源组与目标组分别声明，旧组在更新/删除后的行为先核对。填写标签时先分流核对：`Tags` 可选且允许更新，但 `Key`、`Value` 均不允许更新，不能据此承诺键值原地修改；条件与更新边界见[管理 Kafka 消费组标签与变更边界](knowledge://clouds/aliyun/products/kafka/kafka-manage-consumer-group-tags.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-consumergroup)。
 - `DATASOURCE::KAFKA::Instance`：只读查询单个已有实例的配置、接入点与网络信息，不创建、不修改、不接管生命周期。复用栈外实例时用参数绑定 `InstanceId`；同栈创建后查询用实例资源输出建立依赖，输出取数据源返回字段。定位、输出对照与刷新排查见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)。
 - `DATASOURCE::KAFKA::Topics`：只读查询指定实例中指定 Topic 的信息列表，用于调整消费并行度前核对分区数与存储引擎；官方要求 `InstanceId` 与 `Topic` 同时作为必填且允许更新的定位输入，`PartitionNum`、`LocalTopic` 等属于返回信息，该类型不是创建 Topic、修改分区或写入云端配置的入口。必填组合、返回字段归属与刷新条件见[核对已有 Topic 分区与存储引擎](knowledge://clouds/aliyun/products/kafka/kafka-query-topics.md)；跨实例迁移核对见[迁移 Topic 查询基线与切换前核对](knowledge://clouds/aliyun/products/kafka/kafka-migrate-topic-query.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-topics)。
 - 字段归属与官方 schema 核对入口见[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)。
@@ -22,5 +22,5 @@
 ## 查阅顺序
 
 1. 资源选择、核心约束与操作分流按本页执行。
-2. 需要具体字段约束、输出拼写、刷新排查、创建组合、消费组标签或增量变更边界时，读对应专题，避免把多个专题的字段表互相搬用。
+2. 需要具体字段约束、输出拼写、刷新排查、创建组合、消费组标签、消费组跨实例迁移或增量变更边界时，读对应专题，避免把多个专题的字段表互相搬用。
 3. 未覆盖、标注截断、来源冲突或需要精确 schema 时，按 schema 核对专题查官方定义；不要凭字段名或 Kafka OpenAPI/SDK 参数推断取值、必填性或层级。
