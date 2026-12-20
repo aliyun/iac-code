@@ -48,3 +48,4 @@
 - 输出仍旧值时，先区分三件事：是否漏了必填 `Topic`、是否读取了错误的返回层级或字段、是否未设 `Always` 导致栈更新没有重新查询；确认后再核对云端实际状态，不把刷新成功当作配置变更成功。
 - `DATASOURCE::KAFKA::Instance` 与本资源用途不同：前者查实例配置和接入点，不返回上述 Topic 列表；后者必填 Topic 名称并返回 Topic 信息。
 - 未覆盖字段、取值或嵌套层级按[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)查官方定义，不凭 Kafka OpenAPI/SDK 参数推断，也不把部分描述当成完整枚举或校验白名单。
+- 源实例迁往新实例时，不要把本资源的源绑定直接改成目标；保留源基线、单独绑定目标并按切换前清单核对，见[迁移 Topic 查询基线与切换前核对](knowledge://clouds/aliyun/products/kafka/kafka-migrate-topic-query.md)。
