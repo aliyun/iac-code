@@ -39,7 +39,7 @@
 | `Progress` 已完成且未到期，但缓存突然不可用 | 优先怀疑对应快照被删除 | 按创建侧排查（制作期的中转实例、云盘与生成的快照不可删除），必要时另建，见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md) |
 | 查询直接失败（ID 不存在或已被删除） | 缓存已不可用，不是“进度慢” | 用 `DATASOURCE::ECI::ImageCaches` 筛选可用缓存或另建；数据源不会代为创建，也不会自动回退到新建 |
 
-`Events` 定位拉取环节。OpenAPI 事件项含 `Type`、`Reason`、`Message`、`FirstTimestamp`、`LastTimestamp`、`Count`、`Name` 等；官方示例 `Type: Normal`、`Reason: Started`、`Message: Successfully check image cache resource.` 仅为常见示例，不是完整枚举。失败原因读 `Reason`/`Message`，`Count` 与两个时间戳判断是否反复重试；`Events` 为空或仅正常事件不证明拉取成功，完成仍以 `Progress` 为准，事件条数不等于进度。ROS 侧列表项结构按官方 schema 核实（[DescribeImageCaches](https://www.alibabacloud.com/help/zh/eci/developer-reference/api-eci-2018-08-08-describeimagecaches)）。控制台详情页可看状态与事件，状态“创建完成”才表示成功（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
+`Events` 定位拉取环节。OpenAPI 事件项含 `Type`、`Reason`、`Message`、`FirstTimestamp`、`LastTimestamp`、`Count`、`Name` 等；官方示例 `Type: Normal`、`Reason: Started` 等仅为常见示例，不是完整枚举。失败原因读 `Reason`/`Message`，`Count` 与两个时间戳判断是否反复重试；`Events` 为空或仅正常事件不证明拉取成功，完成仍以 `Progress` 为准，事件条数不等于进度。ROS 侧列表项结构按官方 schema 核实（[DescribeImageCaches](https://www.alibabacloud.com/help/zh/eci/developer-reference/api-eci-2018-08-08-describeimagecaches)）。控制台详情页可看状态与事件，状态“创建完成”才表示成功（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
 
 ## 拉取事件指向的核对方向
 
@@ -60,7 +60,7 @@
 5. `EliminationStrategy` 为空即一直保留；为 `LRU` 时接受可能被自动删除的风险，或改用一直保留的缓存。
 6. 下游确实消费该缓存 ID：切换后回读实际引用目标。
 
-任一项不满足即不复用、不切换。更换时先用 `DATASOURCE::ECI::ImageCaches` 按名称、资源组等筛候选 ID，逐个按本页判断；无合格候选就另建。ECI 自动创建的缓存另有系统回收策略（从未使用 7 天删除、使用过则距上次使用超 30 天删除），不是 ROS `RetentionDays` 默认值；切换查询目标不删除旧缓存，停滞/不可用缓存仍对应快照并计费，不再使用后及时处置（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
+任一项不满足即不复用、不切换。更换时先用 `DATASOURCE::ECI::ImageCaches` 按名称、资源组等筛候选 ID，逐个按本页判断；达到 `Limit` 时按[刷新专题](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)处理边界，仍无合格候选才另建。ECI 自动创建缓存的系统回收策略与 `RetentionDays` 区别、旧缓存处置见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
 
 ## 动作边界：这些都不是修复
 
