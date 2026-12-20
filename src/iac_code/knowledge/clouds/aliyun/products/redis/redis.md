@@ -1,11 +1,11 @@
-# 阿里云 Redis 选型指南
+# 云数据库 Tair（兼容 Redis）选型指南
 
 云数据库 Tair（兼容 Redis）是阿里云全托管、兼容 Redis 协议的数据库服务，提供亚毫秒级稳定时延，常用于缓存与应用加速；提供 Redis 开源版与 Tair（企业版）两种内核，即社区版与企业版。本页给出选型结论与导航，细节见各专题。[产品概述](https://help.aliyun.com/zh/redis/product-overview/what-is-apsaradb-for-redis)
 
 ## 相关知识
 
 - [可用性查询](knowledge://clouds/aliyun/products/redis/availability.md)：部署或扩容前核对目标地域与可用区的规格库存与售卖限制。
-- [申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)：`ALIYUN::REDIS::Connection` 的资源依赖、不可更新项、重复申请限制与变更路径。
+- [申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)：`ALIYUN::REDIS::Connection` 的资源依赖、内网保持、公网复用/重建与 `Direct` 待核实选型路径。
 - [审计日志配置迁移核对](knowledge://clouds/aliyun/products/redis/audit-log-migration.md)：`ALIYUN::REDIS::AuditLogConfig` 纳管审计保留天数的写入语义、地域共享约束与迁移前核对。
 - [IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)：`ALIYUN::REDIS::Whitelist` 的资源依赖、更新边界、默认分组、`hidden` 分组排查与返回值。
 - [分布式子实例查询条件与漏查排查](knowledge://clouds/aliyun/products/redis/instance-query.md)：`DATASOURCE::REDIS::Instances` 的筛选语义与子实例漏查排查。
@@ -13,7 +13,7 @@
 ## 资料查询顺序
 
 - 已知 ROS 类型时先读「相关知识」专题；需要完整属性表或可运行示例时再打开官方 ROS 资源文档。
-- 仍有缺口按单个资源类型查 ROS [`GetResourceType`](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)（`ResourceType` 传 `DATASOURCE::REDIS::Instances`、`ALIYUN::REDIS::Whitelist`、`ALIYUN::REDIS::AuditLogConfig` 或 `ALIYUN::REDIS::Connection`）的当前 schema，不要拉取整份产品元数据，也不要凭记忆补约束或把截断摘录当完整枚举。
+- 仍有缺口按单个资源类型查 ROS [`GetResourceType`](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)（`ResourceType` 传目标资源类型）的当前 schema，不要拉取整份产品元数据，也不要凭记忆补约束或把截断摘录当完整枚举。
 - 知识库与官方 schema 口径冲突时，以官方资源定义为准。
 
 ## 版本选择
@@ -47,14 +47,19 @@
 
 ## 网络配置
 
-- 生产环境：仅开放内网访问，禁止公网直连
-- 安全 IP 白名单：限制为应用服务器网段；用模板纳管或调整来源网段时见下文「IP 白名单」
-- SSL/TLS：敏感数据场景开启传输加密
-- 确需公网（外部联调、数据迁移）时，用 `ALIYUN::REDIS::Connection` 为已有实例显式申请地址：创建实例不自带公网地址，该资源也不接管实例已有的公网地址。地址前缀、关联实例与连接类型必填且创建后不允许更新，仅服务端口可原地调整；改前缀、换实例或改连接类型须按[申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)的变更路径规划，并同步收紧白名单。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-connection)
+- 默认保持内网：无明确公网需求不申请公网地址，生产环境不把数据库直接暴露公网；安全 IP 白名单限制为应用服务器网段，见下文「IP 白名单」。
+- 公网入口按条件选择：`ALIYUN::REDIS::Connection` 为已有实例申请公网连接地址，不创建实例。先给出条件化选择，再核对客户端重连与地址重建成本：
+  1. 内网够用：不申请，保持内网。
+  2. 确需公网且能收紧来源白名单：申请，取 `ConnectionType=Public`。
+  3. 已有同连接类型公网地址：不接管，未释放重复申请会失败；旧地址够用先栈外复用，需纳管或改不可更新项才释放重建（会中断连接）。
+  4. `Direct` 适用条件未核实：不选型，不作公网替代。
+
+  细节见[申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-connection)
+- SSL/TLS：敏感数据场景开启传输加密。
 
 ## IP 白名单
 
-`ALIYUN::REDIS::Whitelist` 为已有实例设置来源 IP 白名单，依赖已存在的实例，不创建实例；一个资源只管理一个分组，多个分组分别声明。实例 ID、分组名与分组属性创建后不可更新，只有 IP 列表可更新。未填分组名时作用于默认分组 `default`，属性为 `hidden` 的分组在控制台不显示。把既有分组纳入模板、调整来源网段或排查控制台看不到分组前，先按[IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)核对分组现状与变更路径。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-whitelist)
+`ALIYUN::REDIS::Whitelist` 为已有实例设置来源 IP 白名单，依赖已存在的实例，不创建实例；一个资源只管理一个分组，多个分组分别声明。实例 ID、分组名与分组属性创建后不可更新，只有 IP 列表可更新。把既有分组纳入模板、调整来源网段或排查控制台看不到分组前，先按[IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)核对分组现状与变更路径。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-whitelist)
 
 ## 持久化配置
 
