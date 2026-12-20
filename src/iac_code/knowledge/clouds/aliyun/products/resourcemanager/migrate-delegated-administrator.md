@@ -4,7 +4,7 @@
 
 ## 何时采用
 
-只在「成员账号＋可信服务」的委派已在产品侧生效后迁入栈管理，或防止既有委派被误接管、误替换、误删除时读本页；模板字段、输出与栈内新增走字段核对页。关键字段事实：`AccountId` 与 `ServicePrincipal` 均为 String、必填且不可更新；涉及条件启用、预期跳过与下游引用时，按[条件启用与引用](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)的既有规则核对。
+只在「成员账号＋可信服务」的委派已在产品侧生效后迁入栈管理，或防止既有委派被误接管、误替换、误删除时读本页；模板字段、输出与栈内新增走字段核对页。关键字段事实：`AccountId` 与 `ServicePrincipal` 均为 String、必填且不可更新；涉及条件启用、预期跳过与下游引用时，按[条件启用与引用](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「委派管理员的条件启用与引用处置」核对。
 
 ## 迁移保护顺序
 

@@ -1,6 +1,6 @@
 # 添加委派管理员账号与字段核对
 
-产品入口见[产品入口](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)；复用、变更与迁移保护见[迁移保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-delegated-administrator.md)；支持范围、权限与移除影响见[能力边界](knowledge://clouds/aliyun/products/resourcemanager/delegated-administrator-capabilities.md)。字段细节与可运行示例查[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-delegatedadministrator)。
+产品入口见[产品入口](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)；复用、变更与迁移保护见[迁移保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-delegated-administrator.md)；支持范围、权限与移除影响见[能力边界](knowledge://clouds/aliyun/products/resourcemanager/delegated-administrator-capabilities.md)；条件启用与被跳过输出引用处置见[条件启用与引用](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「委派管理员的条件启用与引用处置」。字段细节与可运行示例查[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-resourcemanager-delegatedadministrator)。
 
 ## 字段与输出
 

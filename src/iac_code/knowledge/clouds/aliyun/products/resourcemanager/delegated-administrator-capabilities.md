@@ -1,6 +1,6 @@
 # 委派管理员能力与边界
 
-产品入口见[产品入口](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)；字段、输出与参数绑定见[字段核对](knowledge://clouds/aliyun/products/resourcemanager/register-delegated-administrator.md)；复用、变更与迁移保护见[迁移保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-delegated-administrator.md)。
+产品入口见[产品入口](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)；字段、输出与参数绑定见[字段核对](knowledge://clouds/aliyun/products/resourcemanager/register-delegated-administrator.md)；复用、变更与迁移保护见[迁移保护](knowledge://clouds/aliyun/products/resourcemanager/migrate-delegated-administrator.md)；条件启用与被跳过输出引用处置见[条件启用与引用](knowledge://clouds/aliyun/products/resourcemanager/conditional-deployment.md)「委派管理员的条件启用与引用处置」。
 
 ## 产品能力
 
