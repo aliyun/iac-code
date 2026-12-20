@@ -33,7 +33,7 @@
 
 ## 边界
 
-官方正文另有“访问网络虚拟设备”场景（涉及网关型负载均衡），其发布判断不在本页两条分支内，本页不展开，细节以官方文档为准。反向终端节点与 GWLBe 的准入与可用条件以目标 schema 和官方文档为准，见[创建终端节点接入](knowledge://clouds/aliyun/products/privatelink/create-vpc-endpoint.md)。
+官方正文另有“访问网络虚拟设备”场景（涉及网关型负载均衡），其发布判断不在本页两条分支内，本页不展开；提供方能否把 GWLB 作为独立挂载后端，先按[挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)的后端类型准入核对，消费侧 GWLBe 或终端节点 `EndpointType` 不是挂载证据。反向终端节点与 GWLBe 的准入与可用条件以目标 schema 和官方文档为准，见[创建终端节点接入](knowledge://clouds/aliyun/products/privatelink/create-vpc-endpoint.md)。
 
 ## 来源
 
