@@ -8,11 +8,11 @@
 2. 再离线核对资源 `Type`、参数 `Type`、属性绑定与命名，确保没有误用其他资源输入。
 3. 再核对资源 `Condition`、输出与下游引用是否使用同一条件，且输出经 `Fn::GetAtt` 取 `CertId`。
 4. 最后按失败分支定位：复用分支优先查条件引用，上传分支依次查绑定、PEM、私钥匹配与同账号重名。
-5. 仅本页未列字段，才合并为一次[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-certificate#concept-xsc-jmm-4fb)或 ROS `GetResourceType` 查询；账号库存、权限与部署结果不在本页推断。类型、绑定、命名、条件与输出修复不需要通用 ROS 页；仅嵌套栈、复杂条件函数、`Label` 或分组等本页未覆盖规则才按产品入口第 4 条读取。
+5. 仅本页未列字段，才合并为一次[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-certificate#concept-xsc-jmm-4fb)或 ROS `GetResourceType` 查询；账号库存、权限与部署结果不在本页推断。类型、绑定、命名、条件与输出修复不需要通用 ROS 页；仅嵌套栈、复杂条件函数、`Label` 或分组等本页未覆盖规则才按产品入口[关键约束与查询顺序](knowledge://clouds/aliyun/products/cas/cas.md#关键约束与查询顺序)的通用页判据读取。
 
 ## 模板草稿未解析与误绑定的排查
 
-草稿存在 `UNRESOLVED` 项、属性误绑定或启用条件错位时，先按以下顺序离线定位；这些判断本页与产品入口可直接作答，不需要 `GetResourceType` 或账号查询：
+草稿存在未解析占位项、属性误绑定或启用条件错位时，先按以下顺序离线定位；这些判断本页与产品入口可直接作答，不需要 `GetResourceType` 或账号查询：
 
 1. **资源 `Type` 未解析**：已持有 PEM 材料要纳管用 `ALIYUN::CAS::Certificate`；尚无证书内容需要下单新签发改用 `ALIYUN::CAS::Order`，按域名列表直接创建新证书用 `ALIYUN::CAS::SslCertificate`（其草稿与配置排查读[创建 SSL 证书的配置与排查](knowledge://clouds/aliyun/products/cas/certificate-creation.md)，不在本页处理）。本资源是创建型资源，不能用只读查询型资源替代。
 2. **参数 `Type` 未解析**：与所引属性的类型一致；本资源五项属性均为 String，对应输入参数直接用 `String`，不为参数类型另查 schema。
