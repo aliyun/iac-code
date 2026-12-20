@@ -7,7 +7,7 @@
 - 为修复分组绑定或容量问题，想直接改 `GroupId`、`Namespace`、`MaxJobs` 或 `ScheduleBusyWorkers` 并期待原分组生效。
 - 分组创建/更新报必填缺失、参数类型、属性引用或输出属性错误。
 - 分组已创建但任务不下发、worker 不在线，或任务落在非预期分组与命名空间。
-- 新建分组前确定容量与归属：哪些取值在创建时定型、事后调整须先确认替代方案。
+- 建组前定型范围与生效复核：逐属性清单、生效条件与复核边界见[应用分组配置约束与生效条件](knowledge://clouds/aliyun/products/schedulerx/app-group-configuration-constraints.md)；本页只处理其后的调整、改绑与报错。
 
 ## 依赖与准备
 
@@ -20,11 +20,11 @@
 
 先分支再动手。可更新性只看官方属性表的「允许更新」列，不按属性是否必填、控制台能否编辑或「多数属性可调」推断。
 
-- **不可原地更新（否）**：`AppName`、`GroupId`、`Namespace`、`AppKey`、`AppType`、`MaxJobs`、`NamespaceName`、`NamespaceSource`、`ScheduleBusyWorkers`。改这些取值不能按普通调参期待原分组生效，须先评估新建/替换或迁移等替代方案；「否」不证明 ROS 必然自动替换，实际是否替换以官方行为与栈事件为准。
-- **可原地更新（是）**：`AppVersion`、`Description`、`EnableLog`、`MonitorConfig`、`MonitorContacts`、`NotificationPolicyName`。
-- **创建时定型**：上列「否」项覆盖标识、归属、类型、容量、密钥与繁忙 worker 调度开关，事后都不能原地改；新建分组时先确认命名空间归属、应用类型与预期任务数量（`MaxJobs` 按预期任务数确认），`ScheduleBusyWorkers` 的创建前取舍见[繁忙 worker 调度决策](knowledge://clouds/aliyun/products/schedulerx/app-group-busy-worker-scheduling.md)；事后调整须走替代方案评估，不当原地调参下发。
+- 完整「否/是」属性清单、生效条件与复核边界见[应用分组配置约束与生效条件](knowledge://clouds/aliyun/products/schedulerx/app-group-configuration-constraints.md)，本页不重复；未展开属性或官方口径变化时以[AppGroup 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-appgroup)当前列为准，证据不全查该文档或 ROS `GetResourceType`。
+- **不可原地更新（否）**：改取值不能按普通调参期待原分组生效，须先评估新建/替换或迁移等替代方案；「否」不证明 ROS 必然自动替换，实际是否替换以官方行为与栈事件为准。
+- **可原地更新（是）**：先在完整清单中确认属性，再按下文「可更新项：原地调整」处置。
+- **创建时定型**：「否」项覆盖标识、归属、类型、容量、密钥与繁忙 worker 调度开关，事后都不能原地改；新建分组时先确认命名空间归属、应用类型与预期任务数量（`MaxJobs` 按预期任务数确认），`ScheduleBusyWorkers` 的创建前取舍见[繁忙 worker 调度决策](knowledge://clouds/aliyun/products/schedulerx/app-group-busy-worker-scheduling.md)；事后调整须走替代方案评估，不当原地调参下发。
 - 「允许更新」列只给出更新许可，不构成修改授权：未被本次请求点名的既有属性，无论是否允许更新都原样保留。
-- 未展开的属性或官方口径变化时以属性表当前列为准，证据不全查[AppGroup 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-appgroup)或 ROS `GetResourceType`。
 
 ### 可更新项：原地调整
 
@@ -46,7 +46,7 @@
 
 - **归属**：目标命名空间已存在，新分组 `Namespace` 等于其实际 UID；每个改绑 Job 的 `Namespace` 与 `GroupId` 同属该命名空间。归属症状的层级定位见[命名空间排查](knowledge://clouds/aliyun/products/schedulerx/namespace-troubleshooting.md)。
 - **标识**：新 `GroupId` 由调用方给定并确认与既有分组不冲突；官方属性表未给额外格式约束，不自造命名规则。输入 `GroupId` 与返回 `AppGroupId` 不混用。
-- **接入**：worker 已按新组 ID 与命名空间重新初始化，控制台机器列表可见且健康；客户端机器有健康/繁忙状态，平台默认不向繁忙机器下发任务，这是平台侧行为、不是 ROS 属性默认值。`ScheduleBusyWorkers` 控制是否调度繁忙 worker，官方未给默认值且不可原地更新，未传值不能证明已允许调度繁忙机器；创建前取舍见[繁忙 worker 调度决策](knowledge://clouds/aliyun/products/schedulerx/app-group-busy-worker-scheduling.md)。
+- **接入**：worker 已按新组 ID 与命名空间重新初始化，控制台机器列表可见且健康；机器健康/繁忙状态、平台默认不向繁忙机器下发，以及 `ScheduleBusyWorkers` 的语义、未知默认与不可更新边界，见[繁忙 worker 调度决策](knowledge://clouds/aliyun/products/schedulerx/app-group-busy-worker-scheduling.md)。
 - **任务与输出**：改绑任务清单、旧任务处置、`AppGroupId` 引用与外部系统同步项均已确认；新分组 `MaxJobs` 按改绑后的任务总数确认，事后不可原地调大。
 - **条件**：资源与输出按同一业务条件启用，按 `Conditions` 中定义的语义匹配，不按条件名猜测；条件为 `false` 时资源不创建，见[按环境复用或条件创建命名空间](knowledge://clouds/aliyun/products/schedulerx/namespace-environment-reuse.md)。
 - **共享资源保护**：不为一次改绑擅自重建既有命名空间或改动其他分组；命名空间自身作为变更对象时见[命名空间配置迁移](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)。
