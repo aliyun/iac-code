@@ -20,7 +20,7 @@
 - `CreateTime`＝数据库创建时间，只用于对象核对（识别同名重建或换库），不作标识或地址。
 - 完整 6 个已核实返回属性与一句话释义见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)；`StorageType`＝拆分模式、`SplitMode`＝数据库类型的反直觉释义与基线冲突处理见[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)，二者都不是连接信息。
 
-绑定前逐项对照（片段中 `<查询资源>` 用调用方给定的逻辑 ID）：
+绑定前逐项对照（片段中 `<查询资源>` 为查询资源的逻辑 ID）：
 
 ```text
 正确 库名：{"Fn::GetAtt": ["<查询资源>", "DrdsDatabaseName"]}
@@ -37,24 +37,24 @@
 
 ## 输入参数问题排查
 
-- 先核对调用方的明确绑定：只读查询用 `DATASOURCE::DRDS::DrdsDB`，建库用 `ALIYUN::DRDS::DrdsDB`，实例级账号用 `ALIYUN::DRDS::Account`；业务/交付/生命周期开关只作 `Condition` 或输出条件，不作库名、实例 ID 或刷新策略取值。
-- 逐个资源核对输入与下游引用：数据源输入只有 `DrdsDatabaseName`、`RefreshOptions`；创建侧库名是 `DbName`、实例是 `DrdsInstanceId`；账号侧实例是 `InstanceId`、账号名是 `DrdsAccountName`。这些字段分属不同资源，不能互相替代，也不要把另一资源的输入误绑到当前资源；逐个检查每个 `Ref` 是否指向与之一一对应的输入参数，下游 `Ref`/`Fn::GetAtt` 是否仍指向原资源逻辑 ID。绑定归属、参数命名与参数键的通用规则见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的“参数绑定与元数据边界”一节，本页不重复。
+- 先核对资源选型与绑定：只读查询用 `DATASOURCE::DRDS::DrdsDB`，建库用 `ALIYUN::DRDS::DrdsDB`，实例级账号用 `ALIYUN::DRDS::Account`；业务/交付/生命周期开关只作 `Condition` 或输出条件，不作库名、实例 ID 或刷新策略取值。
+- 逐个资源核对输入与下游引用：数据源输入只有 `DrdsDatabaseName`、`RefreshOptions`；创建侧库名是 `DbName`、实例是 `DrdsInstanceId`；账号侧实例是 `InstanceId`、账号名是 `DrdsAccountName`。这些字段分属不同资源，不能互相替代，也不要把另一资源的输入误绑到当前资源；逐个检查每个 `Ref` 是否指向与之一一对应的输入参数，下游 `Ref`/`Fn::GetAtt` 是否仍指向原资源逻辑 ID。字段类型与必填范围见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)，本页不重复。
 - 检查返回属性被回填成输入：`Schema`（Schema ID）与 `InstRole`（实例角色）不是库名或实例 ID，不能回填成下一次查询的 `DrdsDatabaseName` 或建库资源的 `DrdsInstanceId`，否则后续查询与建库指向错误对象；可回填作库名的只有返回属性 `DrdsDatabaseName`，且须与目标库一致。`StorageType`/`SplitMode` 释义反直觉，回填前按[迁移前只读基线核对](knowledge://clouds/aliyun/products/polardbx/migration-baseline-semantics.md)消解冲突，不当拆分方式或存储类型输入。
-- `DrdsDatabaseName`、`RefreshOptions` 为 String；`RefreshOptions` 的 `Never`/`Always` 是资源属性枚举，是否镜像为参数级 `AllowedValues` 由调用方明确需求决定，不自动补齐未点名的参数键。字段类型与完整约束见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
+- `DrdsDatabaseName`、`RefreshOptions` 为 String；`RefreshOptions` 的 `Never`/`Always` 是资源属性枚举，由 ROS 在属性处校验。字段类型与完整约束见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
 
 ## 类型或输出错误排查
 
 - 创建与只读查询各自支持的返回属性不同：`ALIYUN::DRDS::DrdsDB` 官方返回值为无，没有 `Fn::GetAtt` 返回属性；库属性只来自 `DATASOURCE::DRDS::DrdsDB` 的已核实返回属性，经 `Fn::GetAtt` 读取，不回显输入参数。
-- 同为创建资源的 `ALIYUN::DRDS::Account` 官方提供 `Fn::GetAtt` 返回（账号名、`Host` 访问地址、账号类型等），不要把建库资源“无返回属性”的结论套到账号资源，也不要把数据源返回清单套到建库资源。
+- 同为创建资源的 `ALIYUN::DRDS::Account` 官方提供 `Fn::GetAtt` 返回（账号名、`Host` 访问地址、账号类型等），不要把建库资源“无返回属性”的结论套到账号资源，也不要把数据源返回清单套到建库资源。`ALIYUN::PolarDBX::Database` 同样提供 `Fn::GetAtt`（含 `DatabaseName`），DRDS 建库资源“无返回属性”的结论不适用于它，见[建库模式与账号授权选型](knowledge://clouds/aliyun/products/polardbx/database-mode-selection.md)。
 - 输入 `DrdsDatabaseName` 与同名返回属性一个是查询条件、一个是查询结果；输出库名读返回属性，不用输入参数替代。
-- **输出表达式写法**：`Fn::GetAtt` 取两元素数组 `[资源逻辑 ID, 返回属性名]`，属性名只取官方返回清单（见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)）。调用方以业务措辞描述返回属性时按官方释义映射（“数据库名称”对应 `DrdsDatabaseName`），不另猜别名（建库侧输入 `DbName` 不在数据源返回清单内）；调用方显式指定引用形式或目标时按其约定逐项核对。
+- **输出表达式写法**：`Fn::GetAtt` 取两元素数组 `[资源逻辑 ID, 返回属性名]`，属性名只取官方返回清单（见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)）。调用方以业务措辞描述返回属性时按官方释义映射（“数据库名称”对应 `DrdsDatabaseName`），不另猜别名（建库侧输入 `DbName` 不在数据源返回清单内）。
 
 ## 配置变更与刷新旧值排查
 
 - **变更类诉求**：改既有库拆分、挂载实例、存储类型、库名、编码、账号或密码时，先按[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)逐项核对“允许更新”；建库资源全部 10 个属性均为“否”，命中后先定替代路径，不把改模板属性当生效路径，也不臆测报错或替换行为。
 - **栈更新后输出仍是旧值**：先核对 `RefreshOptions` 是否仍为默认 `Never`；需要最新值时显式改 `Always` 再更新栈，并按[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)复核，不臆测报错行为。
 - **查询早于创建**：先确认创建资源成功，并核对 `DependsOn` 或等效依赖与两侧库名一致；库名相同本身不保证执行顺序。
-- **可选字段滥用**：`RefreshOptions`、拆分字段、编码、账号和密码只在调用方要求或官方条件必填时写入，不为“更完整”补齐可选默认值。
+- **可选字段滥用**：`RefreshOptions`、拆分字段、编码、账号和密码只在业务需要或官方条件必填时写入，不为“更完整”补齐可选默认值。
 
 ## 容易踩什么坑
 

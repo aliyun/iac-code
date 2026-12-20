@@ -7,7 +7,7 @@
 - 在已有实例上新建实例级账号并声明库权限用本类型，由栈新建或配置，不是只读查询；建库资源 `ALIYUN::DRDS::DrdsDB` 不创建账号。
 - 复用既有账号：账号已由控制台或其他栈创建、下游只需其账号名（如垂直拆分建库的 `AccountName`）时，由调用方传入账号名，不为此声明本资源；要把该账号的密码、描述或库授权迁入本栈模板管理，先读[既有账号配置迁移与旧账号保护](knowledge://clouds/aliyun/products/polardbx/account-existing-migration.md)。
 - 账号已由本栈该资源创建并管理，要判断某项改动能否经栈更新原地生效。
-- 只新建账号、无变更诉求：入口“关键约束”已给必填项、类型、子项、项数与返回清单，授权取值由调用方输入决定，据此写模板逐项回读即止，不必为确认取值或可更新性读本页；仅变更可行性、组合权限语义、同栈先建库再授权或字段边界未定时读对应节。
+- 只新建账号、无变更诉求：入口“关键约束”已给必填项、类型、子项、项数与返回清单，授权取值由使用方输入决定，据此即可确定必填与授权，不必为确认取值或可更新性读本页；仅变更可行性、组合权限语义、同栈先建库再授权或字段边界未定时读对应节。
 - 不适用：只想建账号、暂不授权任何库（`DbPrivileges` 长度下限 1，不能声明空列表）；建库配置变更见[变更可行性排查](knowledge://clouds/aliyun/products/polardbx/database-update-decisions.md)；只读查库与刷新取值见[刷新策略与输出复核](knowledge://clouds/aliyun/products/polardbx/datasource-refresh-decisions.md)；实例形态、规格与升级见[产品形态分层判断](knowledge://clouds/aliyun/products/polardbx/product-form-decisions.md)；栈操作已失败或报错按[账号故障排查](knowledge://clouds/aliyun/products/polardbx/account-troubleshooting.md)的决策顺序直达单行，不在本页逐节遍历。
 
 ## 用途、依赖与对象标识
@@ -55,11 +55,11 @@
 - `Host` 是数据库访问地址，不是账号名或实例 ID，三者不能互相替代。`AccountType` 官方只写“账号类型”，摘录未给出取值集合；`Description` 的默认备注说明摘录标注不完整：两者都不据摘录推断，完整语义与类型查[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account)。
 - `AccountType`、`Host` 只出现在返回值：官方属性表的可写属性只有 `InstanceId`、`DrdsAccountName`、`Password`、`DbPrivileges`、`Description`，没有账号类型输入。要求特定账号类型时本资源属性层无从选择，需查官方账号管理资料，不据 `Description` 的默认备注反推类型规则。
 
-## 绑定与参数表达
+## 绑定与字段类型
 
 - 实例属性是 `InstanceId`，不是建库资源的 `DrdsInstanceId`；账号名是 `DrdsAccountName`，不是建库的 `AccountName`；`DrdsDatabaseName`、`RefreshOptions` 是数据源输入，本资源没有。逐属性核对 `Ref`，不借用另一资源的输入。
-- 类型取所绑属性的官方类型：`DbPrivileges` 为列表，对应参数用 `Json`；`Password`、`DrdsAccountName`、`InstanceId` 为 String。列表内容仍按官方 `DbPrivileges` 结构逐项自查。
-- 参数命名与 `NoEcho`/`Required` 等参数键按调用方点名约定：已点名时照其约定执行，不必读通用规则页；未点名或需核对参数键语义才读[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)的“参数绑定与元数据边界”节。本资源必填范围以本页为准，不套用两个 DrdsDB 资源的“唯一必填字段”结论。
+- 类型取所绑属性的官方类型：`DbPrivileges` 为 List；`Password`、`DrdsAccountName`、`InstanceId` 为 String。列表内容仍按官方 `DbPrivileges` 结构逐项核对。
+- 本资源必填范围以本页为准，不套用两个 DrdsDB 资源的“唯一必填字段”结论；DrdsDB 与数据源的字段类型与必填范围见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
 - 密码等敏感值经模板参数传入，不在模板、输出或文档中硬编码明文。
 
 ## 提交栈更新前的排查步骤
