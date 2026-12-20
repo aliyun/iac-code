@@ -71,6 +71,7 @@
 官方定义：[DATASOURCE::ECI::ImageCaches](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)。
 
 - 查询属性全部可选且官方标注允许更新：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`ResourceGroupId`（均 String），`Limit`（Integer，结果条数上限；官方未给出默认值、取值范围或排序）。结果集较大时用 `Limit` 限制条数；达到上限不能认定穷尽，处理见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
+- `ContainerGroupId` 仅是返回字段、不可作查询条件；见[镜像缓存批量查询筛选](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)。
 - 返回值：`ImageCacheIds`（ID 列表）、`ImageCaches`（详情列表），均为列表而非单值。列表项字段为：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`Progress`、`ContainerGroupId`、`ResourceGroupId`、`ExpireDateTime`、`Images`（镜像列表）、`Events`（拉取镜像事件）。
 - 单复数差异：`CreateTime`、`EliminationStrategy`、`FlashSnapshotId`、`ImageCacheSize`、`ImageCacheTags` 是单数查询的返回字段，复数 `ImageCaches` 列表项不含这些字段（依两份官方定义对比）；需要这些详情时用单数查询。两类的属性与返回清单不能互相套用。
 - `RefreshOptions`（String，可选）：资源栈更新时是否重查；批量列表时效性、筛选条件变更与 `Limit` 上限边界见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。

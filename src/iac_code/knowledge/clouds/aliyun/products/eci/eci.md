@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 栈内新建或确需变更 | `ALIYUN::ECI::ImageCache` | 依赖镜像清单、缓存名、已有安全组与交换机；公网出口、私有仓库、容量与保留期见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。已确认输出仅 `ImageCacheId`；官方所列创建属性不可原地更新，改配置须另建并切换。完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-eci-imagecache)。 |
 | 已知缓存 ID | `DATASOURCE::ECI::ImageCache` | 必填 `ImageCacheId`；查询成功不等于制作完成或可复用。字段取舍、空值判定与引用方式见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)。完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)。 |
-| ID 不确定 | `DATASOURCE::ECI::ImageCaches` | 查询属性全部可选、无必填项：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`ResourceGroupId` 用于筛选，`Limit` 为查询结果条数上限；返回 `ImageCacheIds` 与 `ImageCaches` 列表。列表只用于定位，最终可用性逐个单查；**返回条数达到 `Limit` 不等于已穷尽**，判断见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)。 |
+| ID 不确定 | `DATASOURCE::ECI::ImageCaches` | 查询属性全部可选：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`ResourceGroupId` 用于筛选，`Limit` 限制条数，`RefreshOptions` 控制栈更新重查；返回 `ImageCacheIds` 与 `ImageCaches` 列表。列表只用于定位，最终可用性逐个单查；**返回条数达到 `Limit` 不等于已穷尽**，判断见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。**仅有 `ContainerGroupId` 时不能把它当查询入口**：该字段仅出现在 `ImageCaches` 返回列表项中，不是官方查询属性；先取得受支持线索或真实缓存 ID，再按已知 ID 单查或批量筛候选后单查，见[镜像缓存批量查询筛选](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)。完整定义见[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)。 |
 | 仅需本栈新建缓存的 ID | `Fn::GetAtt` | 直接取创建资源的 `ImageCacheId`，不必引入数据源。 |
 
 ## 关键约束与操作判断
