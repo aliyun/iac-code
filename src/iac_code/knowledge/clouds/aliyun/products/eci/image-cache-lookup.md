@@ -49,7 +49,7 @@
 官方定义：[DATASOURCE::ECI::ImageCache](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)。
 
 - `ImageCacheId`（必填，String）：目标缓存必须已存在；栈外已有缓存由调用方经 String 参数传入真实 ID，不得虚构，也不能无 ID 枚举；到期删除的缓存无法查询。
-- `RefreshOptions`（可选，String）：资源栈更新时的刷新策略，`Never`（默认值，更新时不刷新数据源）或 `Always`（更新时始终刷新）；取舍见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
+- `RefreshOptions`（可选，String）：控制栈更新时是否重查；语义与取舍见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
 
 返回字段（`Fn::GetAtt` 合法目标，共 14 个，依官方定义）：`ContainerGroupId`、`CreateTime`、`EliminationStrategy`、`Events`、`ExpireDateTime`、`FlashSnapshotId`、`ImageCacheId`、`ImageCacheName`、`ImageCacheSize`、`ImageCacheTags`、`Images`、`Progress`、`ResourceGroupId`、`SnapshotId`。
 
@@ -66,22 +66,18 @@
 - **空值只解决淘汰维度，不单独证明可复用**：仍须用当前查询结果核对 `Images` 为目标镜像与版本、`Progress` 为 `100%`、`ExpireDateTime` 未到期，且目标配置未变化时才只读复用。任一项不满足时先按“配置迁移的决策顺序”处理：制作未完成、镜像不符或到期分别按[排查专题](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)分诊；配置已变化或查不到合格候选才评估新建，不能仅凭空值新建。
 - **与保留期、自动缓存生命周期区分**：`EliminationStrategy` 是数据源返回字段；`RetentionDays` 是创建侧保留天数属性，未设置只表示模板未显式指定，其 ROS 默认与到期行为须按实时 schema 核实；ECI 自动创建缓存另有系统回收策略，不是空淘汰策略或 `RetentionDays` 未设置的默认值。空值不改变 `ExpireDateTime`，也不免除快照费用与不再使用后的清理判断。除空值与常见 `LRU` 外的其他取值和阈值官方摘录未给出，按官方定义或实时 schema 核实。
 
-## 栈更新刷新与切换
-
-查询目标切换、`RefreshOptions` 的 `Never`/`Always` 取舍与刷新边界见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
-
 ## DATASOURCE::ECI::ImageCaches：批量查询与筛选
 
 官方定义：[DATASOURCE::ECI::ImageCaches](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)。
 
-- 查询属性全部可选且官方标注允许更新：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`ResourceGroupId`（均 String），`Limit`（Integer，结果条数上限；官方未给出取值范围，精确上限核对官方定义）。结果集较大时用 `Limit` 限制条数。
+- 查询属性全部可选且官方标注允许更新：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`ResourceGroupId`（均 String），`Limit`（Integer，结果条数上限；官方未给出默认值、取值范围或排序）。结果集较大时用 `Limit` 限制条数；达到上限不能认定穷尽，处理见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
 - 返回值：`ImageCacheIds`（ID 列表）、`ImageCaches`（详情列表），均为列表而非单值。列表项字段为：`ImageCacheId`、`ImageCacheName`、`SnapshotId`、`Progress`、`ContainerGroupId`、`ResourceGroupId`、`ExpireDateTime`、`Images`（镜像列表）、`Events`（拉取镜像事件）。
 - 单复数差异：`CreateTime`、`EliminationStrategy`、`FlashSnapshotId`、`ImageCacheSize`、`ImageCacheTags` 是单数查询的返回字段，复数 `ImageCaches` 列表项不含这些字段（依两份官方定义对比）；需要这些详情时用单数查询。两类的属性与返回清单不能互相套用。
-- `RefreshOptions`（String，可选）：资源栈更新时数据源资源的刷新策略，取值 `Never`（默认值，栈更新不重查）或 `Always`（栈更新始终重查）；批量候选列表的时效性、筛选条件变更与何时必须重筛见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
+- `RefreshOptions`（String，可选）：资源栈更新时是否重查；批量列表时效性、筛选条件变更与 `Limit` 上限边界见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
 
 ## 依赖与引用方式
 
-- **栈外已有缓存**：ID 由调用方经 String 参数传入，参数不写 `Default` 即表达必填（未传值时 ROS 报错）；`Required` 等展示元数据不参与校验（见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)）：
+- **栈外已有缓存**：ID 由调用方经 String 参数传入，参数不写 `Default` 即表达必填（未传值时 ROS 报错），这已是“必填且无默认值”的完整表达；`Required` 仅前端展示、不参与校验，不要为“保险”补写 `Required: true`，需求限定字段时它就是多余字段（[Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)，创建侧接入规则见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)）：
 
 ```json
 { "ImageCacheId": { "Ref": "<String参数名>" } }

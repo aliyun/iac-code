@@ -60,7 +60,7 @@
 5. `EliminationStrategy` 为空即一直保留；为 `LRU` 时接受可能被自动删除的风险，或改用一直保留的缓存。
 6. 下游确实消费该缓存 ID：切换后回读实际引用目标。
 
-任一项不满足即不复用、不切换。更换时先用 `DATASOURCE::ECI::ImageCaches` 按名称、资源组等筛候选 ID，逐个按本页判断；无合格候选就另建。ECI 自动创建的缓存另有系统回收策略（从未使用 7 天删除、使用过则距上次使用超 30 天删除），不是 ROS `RetentionDays` 默认值；切换查询目标不删除旧缓存，停滞/不可用缓存仍对应快照并计费，不再使用后及时处置（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
+任一项不满足即不复用、不切换。更换时先用 `DATASOURCE::ECI::ImageCaches` 按名称、资源组等筛候选 ID，逐个按本页判断；达到 `Limit` 时按[刷新专题](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)处理边界，仍无合格候选才另建。ECI 自动创建缓存的系统回收策略与 `RetentionDays` 区别、旧缓存处置见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)（[管理镜像缓存](https://help.aliyun.com/zh/eci/user-guide/manage-an-image-cache)）。
 
 ## 动作边界：这些都不是修复
 
