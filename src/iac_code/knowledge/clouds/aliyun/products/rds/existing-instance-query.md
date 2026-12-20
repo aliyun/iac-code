@@ -9,7 +9,7 @@
 - **复用既有实例**：实例由其他流程或团队维护，本模板只读取其配置、网络、状态或保护配置，用于输出或下游配置；新建、变更或释放实例改用对应资源或操作，本类型不承担生命周期。
 - **为同栈下游提供实例信息**：下游需要实例 ID、端口等值时，先查询再绑定返回属性，避免手写不一致。
 
-仅查询或输出既有实例属性时本页足够，输入、参数绑定、输出引用与核对要点均已覆盖，无需其他产品专题；只有新建/变配选型才需要读 [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)。
+仅查询或输出既有实例属性时本页足够，输入、参数绑定、输出引用与核对要点均已覆盖；本类型返回实例属性，不含实例下的数据库清单，需要库名、字符集或各库账号信息时改用 `DATASOURCE::RDS::Databases`，见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)；只有新建/变配选型才需要读 [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)。
 
 ## 声明位置与只读改写
 

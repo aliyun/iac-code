@@ -1,6 +1,6 @@
 # 阿里云 RDS 产品指南
 
-RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、PostgreSQL、MariaDB，容灾、备份恢复、监控与弹性伸缩由平台负责。ROS 可创建实例、账号、数据库、授权与 AD 域配置，也可只读引用既有实例；原生 JSON 模板用必选的 `ROSTemplateFormatVersion: "2015-09-01"`。 [云数据库RDS简介](https://help.aliyun.com/zh/rds/product-overview/what-is-apsaradb-rds-what-is-apsaradb-rds) · [模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)
+RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、PostgreSQL、MariaDB，容灾、备份恢复、监控与弹性伸缩由平台负责。ROS 可创建实例、账号、数据库、授权与 AD 域配置，也可只读引用既有实例和实例下的数据库清单；原生 JSON 模板用必选的 `ROSTemplateFormatVersion: "2015-09-01"`。 [云数据库RDS简介](https://help.aliyun.com/zh/rds/product-overview/what-is-apsaradb-rds-what-is-apsaradb-rds) · [模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)
 
 各节结论已够声明资源与输出（含条件启用）及判断更新分流，不必打开专题；选值、变更落地与排查再读节末专题。条件启用时，资源与消费其返回值的输出须同处一个有效分支。参数命名、条件与元数据属调用方约定，非 RDS 产品约束，不必为此检索其他产品页。
 
@@ -15,6 +15,10 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 `DATASOURCE::RDS::DBInstance` 只读查询既有实例，声明在 `Resources` 下（ROS 无 `DataSources` 段），不创建、修改、释放或接管生命周期。无必填输入，`DBInstanceId`、`RefreshOptions` 为可选 `String`；定位确定实例时显式传 `DBInstanceId`，勿为「补齐必填」加创建型属性。结果用 `Fn::GetAtt` 读 `DBInstanceId`（实例 ID）等官方返回属性，不用 `Ref`、输入参数或逻辑 ID 顶替；只读与创建型返回集合不同。 [数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-dbinstance)
 
 状态与锁定判定、刷新语义、磁盘单位换算、下游绑定与引用排查见 [引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)；迁移后处置源实例（释放或退订前的保护、计费与灾备核对）见 [配置迁移后的源实例处置](knowledge://clouds/aliyun/products/rds/migration-disposal.md)。
+
+## 盘点既有实例的数据库清单
+
+`DATASOURCE::RDS::Databases` 用于把既有实例的数据库配置迁入新模板前只读盘点：必填 `DBInstanceId` 指定源实例，可选 `DBName`、`DBStatus` 只作清单筛选；输出按需要绑定 `DBNames`（库名称列表）或 `Databases`（逐库详情）。它不建库、不授权、不执行数据迁移，也不接管既有数据库生命周期。源库可能在两次资源栈更新之间变化，需要随栈更新复核清单时把 `RefreshOptions` 设为 `Always`，默认 `Never` 表示栈更新不刷新；输入允许更新不等于自动重新取数，改查询目标或筛选后要随栈复核时也应显式 `Always`。筛选、返回条目核对、输出绑定与既有库保护见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
 
 ## 账号、数据库与授权
 

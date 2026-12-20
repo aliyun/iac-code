@@ -8,6 +8,7 @@
 
 - 迁移既有实例配置，并计划在迁移后释放或退订源实例：先按本页核对保护与关联，再排处置顺序。
 - 迁移前盘点源实例的保护、计费与灾备关联：同样先查这三类返回值并记录。
+- 迁移前还要数据库级清单（库名、字符集、状态、描述与账号信息）：用 `DATASOURCE::RDS::Databases` 只读盘点，见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)；实例级保护、计费与灾备仍按本文核对。
 - 只引用既有实例、不处置它：无需处置决策；查询输入、刷新策略与状态锁定判定见[引用既有 RDS 实例并输出属性](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)。
 
 ## 迁移前先读保护与关联信息
