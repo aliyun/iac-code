@@ -34,7 +34,7 @@
 
 - `LogService`（boolean）：是否启用 WAF 实例日志服务。
 - `LogStorage`（integer）：日志存储容量，范围 3–150，单位 TB（官方资源文档）。与布尔开关 `LogService` 是两个不同属性；旧版 `ALIYUN::WAF::Instance` 的同名 `LogStorage` 是必填 string，含义与取值体系不同，不得跨版本套用，见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)。
-- 上述两项属于实例资源，不等于已为某个域名开启日志采集。按域名开启应使用 `ALIYUN::WAF::LogServiceEnable`，其前置依赖、输入与输出约束见[按域名开启 WAF 日志采集](knowledge://clouds/aliyun/products/waf/waf-domain-logging.md)。
+- `LogService` 与 `LogStorage` 属于实例资源，不等于已为某个域名开启日志采集，也不等于满足日志保留时长。按域名开启应使用 `ALIYUN::WAF::LogServiceEnable`，其前置依赖、输入与输出约束见[按域名开启 WAF 日志采集](knowledge://clouds/aliyun/products/waf/waf-domain-logging.md)。旧版 `ALIYUN::WAF::Instance` 的 `LogTime` 仅 `180`/`360` 天且不允许更新，跨代保留决策见[旧版 WAF 日志保留时长迁移核对](knowledge://clouds/aliyun/products/waf/waf-legacy-log-retention-migration.md)。
 
 ## 易错边界
 

@@ -29,7 +29,7 @@
 - 必填 10 个，均位于 `Properties` 顶层：`BigScreen`、`ExclusiveIpPackage`、`ExtBandwidth`、`ExtDomainPackage`、`LogStorage`、`LogTime`、`PackageCode`、`PrefessionalService`、`SubscriptionType`、`WafLog`。`PrefessionalService` 是官方原文拼写（不是 `ProfessionalService`），属性名必须逐字与 schema 一致，不得自行「更正」。
 - 可选 3 个 string：`Period`、`RenewPeriod`、`RenewalStatus`。
 - 付费与续费：`SubscriptionType` 仅 `Subscription`（预付费），不是 WAF3 的 `PayType`，不能改成 `PayAsYouGo`；`Period` 与 `RenewPeriod` 的用途、单位与条件见「存量预付费续费周期」。
-- 日志：`LogStorage` 取 `3`、`5`、`10`、`20`、`50`、`100`，单位 TiB；`LogTime` 取 `180` 或 `360`，单位天。
+- 日志：`LogStorage` 取 `3`、`5`、`10`、`20`、`50`、`100`，单位 TiB；`LogTime` 为必填 string，仅取 `180`/`360` 天且不允许更新，跨代保留决策见[旧版 WAF 日志保留时长迁移核对](knowledge://clouds/aliyun/products/waf/waf-legacy-log-retention-migration.md)。
 - 扩展类输入是数量或带宽，不是开关：`ExtDomainPackage` 域名扩展包数量（0~1000）、`ExclusiveIpPackage` 域名独享资源包数量（0~100）、`ExtBandwidth` 带宽扩展包（0~20,000，单位 Mbps），不要按 `PackageCode` 档位反推扩展额度。
 - 开关取值语义：`BigScreen` 取 `0`（不开启）、`1`（单屏）、`all`（多屏）；`WafLog`、`PrefessionalService` 取 `true`/`false`。
 
@@ -48,7 +48,7 @@
 - 外部输入以调用方对本资源的显式绑定为准：`Properties` 中每个属性的 `Ref` 指向该属性绑定的输入参数，不是资源逻辑 ID，也不按属性名自行改绑；`Fn::GetAtt` 才从本资源实际逻辑 ID 读取其支持的返回属性。逐项核对参数类型与引用对应本资源属性，不得复用 `ALIYUN::WAF3::Instance` 的输入；只改 `Resources` 键而遗漏参数或输出引用是常见错误。
 - 仅供 `Conditions` 使用的条件/交付开关参数不是业务属性输入，业务属性的 `Ref` 不得指向这类开关；取值是否合法按该属性自身约束判断。
 - 套餐对照与取值说明不自动构成 `Parameters` 的 `AllowedValues`：官方资源文档中的取值、范围、单位与默认值描述资源属性，用于核对业务取值合法性，不自动镜像进参数定义；`AllowedValues` 只写调用方逐项指定的取值限制，调用方未列出具体取值时，不要因官方存在枚举或离散取值列表就补写。确实要限制 `PackageCode` 时用上述五个完整代码，不是中文档位或 WAF3 的 `WafVersion`；范围、单位和默认值不能转换为离散枚举。
-- 参数命名、默认值与元数据按调用方要求及[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对。「无默认值的必填参数」由省略 `Default` 表达：创建资源栈时未传值且未定义默认值，ROS 即报错；`Required` 仅影响控制台前端必填展示，不参与参数校验，不能替代省略 `Default`。调用方要求「无默认值的必填参数」时，参数定义只写其要求的字段（如 `Type` 与指定的 `AllowedValues`），不要额外添加 `Required` 等未要求字段。WAF3 侧输入绑定与字段类型分组见[WAF 3.0 实例模板属性与输出核对](knowledge://clouds/aliyun/products/waf/waf-instance-template.md)。
+- 参数命名、默认值与元数据按调用方要求及[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)核对。「无默认值的必填参数」由省略 `Default` 表达，未传值且无默认时 ROS 报错；`Required` 仅影响控制台前端必填展示，不参与校验，不能替代；调用方限定只写指定字段（如 `Type` 与指定 `AllowedValues`）时，不要额外添加 `Required` 等未要求字段。WAF3 侧输入绑定与字段类型分组见[WAF 3.0 实例模板属性与输出核对](knowledge://clouds/aliyun/products/waf/waf-instance-template.md)。
 
 ## 输出属性
 

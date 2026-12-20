@@ -15,7 +15,7 @@
 
 ## 与实例级日志配置的区别
 
-`ALIYUN::WAF3::Instance` 的 `LogService` 是实例级日志服务开关，`LogStorage` 是日志存储容量；二者不能证明某个域名的采集已开启，也不能替代本资源。容量选择见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)。本资源与旧版 `ALIYUN::WAF::Instance` 也是不同资源类型，命名空间相同不代表属性通用，不要复制旧版实例的 `WafLog`、`LogStorage` 等输入。
+`ALIYUN::WAF3::Instance` 的 `LogService` 是实例级日志服务开关，`LogStorage` 是日志存储容量；二者不能证明某个域名的采集已开启，也不能替代本资源。容量选择见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)；保留时长是另一种语义，不由开关或容量证明，旧版 `LogTime` 迁往 WAF 3.0 的延续决策见[旧版 WAF 日志保留时长迁移核对](knowledge://clouds/aliyun/products/waf/waf-legacy-log-retention-migration.md)。本资源与旧版 `ALIYUN::WAF::Instance` 也是不同资源类型，命名空间相同不代表属性通用，不要复制旧版实例的 `WafLog`、`LogStorage`、`LogTime` 等输入。
 
 ## 输入与输出边界
 
