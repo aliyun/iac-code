@@ -63,13 +63,13 @@
 
 1. **先只读盘点**：绑定源实例 `DBInstanceId`，按上文输入、筛选与返回规则读取 `DBNames`、`Databases`，记录迁移范围与逐库配置；需要复核时更新栈并确认 `RefreshOptions`。
 2. **再拆分目标配置**：目标侧建库用 `ALIYUN::RDS::Database`，建账号用 `ALIYUN::RDS::Account`，普通账号逐库授权用 `ALIYUN::RDS::AccountPrivilege`，授权细节见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。这些资源改变目标实例，不能反过来当查询资源读取源库清单。 [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database) · [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
-3. **保护既有库**：盘点确认已存在于同一实例的库，不要再用同名 `ALIYUN::RDS::Database`「导入」或「补齐资源」；库名在实例内唯一，重复走创建路径会冲突。要在新实例重建配置时，另建目标库并逐项核对引擎、字符集、账号与授权。
+3. **保护既有库**：盘点确认已存在于同一实例的库，不要再用同名 `ALIYUN::RDS::Database`「导入」或「补齐资源」；库名在实例内唯一，重复走创建路径会冲突。跨实例重建配置的分流与核对见 [迁移建库配置并保护既有库](knowledge://clouds/aliyun/products/rds/database-migration.md)。
 4. **配置清单不等于数据迁移**：数据搬迁、切换与验证按官方 RDS 迁移方案另行执行；查询成功只说明读到可复核清单，不证明迁移完成，也不证明源实例可以释放。 [云数据库 RDS](https://help.aliyun.com/zh/rds/) 迁移完成后的源实例处置见 [配置迁移后的源实例处置](knowledge://clouds/aliyun/products/rds/migration-disposal.md)。
 5. **从模板移除本数据源**：只移除查询资源，不删除源实例、数据库或授权；不要为导入既有对象而把创建型资源指向源实例。
 
 ## 排查顺序与易错边界
 
-1. **输入绑定问题**：先确认 `Type` 完整为 `DATASOURCE::RDS::Databases` 且在 `Resources` 下；再逐项核对 `DBInstanceId` 的调用方明确绑定、其余参数的命名与下游引用；最后检查是否误用 `ALIYUN::RDS::Database`、`ALIYUN::RDS::Account` 或 `ALIYUN::RDS::AccountPrivilege` 的输入。`Properties` 的键用本数据源官方属性名，不因场景词引入其他资源属性。
+1. **输入绑定问题**：先确认 `Type` 完整为 `DATASOURCE::RDS::Databases` 且在 `Resources` 下；再逐项核对 `DBInstanceId` 的调用方明确绑定、其余参数的命名与下游引用；最后检查是否误用 `ALIYUN::RDS::Database`、`ALIYUN::RDS::Account` 或 `ALIYUN::RDS::AccountPrivilege` 的输入。
 2. **类型或输出错误**：核对创建型资源与只读数据源各自的返回集合。本类型只返回 `DBNames` 与 `Databases`；实例级属性读 `DATASOURCE::RDS::DBInstance`，条目字段读法不冒充顶层 `Fn::GetAtt` 属性。
 3. **清单不符或为空**：按「条件开关下的清单排查顺序」先区分查询被跳过、筛选未命中与旧结果未刷新，再核对权限与网络；不要用创建或授权资源替代查询。
 4. **漏详情**：只输出 `DBNames` 却要核对账号、字符集、状态或描述时，改绑 `Databases`；库名列表不含这些字段。

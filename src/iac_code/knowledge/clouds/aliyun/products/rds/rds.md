@@ -2,11 +2,11 @@
 
 RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、PostgreSQL、MariaDB，容灾、备份恢复、监控与弹性伸缩由平台负责。ROS 可创建实例、账号、数据库、授权与 AD 域配置，也可只读引用既有实例与数据库清单；原生 JSON 模板用必选的 `ROSTemplateFormatVersion: "2015-09-01"`。 [云数据库RDS简介](https://help.aliyun.com/zh/rds/product-overview/what-is-apsaradb-rds-what-is-apsaradb-rds) · [模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)
 
-**选型与查阅**：按小节选类型，常规声明、绑定与写输出读对应小节即可；改写或交付模板草稿不属跨实例迁移，不必读迁移专题。跨实例迁移、源实例处置、形态选型与故障排查读对应专题。本页字段与约束以官方资源定义为准，可直接采用；未覆盖或相互冲突的组合再查官方定义，不据摘录推断。条件启用时，资源与消费其返回值的输出须同处有效分支；必填由省略 `Default` 表达，`Required` 只影响控制台展示、不参与参数校验。 [Parameters](https://help.aliyun.com/zh/ros/user-guide/overview-10)
+**选型与查阅**：常规声明、绑定与写输出读对应小节；已覆盖的类型、必填项、可更新性与返回属性可直接采用、无需联网复核，判据与排查按需读对应专题。草稿改写不属跨实例迁移。跨实例迁移、源实例处置、形态选型与故障排查读对应专题。未覆盖或冲突再查官方定义，不据摘录推断。条件启用时，资源与消费其返回值的输出须同处有效分支；必填由省略 `Default` 表达，`Required` 只影响控制台展示、不参与参数校验。 [Parameters](https://help.aliyun.com/zh/ros/user-guide/overview-10)
 
 ## 迁移前查询分流
 
-按任务边界选定：含处置、释放保护、计费、灾备或状态锁定任一项，用 `DATASOURCE::RDS::DBInstance` 做实例级核对，库级清单不能推断实例级结论；仅确定库级迁移范围用 `DATASOURCE::RDS::Databases`，`Accounts` 只作只读核对；两类都要时各声明一个并绑定同一源实例 ID，先实例级、后库级，不重复同类查询，按需设 `RefreshOptions`。字段分工、查阅顺序与误用边界见 [配置迁移前的查询分流与查阅顺序](knowledge://clouds/aliyun/products/rds/migration-query-routing.md)；常规库级只读模板见下文数据库清单一节。
+含处置、释放保护、计费、灾备或状态锁定任一项，用 `DATASOURCE::RDS::DBInstance` 做实例级核对，库级清单不能推断实例级结论；仅确定库级迁移范围用 `DATASOURCE::RDS::Databases`，`Accounts` 只作只读核对；两类都要时各声明一个并绑定同一源实例 ID，先实例级、后库级，不重复同类查询，按需设 `RefreshOptions`。字段分工、查阅顺序与误用边界见 [配置迁移前的查询分流与查阅顺序](knowledge://clouds/aliyun/products/rds/migration-query-routing.md)。
 
 ## 新建实例与规格、存储、IO 选型
 
@@ -22,17 +22,17 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 盘点既有实例的数据库清单
 
-`DATASOURCE::RDS::Databases` 用于迁移或建库前只读盘点既有实例的数据库配置，同样声明在 `Resources` 下：必填 `DBInstanceId` 指定源实例；可选 `DBName`、`DBStatus` 只作清单筛选；可选 `RefreshOptions` 仅 `Always`、`Never`，默认 `Never`。`Fn::GetAtt` 顶层仅 `DBNames`（库名列表）与 `Databases`（数据库详情列表）。它不建库、不授权、不迁数据、不接管既有库生命周期；实例级结论须用上文实例级查询核对。筛选、输出绑定、条件跳过、未命中、旧结果未刷新的排查与输出核对、既有库保护见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
+`DATASOURCE::RDS::Databases` 用于迁移或建库前只读盘点既有实例的数据库配置，同样声明在 `Resources` 下：必填 `DBInstanceId` 指定实例；可选 `DBName`、`DBStatus` 只作清单筛选；可选 `RefreshOptions` 仅 `Always`、`Never`，默认 `Never`。`Fn::GetAtt` 顶层仅 `DBNames`（库名列表）与 `Databases`（数据库详情列表）。它不建库、不授权、不迁数据、不接管既有库生命周期；实例级结论须用上文实例级查询核对。筛选、输出绑定、跳过/未命中/未刷新的排查与既有库保护见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
 
 ## 在实例下创建数据库
 
-`ALIYUN::RDS::Database` 在已确定实例下建库，不是只读清单或导入既有库。必填 `DBInstanceId`、`DBName`、`CharacterSetName`，三者均不可更新，仅可选 `DBDescription` 允许更新。库名实例内唯一，命名与描述的长度、前缀规则不互套，细则见专题。字符集按目标实例 MySQL/MariaDB、SQL Server、PostgreSQL 三组分支取值，不合并全局枚举。输出库名用 `Fn::GetAtt` 读官方返回 `DBName`；新建校验失败与栈更新变更排查见 [创建 RDS 数据库与变更排查](knowledge://clouds/aliyun/products/rds/database-creation-change.md)。 [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
+`ALIYUN::RDS::Database` 在已确定实例下新建库，不能只读查询、导入既有库或对齐字符集。必填 `DBInstanceId`、`DBName`、`CharacterSetName` 均不可更新，仅可选 `DBDescription` 允许更新；库名实例内唯一。命名、描述、按目标引擎选字符集、新建/栈更新与既有库字符集变更入口见 [创建 RDS 数据库与变更排查](knowledge://clouds/aliyun/products/rds/database-creation-change.md)；常规新建与草稿改写只读该页，不预读迁移专题。输出库名用 `Fn::GetAtt` 读 `DBName`。跨实例迁移建库配置，或目标实例可能有同名库时读 [迁移建库配置并保护既有库](knowledge://clouds/aliyun/products/rds/database-migration.md)：先核实归属、状态与字符集；确认缺失才按目标引擎新建；同名同字符集不重复声明并改绑下游；同名异字符集保留既有库、不承诺原地改配，转经核实的变更流程；归属或状态不明先暂停复查。 [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
 
 ## 账号与数据库授权
 
 `ALIYUN::RDS::Account` 在实例上创建账号，必填实例 ID，可绑既有实例或同栈实例；密码由参数传入且勿在输出暴露。`AccountType` 默认 `Normal`，普通账号须逐库授权；`Super` 是否免授权按引擎与建库顺序核实。随实例创建的主账号类型是 `DBInstance` 的 `MasterUserType`，勿与 `AccountType` 混用。 [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account)
 
-`ALIYUN::RDS::AccountPrivilege` 由栈为账号授权数据库访问，非只读查询：官方属性表只有 `DBInstanceId`、`AccountName`、`DBName`、`AccountPrivilege` 四项，均必填 `String`，无其他必填项；无 `Fn::GetAtt`，输出用 `Ref`。仅 `AccountPrivilege` 可原地更新，改实例、账号或库名即改绑定；权限值按目标引擎选（PostgreSQL 加核存储形态）。同栈新建库与账号时 `DependsOn` 写在 Database 上指向 Account，绑既有对象不加。选值、多库配对与排查见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。迁到已有账号与库的目标实例须源/目标分离：源端只读保留，目标现状另查目标实例只读清单；先判归属再判缺失——无授权才新建、同栈已有只调权限项、栈外既有先核实归属；声明不等于导入或接管，移除不等于撤权，判据与前后核对见 [迁移授权配置并保护既有授权](knowledge://clouds/aliyun/products/rds/privilege-migration.md)。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
+`ALIYUN::RDS::AccountPrivilege` 由栈为账号授权数据库访问，非只读查询：官方属性表只有 `DBInstanceId`、`AccountName`、`DBName`、`AccountPrivilege` 四项，均必填 `String`；无 `Fn::GetAtt`，输出用 `Ref`。仅 `AccountPrivilege` 可原地更新，改实例、账号或库名即改绑定；权限值按目标引擎选（PostgreSQL 加核存储形态）。同栈新建库与账号时 `DependsOn` 写在 Database 上指向 Account，绑既有对象不加。选值、多库配对与排查见 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。跨实例迁移授权时源/目标分开只读查询，先判归属再判缺失；声明不等于导入或接管，移除不等于撤权，分流与前后核对见 [迁移授权配置并保护既有授权](knowledge://clouds/aliyun/products/rds/privilege-migration.md)。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
 
 ## 既有 RDS SQL Server 实例接入 AD 域
 

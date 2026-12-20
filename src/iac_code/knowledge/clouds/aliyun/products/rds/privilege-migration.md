@@ -7,7 +7,7 @@
 - **适用**：源 RDS 实例的账号授权配置要迁到另一个实例，目标账号与数据库已存在（由控制台、其他栈或其他流程维护），目标库上可能已有本栈之外的授权。只在目标侧新建授权、或只改本栈已有绑定的权限值时，读 [为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md) 即可。
 - **不适用**：仅改写或交付模板草稿（解析资源类型、按调用方接参数与条件、保留既有字段）不是授权配置迁移，按主入口「账号与数据库授权」完成即可，不必套用本页分流。
 - **源与目标分开绑定**：源实例 ID 与目标实例 ID 是两个独立绑定，各自用调用方明确给出的参数或对应只读查询的返回值，不共用一个参数、输出或逻辑 ID；源端查询返回只用于确定迁移范围与核对，不作目标绑定。
-- **目标对象先存在**：授权资源只授权，不建账号也不建库。绑定前核实账号名、库名确已存在且属于目标 `DBInstanceId`；缺失的库或账号先用 `ALIYUN::RDS::Database`、`ALIYUN::RDS::Account` 创建，不用授权资源「补齐」对象，也不为「导入」补建同名 Database/Account。 [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database) · [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account)
+- **目标对象先存在**：授权资源只授权，不建账号也不建库。绑定前核实账号名、库名确已存在且属于目标 `DBInstanceId`；缺失的库或账号先用 `ALIYUN::RDS::Database`、`ALIYUN::RDS::Account` 创建，不用授权资源「补齐」对象，也不为「导入」补建同名 Database/Account；缺失库与同名既有库的核实分流见 [迁移建库配置并保护既有库](knowledge://clouds/aliyun/products/rds/database-migration.md)。 [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database) · [Account](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account)
 - **范围**：本页只处理授权配置迁移；数据搬迁、业务切换与源实例处置按官方流程与 [配置迁移后的源实例处置](knowledge://clouds/aliyun/products/rds/migration-disposal.md) 决策。
 
 ## 源端只读核对，不在源端写授权
