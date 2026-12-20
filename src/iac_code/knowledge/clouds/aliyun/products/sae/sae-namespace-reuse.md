@@ -1,6 +1,10 @@
 # 复用与查询已有 SAE 命名空间
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接“不接管配置且已定位单目标”。多目标见[批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)，由列表收敛单目标时先读[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)，接管配置见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接“不接管配置且已定位单目标”。多目标见[批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)，由列表收敛单目标时先读[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)，接管配置见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。本页是入口四步第 1 步的单目标分支，第 2–4 步按序见「决策顺序与可停点」。
+
+## 决策顺序与可停点
+
+入口四步在本页的落点：①选查询方式——已定位单目标且下游要单个标识或详情，用本类型并跳过列表盘点；②定刷新——跨栈更新仍要最新详情才显式传 `RefreshOptions: Always`，默认 `Never` 更新不重查（见「查询属性」）；③匹配与归属——命中后按完整 `NamespaceId` 确认目标，调用方已限定地域/租户时按权威期望逐项比对，地域用 `BelongRegion`（见「输出与易错边界」）；④放行或停止——已限定维度一致才交付，缺失、为空或无法取得即停止绑定并标记无法判定（见「输出与易错边界」）。只读接线、不用输出做迁入/替换判断时，读完「声明与接线」「查询属性」即可停，不预读[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 
 ## 何时采用
 
@@ -39,6 +43,7 @@
 官方输出覆盖标识、网络、应用与发布单详情；迁移与接线常用 `NamespaceId`、`NameSpaceShortId`、`BelongRegion`、`VpcId`、`VSwitchId`、`SecurityGroupId`、`AppCount`、`LastChangeOrderId`、`LastChangeOrderRunning`、`LastChangeOrderStatus`，完整字段与含义见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)。调用方按业务语义在官方输出内定位属性名；例如“VPC 的 ID”用 `VpcId`。
 
 - 查询成功不等于纳管、导入、删除保护或发布成功；发布单状态判读见[故障排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。
+- 调用方已限定地域或租户时，查询成功不等于可放行：按权威期望逐项比对官方返回字段后再交付单目标，地域用 `BelongRegion`；租户字段是否返回未确认，先按[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)核实，不套用列表详情的 `RegionId`、`TenantId`。已限定维度缺失、为空或无法取得时停止绑定并标记无法判定；列表收敛来的单目标仍按[候选归属复核](knowledge://clouds/aliyun/products/sae/sae-namespace-candidate-ownership-check.md)执行。
 - 默认 `RefreshOptions: Never` 下，栈更新后的旧输出不能当作当前应用数或发布单状态；动作前复核见[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 - 不要把列表数据源或创建资源的输出混用到本类型；也不要对创建资源引用 `VpcId`、`AppCount`。
 - 查询未命中时核对标识拼写与地域；字段未覆盖或冲突按[字段核对入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)处理。
