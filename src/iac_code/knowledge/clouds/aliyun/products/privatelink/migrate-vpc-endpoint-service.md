@@ -9,7 +9,7 @@
 - 已有终端节点服务由 ROS 管理，模板迁移后仍由 `ALIYUN::PrivateLink::VpcEndpointService` 管理同一发布入口，目标只是把 `DeletionForce` 调整为 `true` 或 `false`。
 - 本次请求只改变删除策略，不希望把已发布的后端、挂载关系、白名单、审批、带宽和消费侧连接一并重建。
 - 需要判断这是原地更新、服务重建，还是一次会影响后端、挂载或消费侧连接的删除操作。
-- 不适用于后端实例更换、挂载目标变更、计费方或服务级资源类型等不可原地改写的迁移；这些变更另行按对应字段和资源规划。
+- 不适用于后端实例更换、挂载目标变更、计费方或服务级资源类型等不可原地改写的迁移；独立挂载的后端、可用区或挂载目标变更见[服务资源挂载迁移与既有资源保护](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint-service-attachment.md)，其余变更另行按对应字段和资源规划。
 
 ## 删除策略与保护边界
 
@@ -28,7 +28,7 @@
 | 只调整 `DeletionForce` | 按原地更新处理；其余字段与挂载配置保持现状。 |
 | 同时调整 `User`、`ServiceDescription`、`ConnectBandwidth`、`AutoAcceptEnabled`、`ZoneAffinityEnabled`、`Tags` 或 `ResourceGroupId` | 这些字段官方标注允许更新；仅按明确请求调整，未请求项保持原值。 |
 | 同时调整 `Payer` 或 `ServiceResourceType` | 官方标注不允许更新；不能与删除策略混为一次原地调整，先按替换或另建目标服务规划并核对官方更新语义。 |
-| 改写内联 `Resource[]` 项内字段或独立挂载字段 | 项内挂载字段不可更新；按对应挂载替换或重新挂载规划，不在旧条目上假定可原地改写。 |
+| 改写内联 `Resource[]` 项内字段或独立挂载字段 | 项内挂载字段不可更新；内联条目按挂载替换或重新挂载规划，独立挂载按[服务资源挂载迁移与既有资源保护](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint-service-attachment.md)分流，不在旧条目上假定可原地改写。 |
 | 本次确实要删除服务 | `DeletionForce` 只决定是否强制；删除影响、状态确认与操作顺序以官方删除语义为准。 |
 
 ## 处理顺序
@@ -53,4 +53,4 @@
 - [ALIYUN::PrivateLink::VpcEndpointService ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointservice)：`DeletionForce` 为 Boolean、可选、允许更新，`true` 强制删除，`false` 不强制删除；`Payer`、`ServiceResourceType` 不允许更新，服务级属性与 `Resource[]` 项内字段的可更新性分层。
 - [ALIYUN::PrivateLink::VpcEndpointService 英文 ROS 文档](https://www.alibabacloud.com/help/en/ros/developer-reference/aliyun-privatelink-vpcendpointservice)：`DeletionForce` 表示即使存在终端节点连接也删除终端节点服务，`False` 为默认值。
 - [同地域和跨地域接入](https://help.aliyun.com/zh/privatelink/share-your-service/)：提供方发布服务并挂载后端、白名单与连接审批的业务关系。
-- 相关页：[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)、[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)、[挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)、[终端节点配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint.md)。
+- 相关页：[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)、[核对服务输入与返回](knowledge://clouds/aliyun/products/privatelink/configure-service-inputs.md)、[挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)、[终端节点配置迁移](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint.md)、[服务资源挂载迁移与既有资源保护](knowledge://clouds/aliyun/products/privatelink/migrate-vpc-endpoint-service-attachment.md)。
