@@ -22,7 +22,7 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 盘点既有实例的数据库清单
 
-`DATASOURCE::RDS::Databases` 用于把既有实例的数据库配置迁入新模板前只读盘点，资源同样声明在 `Resources` 下：必填 `DBInstanceId` 指定源实例；可选 `DBName`、`DBStatus` 只作清单筛选；可选 `RefreshOptions` 仅 `Always`、`Never`，默认 `Never`。`Fn::GetAtt` 顶层仅 `DBNames`（库名列表）与 `Databases`（逐库返回库名、状态、字符集、描述与账号权限信息）。它不建库、不授权、不迁数据、不接管既有库生命周期；实例级释放保护、计费、灾备与状态须用上文实例级查询核对。最短声明与输出片段、筛选语义、返回条目核对、既有库保护与排查见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
+`DATASOURCE::RDS::Databases` 用于迁移或建库前只读盘点既有实例的数据库配置，资源同样声明在 `Resources` 下：必填 `DBInstanceId` 指定源实例；可选 `DBName`、`DBStatus` 只作清单筛选；可选 `RefreshOptions` 仅 `Always`、`Never`，默认 `Never`。`Fn::GetAtt` 顶层仅 `DBNames`（库名列表）与 `Databases`（数据库详情列表）。它不建库、不授权、不迁数据、不接管既有库生命周期；实例级释放保护、计费、灾备与状态须用上文实例级查询核对。筛选语义、输出绑定、条件跳过、筛选未命中、旧结果未刷新的排查顺序与输出核对、既有库保护见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
 
 ## 在实例下创建数据库
 
