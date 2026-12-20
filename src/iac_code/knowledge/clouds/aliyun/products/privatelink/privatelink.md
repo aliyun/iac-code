@@ -10,11 +10,11 @@
 
 ### ALIYUN::PrivateLink::VpcEndpointService（提供方发布服务）
 
-把已有负载均衡实例背后的服务发布为终端节点服务，并管理账号白名单（`User`）、连接审批（`AutoAcceptEnabled`）、连接带宽与付费方。依赖 VPC 内已支持 PrivateLink 的服务资源：官方同地域共享流程支持公网/私网 NLB、ALB 实例与按量付费的私网 CLB 实例（[共享您的服务](https://help.aliyun.com/zh/privatelink/share-your-service/)）。需要新建对外服务入口时选它。服务资源绑定、授权审批、带宽付费与高可用决策见[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointservice)。
+把已有负载均衡实例背后的服务发布为终端节点服务，并管理账号白名单（`User`）、连接审批（`AutoAcceptEnabled`）、连接带宽与付费方。依赖 VPC 内已支持 PrivateLink 的服务资源：官方同地域共享流程支持公网/私网 NLB、ALB 实例与按量付费的私网 CLB 实例（[共享您的服务](https://help.aliyun.com/zh/privatelink/share-your-service/)）。需要新建对外服务入口，或新建服务并一次性声明后端时选它。服务资源绑定、授权审批、带宽付费与高可用决策见[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)；[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointservice)。
 
 ### ALIYUN::PrivateLink::VpcEndpointServiceAttachment（向已有服务追加后端）
 
-为**已存在**的终端节点服务追加单个服务资源，适合跨栈复用已有服务、后端独立生命周期或按可用区增量补充。`ServiceId`、`ResourceId`、`ResourceType` 必填且创建后不允许更新；`ZoneId` 以官方属性表为准，可选且不可更新，表示服务资源所属可用区。填写前先核对后端实例实际可用区；后续改可用区应替换挂载。是否填写、可用区交集、变更与失败后的处理见[为已有服务挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。同栈新建服务并一次性声明后端时改用 `VpcEndpointService` 的 `Resource` 列表，两条路径不要对同一后端重复挂载（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointserviceattachment)）。
+向**已存在**的终端节点服务追加单个服务资源，适合跨栈复用已有服务、后端独立生命周期或按可用区增量补充。先选路径：已有服务增删后端用本资源；新建服务一次性声明后端用 `VpcEndpointService` 的 `Resource` 对象列表；不要对同一后端重复挂载。追加失败、重复挂载、字段绑定可疑、可用区不一致、输出引用或不可更新字段需要纠正时，直接读[为已有服务挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)；专题按“选路径→核字段→定可用区→核交集→替换重试”就地给出关键约束与直达链接，常见自查不必再回主入口、先查消费侧专题或先改消费侧配置（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpointserviceattachment#concept-a7b66f1)）。
 
 ### ALIYUN::PrivateLink::VpcEndpoint（使用方接入服务）
 
@@ -22,7 +22,7 @@
 
 ## 关键约束与操作判断
 
-- **可用区交集**：同地域接入时，终端节点可用区必须在终端节点服务提供服务的可用区（与服务资源所属可用区一致）中选择，否则无法建立连接；规划时先确认服务资源可用区，再选消费侧交换机（[官方说明](https://help.aliyun.com/zh/privatelink/share-your-service/)）。向已有服务追加后端时，先核对后端实际可用区，再核对消费侧可用区交集，最后按不可更新字段的替换策略处理；排查顺序见[为已有服务挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。官方指南另设跨地域共享服务章节，跨地域方案与地域支持范围按该文档核对，不在本页推断。
+- **可用区交集**：同地域接入时，终端节点可用区必须在终端节点服务提供服务的可用区（与服务资源所属可用区一致）中选择，否则无法建立连接；先确认服务资源可用区，再选消费侧交换机（[官方说明](https://help.aliyun.com/zh/privatelink/share-your-service/)）。向已有服务追加后端时的逐步自查与排查顺序见[为已有服务挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。官方指南另设跨地域共享服务章节，跨地域方案与地域支持范围按该文档核对，不在本页推断。
 - **复用已有资源还是同栈新建**：已有的 VPC、交换机、安全组、负载均衡实例及跨账号/跨栈的服务 ID 或名称用 `Parameters` 传入，不重复新建、不硬编码实例 ID；只有用户要求新建的对象写入 `Resources`。同栈先建服务再接入时，用 `Fn::GetAtt` 读取提供方 `ServiceId` 或 `ServiceName` 建立引用；跨栈经 `Outputs` 输出后由对方参数承接。
 - **跨账号访问**：提供方须先把使用方账号加入服务白名单，连接经自动或人工审批接受后才可用；授权状态与连接健康不能只从模板推断，由部署方在控制台或 API 核实。
 - **场景选择不是全局限制**：单账号授权、单可用区单 ENI、按名称接入等是具体场景的选择，不要反向推广成产品约束。
