@@ -11,6 +11,7 @@ GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDom
 | 用途 | API | 关键输入与判断 |
 |------|-----|----------------|
 | 标准型加速地域 | `ListAvailableAccelerateAreas` | 可选 `AcceleratorId`；查询 Anycast 时按当前 API 传 `AccessMode` |
+| 标准型加速地域现状 | [`ListIpSets`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listipsets)、[`DescribeIpSet`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-describeipset) | 均必填 `RegionId`（GA 控制面地域，当前资料仅列 `cn-hangzhou`）；`ListIpSets` 另必填 `AcceleratorId`，按 `PageNumber`/`PageSize`（每页最大 10）翻页取全；`DescribeIpSet` 另必填 `IpSetId`。返回 `AccelerateRegionId`/`Bandwidth`/`IpVersion`/`IspType`/`IpSetId`/`State`/`IpAddressList` 及 `ServiceManaged`/`ServiceId` 托管标记，用于接管前现状清单与变更后复核，`State` 为 `active` 才就绪。接管判断见[加速地域专题](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md) |
 | 基础型实例信息 | `GetBasicAccelerator` | 查询基础型实例信息并核对所属加速地域实例 ID；官方指引见[ROS `BasicAccelerateIp` 定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-basicaccelerateip)，完整输入与返回以当前 API 文档为准 |
 | 基础型加速 IP 现状 | [`ListBasicAccelerateIps`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listbasicaccelerateips) | 必填 `RegionId`、`IpSetId`，按 `MaxResults`/`NextToken` 翻页；返回 `AccelerateIpId`、`AcceleratorId`、`State`。取绑定输入与核对同实例见[基础型绑定迁移专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md) |
 | 基础型终端节点现状 | [`ListBasicEndpoints`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listbasicendpoints) | 必填 `RegionId`、`EndpointGroupId`，按 `MaxResults`/`NextToken` 翻页；返回 `EndpointId`、`EndpointGroupId`、`AcceleratorId`，用于核对终端节点与所属实例 |
@@ -29,7 +30,7 @@ GA OpenAPI 使用具体接口文档指定的控制面地域。例如 [`CreateDom
 | 监听与 ACL 现状 | 从当前 GA API 文档选择监听与 ACL 查询 API | 核对监听、策略组、IP 条目及现有关联；迁移判断见[监听访问控制专题](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md) |
 | HTTPS 监听扩展证书现状 | [`DescribeListener`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-describelistener)、[`ListListeners`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listlisteners)、[`ListListenerCertificates`](https://help.aliyun.com/zh/ga/developer-reference/api-ga-2019-11-20-listlistenercertificates) | `DescribeListener` 必填 `RegionId`、`ListenerId`，返回 `Protocol`/`AcceleratorId`/`State`/证书引用 `Certificates`（`Type`/`Id`）；`ListListeners` 必填 `RegionId`、`AcceleratorId`，按 `PageNumber`/`PageSize` 分页；`ListListenerCertificates` 必填 `RegionId`、`AcceleratorId`、`ListenerId`，不传 `Role` 时默认与扩展证书都返回，沿 `NextToken` 取全，返回项含 `CertificateId`/`IsDefault`/`Domain`/`State`。配置与排查见[HTTPS 监听扩展证书专题](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md) |
 
-`ALIYUN::GA::IpSets` 的数量、带宽和不可更新字段排查见[加速地域配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)。
+`ALIYUN::GA::IpSets` 的数量、带宽、不可更新字段与既有地域接管保护见[加速地域配置约束与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)。
 
 ## 筛选顺序
 

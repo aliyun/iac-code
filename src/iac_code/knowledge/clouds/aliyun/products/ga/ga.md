@@ -1,6 +1,6 @@
 # 阿里云全球加速 GA 选型指南
 
-全球加速 GA 依托阿里云 BGP 带宽与全球传输网络就近接入、跨地域部署，降低时延、抖动和丢包。标准型支持 EIP、Anycast EIP、CNAME 接入和 TCP/UDP/HTTP/HTTPS；基础型用于三层点到点加速。详见[什么是全球加速](https://help.aliyun.com/zh/ga/product-overview/what-is-global-accelerator)。
+全球加速 GA 依托阿里云 BGP 带宽与全球传输网络就近接入、跨地域部署，降低时延、抖动和丢包。标准型支持 EIP、Anycast EIP、CNAME 接入和 TCP/UDP/HTTP/HTTPS；基础型用于三层点到点加速。见[什么是全球加速](https://help.aliyun.com/zh/ga/product-overview/what-is-global-accelerator)。
 
 ## 相关知识
 
@@ -18,7 +18,7 @@
 
 ## 核心选型与边界
 
-- 先选定 ROS 或 Terraform，按[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)核对 Schema、资源链与参数纪律，再查地域、线路、资格与已有资源。
+- 先选定 ROS 或 Terraform，按[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)核对 Schema 与资源链，再查地域、线路、资格与已有资源。
 - Anycast、自定义路由、WAF、跨境线路、高防、大规格、特定 ISP 等受限能力先确认地域、账号资格与产品约束，不默认启用；证书、已有资源 ID、源站地址由用户提供或取自真实 API 结果。
 
 ### 实例与付费模式
@@ -31,17 +31,17 @@
 | 流量长期稳定、按固定带宽付费 | 标准型包年包月，创建并绑定基础带宽包 |
 | 三层点到点、自定义协议、源站主动访问公网，单加速区域对应单终端节点组 | 基础型 |
 
-付费字段映射见[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)；基础型 Terraform 用 `payment_type`，不得生成 `charge_type`。不得因成本静默降级为基础型；付费模式创建后不得静默切换。
+付费字段映射见[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)；基础型 Terraform 用 `payment_type`，不得生成 `charge_type`。不得因成本静默降级为基础型或创建后静默切换付费模式。
 
 ### 基础带宽包与实例绑定
 
-`ALIYUN::GA::BandwidthPackageAcceleratorAddition` 只绑定带宽包与 GA 实例，不创建两者；`BandwidthPackageId`、`AcceleratorId` 必填且不可更新。换任一 ID 按替换评估。见[绑定专题](knowledge://clouds/aliyun/products/ga/bandwidth-package-accelerator-binding.md)。
+`ALIYUN::GA::BandwidthPackage` 创建带宽包；`ALIYUN::GA::BandwidthPackageAcceleratorAddition` 只绑定包与实例，不创建两者；两项 ID 必填、不可更新，换 ID 评估替换。见[绑定专题](knowledge://clouds/aliyun/products/ga/bandwidth-package-accelerator-binding.md)。
 
 ## 接入、路由与资源关系
 
 ### EIP、Anycast 与基础型加速 IP
 
-- `ALIYUN::GA::IpSets` 为已有标准型实例创建 EIP 加速地域，按客户端地域选入口、配带宽，依赖 `AcceleratorId`；数量、带宽、线路资格与不可更新字段见[加速地域专题](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)。
+- `ALIYUN::GA::IpSets` 为标准型实例创建或配置 EIP 加速地域，按客户端地域选入口，依赖 `AcceleratorId`；按完整目标规划，非增量追加。接管先盘点、按授权定清单，未授权项保持原值，预览确认替换后核对返回。见[加速地域专题](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)。
 - Anycast 适合海外多地域统一入口 IP，不配置独立加速地域；Schema 未返回 Anycast 属性时说明限制并改用受支持方案，不编造 `ip_set_config`、`access_mode` 等字段。
 - **基础型新增加速 IP**：基础型实例与加速地域已存在且只新增加速 IP 时选 `ALIYUN::GA::BasicAccelerateIp`；只创建加速 IP，不创建实例或加速地域，不用标准型 `IpSets` 代替。两类 ID、不可更新、返回与换绑见[基础型加速 IP 专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)。
 - **基础型绑定加速 IP 与终端节点**：实例、加速 IP 与终端节点均已存在而需创建或迁移绑定时选 `ALIYUN::GA::BasicAcceleratorIpEndpointRelation`；只建绑定，不创建三者。三项 ID 必填且不可更新；现状、导入与换 ID 评估见[绑定迁移专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)。
@@ -66,7 +66,7 @@
 
 ### `ALIYUN::GA::EndpointGroup` 与 `ALIYUN::GA::EndpointGroups`
 
-二者为智能路由配置终端节点组，依赖 GA 实例和监听，地域应与源站一致；单组用 `ALIYUN::GA::EndpointGroup`，协议允许批量时用 `ALIYUN::GA::EndpointGroups`。`EndpointGroups` 的实例与监听 ID 必填，组配置 1–10 项且每项必填地域，属性不可更新，用 `Fn::GetAtt` 取 `EndpointGroupIds`。**HTTP/HTTPS 监听每次仅支持创建一个终端节点组**，多组列表不能作为该协议下的一次批量提交；创建前先核对监听协议与本次目标组数。见[批量创建条件与排查](knowledge://clouds/aliyun/products/ga/batch-endpoint-groups-creation.md)与[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)。
+二者为智能路由配置终端节点组，依赖 GA 实例和监听，地域应与源站一致；单组用 `ALIYUN::GA::EndpointGroup`，协议允许批量时用 `ALIYUN::GA::EndpointGroups`。`EndpointGroups` 的实例与监听 ID 必填，组配置 1–10 项且每项必填地域，属性不可更新，用 `Fn::GetAtt` 取 `EndpointGroupIds`。**HTTP/HTTPS 监听每次仅支持创建一个终端节点组**；创建前先核对监听协议与本次目标组数。见[批量创建条件与排查](knowledge://clouds/aliyun/products/ga/batch-endpoint-groups-creation.md)与[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)。
 
 ### 终端节点组日志库关联
 
