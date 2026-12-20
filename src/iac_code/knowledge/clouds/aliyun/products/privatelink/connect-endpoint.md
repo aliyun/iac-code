@@ -4,19 +4,30 @@
 
 ## 何时采用与依赖
 
-从自己的 VPC（或经打通的本地数据中心）私网访问其他 VPC 发布的服务、不想走公网时，创建 `ALIYUN::PrivateLink::VpcEndpoint`。系统在所选交换机中生成 ENI，客户端经终端节点私网地址/域名访问服务。依赖：使用方已有 VPC（`Properties.VpcId` 必填，不允许更新）、目标可用区内属于该 VPC 的交换机、控制 ENI 流量的安全组，以及提供方的服务 ID 或服务名称；跨账号时提供方须先授权本账号（见主入口）。提供方侧配置见[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)。字段与返回值以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpoint)为准。
+从自己的 VPC（或经打通的本地数据中心）私网访问其他 VPC 发布的服务或已集成私网连接的阿里云服务、不想走公网时，创建 `ALIYUN::PrivateLink::VpcEndpoint`。系统在所选交换机中生成 ENI，客户端经终端节点私网地址/域名访问服务。依赖：使用方已有 VPC（`Properties.VpcId` 必填，不允许更新）、目标可用区内属于该 VPC 的交换机、控制 ENI 流量的安全组，以及提供方的服务 ID 或服务名称；跨账号时提供方须先授权本账号（见主入口）。提供方侧配置见[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)。字段与返回值以[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-privatelink-vpcendpoint)为准。
 
 ## 接入目标：ServiceId 还是 ServiceName
 
-- `Properties.ServiceId` 与 `Properties.ServiceName` 恰好填写其一（官方 Schema：One of ServiceId and ServiceName is required），不同时填写；两者均不允许更新，更换接入目标需替换资源。按名称接入时使用提供方发布的服务名称，不填服务 ID。
+- `Properties.ServiceId` 与 `Properties.ServiceName` 恰好填写其一（官方 Schema：One of ServiceId and ServiceName is required），不同时填写；两者均不允许更新，更换接入目标需替换资源。按名称接入时，`ServiceName` 既可是共享自建服务场景下提供方发布的服务名称，也可是访问已集成私网连接的阿里云服务时的阿里云服务名称；后者阿里云即提供方，无需自建终端节点服务或挂载后端，场景分流见[为已有服务挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。
 - 同栈发布并接入：`ServiceId` 用 `Fn::GetAtt` 引用提供方的 `ServiceId` 返回值，也可读取 `ServiceName` 建立引用。
 - 跨栈/跨账号：服务 ID 或名称用参数承接；先确认白名单已授权本账号，并明确连接是自动接受还是需人工审批（见[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)）。
 
 最短局部示例：`"ServiceId": { "Fn::GetAtt": ["<EndpointServiceLogicalId>", "ServiceId"] }`。
 
+## 访问阿里云服务：终端节点形态与访问控制
+
+目标是已集成私网连接的阿里云服务时，阿里云即服务提供方：使用方在自己的 VPC 创建终端节点并指定阿里云服务名称即可，不需要提供方发布终端节点服务，也不需要挂载负载均衡后端（场景分流见[为已有服务挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)）。本地数据中心客户端可先经组网产品与 VPC 建立网络连接，再经该终端节点访问云服务。访问控制手段随终端节点形态变化（[什么是私网连接](https://help.aliyun.com/zh/privatelink/what-is-a-private-network-connection)）：
+
+- 接口终端节点：可选设置终端节点策略与安全组，控制哪些客户端资源能经该终端节点访问阿里云服务。
+- 反向终端节点：可选设置安全组，控制阿里云服务可访问的客户端资源范围。
+- 网关型负载均衡终端节点 GWLBe：通过自定义 VPC 路由策略，控制哪些客户端资源能经 GWLBe 访问阿里云服务。
+- 网关终端节点：**不依赖 PrivateLink**，仅支持访问有限的阿里云服务，创建时可选配置终端节点策略；它不经本产品的终端节点服务与挂载链路实现，也不要用本产品的 ROS 资源声明它，支持的云服务与配置方式按对应官方文档核对。
+
+上述形态名称是产品侧说法，不是 `EndpointType` 的取值，本页不推断各形态对应的 ROS 类型与完整枚举。可接入的云服务、服务名称与地域支持以官方[集成私网连接的阿里云服务](https://help.aliyun.com/zh/privatelink/aliyun-services-that-integrate-with-privatelink)清单核对，不据本页推断清单内容。
+
 ## 可用区、交换机与 IP
 
-- `Properties.Zone` 是对象列表（最多 10 个可用区，可更新），每项含 `ZoneId`、`VSwitchId`，可选 `Ip`；不得展平为字符串。交换机须属于 `VpcId` 指定的 VPC 且位于该项 `ZoneId` 对应可用区，交付前静态核对归属一致性。
+- `Properties.Zone` 是对象列表（最多 10 个可用区，可更新），每项含 `ZoneId`、`VSwitchId`，可选 `Ip`；不得展平为字符串。交换机须属于 `VpcId` 指定的 VPC 且位于该项 `ZoneId` 对应可用区，静态核对归属一致性。
 - 可用区按主入口的交集约束选择。高可用建议至少选择 2 个可用区下的交换机，并用终端节点域名访问服务：阿里云提供全托管可用性探测，实时探测各可用区 ENI IP，异常时删除解析记录、恢复后自动加回，实现故障切换（[共享您的服务](https://help.aliyun.com/zh/privatelink/share-your-service/)）。
 - `Zone[].Ip`：如指定，必须是该交换机内可用的私网地址，不允许使用交换机的系统保留地址；不指定则由系统默认分配（[共享您的服务](https://help.aliyun.com/zh/privatelink/share-your-service/)）。
 - `Properties.ZonePrivateIpAddressCount`：每可用区 ENI 可用私网 IP 数量，官方说明取 1，不允许更新。
