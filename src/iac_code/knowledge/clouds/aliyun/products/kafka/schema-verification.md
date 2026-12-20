@@ -2,18 +2,19 @@
 
 返回[消息队列Kafka版产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)。
 
-何时采用：产品入口与专题未覆盖某字段、资料标注截断或未给出、需要确认字段属于创建资源还是只读数据源时，按本页核对官方 schema。适用于 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）、`DATASOURCE::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）与 `DATASOURCE::KAFKA::Topics`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-topics)）。
+何时采用：产品入口与专题未覆盖某字段、资料标注截断或未给出、需要确认字段属于创建资源还是只读数据源时，按本页核对官方 schema。适用于 `ALIYUN::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)）、`ALIYUN::KAFKA::ConsumerGroup`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-consumergroup)）、`DATASOURCE::KAFKA::Instance`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）与 `DATASOURCE::KAFKA::Topics`（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-topics)）。
 
 ## 官方查询优先级
 
 1. 先按[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)的资源选择与常用判断定位对应专题；入口与专题已覆盖且无疑问的约束直接采用。
-2. 未覆盖、标注截断或需要精确 schema 时，用 ROS/GetResourceType 查询，Type 分别取 `ALIYUN::KAFKA::Instance`、`DATASOURCE::KAFKA::Instance`、`DATASOURCE::KAFKA::Topics`，以返回的属性定义确认必填性、枚举、类型与嵌套层级。
+2. 未覆盖、标注截断或需要精确 schema 时，用 ROS/GetResourceType 查询，Type 分别取 `ALIYUN::KAFKA::Instance`、`ALIYUN::KAFKA::ConsumerGroup`、`DATASOURCE::KAFKA::Instance`、`DATASOURCE::KAFKA::Topics`，以返回的属性定义确认必填性、枚举、类型与嵌套层级。
 3. 概念、计费与规格上限问题再查官方帮助文档，如[实例版本说明](https://help.aliyun.com/zh/apsaramq-for-kafka/cloud-message-queue-for-kafka/product-overview/instance-editions)。
 4. ROS 属性语义与层级以 ROS 资源文档为准，不凭字段名或 Kafka OpenAPI/SDK 参数推断。
 
 ## 字段归属边界
 
 - `ALIYUN::KAFKA::Instance` 的属性用于创建或更新实例；`DATASOURCE::KAFKA::Instance` 的 `InstanceId` 用于定位已有实例，返回值用于读取实例当前信息。两类资源的输入表与输出表不能互相搬用。
+- `ALIYUN::KAFKA::ConsumerGroup` 的 `InstanceId`、`ConsumerId`、`Tags` 是输入字段，`ConsumerId`（Group ID）与 `Arn` 是 `Fn::GetAtt` 返回属性；不要把类型名 `ConsumerGroup` 当属性名，也不要用不存在的 `ConsumerGroupId` 当输出名。标签条件及 `Key`、`Value` 不可更新边界见[管理 Kafka 消费组标签与变更边界](knowledge://clouds/aliyun/products/kafka/kafka-manage-consumer-group-tags.md)，不要与实例或数据源字段表互搬。
 - `DATASOURCE::KAFKA::Topics` 的 `InstanceId` 与 `Topic` 是必填定位输入；`PartitionNum`、`LocalTopic`、`CompactTopic` 等属于 `Topics` 返回列表的信息，不是该数据源输入。Topic 查询条件、刷新与字段归属见[核对已有 Topic 分区与存储引擎](knowledge://clouds/aliyun/products/kafka/kafka-query-topics.md)。
 - `RefreshOptions` 只属于数据源，不是实例资源属性；常用刷新结论见[产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)，完整排查顺序与接入点、网络位置、配置类输出的拼写差异见[查询已有实例与获取接入点](knowledge://clouds/aliyun/products/kafka/kafka-query-instance.md)。
 
@@ -42,5 +43,5 @@
 
 ## 易错边界
 
-- 摘要或示例只给出部分取值时，称为常见示例，不能当作完整枚举或校验白名单；完整定义以[实例资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)、[实例数据源资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)与[Topic 数据源资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-topics)为准。
+- 摘要或示例只给出部分取值时，称为常见示例，不能当作完整枚举或校验白名单；完整定义以[实例资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-instance#concept-2019048)、[消费组资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-kafka-consumergroup)、[实例数据源资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)与[Topic 数据源资源文档](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-topics)为准。
 - 资料缺口未确认前，不要把猜测写成约束，也不要把官方已给出的定义继续列为缺口。
