@@ -2,7 +2,7 @@
 
 返回[消息队列Kafka版产品入口](knowledge://clouds/aliyun/products/kafka/kafka.md)。
 
-何时采用：复用栈外已有 Kafka 实例，或在创建实例后读取其属性（尤其是网络位置信息）时，声明 `DATASOURCE::KAFKA::Instance` 作只读查询（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）；随栈新建实例见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)。
+何时采用：复用栈外已有 Kafka 实例，或在创建实例后读取其属性（尤其是网络位置信息）时，声明 `DATASOURCE::KAFKA::Instance` 作只读查询（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-kafka-instance)）；随栈新建实例见[创建与选型 Kafka 实例](knowledge://clouds/aliyun/products/kafka/kafka-create-instance.md)。查询指定 Topic 的分区数与存储引擎见[核对已有 Topic 分区与存储引擎](knowledge://clouds/aliyun/products/kafka/kafka-query-topics.md)。
 
 ## 复用已有实例与同栈创建的选择
 
@@ -57,7 +57,7 @@
   ```
 
 - `OrderId`（订单 ID）仅在实例资源输出中，数据源侧没有；同栈创建时取订单号直接用实例资源。
-- 数据源没有 `PartitionNum`、`ServerlessConfig` 输出；`TopicNumLimit` 是 Topic 数量上限而非分区数。
+- 数据源没有 `PartitionNum`、`ServerlessConfig` 输出；`TopicNumLimit` 是 Topic 数量上限而非分区数。核对 Topic 级分区数与存储引擎改用 `DATASOURCE::KAFKA::Topics`，见[核对已有 Topic 分区与存储引擎](knowledge://clouds/aliyun/products/kafka/kafka-query-topics.md)。
 
 ## 接入点选择
 
@@ -66,4 +66,4 @@
 
 ## 易错边界
 
-接入点大小写差异见上表；输出字段须可追溯到上方官方列表，列表内字段直接采用，不为复核再开 schema 专题或在线核验。仅列表外字段按[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)查官方文档或 ROS/GetResourceType，不凭记忆杜撰。
+接入点大小写差异见上表；输出字段须与上方官方列表逐字一致，列表内字段直接采用。仅列表外字段按[Kafka ROS schema 与字段边界核对](knowledge://clouds/aliyun/products/kafka/schema-verification.md)查官方文档或 ROS/GetResourceType，不凭记忆杜撰。
