@@ -23,7 +23,7 @@
 1. 核对实际实例：以 WAF 控制台实例信息与日志设置核实存量实例实际的保留时长、容量与采集状态；模板中的 `LogTime`、`LogStorage`、`WafLog` 是购买时声明，不等于实例当前状态，本资源 `Fn::GetAtt` 输出也不含日志状态。
 2. 核对业务保留要求：确认业务实际需要的保留天数（是否仍为 180/360 或另有合规要求），以及历史日志是否须继续可查。
 3. 核对目标版当前配置：查 WAF 3.0 目标实例或方案的当前日志保留配置与可配置范围。所引 WAF3 官方摘录仅见 `LogService`、`LogStorage` 等日志属性，未见保留时长属性；目标版保留能力与历史日志是否随迁移保留均未确认，不推断。未核实项用 WAF3 控制台日志设置、[WAF3 官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)、WAF 官方日志文档、官方支持或 ROS `GetResourceType`（`ResourceType` 传 `ALIYUN::WAF3::Instance`）核对。
-4. 均确认后再规划迁移与实例处置：涉及承载生产域名的栈更新、移除资源或删栈，先按[WAF 3.0 实例复用与栈生命周期](knowledge://clouds/aliyun/products/waf/waf-instance-reuse.md)「保护生产实例」用更改集预览确认实例资源动作；换实例后按域名采集与实例 ID 引用需重建并核对，切换顺序见[按域名开启 WAF 日志采集](knowledge://clouds/aliyun/products/waf/waf-domain-logging.md)「换实例迁移」。
+4. 均确认后再规划迁移与实例处置：涉及承载生产域名的栈更新、移除资源或删栈，先按[WAF 3.0 实例复用与栈生命周期](knowledge://clouds/aliyun/products/waf/waf-instance-reuse.md)「保护生产实例」用更改集预览确认实例资源动作；换实例后按域名采集与实例 ID 引用需重建并核对，切换顺序见[按域名开启 WAF 日志采集](knowledge://clouds/aliyun/products/waf/waf-domain-logging.md)顶部「最短决策序」。
 
 ## 易错边界
 
