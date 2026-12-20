@@ -63,7 +63,7 @@
 
 ## DATASOURCE::ECI::ImageCaches：批量定位
 
-筛选路径、名称精确/包含取舍与 `ContainerGroupId` 边界见[镜像缓存批量查询筛选](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)；栈更新重查与 `Limit` 截断见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。本页只保留单复数差异：
+筛选路径、名称精确/包含取舍、`ContainerGroupId` 边界与两列表关联规则见[镜像缓存批量查询筛选](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)；栈更新重查与 `Limit` 截断见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。本页只保留单复数差异：
 
 - 批量列表项含 `ImageCacheId`、`ImageCacheName`、`SnapshotId`、`Progress`、`ContainerGroupId`、`ResourceGroupId`、`ExpireDateTime`、`Images`（镜像列表）、`Events`（拉取镜像事件）；顶层输出见产品入口。
 - `CreateTime`、`EliminationStrategy`、`FlashSnapshotId`、`ImageCacheSize`、`ImageCacheTags` 是单数查询返回字段，复数列表项不含；需要这些详情时用单数查询。两类属性与返回清单不能互相套用（[批量官方定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)、[单数官方定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)）。

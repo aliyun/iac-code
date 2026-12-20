@@ -4,14 +4,14 @@
 
 ## 何时用本页
 
-已拿到 `ImageCacheId`（栈内或栈外），但制作进度长期不到完成、复用前不确定是否可用，或查询成功但下游仍拉取缓慢/启动失败时，用本页判断“卡在哪一环、下一步做什么”。选型、条件化复用与刷新策略见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，创建前提与变更边界见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。无缓存先按创建前提新建；ID 不确定先用 `DATASOURCE::ECI::ImageCaches` 筛选。
+已拿到 `ImageCacheId`，制作停滞、复用前不确定可用，或查询成功但下游拉取慢/启动失败时用本页。选型、条件复用与刷新见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，创建前提与变更见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。无缓存先按前提新建；ID 不确定先用 `DATASOURCE::ECI::ImageCaches` 筛选。
 
 ## 先取当前值，再下判断
 
 1. **确认查询目标就是待判断的那份缓存**：同栈用 `Fn::GetAtt` 指向创建资源的 `ImageCacheId`，栈外由调用方传入真实 ID；判断新缓存时不要让查询仍指向旧缓存。
 2. **读当前返回**：用 `DATASOURCE::ECI::ImageCache` 取 `Progress`、`Events`、`SnapshotId`、`FlashSnapshotId`、`ExpireDateTime`、`EliminationStrategy`，必要时加 `Images`、`ImageCacheSize`（[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecache)）。
-3. **必须是当前查询结果**：`RefreshOptions` 默认 `Never`，栈更新不会重查；`Always` 也只在栈更新时刷新，不是轮询或等待机制。`Progress` 是查询时点值，旧进度与旧到期时间不能当作现状。隐式依赖只保证查询在创建之后执行，数据源不会等待 `Progress` 到 `100%`：创建后紧接着查到未完成进度是正常现象，单次未完成不是故障，持续观察用控制台或 [DescribeImageCaches](https://www.alibabacloud.com/help/zh/eci/developer-reference/api-eci-2018-08-08-describeimagecaches) 按同一 ID 重查，不为取进度反复更新栈。官方摘录未给出统一停滞时限，不臆造超时。
-4. **判据字段只在单缓存查询里齐全**：复数 `ImageCaches` 列表项不含完整判据字段，只用于筛候选 ID，每个候选仍须单查后按本页判断（单复数差异见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)）。
+3. **必须是当前查询结果**：`RefreshOptions` 默认 `Never`，栈更新不会重查；`Always` 也只在栈更新时刷新，不是轮询或等待机制。`Progress` 是查询时点值，旧进度与旧到期时间不能当作现状。隐式依赖只保证查询在创建之后执行，不等待 `Progress` 到 `100%`；创建后立即查到未完成属正常，单次未完成不是故障，持续观察用控制台或 [DescribeImageCaches](https://www.alibabacloud.com/help/zh/eci/developer-reference/api-eci-2018-08-08-describeimagecaches) 按同一 ID 重查，不为取进度反复更新栈。官方摘录未给出统一停滞时限，不臆造超时。
+4. **批量只筛候选，关联按项内 ID**：复数 `ImageCaches` 列表项不含完整判据字段，候选仍须单查后按本页判断。同时输出 `ImageCacheIds` 与 `ImageCaches` 时，不得按下标拼接判断某缓存的进度或到期：顺序对应未获官方证实，按详情项内 `ImageCacheId` 关联或对该 ID 单查（判据见[批量筛选](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)）。
 
 ## 分清三件事：查询成功 ≠ 制作完成 ≠ 可复用
 
@@ -67,14 +67,14 @@
 - **反复刷新或反复更新栈**：只重新读取结果，不推进制作、不续期、不重建缓存。
 - **查询成功、已有缓存 ID、字段存在**：只证明记录存在，不证明制作完成或可复用。
 - **原地改配置**：创建资源正文所列属性均不允许更新；公网出口与凭证须另建修正。容量等扩展属性先核 schema，不假定可原地扩容；刷新不能修复。
-- **先切换后确认**：按“另建 → 确认完成 → 切换引用 → 处置旧缓存”执行，且另建与切换分两次变更；同一次栈更新里既新增缓存又把下游指向它，不等于“先完成再切换”。新缓存未确认完成就切换会指向不可用缓存，完整顺序与生效边界见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。
+- **先切换后确认**：按“另建 → 确认完成 → 切换引用 → 处置旧缓存”分两次变更执行；同一次栈更新既新增缓存又把下游指向它，不等于“先完成再切换”，未确认完成就切换会指向不可用缓存。完整顺序与生效边界见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。
 - **删除制作中的中转实例、云盘或快照来“重置”缓存**：会导致创建失败或缓存失效。
 - **用 `Status` 作 `Fn::GetAtt` 目标**：OpenAPI 侧以 `Status=Ready` 表示可用，但 `Status` 不在该数据源已确认返回清单内，不能作为 `Fn::GetAtt` 目标。
 - **据 OpenAPI 参数名推断 ROS 可配属性**：创建资源的官方属性摘要未列出淘汰策略与极速开关，需要这些能力时按官方资源定义或实时 schema 核实，不推断。
 
 ## 与模板侧错误的区分
 
-报错若发生在参数或属性层面，先分清是模板问题还是缓存状态问题：数据源输入只有 `ImageCacheId`（必填）与 `RefreshOptions`（可选），输出只能取该类型返回清单内的属性，创建资源已确认输出仅 `ImageCacheId`。外部输入的必填表达、参数字段取舍与 `Fn::GetAtt` 取值见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，创建侧属性与生效边界见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)；确认模板无误后再回到上文按缓存状态分诊。
+报错若发生在参数或属性层面，先分清是模板问题还是缓存状态问题：单数数据源输入只有 `ImageCacheId`（必填）与 `RefreshOptions`（可选）；复数 `ImageCaches` 六项全可选，输出只能取各自返回清单内的属性，创建资源已确认输出仅 `ImageCacheId`。外部输入的必填表达、参数字段取舍与 `Fn::GetAtt` 取值见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)，创建侧属性与生效边界见[创建并预热镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-create.md)；确认模板无误后再回到上文按缓存状态分诊。
 
 ## 核实入口
 

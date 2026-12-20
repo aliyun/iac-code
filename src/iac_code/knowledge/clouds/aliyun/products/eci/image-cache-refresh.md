@@ -31,7 +31,7 @@
 适用场景：本次 `DATASOURCE::ECI::ImageCaches` 查询已按目标条件执行，返回条数达到 `Limit`。官方定义将 `Limit` 说明为查询结果条数上限，所列顶层返回为 `ImageCacheIds` 与 `ImageCaches` 列表；该摘录未见总数或分页字段（[官方批量数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-eci-imagecaches)）。
 
 - 达到 `Limit` 不能确认候选已穷尽；目标缓存未出现不能单独证明不存在，不能据此直接新建。
-- 官方摘录未给出 `Limit` 默认值、取值范围、排序或分页协议，不要虚构翻页参数或“还有下一页”判据；需要精确边界时查官方定义或实时 schema。
+- 官方摘录未给出 `Limit` 默认值、取值范围、排序或分页协议，不要虚构翻页参数或“还有下一页”判据；正文释义为“查询结果条数上限”，而 `GetResourceType` 属性摘要的描述文案写作 “Number of pages”，该文案差异不构成翻页能力证据，也不据此推断页大小；需要精确边界时查官方定义或实时 schema。
 - 继续用已支持的 `ImageCacheName`、`ResourceGroupId`、`SnapshotId`、`ImageCacheId` 收窄定位；名称匹配语义未证实，精确/包含取舍见[镜像缓存批量查询筛选](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)。对候选再逐个用 `DATASOURCE::ECI::ImageCache` 查 `Images`、`Progress`、`ExpireDateTime` 等完整判据。若仍无合格候选，可按创建前提评估新建，但决策依据是业务需要与创建前提，不是“目标不存在”已获证明。
 - 需要在栈更新时重新执行同一筛选时设置 `Always`；重查不改变 `Limit` 的截断边界，也不能代替更精确的条件定位。
 
