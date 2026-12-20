@@ -7,11 +7,12 @@
 - [可用性查询](knowledge://clouds/aliyun/products/redis/availability.md)：部署或扩容前核对目标地域与可用区的规格库存与售卖限制。
 - [申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)：`ALIYUN::REDIS::Connection` 的资源依赖、不可更新项、重复申请限制与变更路径。
 - [审计日志配置迁移核对](knowledge://clouds/aliyun/products/redis/audit-log-migration.md)：`ALIYUN::REDIS::AuditLogConfig` 纳管既有审计保留天数时的写入语义、地域共享约束、迁移前核对步骤，以及审计能力、成本与性能影响。
+- [IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)：`ALIYUN::REDIS::Whitelist` 的资源依赖、更新边界、默认分组、`hidden` 分组排查、只读查询核对、返回值与参数类型。
 
 ## 资料查询顺序
 
 - 已知 ROS 类型时先读上方「相关知识」对应专题：必填项、取值范围、更新边界与返回值已按官方资源文档核对，常规模板填写据此即可。
-- 需要完整属性表或可运行示例时再打开对应官方 ROS 资源文档；仍有缺口按单个资源类型查 ROS [`GetResourceType`](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)（`ResourceType` 传 `ALIYUN::REDIS::AuditLogConfig` 或 `ALIYUN::REDIS::Connection`）的当前 schema，不要拉取整份产品元数据，也不要凭记忆补约束或把截断摘录当完整枚举。
+- 需要完整属性表或可运行示例时再打开对应官方 ROS 资源文档；仍有缺口按单个资源类型查 ROS [`GetResourceType`](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)（`ResourceType` 传 `ALIYUN::REDIS::Whitelist`、`ALIYUN::REDIS::AuditLogConfig` 或 `ALIYUN::REDIS::Connection`）的当前 schema，不要拉取整份产品元数据，也不要凭记忆补约束或把截断摘录当完整枚举。
 - 知识库与官方 schema 口径冲突时，以官方资源定义为准。
 
 ## 版本选择
@@ -56,9 +57,13 @@
 ## 网络配置
 
 - 生产环境：仅开放内网访问，禁止公网直连
-- 安全 IP 白名单：限制为应用服务器网段
+- 安全 IP 白名单：限制为应用服务器网段；用模板纳管或调整来源网段时见下文「IP 白名单」
 - SSL/TLS：敏感数据场景开启传输加密
 - 确需公网（外部联调、数据迁移）时，用 `ALIYUN::REDIS::Connection` 为已有实例显式申请地址：创建实例不自带公网地址，该资源也不接管实例已有的公网地址。地址前缀、关联实例与连接类型必填且创建后不允许更新，仅服务端口可原地调整；改前缀、换实例或改连接类型须按[申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)的变更路径规划，并同步收紧白名单。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-connection)
+
+## IP 白名单
+
+`ALIYUN::REDIS::Whitelist` 为已有实例设置来源 IP 白名单，依赖已存在的实例，不创建实例；一个资源只管理一个分组，多个分组分别声明。实例 ID、分组名与分组属性创建后不可更新，只有 IP 列表可更新。未填分组名时作用于默认分组 `default`，属性为 `hidden` 的分组在控制台不显示。把既有分组纳入模板、调整来源网段或排查控制台看不到分组前，先按[IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)核对分组现状与变更路径。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-whitelist)
 
 ## 持久化配置
 
