@@ -1,6 +1,6 @@
 # 为 AnalyticDB 集群创建数据库账号
 
-本页是 [云原生数据仓库 AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号操作专题，覆盖 `ALIYUN::ADB::Account`（数仓版 MySQL 集群）与 `ALIYUN::ADBLake::Account`（湖仓版集群）。是否适用于目标引擎先确认：产品级生态兼容不等于本页账号资源可跨引擎使用，判定见[确认 AnalyticDB 账号适用边界](knowledge://clouds/aliyun/products/adb/adb-account-scope.md)。必填集合与可用 `Fn::GetAtt` 输出见主入口核心选型；集群依赖与输入边界见[关联 AnalyticDB 集群与账号依赖](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)；账号创建后需要与湖仓资源组关联时，绑定是独立资源，判定见[为 AnalyticDB 湖仓账号绑定资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。其他部署模式的条件必选项依对应资源定义核对，不凭摘录推断完整约束。
+本页是 [云原生数据仓库 AnalyticDB MySQL 版产品入口](knowledge://clouds/aliyun/products/adb/adb.md) 的账号操作专题，覆盖 `ALIYUN::ADB::Account`（数仓版 MySQL 集群）与 `ALIYUN::ADBLake::Account`（湖仓版集群）。是否适用于目标引擎先确认：产品级生态兼容不等于本页账号资源可跨引擎使用，判定见[确认 AnalyticDB 账号适用边界](knowledge://clouds/aliyun/products/adb/adb-account-scope.md)。字段、必填集合与 `Fn::GetAtt` 输出见本页；集群依赖与输入边界见[关联 AnalyticDB 集群与账号依赖](knowledge://clouds/aliyun/products/adb/adb-cluster-binding.md)；账号创建后需要与湖仓资源组关联时，绑定是独立资源，判定见[为 AnalyticDB 湖仓账号绑定资源组](knowledge://clouds/aliyun/products/adb/adb-resource-group-account-binding.md)。其他部署模式的条件必选项依对应资源定义核对，不凭摘录推断完整约束。
 
 ## 普通账号还是高权限账号
 
@@ -41,4 +41,4 @@
 
 - `AccountDescription`（两类资源均可选）不能以 `http://` 或 `https://` 开头，最长 256 字符。
 - 允许更新集合按资源类型不同；逐项允许更新矩阵、最小差异保留与逐项核对、替换影响、恢复清单与两条迁移路径见[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)。
-- 可用 `Fn::GetAtt` 输出清单见主入口核心选型。需要集群 ID 或账号类型值时，引用集群 ID 参数或已声明的集群资源。输出最短形如 `{"Fn::GetAtt": ["<账号资源逻辑ID>", "AccountName"]}`，两类资源均可取该属性。两类资源 `Ref` 的返回值未在已核实来源中覆盖，需要时查官方资源文档，不按属性名推断。
+- 已核实 `Fn::GetAtt` 输出：数仓版 `AccountName`、`AccountType`、`DBClusterId`；湖仓版 `AccountName`（[数仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account#concept-0fd0543)、[湖仓版 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。需要集群 ID 或账号类型值时，引用集群 ID 参数或已声明的集群资源。输出最短形如 `{"Fn::GetAtt": ["<账号资源逻辑ID>", "AccountName"]}`，两类资源均可取该属性。两类资源 `Ref` 的返回值未在已核实来源中覆盖，需要时查官方资源文档，不按属性名推断。

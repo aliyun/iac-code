@@ -17,13 +17,13 @@
 
 ## 敏感输入与缺失约束
 
-- 密码属敏感输入，应经参数传入并避免硬编码或回显；账号名与密码取值规则见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)。调用方要求「必填」「无默认值」参数时，用不写 `Default` 表达：官方参数属性说明写明，创建资源栈时未传入指定值且无默认值即报错。`Required` 虽描述为「设定参数是否必填」，但同一官方说明指出它仅在前端体现效果、不影响参数的验证，不是必填开关；调用方说「必填参数」不等于点名 `Required` 字段，未逐字要求或既有模板未包含时不要补写 `Required: true`（[ROS 参数属性说明](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- 密码属敏感输入，应经参数传入并避免硬编码或回显，参数可用 `NoEcho: true`；账号名与密码取值规则见[为 AnalyticDB 集群创建数据库账号](knowledge://clouds/aliyun/products/adb/adb-account.md)。调用方要求「必填」「无默认值」参数时，用不写 `Default` 表达：官方参数属性说明写明，创建资源栈时未传入指定值且无默认值即报错。`Required` 虽描述为「设定参数是否必填」，但同一官方说明指出它仅在前端体现效果、不影响参数的验证，不是必填开关；调用方说「必填参数」不等于点名 `Required` 字段，未逐字要求或既有模板未包含时不要补写 `Required: true`（[ROS 参数属性说明](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 - 必填性、枚举、长度与字符约束在官方 schema 或产品文档中未覆盖时，不凭记忆或跨资源类比补齐；查询入口见目标资源 schema（[数仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adb-account)、[湖仓版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-adblake-account)）。
 - 集群资源自身的网络、规格、计费与可用区选择不在本页范围，用前查对应官方产品文档。
 
 ## 易错边界
 
-- 跨版本类比字段、必填性或输出：对照主入口核心选型与[账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)，不凭名称相近补字段。
+- 跨版本类比字段、必填性或输出：对照[账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)与目标资源官方 schema，不凭名称相近补字段。
 - 用账号资源代替集群资源，或假定创建账号会顺带创建集群。
 - 把换集群当成改 `DBClusterId` 的原地更新：会触发账号替换，存量业务迁移保护见[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)。
 

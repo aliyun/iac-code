@@ -11,7 +11,7 @@
 
 ## 三类输入怎么判定
 
-- **MySQL 数仓或湖仓已有集群建账号**：可沿用本页覆盖的两类资源——先确认 `DBClusterId` 指向数仓版或湖仓版集群，再分别使用 `ALIYUN::ADB::Account` 或 `ALIYUN::ADBLake::Account`，并按目标集群填写湖仓版必填的 `Engine`。两类资源的必填集合与可用 `Fn::GetAtt` 输出不同（清单见主入口核心选型），不能从数仓版模板删除/补字段后直接复用；跨形态迁移还须改用匹配的资源类型，并按[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)保护存量授权与连接。
+- **MySQL 数仓或湖仓已有集群建账号**：可沿用本页覆盖的两类资源——先确认 `DBClusterId` 指向数仓版或湖仓版集群，再分别使用 `ALIYUN::ADB::Account` 或 `ALIYUN::ADBLake::Account`，并按目标集群填写湖仓版必填的 `Engine`。两类资源的必填集合与可用 `Fn::GetAtt` 输出不同（清单见[账号专题](knowledge://clouds/aliyun/products/adb/adb-account.md)），不能从数仓版模板删除/补字段后直接复用；跨形态迁移还须改用匹配的资源类型，并按[变更 AnalyticDB 账号配置与换集群迁移](knowledge://clouds/aliyun/products/adb/adb-account-change.md)保护存量授权与连接。
 - **PostgreSQL 兼容分析需求**：AnalyticDB for PostgreSQL 有自己的用户体系，官方文档说明连接数据库、操作数据库对象前需先创建数据库用户，并区分高权限用户与普通用户（[创建和管理用户](https://help.aliyun.com/zh/analyticdb/analyticdb-for-postgresql/user-guide/create-and-manage-users)）。不要因产品总览提到 PostgreSQL 兼容，就把 `ALIYUN::ADB::Account` 或 `ALIYUN::ADBLake::Account` 当作 PostgreSQL 版账号资源；先查 PostgreSQL 版对应的官方用户/账号文档或匹配的 ROS 资源。
 - **Spark 作业接入**：AnalyticDB for MySQL 的 Spark 作业前提包含集群产品系列（企业版、基础版或湖仓版）、Job 型资源组与数据库账号；RAM 用户访问时还需创建高权限账号和普通账号，并把 RAM 用户绑定到普通账号（[Notebook 开发 Spark 作业](https://help.aliyun.com/zh/analyticdb/analyticdb-for-mysql/user-guide/notebook-editor)）。若目标仍是本页覆盖的数仓版或湖仓集群，可按对应资源创建登录账号；但账号资源不负责创建 Spark 作业资源组、授权或连接配置，也不要为此虚构 `Spark` 引擎值。
 
