@@ -15,10 +15,10 @@
 
 ## 参数声明字段与必填性表达
 
-- 参数定义字段只使用官方 Parameters 语法支持的字段（如 `Type`、`Default`、`AllowedValues`、`AllowedPattern`、`MaxLength`、`MinLength`、`NoEcho`、`Description`、`Label`、`ConstraintDescription`、`AssociationProperty`，完整清单见 [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)），不要自造官方语法之外的字段。
+- 参数定义字段只使用 [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10) 官方支持的字段，不要自造官方语法之外的字段。
 - 必填性由**不设置 `Default`** 表达：调用方未传值且无默认值时 ROS 报错，因此无默认值的参数在建栈时必须由调用方供值。`Required` 字段仅影响控制台前端展示，官方语法明确「仅在前端体现效果，并不影响参数的验证」；不要用 `Required: true` 代替“无默认值”表达必填。
-- **属性可选 ≠ 输入可省略**：资源定义中属性可选，只说明资源本身不强制该属性；调用方要求某个输入由外部传值时，仍要为该输入建一个不设置 `Default` 的参数并绑定，不能因属性可选而省略，也不要反过来给数据源硬加“必填属性”。属性是否必填看资源定义，参数是否必须由调用方供值看有无 `Default`，两者分别核对。
-- **约束字段是否显式写入**：先确定约束归属的输入，再决定是否写成参数级校验字段——调用方明确指定取值限制或要求建栈前拦截非法值时，用 `AllowedValues`、`AllowedPattern`、`MaxLength` 落在该参数上；调用方要求最小参数声明或未指定取值限制时，不附加未被要求的校验或展示字段（schema 摘要的枚举不构成附加理由），官方属性约束仍是取值边界。「明确指定」指针对该输入给出的具体枚举、字符模式或长度界限；条件式通用写法约定本身不是限制。
+- **属性可选、默认值与输入必填分开看**：资源属性可选或带默认，只说明资源本身不强制该属性、未显式传值时可取默认；调用方要求某个输入由外部传值时，仍要为该输入建一个不设置 `Default` 的参数并绑定，要求沿用默认则直接省略属性。不要给数据源硬加“必填属性”。属性是否必填看资源定义，参数是否必须由调用方供值看有无 `Default`，两者分别核对。
+- **约束字段是否显式写入**：先确定约束归属的输入，再决定是否写成参数级校验字段——调用方明确指定取值限制或要求建栈前拦截非法值时，用 `AllowedValues`、`AllowedPattern`、`MaxLength` 落在该参数上；调用方要求最小参数声明或未指定取值限制时，不附加未被要求的校验或展示字段；资源 schema 的枚举（如 `RefreshOptions` 的 `Always`/`Never`）约束的是属性取值，不是调用方指定的参数限制，不能据此补写 `AllowedValues`，官方属性约束仍是取值边界。「明确指定」指针对该输入给出的具体枚举、字符模式或长度界限；条件式通用写法约定本身不是限制。
 - `Description`、`Label` 等是说明性或前端展示元数据，不参与取值校验；取值约束必须落在 `MaxLength`、`AllowedPattern`、`AllowedValues` 等约束字段，并以所绑定属性的官方约束为准，描述里的格式提示不等于已生效的校验。调用方未要求元数据时保持参数声明最小，不要自行附加描述或展示字段。
 - 参数级校验与资源支持范围分开核对：是否写校验字段属调用方要求层面的判断（`NoEcho` 只遮蔽回显、不是取值限制）；参数 `AllowedValues` 不扩大资源页当前支持用途，指定值超出支持范围时标记需官方确认、不宣称可部署；schema 摘要比资源页更宽或截断时，不把宽枚举/宽模式当作可部署白名单。Secret 的类型、名称与数据格式约束见[SAE 保密字典常见故障与配置排查](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)；刷新策略的取值语义与生效条件见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)，此处不重复。
 
@@ -27,7 +27,7 @@
 约束只加在实际承载该取值的输入上（依据[数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)与[创建资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-namespace#concept-2547422)）：
 
 - 绑定到数据源 `NameSpaceShortId` 的输入：不超过 20 个字符、仅小写英文字母和数字、不带地域前缀；可在参数上用 `MaxLength: 20` 与限定小写字母数字的 `AllowedPattern` 落实。
-- 绑定到完整 `NamespaceId`（创建属性或数据源查询属性）的输入：**不适用**短版 ID 的 20 字符与小写字母数字限制。格式为 `regionId:logicalId` 或 `logicalId`（常见示例，完整规则以官方定义为准）；带地域前缀时应与资源栈地域一致，写法与更新行为见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。创建资源 logicalId 段官方仅明确字符集（小写英文字母或数字），长度上限未见官方声明，不外推数据源的 20 字符限制；未列出的约束按[SAE 资源字段核对与查询入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)核实。
+- 绑定到完整 `NamespaceId`（创建属性或数据源查询属性）的输入：**不适用**短版 ID 的 20 字符与小写字母数字限制。格式为 `regionId:logicalId` 或 `logicalId`（常见示例，完整规则以官方定义为准）；带地域前缀时应与资源栈地域一致，写法与更新行为见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。创建资源 logicalId 段官方只写明可包含小写英文字母或数字，长度上限与其他字符规则未见官方声明，不外推数据源的 20 字符限制；未列出的约束按[SAE 资源字段核对与查询入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)核实。
 - 必填性也按资源归属：创建资源的 `NamespaceId` 必填且不允许更新，`NamespaceName` 必填；数据源三个查询属性均可选。不要把创建资源的必填性套到数据源输入，也不要因数据源可选而放松创建输入。
 - 参数类型与所绑定属性的类型一致：上述标识属性均为 String，对应参数用 `String`；Map/对象或列表属性用 `Json`，整数用 `Number`，可用类型以 [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10) 为准。每个输入只属于它对应的资源属性：完整 ID 参数绑定 `NamespaceId`，短版 ID 参数绑定 `NameSpaceShortId`，不要互换，也不要把另一个资源的输入参数误用到本资源。
 
@@ -36,7 +36,8 @@
 - 调用方已显式指定绑定的输入（指定参数、固定值或引用表达式），按原样使用该绑定，不再为它另设参数或改名。
 - **属性名出现 ≠ 参数名已指定**：调用方在需求中列出要传入的属性名（如 `NamespaceId`、`NameSpaceShortId`）时，指明的是要绑定的资源属性；除非同时显式给出参数名或绑定表达式，该输入仍属未单独指定，参数名按调用方的默认命名约定补齐。不要仅因属性名出现在需求中就直接以属性原名作参数名；参数名恰与属性名相同也不构成显式指定的证据。
 - 仅对未被显式指定的其余输入按默认命名补齐参数；同一输入只对应一个来源，已显式绑定的输入不得再生成重复的默认参数。
-- 核对方法：正向遍历各资源 `Properties`，确认每个输入恰有一个来源；反向遍历 `Parameters`，确认每个参数确实被资源、条件或输出引用，没有与显式绑定重复的冗余参数。
+- **调度开关不当取值来源**：驱动 `Condition` 的开关参数只进条件表达式；`NamespaceId` 等业务属性绑定语义匹配的取值参数，不 `Ref` 开关。
+- 核对方法：正向遍历各资源 `Properties`，每个输入恰有一个来源；反向遍历 `Parameters`，清理与显式绑定重复的自行生成参数；调用方要求保留的声明即使未被引用也保留。
 
 ## 输出引用边界
 
@@ -64,3 +65,4 @@
 - 用 `Required: true` 表达必填：该字段仅影响控制台前端展示、不参与校验，必填性应由不设置 `Default` 表达。
 - 对创建资源使用 `VpcId`、`AppCount` 等数据源输出名做 `Fn::GetAtt`。
 - 输出写成对输入参数的 `Ref`，而不是读取数据源实际返回的属性。
+- 业务属性 `Ref` 到调度开关参数。
