@@ -61,6 +61,6 @@
 
 ## 未决边界与查询入口
 
-默认值与省略行为、标志与实际状态不一致时的校验或报错、`POLARDB` 场景适用性、多实例状态不一致时的取值、垂直拆分与创建中 RDS 的组合规则、字符串写法是否被接受：官方摘录未给出，查 [`ALIYUN::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583) 或目标环境 `GetResourceType`。隔离环境联网可能失败；按[官方资料核对与未决边界](knowledge://clouds/aliyun/products/polardbx/lookup-order-and-retry.md)的核对顺序处理并记录未核实点，不改写已核实结论。
+默认值与省略行为、标志与实际状态不一致时的校验或报错、`POLARDB` 场景适用性、多实例状态不一致时的取值、垂直拆分与创建中 RDS 的组合规则、字符串写法是否被接受：官方摘录未给出。查 [`ALIYUN::DRDS::DrdsDB` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-drdsdb#concept-1995583) 或目标环境 `GetResourceType`，未核实前保留未决点，不改写已核实结论。
 
 返回 [PolarDB-X 产品入口](knowledge://clouds/aliyun/products/polardbx/polardbx.md)。
