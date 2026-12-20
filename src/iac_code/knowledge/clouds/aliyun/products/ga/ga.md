@@ -8,18 +8,18 @@
 - [运行时可用性查询](knowledge://clouds/aliyun/products/ga/availability.md)
 - [加速地域配置与排查](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)
 - [基础型加速 IP 创建与变更](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)
-- [基础型加速 IP 与终端节点绑定迁移与保护](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)
+- [基础型绑定迁移与保护](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)
 - [转发规则迁移与保护](knowledge://clouds/aliyun/products/ga/forwarding-rules-migration.md)
 - [监听访问控制迁移与保护](knowledge://clouds/aliyun/products/ga/acl-listener-association-migration.md)
-- [HTTPS 监听扩展证书配置与排查](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)
-- [终端节点组日志库关联条件与变更](knowledge://clouds/aliyun/products/ga/endpoint-group-logstore-attachment.md)
+- [HTTPS 扩展证书](knowledge://clouds/aliyun/products/ga/https-listener-certificate-operations.md)
+- [终端节点组日志库关联](knowledge://clouds/aliyun/products/ga/endpoint-group-logstore-attachment.md)
 - [场景接入与安全高可用](knowledge://clouds/aliyun/products/ga/scenario-security-operations.md)
 - [基础带宽包绑定与排查](knowledge://clouds/aliyun/products/ga/bandwidth-package-accelerator-binding.md)
 
 ## 核心选型与边界
 
-- 先选定 ROS 或 Terraform，按[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)核对 Schema 与资源链，再查地域、线路、资格与已有资源。
-- Anycast、自定义路由、WAF、跨境线路、高防、大规格、特定 ISP 等受限能力先确认地域、账号资格与产品约束，不默认启用；证书、已有资源 ID、源站地址由用户提供或取自真实 API 结果。
+- 先定 ROS 或 Terraform，按[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)核对 Schema 与资源链，再查地域、线路、资格与已有资源。
+- Anycast、自定义路由、WAF、跨境线路、高防、大规格、特定 ISP 等受限能力先确认地域与账号资格，不默认启用；证书、已有资源 ID、源站地址取自用户提供或真实 API。
 
 ### 实例与付费模式
 
@@ -31,7 +31,7 @@
 | 流量长期稳定、按固定带宽付费 | 标准型包年包月，创建并绑定基础带宽包 |
 | 三层点到点、自定义协议、源站主动访问公网，单加速区域对应单终端节点组 | 基础型 |
 
-付费字段映射见[资源定位与校验](knowledge://clouds/aliyun/products/ga/resource-schema.md)；基础型 Terraform 用 `payment_type`，不得生成 `charge_type`。不得因成本静默降级为基础型或创建后静默切换付费模式。
+付费字段映射见资源定位与校验专题；基础型 Terraform 用 `payment_type`，不用 `charge_type`。不得因成本静默降级基础型或切换付费模式。
 
 ### 基础带宽包与实例绑定
 
@@ -43,12 +43,12 @@
 
 - `ALIYUN::GA::IpSets` 为标准型实例创建或配置 EIP 加速地域，按客户端地域选入口，依赖 `AcceleratorId`；按完整目标规划，非增量追加。接管先盘点、按授权定清单，未授权项保持原值，预览确认替换后核对返回。见[加速地域专题](knowledge://clouds/aliyun/products/ga/accelerate-region-operations.md)。
 - Anycast 适合海外多地域统一入口 IP，不配置独立加速地域；Schema 未返回 Anycast 属性时说明限制并改用受支持方案，不编造 `ip_set_config`、`access_mode` 等字段。
-- **基础型新增加速 IP**：基础型实例与加速地域已存在且只新增加速 IP 时选 `ALIYUN::GA::BasicAccelerateIp`；只创建加速 IP，不创建实例或加速地域，不用标准型 `IpSets` 代替。两类 ID、不可更新、返回与换绑见[基础型加速 IP 专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)。
-- **基础型绑定加速 IP 与终端节点**：实例、加速 IP 与终端节点均已存在而需创建或迁移绑定时选 `ALIYUN::GA::BasicAcceleratorIpEndpointRelation`；只建绑定，不创建三者。三项 ID 必填且不可更新；现状、导入与换 ID 评估见[绑定迁移专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)。
+- **基础型加速 IP**：实例与加速地域已存在、只新增加速 IP 时选 `ALIYUN::GA::BasicAccelerateIp`，不创建实例或加速地域，不用标准型 `IpSets` 代替。`AcceleratorId`（实例 ID）与 `IpSetId`（加速地域实例 ID）必填且不可更新，不能原地改 ID；`Fn::GetAtt` 返回 `AccelerateIpId`。既有 IP 先核对现状与授权，分辨仅纳管、换所属 ID、仅换绑定，不为校验重建；分支与保护清单见[基础型加速 IP 专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-operations.md)。
+- **基础型绑定加速 IP 与终端节点**：实例、加速 IP 与终端节点已存在、需创建或迁移绑定时选 `ALIYUN::GA::BasicAcceleratorIpEndpointRelation`；只建绑定，不创建三者。三项 ID 必填且不可更新；现状、导入与换 ID 见[绑定迁移专题](knowledge://clouds/aliyun/products/ga/basic-accelerate-ip-endpoint-relation-migration.md)。
 
 ### 智能路由与 `ALIYUN::GA::Listener`
 
-`ALIYUN::GA::Listener` 为 GA 实例配置监听协议、端口和路由方式，终端节点组与访问控制依赖监听。智能路由按时延、健康和权重转发；协议须匹配业务，HTTPS 引用真实证书和当前 Schema 支持的 TLS 策略。Terraform 用 `alicloud_ga_listener` 查询，不猜 `Type`、`ListenerType`、`listener_type`。
+`ALIYUN::GA::Listener` 为 GA 实例配置监听协议、端口和路由方式，终端节点组与访问控制依赖监听。智能路由按时延、健康和权重转发；协议须匹配业务，HTTPS 引用真实证书和当前 Schema 支持的 TLS 策略。Terraform 用 `alicloud_ga_listener`，不猜 `Type`、`ListenerType`、`listener_type`。
 
 ### 监听访问控制
 
@@ -61,12 +61,12 @@
 ### 自定义路由
 
 - 仅用于分房游戏、音视频等“监听端口 → 指定后端地址和端口”的确定性映射。
-- 同一 GA 实例不能混用智能路由和自定义路由；监听路由类型创建后不能变更，切换时重建监听及关联。
-- 终端节点用 VSwitch ID（`vsw-...`），不能填 CIDR；后端 IP、协议、端口和放行策略由目的端口与流量策略资源表达。自定义路由不用智能路由健康检查，不能用智能路由终端节点组代替。
+- 同一实例不能混用智能路由与自定义路由；监听路由类型创建后不可变更，切换须重建监听及关联。
+- 终端节点用 VSwitch ID（`vsw-...`），不能填 CIDR；后端 IP、协议、端口和放行策略由目的端口与流量策略资源表达。自定义路由不用智能路由健康检查与终端节点组。
 
 ### `ALIYUN::GA::EndpointGroup` 与 `ALIYUN::GA::EndpointGroups`
 
-二者为智能路由配置终端节点组，依赖 GA 实例和监听，地域应与源站一致；单组用 `ALIYUN::GA::EndpointGroup`，协议允许批量时用 `ALIYUN::GA::EndpointGroups`。`EndpointGroups` 的实例与监听 ID 必填，组配置 1–10 项且每项必填地域，属性不可更新，用 `Fn::GetAtt` 取 `EndpointGroupIds`。**HTTP/HTTPS 监听每次仅支持创建一个终端节点组**；创建前先核对监听协议与本次目标组数。见[批量创建条件与排查](knowledge://clouds/aliyun/products/ga/batch-endpoint-groups-creation.md)与[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)。
+二者为智能路由配置终端节点组，依赖 GA 实例和监听，地域应与源站一致；单组用 `ALIYUN::GA::EndpointGroup`，协议允许批量时用 `ALIYUN::GA::EndpointGroups`。`EndpointGroups` 的实例与监听 ID 必填，组配置 1–10 项且每项必填地域，属性不可更新，用 `Fn::GetAtt` 取 `EndpointGroupIds`。**HTTP/HTTPS 监听每次仅支持创建一个终端节点组**；创建前核对监听协议与本次目标组数。见[批量创建条件与排查](knowledge://clouds/aliyun/products/ga/batch-endpoint-groups-creation.md)与[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ga-endpointgroups)。
 
 ### 终端节点组日志库关联
 
