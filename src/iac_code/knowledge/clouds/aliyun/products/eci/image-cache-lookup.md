@@ -4,14 +4,14 @@
 
 ## 配置迁移的决策顺序
 
-适用场景：已有缓存因创建属性不可更新而需调整配置（镜像清单、版本或创建期变化），判断是否继续用、何时新建与旧缓存处置。官方正文所列创建属性的“允许更新”均为否（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-eci-imagecache)）。按固定先后执行，不要先新建再回头查，也不要把刷新当作迁移；命中哪一步再读对应专题。
+适用场景：已有缓存的不可更新配置需调整（镜像清单、版本或创建期变化），判断是否继续用、何时新建与旧缓存处置。官方资源摘要仅 `ResourceGroupId` 标注“允许更新”，镜像、名称、网络、仓库、容量、保留期与可用区等常用属性标注“不支持更新”（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-eci-imagecache)）。按固定先后执行，不要先新建再回头查，也不要把刷新当作迁移；命中哪一步再读对应专题。
 
 1. **先判目标配置是否变化**：比对目标 `Image` 清单与版本、缓存名、网络与仓库访问、容量与保留要求；未变才进入第 2 步查询，任一变化直接进入第 3 步新建评估。当前状态与复用判据见[排查专题](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
 2. **按是否已知缓存 ID 选查询路径**：已知 ID 直接单查，不要先批量再单查；未知 ID 先按[批量专题](knowledge://clouds/aliyun/products/eci/image-cache-batch-filter.md)确认名称精确/包含取舍与受支持线索，再筛候选并逐个单查。核验 `Images`、`Progress`、`ExpireDateTime`、`EliminationStrategy`，全部通过才只读复用；`EliminationStrategy` 为空是“一直保留”的正常取值、不是未通过，按下文空值判读先给保留语义再完成其余核验；查不到合格候选才进入第 3 步。
 3. **确需变更才新建，先满足前提**：另建 `ALIYUN::ECI::ImageCache`；必填项、公网出口、仓库凭证与容量评估，以及合并迁移的计数拆分和另建→确认→切换顺序见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)。
 4. **最后处理旧缓存**：切换引用不删除旧缓存；旧缓存承载的镜像全部被“制作完成且引用已切换”的新缓存覆盖后才可退役，任一承接方未完成或未切换就保留。退役条件与共享保护见[创建专题](knowledge://clouds/aliyun/products/eci/image-cache-create.md)，快照失效与复用风险见[排查专题](knowledge://clouds/aliyun/products/eci/image-cache-troubleshooting.md)。
 
-补充边界：`ImageCacheSize`、`RetentionDays` 等扩展属性是否可更新官方正文未标注，按实时 schema 核实；刷新不是续期，删除快照会使缓存失效。同一候选的完整判据以一次单查为准，批量只用于找未知 ID；栈更新重查与切换目标见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
+补充边界：`ResourceGroupId` 的可更新例外不扩大到镜像内容或制作配置；未列字段按实时 schema 核实。刷新不是续期，删除快照会使缓存失效。同一候选的完整判据以一次单查为准，批量只用于找未知 ID；栈更新重查与切换目标见[镜像缓存查询刷新与切换](knowledge://clouds/aliyun/products/eci/image-cache-refresh.md)。
 
 ## 何时采用
 

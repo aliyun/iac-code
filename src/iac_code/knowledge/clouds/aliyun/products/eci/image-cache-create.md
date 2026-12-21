@@ -12,7 +12,7 @@
 - **公网出口**：拉取公网镜像推荐为交换机配置 NAT 网关，或用 `EipInstanceId` 绑定已有 EIP，二者居其一。
 - **私有仓库**：用 `ImageRegistryCredential` 提供登录信息，最多 10 组；列表项含 `Server`（不带 `http://` 或 `https://` 前缀）、`UserName`、`Password`。阿里云 ACR 镜像可不填；使用自定义域名的 ACR 企业版镜像须用 `AcrRegistryInfo` 指定实例并设置 `AcrRegistryInfo.N.InstanceId`（[CreateImageCache](https://help.aliyun.com/zh/eci/developer-reference/api-eci-2018-08-08-createimagecache)）。凭证类参数可按需设置 `NoEcho: true` 避免回显。
 - **容量与制作期**：待缓存镜像总大小不得超过 `ImageCacheSize`，超过会创建失败。制作过程自动创建中转 ECI 实例和一块 ESSD PL1 云盘，生成的缓存对应快照；制作期间删除中转资源会导致创建失败，删除快照会使缓存失效。
-- **参数接入**：真实资源 ID 与镜像值由调用方提供；必填表达、调用方指定绑定与 `Required`、`Label` 取舍见产品入口「外部输入与真实 ID」，专用参数名不必与 ROS 属性名一致。`EipInstanceId` 只接收已有 EIP 实例 ID，不得误用数据源输入 `ImageCacheId`。
+- **参数接入**：真实资源 ID 与镜像值由调用方提供；必填表达、调用方指定绑定与 `Required`、`Label` 取舍见产品入口「外部输入与真实 ID」，专用参数名不必与 ROS 属性名一致。`EipInstanceId` 是 String 属性，只接收已有 EIP 实例 ID（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-eci-imagecache)）：调用方为它提供专用参数时直接 `Ref` 绑定该参数，承载参数按属性类型补 `String`；业务开关、模式或档位类参数的取值是业务枚举，不是 EIP 实例 ID，不得接进该属性，也不得改用数据源返回的 `ImageCacheId` 或其他资源输入。误接可能通过参数类型检查，但取值不是 EIP 实例 ID，无法满足公网镜像拉取的出口前提；先核对本资源的显式绑定与属性名，再判网络与缓存状态。
 
 ## 容量、保留期与归属
 
@@ -26,7 +26,7 @@
 
 ## 创建后变更与切换
 
-官方正文属性表所列创建属性的“允许更新”均为**否**，包括 `Image`、`ImageCacheName`、`SecurityGroupId`、`VSwitchId`、`EipInstanceId`、`ResourceGroupId`、`ImageRegistryCredential` 及其列表项。改镜像版本或创建期配置不在既有缓存上原地刷新，须另建并切换；“复用还是新建”的固定先后见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)；`ImageCacheSize`、`RetentionDays` 等扩展属性是否可更新官方正文未标注，按实时 schema 核实。
+官方资源摘要仅 `ResourceGroupId` 标注“允许更新”；`Image`、`ImageCacheName`、`SecurityGroupId`、`VSwitchId`、`AcrRegistryInfo`、`AutoMatchImageCache`、`EipInstanceId`、`ImageCacheSize`、`ImageRegistryCredential`、`RetentionDays`、`ZoneId` 标注“不支持更新”（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-eci-imagecache)）。镜像版本、名称、网络、仓库、容量、保留期或可用区变更须另建并切换；资源组归属按官方可更新标注处理，例外不扩大到镜像内容或制作配置。“复用还是新建”的固定先后见[查询与复用已有镜像缓存](knowledge://clouds/aliyun/products/eci/image-cache-lookup.md)。
 
 变更路径固定为：
 
