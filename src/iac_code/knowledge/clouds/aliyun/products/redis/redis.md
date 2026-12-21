@@ -7,13 +7,13 @@
 - [可用性查询](knowledge://clouds/aliyun/products/redis/availability.md)：部署或扩容前核对目标地域与可用区的规格库存与售卖限制。
 - [申请公网连接地址](knowledge://clouds/aliyun/products/redis/public-connection.md)：`ALIYUN::REDIS::Connection` 的资源依赖、内网保持、公网复用/重建与 `Direct` 待核实选型路径。
 - [审计日志配置迁移核对](knowledge://clouds/aliyun/products/redis/audit-log-migration.md)：`ALIYUN::REDIS::AuditLogConfig` 纳管审计保留天数的写入语义、地域共享约束与迁移前核对。
-- [IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)：`ALIYUN::REDIS::Whitelist` 的资源依赖、更新边界、默认分组、`hidden` 分组排查与返回值。
+- [IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)：`ALIYUN::REDIS::Whitelist` 的资源依赖、更新边界、IP 列表写入前校验、超限拆分与全放行、默认分组、`hidden` 排查与返回值。
 - [分布式子实例查询条件与漏查排查](knowledge://clouds/aliyun/products/redis/instance-query.md)：`DATASOURCE::REDIS::Instances` 的筛选语义与子实例漏查排查。
 
 ## 资料查询顺序
 
 - 已知 ROS 类型时先读「相关知识」专题；需要完整属性表或可运行示例时再打开官方 ROS 资源文档。
-- 仍有缺口按单个资源类型查 ROS [`GetResourceType`](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype)（`ResourceType` 传目标资源类型）的当前 schema，不要拉取整份产品元数据，也不要凭记忆补约束或把截断摘录当完整枚举。
+- 仍有缺口按目标资源类型查 ROS [`GetResourceType`](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getresourcetype) 当前 schema，不要拉取整份元数据、凭记忆补约束或把截断摘录当完整枚举。
 - 知识库与官方 schema 口径冲突时，以官方资源定义为准。
 
 ## 版本选择
@@ -59,7 +59,7 @@
 
 ## IP 白名单
 
-`ALIYUN::REDIS::Whitelist` 为已有实例设置来源 IP 白名单，依赖已存在的实例，不创建实例；一个资源只管理一个分组，多个分组分别声明。实例 ID、分组名与分组属性创建后不可更新，只有 IP 列表可更新。把既有分组纳入模板、调整来源网段或排查控制台看不到分组前，先按[IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)核对分组现状与变更路径。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-whitelist)
+`ALIYUN::REDIS::Whitelist` 为已有实例设置来源 IP 白名单，依赖已存在的实例，不创建实例；一个资源只管理一个分组，多个分组分别声明。实例 ID、分组名与分组属性创建后不可更新，只有 IP 列表可更新。把既有分组纳入模板、更新 IP 列表或排查分组可见性前，先按[IP 白名单分组配置条件与排查](knowledge://clouds/aliyun/products/redis/whitelist.md)核对分组现状，并完成 IP 列表格式与容量预检、超限拆分分组与 `0.0.0.0/0` 全放行决策。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-whitelist)
 
 ## 持久化配置
 
@@ -81,7 +81,7 @@
 
 ## 审计日志配置迁移
 
-`ALIYUN::REDIS::AuditLogConfig` 用于修改已有实例的审计日志设置，不创建实例，依赖一个已存在的实例。纳管是配置写入而非只读登记：创建或更新即按模板保留天数写入，不会沿用实例现值，且该值对当前地域全部 Redis 实例生效。纳管前先核对实例当前生效的保留天数与同地域其他实例的留存要求，确认一致或可接受后再写入；资源不含审计开关，纳管不等于开启审计。核对顺序、必填字段与更新边界、审计能力与成本影响见[审计日志配置迁移核对](knowledge://clouds/aliyun/products/redis/audit-log-migration.md)。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-auditlogconfig)
+`ALIYUN::REDIS::AuditLogConfig` 用于修改已有实例的审计日志设置，不创建实例，依赖已存在的实例。纳管是配置写入而非只读登记：创建或更新即按模板保留天数写入，不会沿用实例现值，且对当前地域全部 Redis 实例生效。纳管前先核对实例当前生效值与同地域留存要求，确认一致或可接受后再写入；资源不含审计开关，纳管不等于开启审计。核对顺序、更新边界、能力与成本影响见[审计日志配置迁移核对](knowledge://clouds/aliyun/products/redis/audit-log-migration.md)。[官方 ROS 文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-redis-auditlogconfig)
 
 ## 实例查询与子实例核对
 
