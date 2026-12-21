@@ -7,7 +7,7 @@
 ## 何时采用
 
 - **首次接入**：目标 SQL Server 实例尚未配置 AD 域，由本资源栈完成域信息配置，五项必填输入一次给齐。
-- **既有配置变更**：实例已接入 AD 域，要迁移域控、改域名、更换目标实例、换域账号或轮换域密码。先走下方「既有配置变更判定」，不要把直接修改模板输入当作原地更新。
+- **既有配置变更**：实例已接入 AD 域，要迁移域控、改域名、换域账号或轮换域密码。先走下方「既有配置变更判定」，不要把直接修改模板输入当作原地更新；跨实例迁移读 [迁移 AD 域配置并保护既有域配置](knowledge://clouds/aliyun/products/rds/ad-domain-migration.md)。
 - **只查询实例信息**：不配置域，用数据源类型；ADInfo 不承担查询职责。
 
 ## 依赖与首次配置核对
@@ -19,7 +19,7 @@
 - 五项属性均为必填 `String`，没有整数、对象或列表输入，对应参数不声明 `Number` 或 `Json`，也不因取值形似数字而改类型。
 - 域密码用无 `Default` 的 `String` 参数并设 `NoEcho: true`；输出与日志不回显密码。
 - `Properties` 键固定用官方属性名，每项绑定各自的业务取值；域账号、域密码等不得复用控制启用/暂停的流程开关参数，开关只用于 `Conditions`。绑定错位与下游引用排查见下方「常见故障与配置排查」。
-- 返回值官方仅 `DBInstanceId`（RDS 实例 ID）、`ADDNS`（域名），用 `Fn::GetAtt` 读取，数组第一项填资源逻辑 ID 而非实例 ID；不推断 `Ref` 的返回形态，不借用创建型 `ALIYUN::RDS::DBInstance` 或数据源的返回属性，也不用输入参数顶替。按条件启用本资源时，消费其返回值的输出与下游资源须与资源处于同一有效分支，条件名与操作数由调用方给出。
+- 返回值官方仅 `DBInstanceId`（RDS 实例 ID）、`ADDNS`（域名），用 `Fn::GetAtt` 读取，数组第一项填资源逻辑 ID 而非实例 ID；不推断 `Ref` 的返回形态，不借用创建型 `ALIYUN::RDS::DBInstance` 或数据源的返回属性，也不用输入参数顶替。按条件启用本资源时，消费其返回值的输出与下游须与资源同处有效分支，条件名与操作数由调用方给出。
 
 最小局部片段（非完整模板，参数名与逻辑 ID 由调用方约定）：
 
@@ -33,7 +33,7 @@
 
 1. 先核实目标实例当前的 AD 域配置（现用域控、域名、域账号与目标实例），确认本次是首次接入还是改动既有域信息。查现状用 [DescribeADInfo](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/api-rds-2014-08-15-describeadinfo-sqlserver)（必填 `DBInstanceId`、`RegionId`，返回示例含 `ADStatus`、`ADDNS`、`ADServerIpAddress`、`UserName`、`AbnormalReason`，完整返回定义见该文档），控制台路径见接入自建域文档。本资源的 `Fn::GetAtt` 只有 `ADDNS`、`DBInstanceId`，数据源官方返回属性也没有域控 IP、域账号等域字段，两者都不能用来还原现网域配置。
 2. 首次接入按上一节核对输入后配置。
-3. 既有配置下，迁移域控（改 `ADServerIpAddress`）、改域名（`ADDNS`）、更换目标实例（`DBInstanceId`）、换域账号（`ADAccountName`）、轮换域密码（`ADPassword`）任一项都触发该限制：修改模板输入不构成原地更新，不能把「改参数值＋更新资源栈」当作域变更手段。只轮换域密码或只换域账号也不例外，不因「改动小」当作可更新输入；域侧凭据如何更新、实例侧如何同步按官方域变更路径核实，未核实前标注待确认。
+3. 既有配置下，迁移域控（改 `ADServerIpAddress`）、改域名（`ADDNS`）、更换目标实例（`DBInstanceId`）、换域账号（`ADAccountName`）、轮换域密码（`ADPassword`）任一项都触发该限制：修改模板输入不构成原地更新，不能把「改参数值＋更新资源栈」当作域变更手段。只轮换域密码或换域账号也不例外；域侧与实例侧如何同步按官方域变更路径核实，未核实前标注待确认。
 4. 域侧变更走 SQL Server 官方路径：[ModifyADInfo](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/api-rds-2014-08-15-modifyadinfo-sqlserver) 修改实例的 AD 域信息，[DeleteADSetting](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/api-rds-2014-08-15-deleteadsetting-sqlserver) 将实例退出所在域，两者必填 `DBInstanceId`、`RegionId`。`ModifyADInfo` 的 `ADDNS`、`ADServerIpAddress`、`ADAccountName`、`ADPassword` 在 API 中为可选，与本资源五项必填是两套约束，不互相套用。
 5. 换域有先后顺序：`ModifyADInfo` 的 `InvalidOperation.Add` 说明「当前实例已经加入ad域，如果要加入其他ad域，请移除之前添加的ad域」，`InvalidOperation.Remove`（`DeleteADSetting` 中为 `InvalidOperation.Invalid`）说明退出域仅在实例已在域中时有效。迁移域控或改域名前先按现状决定退出域与重新加入的顺序，不对已入域实例直接重复提交加入操作。
 6. 官方接口说明写明「加入或退出AD域的操作都需要重启Windows操作系统」，建议在业务低峰期执行。该说明针对域操作本身；官方 ROS 资源页未给出这些输入变化后的处理分支，仍不能据此推断资源栈会替换、重建实例或停机，未核实前在方案中标注待确认。查 [RDS SQL Server 实例接入自建域](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/connect-an-apsaradb-rds-for-sql-server-instance-to-a-self-managed-domain) 与对应引擎文档，仍不明确时标注未核实。

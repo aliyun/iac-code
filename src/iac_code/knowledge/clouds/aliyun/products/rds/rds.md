@@ -2,11 +2,11 @@
 
 RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、PostgreSQL、MariaDB，容灾、备份恢复、监控与弹性伸缩由平台负责。ROS 可创建实例、账号、数据库、授权与 AD 域配置，也可只读引用既有实例与数据库清单；原生 JSON 模板用必选的 `ROSTemplateFormatVersion: "2015-09-01"`。 [云数据库RDS简介](https://help.aliyun.com/zh/rds/product-overview/what-is-apsaradb-rds-what-is-apsaradb-rds) · [模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)
 
-**选型与查阅**：常规声明、绑定与写输出读对应小节；已覆盖的类型、必填项、可更新性与返回属性可直接采用、无需联网复核，判据与排查按需读对应专题。草稿改写不属跨实例迁移。跨实例迁移、源实例处置、形态选型与故障排查读对应专题。未覆盖或冲突再查官方定义，不据摘录推断。条件启用时，资源与消费其返回值的输出须同处有效分支；必填由省略 `Default` 表达，`Required` 只影响控制台展示、不参与参数校验。 [Parameters](https://help.aliyun.com/zh/ros/user-guide/overview-10)
+**选型与查阅**：常规声明、绑定与写输出读对应小节；已覆盖类型的必填、可更新性与返回属性可直接采用、无需联网复核；判据与排查读专题。草稿改写不属跨实例迁移；跨实例迁移、源处置、形态选型与排查读专题。未覆盖或冲突再查官方定义，不据摘录推断。条件启用时，资源与消费其返回值的输出须同处有效分支；必填由省略 `Default` 表达，`Required` 只影响控制台展示、不参与参数校验。 [Parameters](https://help.aliyun.com/zh/ros/user-guide/overview-10)
 
 ## 迁移前查询分流
 
-含处置、释放保护、计费、灾备或状态锁定任一项，用 `DATASOURCE::RDS::DBInstance` 做实例级核对，库级清单不能推断实例级结论；仅确定库级迁移范围用 `DATASOURCE::RDS::Databases`，`Accounts` 只作只读核对；两类都要时各声明一个并绑定同一源实例 ID，先实例级、后库级，不重复同类查询，按需设 `RefreshOptions`。字段分工、查阅顺序与误用边界见 [配置迁移前的查询分流与查阅顺序](knowledge://clouds/aliyun/products/rds/migration-query-routing.md)。
+含处置、释放保护、计费、灾备或状态锁定任一项，用 `DATASOURCE::RDS::DBInstance` 做实例级核对，库级清单不能推断实例级结论；仅确定库级迁移范围用 `DATASOURCE::RDS::Databases`，`Accounts` 只作只读核对；两类都要时各声明一个并绑定同一源实例 ID，先实例级、后库级，不重复同类查询。字段分工、查阅顺序与误用边界见 [配置迁移前的查询分流与查阅顺序](knowledge://clouds/aliyun/products/rds/migration-query-routing.md)。
 
 ## 新建实例与规格、存储、IO 选型
 
@@ -26,7 +26,7 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 在实例下创建数据库
 
-`ALIYUN::RDS::Database` 在已确定实例下新建库，不能只读查询、导入既有库或对齐字符集。必填 `DBInstanceId`、`DBName`、`CharacterSetName` 均不可更新，仅可选 `DBDescription` 允许更新；库名实例内唯一。命名、描述、按目标引擎选字符集、新建/栈更新与既有库字符集变更入口见 [创建 RDS 数据库与变更排查](knowledge://clouds/aliyun/products/rds/database-creation-change.md)；常规新建与草稿改写只读该页，不预读迁移专题。输出库名用 `Fn::GetAtt` 读 `DBName`。跨实例迁移建库配置，或目标实例可能有同名库时读 [迁移建库配置并保护既有库](knowledge://clouds/aliyun/products/rds/database-migration.md)：先核实归属、状态与字符集；确认缺失才按目标引擎新建；同名同字符集不重复声明并改绑下游；同名异字符集保留既有库、不承诺原地改配，转经核实的变更流程；归属或状态不明先暂停复查。 [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
+`ALIYUN::RDS::Database` 在已确定实例下新建库，不能只读查询、导入既有库或对齐字符集。必填 `DBInstanceId`、`DBName`、`CharacterSetName` 均不可更新，仅可选 `DBDescription` 允许更新；库名实例内唯一。命名、描述、按目标引擎选字符集、新建/栈更新与既有库字符集变更入口见 [创建 RDS 数据库与变更排查](knowledge://clouds/aliyun/products/rds/database-creation-change.md)；常规新建与草稿改写只读该页。输出库名用 `Fn::GetAtt` 读 `DBName`。跨实例迁移建库或目标可能有同名库时读 [迁移建库配置并保护既有库](knowledge://clouds/aliyun/products/rds/database-migration.md)：先核实归属、状态与字符集；缺失才按目标引擎新建；同名同字符集不重复声明并改绑下游，异字符集保留既有库、不承诺原地改配，转经核实的变更流程；不明先暂停复查。 [Database](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)
 
 ## 账号与数据库授权
 
@@ -36,6 +36,6 @@ RDS 是阿里云托管的关系型数据库服务，支持 MySQL、SQL Server、
 
 ## 既有 RDS SQL Server 实例接入 AD 域
 
-`ALIYUN::RDS::ADInfo` 由资源栈为实例配置 Active Directory 域信息，非只读查询。必填 `String` 五项：`DBInstanceId`、`ADAccountName`、`ADDNS`（域名）、`ADPassword`（域密码）、`ADServerIpAddress`（域控 IP，须与实例同 VPC）；实例规格、计费方式与操作账号另有接入前提。返回值仅 `ADDNS`、`DBInstanceId`，用 `Fn::GetAtt` 读取，不用 `Ref`、输入参数或逻辑 ID 顶替；域密码参数设 `NoEcho: true`。五项输入均不允许更新，域变更先走官方路径。
+`ALIYUN::RDS::ADInfo` 由资源栈为实例配置 Active Directory 域信息，非只读查询。必填 `String` 五项：`DBInstanceId`、`ADAccountName`、`ADDNS`（域名）、`ADPassword`（域密码）、`ADServerIpAddress`（域控 IP，须与实例同 VPC）；实例规格、计费方式与操作账号另有接入前提。返回值仅 `ADDNS`、`DBInstanceId`，用 `Fn::GetAtt` 读取；域密码参数设 `NoEcho: true`。五项输入均不允许更新，域变更先走官方路径。
 
-首次/既有变更判定、接入前提与故障排查见 [AD 域配置与变更排查](knowledge://clouds/aliyun/products/rds/ad-domain-config.md)。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo)
+首次/既有变更判定、接入前提与排查见 [AD 域配置与变更排查](knowledge://clouds/aliyun/products/rds/ad-domain-config.md)；跨实例迁移或目标已有域配置读 [迁移 AD 域配置并保护既有域配置](knowledge://clouds/aliyun/products/rds/ad-domain-migration.md)：先核实目标域状态与归属，未配置才新建，一致不重复声明、不一致走官方变更路径，移除不等于解域。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo)
