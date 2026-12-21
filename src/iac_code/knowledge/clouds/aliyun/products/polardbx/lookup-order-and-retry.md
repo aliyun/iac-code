@@ -10,6 +10,7 @@
 - 数据库清单数据源的实例 ID、库名输入、刷新与名称/详情输出：[`DATASOURCE::PolarDBX::Databases` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-polardbx-databases)，操作判定见[数据库清单只读查询决策](knowledge://clouds/aliyun/products/polardbx/database-list-query.md)。
 - 既有 2.0 数据库配置迁移的决策先后、不可更新项停手、可更新项归属核实与旧库保护：[2.0 既有数据库配置迁移与旧库保护](knowledge://clouds/aliyun/products/polardbx/database-existing-config-migration.md)。
 - 实例清单数据源的共享/专享筛选、描述与资源组条件、刷新与 ID/详情输出：[`DATASOURCE::DRDS::DrdsInstances` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsinstances)，操作判定见[DRDS 实例清单只读查询决策](knowledge://clouds/aliyun/products/polardbx/instance-list-query.md)。
+- 实例主从角色与 `DrdsInstanceId`/带限定词 ID 误用：先读[实例主从角色与 ID 选择排查](knowledge://clouds/aliyun/products/polardbx/instance-role-id-troubleshooting.md)；官方角色释义与停手条件已收录，症状未带来字段缺口、取值冲突或目标环境差异时不另行检索。
 - 实例级账号字段、`DbPrivileges` 子属性、允许更新与返回属性：[`ALIYUN::DRDS::Account` 官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-drds-account)。
 - 产品/实例形态能力：[PolarDB-X 产品说明](https://help.aliyun.com/zh/polardb/polardb-for-xscale/what-is-polardb-for-xscale/)。
 - 目标环境 schema：实时 `GetResourceType`；与官方摘录冲突时保留差异，并以官方资源定义与目标环境结果核对。
@@ -17,7 +18,7 @@
 ## 核对顺序与未决处理
 
 1. **先选资源与专题**：按产品入口资源行进入唯一命中专题；已收录并标明官方来源的字段、枚举与返回属性可直接采用。官方 URL 记录出处，不是必须先访问网络的复验步骤；与调用需求无冲突时不重复发起文档检索，也不按类型名全库检索。
-2. **再核官方或目标环境**：本地未覆盖、与目标环境实际返回冲突，或需确认当前环境是否支持某字段/取值时，查官方资源定义或实时 `GetResourceType`；同一缺口无新增条件不重复查，一次失败保留未决点。实例、数据库与账号的存在性、归属和同名冲突向控制台或管理该对象的栈核实；2.0 既有库配置迁移先按专题判定拟改项可更新性：命中不可更新项即停手，不进入归属核实或清单查询；仅剩可更新项才核实归属，也不用清单命中代替归属证据，不为归属重复检索。
+2. **再核官方或目标环境**：本地未覆盖、与目标环境实际返回冲突，或需确认当前环境是否支持某字段/取值时，查官方资源定义或实时 `GetResourceType`；同一缺口无新增条件不重复查，一次失败保留未决点。出现输入参数问题时，先逐个资源核对调用方明确绑定、其余参数命名规则和下游引用，并检查是否误用另一资源输入；出现类型或输出错误时，先核对创建资源与只读查询各自支持的返回属性，再查对应官方定义。实例、数据库与账号的存在性、归属和同名冲突向控制台或管理该对象的栈核实；2.0 既有库配置迁移先按专题判定拟改项可更新性：命中不可更新项即停手，不进入归属核实或清单查询；仅剩可更新项才核实归属，也不用清单命中代替归属证据，不为归属重复检索。
 3. **证据不足即保留未决点**：不改写已核实的字段、枚举、必填范围与释义，不放宽校验、不补猜默认值，也不把资料缺失或一次检索失败当作资源或 API 不受支持；待官方资料或目标环境可核对时再确认。
 
 ## 未决边界

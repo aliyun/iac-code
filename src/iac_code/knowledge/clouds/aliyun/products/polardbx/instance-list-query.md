@@ -43,7 +43,7 @@
 - **只要实例 ID**：选 `InstanceIds`。适用于把既有 DRDS 实例 ID 交给 `ALIYUN::DRDS::DrdsDB` 的 `DrdsInstanceId`、账号资源的实例标识或其他下游绑定。不要为了“更完整”改用详情列表，也不要从 `Description`、`ResourceGroupId`、资源逻辑 ID 或其他返回 ID 字段推导本列表的实例 ID。
 - **需要实例属性**：选 `Instances`。适用于要按规格、角色、网络、状态、版本或资源组做下游判断。官方已列详情字段包括：`DrdsInstanceId`、`InstanceSpec`、`InstanceSeries`、`MasterInstanceId`、`ReadOnlyDBInstanceIds`、`Label`、`Version`、`VersionAction`、`Type`、`Status`、`Description`、`InstRole`、`RegionId`、`ZoneId`、`ResourceGroupId`、`OrderInstanceId`、`CommodityCode`、`ExpireDate`、`CreateTime`、`VpcCloudInstanceId`、`Vips`、`MachineType`、`NetworkType`。详情输出只用这些官方已列字段；字段内部结构、排序与更完整语义以[官方返回值说明](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsinstances)为准。
 - **两个列表都要时**：按下游引用分别读取两个返回属性；不合并成自造字段，也不假设二者排序或元素选择一致。
-- **单实例选择未核实时停手**：两个返回值都是 List；官方未给出排序、索引、分页或“取第一条”的语义。下游要求单个实例 ID 或单项详情时，调用方必须给出选择条件或规则；未给出前不凭列表位置挑值。
+- **单实例选择未核实时停手**：两个返回值都是 List；官方未给出排序、索引、分页或“取第一条”的语义。下游要求单个实例 ID 或单项详情时，调用方必须给出选择条件或规则；未给出前不凭列表位置挑值。主从角色判定、`DrdsInstanceId` 与 `MasterInstanceId`/`OrderInstanceId` 误用排查见[实例主从角色与 ID 选择排查](knowledge://clouds/aliyun/products/polardbx/instance-role-id-troubleshooting.md)。
 - **已列枚举只按官方释义用**：返回详情中的 `Type` 为 `PUBLIC`/`PRIVATE`；`Label` 官方列出 `NORMAL`/`HA`/`VPC`，`InstRole` 列出 `MASTER`/`SLAVE`/`SLAVE_FLOW`，`NetworkType` 列出 `CLASSIC`/`VPC`，`MachineType` 列出 `ecs`。这些是返回详情字段，不是本数据源输入筛选，不与输入 `Type` 的 `0`/`1` 互相替换。
 - **查询结果不是运行验收**：实例 ID、规格、状态或 `Vips` 只能作为清单返回值使用，不证明实例健康、可连接、账号有权限或下游业务可用；空结果的业务含义官方未说明，不据此断言实例不存在或资源不受支持。
 
