@@ -4,6 +4,8 @@
 
 PolarDB-X 2.0 数据库清单数据源 [`DATASOURCE::PolarDBX::Databases`](https://help.aliyun.com/zh/ros/developer-reference/datasource-polardbx-databases) 的 `RefreshOptions` 官方定义同样为 `Never`（默认）/`Always` 两种栈更新刷新语义；其实例 ID、库名输入与名称/详情输出选择见[数据库清单只读查询决策](knowledge://clouds/aliyun/products/polardbx/database-list-query.md)。
 
+实例清单数据源 [`DATASOURCE::DRDS::DrdsInstances`](https://help.aliyun.com/zh/ros/developer-reference/datasource-drds-drdsinstances) 的 `RefreshOptions` 官方定义同样为 `Never`（默认）/`Always` 两种栈更新刷新语义；其实例类型、描述、资源组筛选与 `InstanceIds`/`Instances` 输出选择见[DRDS 实例清单只读查询决策](knowledge://clouds/aliyun/products/polardbx/instance-list-query.md)。
+
 刷新取值未定、默认与显式取舍或更新后输出仍是旧值时读本页；只做绑定与输出判断时，`RefreshOptions` 的枚举、类型与参数规则见[能力与 Schema 边界](knowledge://clouds/aliyun/products/polardbx/capabilities.md)。
 
 ## 何时采用
