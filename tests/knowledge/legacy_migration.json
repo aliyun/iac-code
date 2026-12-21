@@ -653,6 +653,24 @@
         "verified_at": "2026-12-03"
       }
     ],
+    "common/applications/lnmp.md": [
+      {
+        "url": "https://blog.remirepo.net/pages/English-FAQ",
+        "verified_at": "2026-12-21"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/alinux/product-overview/features-and-advantages/",
+        "verified_at": "2026-12-21"
+      },
+      {
+        "url": "https://www.php.net/manual/en/install.fpm.configuration.php",
+        "verified_at": "2026-12-21"
+      },
+      {
+        "url": "https://www.php.net/manual/en/install.unix.nginx.php",
+        "verified_at": "2026-12-21"
+      }
+    ],
     "common/applications/wordpress.md": [
       {
         "url": "https://make.wordpress.org/cli/handbook/guides/installing/",
