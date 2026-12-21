@@ -23,7 +23,7 @@
   [产品指南](https://help.aliyun.com/zh/dns/pvtz-forwarding-management)对目标的限制：最多 6 个，支持私网与公网 IP；`100.100.2.136~100.100.2.138`、`100.100.2.116~100.100.2.118` 为系统预留地址，不可配置为目标；目标为公网 IP 时，需为出站 VPC 开通 NAT 网关并配置 SNAT（见 [UpdateResolverRule](https://help.aliyun.com/zh/dns/api-pvtz-2018-01-01-updateresolverrule)）；出站 VPC 与入站 VPC 为同一 VPC 时，转发规则中的外部 DNS IP 不能与入站终端节点服务 IP 相同。违反目标限制会导致创建失败。经 Json 参数整体传入时保持对象列表结构，不要压成字符串；`ForwardIp`、`Vpcs` 的层级结构以官方 schema 为准，不凭字段名或 API/SDK 参数推断 ROS 层级。
 - `ZoneName`：需要转发的域名。支持根域（输入 `.`）、顶级域（如 `com`、`cn`、`top`）与完整域名；解析请求同时命中多个转发域名时，最长域名匹配优先生效。不同规则关联同一 VPC 时，转发域名不允许相同；与内网域名解析设置相同生效范围时，转发域名可以相同，但关联 VPC 内的解析请求由内网域名解析优先处理。
 - `RuleName`：按业务含义命名。
-- **外部输入经参数传入**：五个必填属性逐项 `Ref` 对应参数；参数类型与必填性表达见主入口“关键约束”。`AllowedValues` 只表达调用方明确指定的取值限制；`Type` 仅 `OUTBOUND` 是资源属性自身的约束，需求未指定参数取值限制时不必把它复制到参数上，也不要补其他未要求的参数字段。
+- **外部输入与业务取值限制分开判定**：调用方要求必填属性逐项经外部输入时，五个必填属性均建无 `Default` 参数并逐项 `Ref`；未点名参数名用“逻辑 ID+属性原名”，类型跟随资源定义（整数用 Number、对象及列表用 Json）。调用方点名“只允许…”的业务取值限制写入该参数 `AllowedValues`（按点名顺序），候选值只有一个也照此参数化：如点名 `Type` 只允许 `OUTBOUND`，属性仍引用参数、白名单只有该值，不要因资源 schema 已枚举而折叠成字面量。仅当 `OUTBOUND` 只是资源 schema 自带约束、调用方未限定业务输入时，才可直接写字面量且不复制参数白名单。参数元数据仍按主入口“关键约束”，不要补 `Required` 等未点名字段（[官方 Parameters 语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
 - **本资源总是新增规则**：没有 `RuleId`、`RefreshOptions` 输入（二者为数据源独有，见主入口“关键约束”），写入会被判为不支持的属性；填既有规则 ID 也不能接管栈外规则，分支切换语义见[条件化选型专题](knowledge://clouds/aliyun/products/pvtz/conditional-rule-selection.md)“复用不接管既有规则生命周期”。
 
 ## 变更与删除

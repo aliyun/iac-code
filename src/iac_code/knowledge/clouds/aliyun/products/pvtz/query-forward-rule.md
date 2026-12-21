@@ -4,11 +4,11 @@
 
 ## 何时采用
 
-`DATASOURCE::PVTZ::Rule` 只读取单个既有转发规则详情：规则已存在（栈外、其他栈创建，或本栈先行创建），模板只需读取其属性，典型如取 `EndpointId` 供输出或其他资源引用。数据源不创建、不修改规则，也不接管既有规则生命周期；规则尚不存在时查询会失败，不能靠它补齐规则，创建改用[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)。单分支条件复用时，数据源与引用其结果的输出共用同一条件（见主入口“核心选型”）；同一模板按条件在新建与复用间二选一时的互斥条件与 `Fn::If` 合并引用见[条件化选型专题](knowledge://clouds/aliyun/products/pvtz/conditional-rule-selection.md)。
+`DATASOURCE::PVTZ::Rule` 只读取单个既有转发规则详情：规则已存在（栈外、其他栈创建，或本栈先行创建），模板只需读取其属性，典型如取 `EndpointId` 供输出或其他资源引用。不知道具体规则 ID、要按出站终端节点只读盘点规则 ID 清单或详情列表时，改用 `DATASOURCE::PVTZ::Rules`（[转发规则列表查询](knowledge://clouds/aliyun/products/pvtz/list-forward-rules.md)）。数据源不创建、不修改规则，也不接管既有规则生命周期；规则尚不存在时查询会失败，不能靠它补齐规则，创建改用[创建解析转发规则](knowledge://clouds/aliyun/products/pvtz/create-forward-rule.md)。单分支条件复用时，数据源与引用其结果的输出共用同一条件（见主入口“核心选型”）；同一模板按条件在新建与复用间二选一时的互斥条件与 `Fn::If` 合并引用见[条件化选型专题](knowledge://clouds/aliyun/products/pvtz/conditional-rule-selection.md)。
 
 ## 依赖与输入
 
-- 可写输入清单与必填/可选见主入口“核心选型”。创建资源的五个必填属性与输出属性 `Vpcs` 都不能写进数据源，也不要按输出属性（如 `EndpointId`）反推数据源输入。
+- 可写输入只有 `RuleId`（必填、允许更新）与 `RefreshOptions`（可选、允许更新）。创建资源的五个必填属性与输出属性 `Vpcs` 都不能写进数据源，也不要按输出属性（如 `EndpointId`）反推数据源输入。
 - `RuleId`（String）必填且是唯一查询条件，目标规则须已存在，schema 未提供其他过滤属性；以参数传入时，存在性由调用方保证。[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-pvtz-rule)中 `RuleId` 的约束列为“无”：没有默认值，也没有取值枚举，是无嵌套的纯 String 输入；产品侧只要求它是已存在转发规则的 ID，不要臆造取值限制，也不要改用端点 ID、域名等其他对象标识。
 - `RefreshOptions`（String，可选、允许更新）：只控制资源栈更新时是否重新查询，取值与判定见下文“刷新语义”；需求未要求控制栈更新重查时不必写入。
 - **改绑不是迁移**：`RuleId` 允许更新，改绑只改变查询对象，不迁移或删除规则。改绑配 `Always` 时栈更新重查新规则；官方未单独说明改绑与 `Never` 组合是否重查，改绑后须核对输出是否指向新规则（判定见下文“跨层分流”第 1 步）；栈内只有数据源时按本页处理即可，另有 `ALIYUN::PVTZ::Rule` 创建资源要迁出栈管理时才读[管理模式切换专题](knowledge://clouds/aliyun/products/pvtz/switch-rule-management.md)。
@@ -30,14 +30,14 @@
 
 迁移、改绑或移除创建资源前后，需要在资源栈之外确认现网规则现状时，用只读 API [DescribeResolverRules](https://help.aliyun.com/zh/dns/api-pvtz-2018-01-01-describeresolverrules)（获取转发规则列表）核对；它只读，不替代更改集预览，也不用来修改规则。
 
-- **取规则 ID**：两类 ROS 资源都没有 `RuleId` 输出，创建资源的 `Ref` 返回值官方资源页未列（“返回值”只有 `Fn::GetAtt`）。移除创建资源或改绑前，用该 API 列出现网规则取 ID；请求参数 `Keyword`、`EndpointId`、`PageNumber`、`PageSize` 均可选，按端点或关键字缩小范围。
-- **字段名与 ROS 不通用**：按官方返回示例，`Rules[]` 中规则 ID 是 `Id`、规则名是 `Name`、转发目标是 `ForwardIps`、关联 VPC 是 `BindVpcs`；ROS 侧对应数据源输入 `RuleId` 与输出 `RuleName`、`ForwardIp`、`Vpcs`。两侧不得互相套用：API 返回字段名不能写进 `Fn::GetAtt`；该 API 的请求参数与返回字段以官方 API 文档为准，不按 ROS 属性名类推。
+- **取规则 ID**：单条规则的创建与查询资源都没有 `RuleId` 输出，创建资源的 `Ref` 返回值官方资源页未列（“返回值”只有 `Fn::GetAtt`）。移除创建资源或改绑前，用该 API 列出现网规则取 ID；请求参数 `Keyword`、`EndpointId`、`PageNumber`、`PageSize` 均可选，按端点或关键字缩小范围。
+- **字段名与 ROS 不通用**：按官方返回示例，`Rules[]` 中规则 ID 是 `Id`、规则名是 `Name`、转发目标是 `ForwardIps`、关联 VPC 是 `BindVpcs`；ROS 单条查询侧对应数据源输入 `RuleId` 与输出 `RuleName`、`ForwardIp`、`Vpcs`。两侧不得互相套用：API 返回字段名不能写进 `Fn::GetAtt`；该 API 的请求参数与返回字段以官方 API 文档为准，不按 ROS 属性名类推。
 - **核对生效范围**：`NeedDetailAttributes` 默认 `false`，设 `true` 才返回关联 VPC 列表等额外信息；保留式迁出或替换后据此确认规则仍在、原 VPC 关联未丢（解绑会中断该 VPC 内的转发）。
 - API 结果与数据源输出不一致时，先按“刷新语义”判断本次栈更新是否重查，再按“跨层分流”定位，不要据 API 结果直接改规则配置。
 
 ## 输出与引用
 
-`Fn::GetAtt` 输出属性与 `ALIYUN::PVTZ::Rule` 相同，完整列表见主入口“关键约束”。常用 `EndpointId` 取规则关联的端点 ID（`RuleLookup` 为示例逻辑 ID，实际以模板声明为准）：
+`Fn::GetAtt` 输出属性与 `ALIYUN::PVTZ::Rule` 相同，完整列表见主入口“关键约束”；`DATASOURCE::PVTZ::Rules` 另按 `RuleIds`、`Rules` 列表返回，契约见[转发规则列表查询](knowledge://clouds/aliyun/products/pvtz/list-forward-rules.md)。常用 `EndpointId` 取规则关联的端点 ID（`RuleLookup` 为示例逻辑 ID，实际以模板声明为准）：
 
 ```json
 {"Fn::GetAtt": ["RuleLookup", "EndpointId"]}
