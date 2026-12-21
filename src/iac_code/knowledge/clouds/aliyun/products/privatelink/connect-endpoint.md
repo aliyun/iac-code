@@ -10,7 +10,7 @@
 
 - `Properties.ServiceId` 与 `Properties.ServiceName` 恰好填写其一（官方 Schema：One of ServiceId and ServiceName is required），不同时填写；两者均不允许更新，更换接入目标需替换资源。按名称接入时，`ServiceName` 既可是共享自建服务场景下提供方发布的服务名称，也可是访问已集成私网连接的阿里云服务时的阿里云服务名称；后者阿里云即提供方，无需自建终端节点服务或挂载后端，场景分流见[为已有服务挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。
 - 同栈发布并接入：`ServiceId` 用 `Fn::GetAtt` 引用提供方的 `ServiceId` 返回值，也可读取 `ServiceName` 建立引用。
-- 跨栈/跨账号：服务 ID 或名称用参数承接；先确认白名单已授权本账号，并明确连接是自动接受还是需人工审批（见[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)）。
+- 跨栈/跨账号：服务 ID 或名称用参数承接；先确认白名单已授权本账号，并明确连接是自动接受还是需人工审批（见[发布终端节点服务](knowledge://clouds/aliyun/products/privatelink/publish-endpoint-service.md)）。只是新增本账号接入、提供方后端与可用区不变时，本侧创建终端节点即可，提供方不需要追加后端挂载；提供方侧分流见[为已有服务挂载服务资源](knowledge://clouds/aliyun/products/privatelink/attach-service-resource.md)。
 
 最短局部示例：`"ServiceId": { "Fn::GetAtt": ["<EndpointServiceLogicalId>", "ServiceId"] }`。
 
