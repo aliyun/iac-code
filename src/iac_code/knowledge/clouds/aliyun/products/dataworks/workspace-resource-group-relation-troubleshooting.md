@@ -43,7 +43,7 @@
 - 产品侧记录确认目标空间已绑定预期资源组：记录来源、时间与观察值后停止，不重复声明、不移除、不删栈。
 - 产品侧确认未绑定，且栈侧无既有关联资源记录：修正已定位原因后审阅一次更改集或提交一次修正后的创建；仍不承诺云端结果。
 - 产品侧确认未绑定，但栈侧已有本逻辑资源或同一绑定对的既有记录：不补第二个声明、不删栈清理；先按事件 `StatusReason`、两项输入与产品侧记录来源定位原因，定位到模板或输入问题时修正既有声明并审阅一次更改集后再提交；需换输入时转[工作空间与资源组关联](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md)的新建与改绑决策；删除或替换既有声明前先核实移除语义，未核实时不删除。
-- 产品侧显示其他绑定、归属不明或外部管理：转[既有绑定迁移决策](knowledge://clouds/aliyun/products/dataworks/workspace-resource-group-relation.md#既有绑定迁移决策)，不单方面重复声明或删除。
+- 产品侧显示其他绑定、归属不明或外部管理：转[既有绑定迁移决策](knowledge://clouds/aliyun/products/dataworks/migrate-resource-group-relation.md#既有绑定迁移决策)，不单方面重复声明或删除。
 - 产品侧证据不可得或绑定查询入口未定位：停在“待核实”，记录缺口；不重试、不重复声明、不删栈。
 
 ## 证据缺口与停止条件
