@@ -48,6 +48,12 @@ ECS 自带的固定公网 IP 不另收地址保有费。公网带宽按使用流
 - ECS 公网能力按场景最小化：普通 ECS 无明确公网需求时不创建 EIP，并显式设置 `AllocatePublicIP: false`；网站、公开 API 等场景配置一种必要的公网入口；通过 EIP 或公网负载均衡提供入口时，后端 ECS 同样设置 `AllocatePublicIP: false`，避免重复公网入口。EIP 绑定约束由模板校验硬门禁强制执行。
 - `ALIYUN::ECS::Instance` 和 `ALIYUN::ECS::InstanceGroup` 必须在 `Properties` 中显式设置 `VSwitchId`（引用新建或已有交换机），不得省略后回退到经典网络，此约束由模板校验硬门禁强制执行。
 
+## 按量 ECS 调整公网带宽
+
+调高按量付费 ECS 已有的固定公网带宽（`PayByBandwidth`）支持运行中操作，无需停机。当前购买值是带宽上限，调高仍受带宽配额限制。
+
+使用 [ModifyInstanceSpec](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-modifyinstancespec) 时每次只能改一项。单独调整公网带宽大小允许 `Running` 或 `Stopped`，成功后立即生效。更换实例规格要求先处于 `Stopped`，再启动生效。独立 EIP 按其自身变配规则处理。
+
 ## 换机保留 IP
 
 更换服务器时先确认 IP 归属。主网卡不能直接解绑，辅助弹性网卡（ENI）和公网 EIP 的迁移条件不同，见[保留 IP 的操作条件](knowledge://clouds/aliyun/products/ecs/network-security.md)。
