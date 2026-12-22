@@ -12,6 +12,16 @@
 
 参考 [AllocateEipAddress 的带宽限制](https://help.aliyun.com/zh/eip/developer-reference/api-vpc-2016-04-28-allocateeipaddress-eips) 和 [ROS EIP 属性](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eip)。
 
+## 停机、解绑与释放
+
+按量 ECS 直绑独立按量 EIP 时，分别判断实例、地址和云盘是否仍在计费。
+
+- [临时停机](https://help.aliyun.com/zh/ecs/user-guide/economical-mode)后，普通停机仍收算力费，成功进入节省停机才停收算力费。两种方式都保留云盘和 EIP，云盘继续收费，EIP 按原绑定状态和计费方式结算。
+- [只释放 ECS](https://help.aliyun.com/zh/ecs/user-guide/release-an-instance) 时，实例固定公网 IP 随实例释放，独立 EIP 默认只解绑。闲置的按量 EIP 会产生 IP 保有费，不再享受直绑免收。设置为保留的数据盘也继续收费。
+- [解绑并释放 EIP](https://help.aliyun.com/zh/ecs/user-guide/associate-or-disassociate-an-eip) 只停止该地址计费，仍在运行的 ECS 和云盘继续收费。仅解绑会保留地址。
+
+整套停用前先确认数据和公网地址是否要保留，再按实际删除策略逐项核对实例、EIP、云盘和快照等剩余费用。释放其中一项不能保证整套停费。
+
 ## EIP 费用估算
 
 - 公网网络费按流量或固定带宽计费，IP 保有费作为固定费用列出；BGP EIP 直接绑定专有网络 ECS/ECI 且主账号 EIP 配额 ≤2000 时免保有费，须注明免收条件。流量由 CDT 结算时按 CDT 规则估算。
