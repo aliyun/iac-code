@@ -4,6 +4,7 @@
 
 ## 导航
 
+- [已有证书上传与 CLI 排障](knowledge://clouds/aliyun/products/cas/certificate-upload.md)（`UploadUserCertificate`、命令无法识别、版本选择）
 - [产品知识导航](knowledge://clouds/aliyun/products/index.md)
 - [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)：模板结构、条件部署、`DependsOn`、Outputs 的 `Label` 要求
 - [ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)：`AssociationProperty`、`NoEcho`、`Label`、参数分组
