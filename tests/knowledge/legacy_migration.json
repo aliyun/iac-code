@@ -653,6 +653,20 @@
         "verified_at": "2026-12-03"
       }
     ],
+    "clouds/aliyun/products/ros/resource-cleaner.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-ros-resourcecleaner",
+        "verified_at": "2026-12-22"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getfeaturedetails",
+        "verified_at": "2026-12-22"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/eip/developer-reference/api-vpc-2016-04-28-describeeipaddresses-eips",
+        "verified_at": "2026-12-22"
+      }
+    ],
     "common/applications/lnmp.md": [
       {
         "url": "https://blog.remirepo.net/pages/English-FAQ",

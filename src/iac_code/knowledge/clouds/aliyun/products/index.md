@@ -98,7 +98,7 @@
 - [REDIS（r-kvstore）](knowledge://clouds/aliyun/products/redis/redis.md)
 - [阿里云资源管理（Resource Management）（RESOURCEMANAGER）](knowledge://clouds/aliyun/products/resourcemanager/resourcemanager.md)
 - [消息队列RocketMQ版](knowledge://clouds/aliyun/products/rocketmq/rocketmq.md)
-- [ROS（资源编排 / ROS 与 Terraform 模板 / 参数规范）](knowledge://clouds/aliyun/products/ros/ros.md)
+- [ROS（资源编排 / ROS 与 Terraform 模板 / 参数规范 / 资源清理）](knowledge://clouds/aliyun/products/ros/ros.md)
 - [Serverless应用引擎SAE](knowledge://clouds/aliyun/products/sae/sae.md)
 - [智能接入网关SAG](knowledge://clouds/aliyun/products/sag/sag.md)
 - [智能体沙箱（SANDBOX）](knowledge://clouds/aliyun/products/sandbox/sandbox.md)
