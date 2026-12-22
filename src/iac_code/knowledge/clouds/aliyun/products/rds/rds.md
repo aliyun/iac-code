@@ -57,6 +57,12 @@ ROS `ALIYUN::RDS::DBInstance` 指定主备跨区时，先核实规格和主备�
 - 开发/测试：可临时开放公网，IP 白名单严格限制
 - 使用安全组或 IP 白名单控制访问来源
 
+## RDS MySQL 访问来源
+
+[IP 白名单与关联安全组](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/set-security-group) 同时生效，允许来源取并集。安全组放行的是组内 ECS 实例，组的入站规则不会收窄已放行的 IP 网段。仅走内网也不代表仅应用层可访问。
+
+核对 [ROS DBInstance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance) 的必填 `SecurityIPList` 和可选 `SecurityGroupId`。只允许指定应用 ECS 时，每台实例的 [PrivateIp](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-instance) 返回单个 IP 字符串。单台直接引用，多台将各自的 `Fn::GetAtt` 放入同一个列表，用一次 `Fn::Join` 以英文逗号拼接。不必再关联安全组，若保留则核对其全部成员。明确允许整个 VPC 时才填写对应网段，并如实说明范围。数据库登录仍需认证。
+
 ## 备份策略
 
 - 自动备份：开启，保留 7 天以上
