@@ -14,6 +14,12 @@
 - **自定义命令** → `ALIYUN::ECS::RunCommand` + `CommandContent`
 - **公共命令** → `ALIYUN::ECS::Invocation` + `CommandName`
 
+### 私网实例安装软件
+
+先核对实例到软件源的出网路径。公网负载均衡只提供入口。保留现有可用源，尤其是公共镜像预置的内网源。[阿里云软件源](https://help.aliyun.com/zh/ecs/user-guide/manage-and-use-linux-software-repositories) 中 `mirrors.aliyun.com` 需要公网出口，ECS 可用内网地址 `http://mirrors.cloud.aliyuncs.com`。没有可达源时说明需要的仓库或网络条件，不擅自增加付费出口。
+
+按发行版、版本和架构选仓库。Ubuntu x86_64 使用 `/ubuntu/`，ARM 核对 `ubuntu-ports`。检查实际启用的 `/etc/apt/sources.list` 和 [Ubuntu 24.04 默认的 deb822 文件](https://documentation.ubuntu.com/release-notes/24.04/) `/etc/apt/sources.list.d/ubuntu.sources`。两种文件可能只存在其一，改写和校验都只读现存文件，不能因缺少另一种格式而判定无源。需要换源时同时处理主仓库和安全更新源，保留套件、组件和签名校验。刷新索引并检查安装结果，失败时让同步命令以非零状态退出。
+
 ### RunCommand 等待长任务
 
 需要根据任务结果决定资源是否成功时，保留 `Sync: true`。对 systemd 的 `Type=oneshot` 服务，普通 `systemctl start` 会等主进程结束，后置轮询无法及时输出进度或限制等待时间。

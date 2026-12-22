@@ -1,0 +1,72 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  ZoneA: {Type: String}
+  ZoneB: {Type: String}
+  UbuntuImage: {Type: String}
+  Flavor: {Type: String}
+Resources:
+  Network:
+    Type: ALIYUN::ECS::VPC
+    Properties: {CidrBlock: 10.10.0.0/16}
+  SubnetA:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Network, ZoneId: !Ref ZoneA, CidrBlock: 10.10.1.0/24}
+  SubnetB:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Network, ZoneId: !Ref ZoneB, CidrBlock: 10.10.2.0/24}
+  WebGroup:
+    Type: ALIYUN::ECS::SecurityGroup
+    Properties: {VpcId: !Ref Network, Description: Web servers}
+  WebA:
+    Type: ALIYUN::ECS::Instance
+    Properties: {InstanceType: !Ref Flavor, ImageId: !Ref UbuntuImage, AllocatePublicIP: false, VSwitchId: !Ref SubnetA, SecurityGroupId: !Ref WebGroup}
+  WebB:
+    Type: ALIYUN::ECS::Instance
+    Properties: {InstanceType: !Ref Flavor, ImageId: !Ref UbuntuImage, AllocatePublicIP: false, VSwitchId: !Ref SubnetB, SecurityGroupId: !Ref WebGroup}
+  Front:
+    Type: ALIYUN::ALB::LoadBalancer
+    Properties:
+      LoadBalancerName: web-frontend
+      AddressType: Internet
+      LoadBalancerEdition: Basic
+      LoadBalancerBillingConfig: {PayType: PostPay}
+      VpcId: !Ref Network
+      ZoneMappings:
+        - {ZoneId: !Ref ZoneA, VSwitchId: !Ref SubnetA}
+        - {ZoneId: !Ref ZoneB, VSwitchId: !Ref SubnetB}
+  Pool:
+    Type: ALIYUN::ALB::ServerGroup
+    Properties:
+      VpcId: !Ref Network
+      ServerGroupName: web-pool
+      ServerGroupType: Instance
+      Protocol: HTTP
+      HealthCheckConfig: {HealthCheckEnabled: true, HealthCheckProtocol: HTTP, HealthCheckPath: /}
+  InstallNginx:
+    Type: ALIYUN::ECS::RunCommand
+    Properties:
+      Type: RunShellScript
+      InstanceIds: [!Ref WebA, !Ref WebB]
+      Sync: true
+      Timeout: 600
+      ContentEncoding: PlainText
+      CommandContent: ''
+  Attach:
+    Type: ALIYUN::ALB::BackendServerAttachment
+    DependsOn: InstallNginx
+    Properties:
+      ServerGroupId: !GetAtt Pool.ServerGroupId
+      Servers:
+        - {ServerType: Ecs, ServerId: !Ref WebA, Port: 80, Weight: 100}
+        - {ServerType: Ecs, ServerId: !Ref WebB, Port: 80, Weight: 100}
+  Listener:
+    Type: ALIYUN::ALB::Listener
+    Properties:
+      LoadBalancerId: !GetAtt Front.LoadBalancerId
+      ListenerPort: 80
+      ListenerProtocol: HTTP
+      DefaultActions:
+        - Type: ForwardGroup
+          ForwardGroupConfig:
+            ServerGroupTuples:
+              - ServerGroupId: !GetAtt Pool.ServerGroupId
