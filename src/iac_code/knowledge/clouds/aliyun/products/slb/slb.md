@@ -36,6 +36,10 @@
 
 ## ALB 配置要点
 
+[ALB 计费](https://help.aliyun.com/zh/slb/application-load-balancer/alb-billing-rules)区分实例费、LCU 费和公网网络费。LCU 衡量负载均衡处理量，公网传输另计。公网 ALB 使用 EIP 时，单列公网 IP 保有费和按计费方式产生的流量费或带宽费。没有业务流量也要核算保有费，详见 [EIP 费用估算](knowledge://clouds/aliyun/products/vpc/public-network-billing.md)。私网 ALB 本身不产生公网网络费。
+
+询价只返回实例和 LCU 时，优惠后金额只代表这两项的小计。未报价的适用费用列为待估，不能按零计入总价。
+
 涉及 3 个资源类型：
 - `ALIYUN::ALB::LoadBalancer`：创建实例，需配置 `ZoneMappings`（至少 2 个可用区）
 - `ALIYUN::ALB::ServerGroup`：配置服务器组和健康检查

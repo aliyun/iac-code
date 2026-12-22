@@ -258,7 +258,8 @@
     {
       "product": "slb",
       "heading": "ALB 配置要点",
-      "sha256": "2c5930b90efa4e772a5f02d0d28f28b1a0415aae907fb68afa17800a5df194e4",
+      "source_sha256": "2c5930b90efa4e772a5f02d0d28f28b1a0415aae907fb68afa17800a5df194e4",
+      "sha256": "4f4aa474237e13ddbd208079c00bd5ed1dd7bc2f018d7baada41b6640434f8cf",
       "target": "clouds/aliyun/products/slb/slb.md"
     },
     {
