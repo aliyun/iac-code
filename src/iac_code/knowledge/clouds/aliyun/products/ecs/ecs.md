@@ -86,6 +86,13 @@ ECS 强制重启也要求实例处于运行中（`Running`）。在 `Stopping` �
 - 按目标类型使用 `Permissions[].DestCidrIp`（IPv4）、`Ipv6DestCidrIp`（IPv6）、`DestGroupId` 或 `DestPrefixListId`。`SourceCidrIp` 与 `SourcePortRange` 用于五元组的源端约束。
 - 当前 ROS schema 未声明可通过 `Fn::GetAtt` 读取的返回属性。需要输出目标安全组 ID 时，可复用 `SecurityGroupId` 的输入表达式。 [SecurityGroupEgresses](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-securitygroupegresses)
 
+## 新建 Linux 实例的首次 SSH 登录
+
+用户需自行 SSH 登录新建 Linux 实例时，放通端口只解决网络可达。交付时说明首次认证方式，不索取私钥、明文密码或擅自变更凭证。
+
+- 已选同地域密钥对，用 `KeyPairName` 引用并提示使用本地对应私钥。
+- 无可用凭证时，交接说明须写清顺序。先在 ECS 控制台[绑定密钥对或重置登录密码](https://help.aliyun.com/zh/ecs/user-guide/instance-logon-credential-management)，按提示完成必要的重启等操作，确认凭证生效后再 SSH 登录。
+
 ## 登录凭证
 
 **默认不写入 Password 和 KeyPairName**——模板中保持二者均不设置，应用部署通过 RunCommand/Invocation 执行命令，无需登录凭证。
