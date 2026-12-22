@@ -82,6 +82,10 @@ Resources:
 
 ## 条件部署
 
+对布尔表达式取反时，[Fn::Not](https://help.aliyun.com/zh/ros/user-guide/function-not) 直接接表达式。例如判断可选参数非空可写 `HasValue: {Fn::Not: {Fn::Equals: [!Ref OptionalId, '']}}`。把比较结果再包一层列表（如 `!Not [!Equals [!Ref OptionalId, '']]`）会导致两个输入分支都得到假。
+
+也可先定义 `IsEmpty: !Equals [!Ref OptionalId, '']`，再写 `HasValue: {Fn::Not: IsEmpty}`。单元素条件名列表 `!Not [IsEmpty]` 也有效。对可选资源分别用空值和有效值核对 `Fn::If` 的实际结果，不能仅凭模板校验通过判断分支正确。
+
 通过 Conditions 实现环境差异化：
 
 ```yaml
