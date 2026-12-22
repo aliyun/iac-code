@@ -17,7 +17,7 @@
       "product": "ecs",
       "heading": "镜像选择",
       "source_sha256": "e5e140ce4043280506e757888878b1a51fd6619a349a05bea661b5cdd44f9bda",
-      "sha256": "95a7b672d8c5526becb0a2e22b6086fef4ad2d3c1f72315fd6bf4c9f1e363ab7",
+      "sha256": "8f26667293eee4513449fc052d8afed586981ebf494b91ec0bb415ec3997b79a",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
