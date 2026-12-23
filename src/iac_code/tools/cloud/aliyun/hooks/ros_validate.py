@@ -171,6 +171,7 @@ def check_template(
             resource_specs=DEFAULT_RESOURCE_SPECS.with_observed_attributes(context.ros_resource_attributes)
             if context and context.ros_resource_attributes
             else DEFAULT_RESOURCE_SPECS,
+            template_fields=context.ros_template_fields if context and action == "ValidateTemplate" else None,
         )
         diagnostics.extend(report.diagnostics)
         analysis_incomplete = report.analysis_incomplete

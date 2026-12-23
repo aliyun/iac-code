@@ -55,6 +55,7 @@ _ROS_TEMPLATE_TERMS = frozenset(
     """.casefold().split()
 )
 MAX_KEYWORDS = 24
+MAX_TEMPLATE_TYPES = 8
 MAX_LINES = 10
 _CJK = r"\u3400-\u9fff"
 PROMPT = (
@@ -543,6 +544,46 @@ async def search(
     )
 
 
+# Match a qualified field or a resource type immediately followed by its
+# documented property. Template strings never become grep patterns.
+_ROS_FIELD = re.compile(r"((?:ALIYUN|DATASOURCE)::[A-Za-z0-9_]+::[A-Za-z0-9_]+)(?:\.|`\s*的\s*`)([A-Za-z]\w*)")
+
+
+async def template_field_hits(
+    root: Path, fields: dict[str, set[str]], context: ToolContext, permission: Any
+) -> list[dict[str, Any]]:
+    """Prefer fields used by their own resource, then fields found elsewhere in the template."""
+    all_fields = {key for keys in fields.values() for key in keys}
+    candidates = []
+    try:
+        rows = await _wiki_lines(root, _ROS_FIELD.pattern, context, permission)
+    except PermissionError:
+        return []
+    for path, number, text in rows:
+        if text.startswith("#") or len(text) > 4096:
+            continue
+        for kind, key in _ROS_FIELD.findall(text):
+            if kind not in fields or key in {"Properties", "Fn"}:
+                continue
+            rank = 0 if key in fields[kind] else 1 if key in all_fields else 2
+            candidates.append((rank, len(text), path, number, kind, text))
+
+    hits: dict[str, dict[str, Any]] = {}
+    seen: set[str] = set()
+    for _, _, path, number, kind, text in sorted(candidates):
+        if kind in seen:
+            continue
+        seen.add(kind)
+        hit = hits.setdefault(path, {"path": path, "title": Path(path).stem, "matched_terms": [], "lines": []})
+        hit["matched_terms"].append(kind)
+        # Prefer one rule per resource type over generic initial keyword hits.
+        score = 2 * MAX_KEYWORDS + MAX_TEMPLATE_TYPES - len(seen) + 1
+        hit["lines"].append({"number": number, "score": score, "text": text})
+        if len(seen) == MAX_TEMPLATE_TYPES:
+            break
+    return list(hits.values())
+
+
 @dataclass
 class WikiWork:
     snapshot: dict[str, Any]
@@ -552,6 +593,14 @@ class WikiWork:
     model_request_task: asyncio.Task[Any] | None = None
     model_request_source: WikiWork | None = None
     model_request_skipped: bool = False
+    template_types: frozenset[str] = frozenset()
+    template_hits: list[dict[str, Any]] = field(default_factory=list)
+
+    def reference_snapshot(self) -> dict[str, Any]:
+        # The extra evidence belongs to this request, not persisted user history.
+        if not self.template_hits:
+            return self.snapshot
+        return {**self.snapshot, "status": "ready", "hits": self.template_hits + self.snapshot.get("hits", [])}
 
     def emit(self, phase: str) -> None:
         self.events.put_nowait(
@@ -815,6 +864,21 @@ class WikiAutoSearch:
         self.manager = manager
         self.root = root or get_iac_code_application_root() / "knowledge"
         self._task_owner = task_owner if task_owner is not None else object()
+
+    async def supplement_template(
+        self, work: WikiWork, fields: dict[str, set[str]], context: ToolContext, permission: Any
+    ) -> None:
+        # A small probe can precede the actual template. Reuse evidence only
+        # while the resource types are unchanged across validations.
+        if not fields or fields.keys() == work.template_types:
+            return
+        work.template_types = frozenset(fields)
+        work.template_hits = []
+        try:
+            work.template_hits = await template_field_hits(self.root, fields, context, permission)
+        except Exception:
+            # Optional evidence must never replace the validation result or its receipt.
+            return
 
     @property
     def has_active_tasks(self) -> bool:

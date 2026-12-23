@@ -271,6 +271,7 @@ def validate_ros_template(
     policy: ValidationPolicy = ValidationPolicy.STRICT,
     resource_specs: ResourceValueSpecRegistry = DEFAULT_RESOURCE_SPECS,
     parameter_bindings: Mapping[Any, Any] | None = None,
+    template_fields: dict[str, set[str]] | None = None,
 ) -> ValidationReport:
     context = _ExecutionContext(
         source=source,
@@ -279,4 +280,16 @@ def validate_ros_template(
         resource_specs=resource_specs,
         parameter_bindings=parameter_bindings or {},
     )
-    return _VALIDATION_REGISTRY.run(context)
+    report = _VALIDATION_REGISTRY.run(context)
+    if template_fields is not None:
+        parsed = context.fact_store.get_optional(PARSED_TEMPLATE).value
+        if parsed is not None and isinstance(parsed.data, Mapping):
+            resources = parsed.data.get("Resources")
+            if isinstance(resources, Mapping):
+                for resource in resources.values():
+                    if not isinstance(resource, Mapping):
+                        continue
+                    kind, props = resource.get("Type"), resource.get("Properties", {})
+                    if isinstance(kind, str) and isinstance(props, Mapping):
+                        template_fields.setdefault(kind, set()).update(key for key in props if isinstance(key, str))
+    return report

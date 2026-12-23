@@ -115,6 +115,7 @@ class ToolExecutor:
             execution_class=call.execution_class,
             ros_preflight_outcome=None,
             ros_resource_attributes=context.ros_resource_attributes,
+            ros_template_fields=context.ros_template_fields,
             trusted_ros_account_context=context.trusted_ros_account_context,
         )
 

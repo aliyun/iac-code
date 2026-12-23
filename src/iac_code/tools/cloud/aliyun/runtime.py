@@ -449,6 +449,7 @@ def _delegated_tool_context(context: ToolContext, *, pipeline_mode: bool = False
         execution_class=context.execution_class,
         trusted_ros_account_context=context.trusted_ros_account_context,
         ros_resource_attributes=context.ros_resource_attributes,
+        ros_template_fields=context.ros_template_fields,
     )
 
 

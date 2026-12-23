@@ -975,7 +975,7 @@ class AgentLoop:
         window = self.context_manager.context_window
         budget = min(1200, int(window * 0.05), max(0, window - self.context_manager.get_total_tokens() - 8192))
         block = reference(
-            work.snapshot,
+            work.reference_snapshot(),
             self._wiki_search.root,
             counter=self.context_manager._token_counter,
             max_tokens=budget,
@@ -2777,6 +2777,7 @@ class AgentLoop:
                     env_overrides=dict(self._tool_context_env_overrides),
                     telemetry_attributes=dict(self._telemetry_attributes),
                     ros_resource_attributes=ros_attributes,
+                    ros_template_fields={} if self._wiki_work is not None else None,
                 )
 
                 allowed_requests: list[ToolCallRequest] = []
@@ -3247,6 +3248,16 @@ class AgentLoop:
                             exec_task.cancel()
                         await asyncio.gather(exec_task, return_exceptions=True)
                     raise
+
+                if context.ros_template_fields and self._wiki_work is not None and self._wiki_search is not None:
+                    permission = (
+                        self._permission_context_getter()
+                        if callable(self._permission_context_getter)
+                        else self._permission_context
+                    )
+                    await self._wiki_search.supplement_template(
+                        self._wiki_work, context.ros_template_fields, context, permission
+                    )
 
                 # Process results and yield ToolResultEvents.
                 terminal_step_result = False

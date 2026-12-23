@@ -235,6 +235,25 @@ def test_getatt_suggestions_are_advisory_and_scoped_to_observed_schema():
     assert "ROS5209" not in _validate(resources, outputs=outputs).report.counts_by_code
 
 
+def test_validation_exposes_only_type_and_property_names_to_wiki():
+    from iac_code.tools.cloud.aliyun.hooks.ros_validate import check_template
+
+    fields = {}
+    ctx = ToolContext(ros_template_fields=fields)
+    kind = "ALIYUN::RDS::DBInstance"
+    _validate(
+        {
+            "First": {"Type": kind, "Properties": {"MasterUserPassword": "example"}},
+            "Second": {"Type": kind, "Properties": {"Engine": "MySQL"}},
+        },
+        context=_delegated_tool_context(ctx),
+    )
+    assert fields == {kind: {"MasterUserPassword", "Engine"}}
+    fields.clear()
+    check_template("ros", "ValidateTemplate", {"TemplateBody": "not: [valid"}, context=ctx)
+    assert fields == {}
+
+
 @pytest.mark.parametrize(
     ("kind", "group_field"),
     [("ALIYUN::POLARDB::DBCluster", "SecurityGroupIds"), ("ALIYUN::MONGODB::ShardingInstance", None)],
