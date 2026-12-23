@@ -34,7 +34,7 @@
     {
       "product": "ecs",
       "heading": "安全组最佳实践",
-      "sha256": "e3b34a3e53170c313f69465cdf1b003f494005d47dfd620e349b062c3457ff0f",
+      "sha256": "612f4f92390650879967d3fd11499182b9277b47822cd9daa7ff7851b4d04aee",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
@@ -454,6 +454,10 @@
       }
     ],
     "clouds/aliyun/products/ecs/network-security.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ecs/troubleshooting-guidelines-when-you-cannot-remotely-log-on-to-a-linux-instance-through-ssh",
+        "verified_at": "2026-12-23"
+      },
       {
         "url": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
         "verified_at": "2026-12-15"

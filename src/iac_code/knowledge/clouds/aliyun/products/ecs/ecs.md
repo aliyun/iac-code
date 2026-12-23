@@ -40,9 +40,7 @@
 
 **默认不开 22/3389**——用 RunCommand/Invocation 部署即可，业务只开必要端口（Web → 80/443，层间通信 → `SourceGroupId`）。
 
-**须开 22/3389 时**（用户明确要求 SSH 或含跳板机）：`SourceCidrIp` 必须限定来源，严禁 `0.0.0.0/0`：
-- 执行 `curl -s https://api.ipify.org` 取当前公网 IP，写成 `<ip>/32`
-- 获取失败 → 请用户提供白名单 IP，不得回退到 `0.0.0.0/0`
+**须开 SSH/RDP 时**，按[实际登录来源](knowledge://clouds/aliyun/products/ecs/network-security.md)限制访问。不得把 Agent 工作区的出口 IP 当作用户 IP。来源未知时先向用户确认，禁止用 `0.0.0.0/0` 兜底。
 
 ## 批量配置安全组出方向规则
 

@@ -12,10 +12,11 @@
 
 业务只开必要端口：Web 放行 80/443；层间通信用 `SourceGroupId` 按安全组放行，而不是放开网段。应用部署用 RunCommand/Invocation，不必为部署开放 SSH/RDP。
 
-用户明确要求 SSH 或含跳板机、须开 22/3389 时，`SourceCidrIp` 必须限定来源，严禁 `0.0.0.0/0`：
+SSH/RDP 管理端口只放行目标实例实际看到的登录来源。
 
-- 执行 `curl -s https://api.ipify.org` 取当前公网 IP，写成 `<ip>/32`。
-- 获取失败时请用户提供白名单 IP，不得回退到 `0.0.0.0/0`。
+- [公网直连](https://help.aliyun.com/zh/ecs/troubleshooting-guidelines-when-you-cannot-remotely-log-on-to-a-linux-instance-through-ssh)时，复用用户指定的可信 IP 或网段。单个 IPv4 地址写成 `<ip>/32`，已指定的 CIDR 不扩大范围。仅在确认命令运行于登录客户端且出口相同时，才可在该客户端探测公网 IP。
+- 经跳板机、VPN 或私网访问时，按实际路径使用跳板机安全组、客户端地址池或转换后的源地址。不能从目标 VPC 网段推断登录来源。
+- 来源未知时，白名单属于用户必填的外部输入。用 `ask_user_question` 询问登录端的出口 IP 或允许的网段，再将确认值用于安全组和部署参数。不要用远程工作区的出口 IP 或 `0.0.0.0/0` 代填。
 
 ## Windows 远程桌面（RDP）连接排障
 
