@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import fnmatch
+import hashlib
 import inspect
 import ipaddress
 import json
@@ -205,6 +206,18 @@ _VALIDATE_ERROR_CATEGORIES: dict[str, str] = {
     "InvalidJSON": "invalid_json",
     "InvalidYAML": "invalid_yaml",
 }
+
+
+def _validate_template_summary(body: Mapping[str, Any], request_id: str | None) -> dict[str, Any]:
+    """Keep ROS diagnostics, including errors reported in a successful HTTP response."""
+    summary = {"RequestId": request_id} if request_id else {}
+    for key, value in body.items():
+        field = key.casefold()
+        if field in {"code", "message", "messages", "details", "status", "success", "valid"} or field.startswith(
+            ("error", "warning", "tip", "diagnostic", "validation")
+        ):
+            summary[key] = value
+    return summary
 
 
 def _emit_validate_template_event(response_body: dict | Any, duration_ms: int) -> None:
@@ -471,7 +484,9 @@ def _record_aliyun_api_span_result(
 
 
 _TARGET_ERROR_CODE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
-_TARGET_ERROR_DETAIL_LIMIT = 512
+_TARGET_ERROR_DETAIL_LIMIT = 1024
+# ROS can report many resource and property errors in a single ValidateTemplate message.
+_ROS_VALIDATION_ERROR_DETAIL_LIMIT = 8192
 _TARGET_ERROR_DETAIL_FIELDS = (
     ("Message", ("Message", "message")),
     ("Description", ("Description", "description", "error_description")),
@@ -510,26 +525,29 @@ def _target_http_error_message(response: Any) -> str:
     return f"aliyun_target_http_error:{int(response.status)}{suffix}"
 
 
-def _redact_target_error_detail(value: str) -> str:
+def _redact_target_error_detail(value: str, *, limit: int = _TARGET_ERROR_DETAIL_LIMIT) -> str:
     redacted = _TARGET_ERROR_DETAIL_REQUEST_ID_RE.sub("<redacted>", value)
     redacted = _TARGET_ERROR_DETAIL_SENSITIVE_RE.sub("<redacted>", redacted)
     redacted = _TARGET_ERROR_DETAIL_BEARER_RE.sub("Bearer <redacted>", redacted)
     redacted = _TARGET_ERROR_DETAIL_RESOURCE_RE.sub("<redacted>", redacted)
     redacted = re.sub(r"\s+", " ", redacted).strip()
-    return redacted[:_TARGET_ERROR_DETAIL_LIMIT].rstrip()
+    if len(redacted) > limit:
+        return redacted[: limit - 1].rstrip() + "…"
+    return redacted
 
 
-def _target_http_error_detail(response: Any) -> str | None:
+def _target_http_error_detail(response: Any, *, is_ros_validation: bool = False) -> str | None:
     from iac_code.tools.cloud.aliyun.permission_evidence import access_denied_detail
 
     if not isinstance(response.body, Mapping):
         return None
+    limit = _ROS_VALIDATION_ERROR_DETAIL_LIMIT if is_ros_validation else _TARGET_ERROR_DETAIL_LIMIT
     details: list[str] = []
     for public_name, keys in _TARGET_ERROR_DETAIL_FIELDS:
         for key in keys:
             value = response.body.get(key)
             if isinstance(value, str) and value.strip():
-                redacted = _redact_target_error_detail(value)
+                redacted = _redact_target_error_detail(value, limit=limit)
                 if redacted:
                     details.append(f"{public_name}: {redacted}")
                 break
@@ -2295,6 +2313,8 @@ class AliyunApi(BaseCloudApi):
                     region_id=shape.get("region_id"),
                 )
             )
+        if action == "ValidateTemplate":
+            context.ros_validation_summary_only = tool_input.get("summary_only", True)
         prepared_shape = self.prepare_invocation_input(shape)
         result = await self._execute_runtime(
             api_input=prepared_shape,
@@ -2701,6 +2721,7 @@ class AliyunApi(BaseCloudApi):
                 )
             )
             response = None
+            is_ros_validation = contract.product.casefold() == "ros" and contract.action == "ValidateTemplate"
             target_outcome = "target_transport_failure"
             target_error_message: str | None = None
             target_error_detail: str | None = None
@@ -2721,7 +2742,7 @@ class AliyunApi(BaseCloudApi):
                     if not 200 <= response.status < 300:
                         target_outcome = "http_error"
                         target_error_message = _target_http_error_message(response)
-                        target_error_detail = _target_http_error_detail(response)
+                        target_error_detail = _target_http_error_detail(response, is_ros_validation=is_ros_validation)
                     else:
                         target_outcome = "success"
                 except asyncio.CancelledError as error:
@@ -2768,6 +2789,16 @@ class AliyunApi(BaseCloudApi):
                     outcome_observer = getattr(runtime, "target_outcome_observer", None)
                     if callable(outcome_observer):
                         outcome_observer({"outcome": target_outcome, "duration_ms": duration_ms})
+            validation_metadata: dict[str, Any] = {}
+            validation_request_id = None
+            if is_ros_validation and response is not None:
+                # Bind the receipt to the materialized request, never to a second read of the file.
+                validation_request_id = _response_request_id(response)
+                receipt: dict[str, Any] = {"http_status": response.status, "request_id": validation_request_id}
+                if isinstance(params.get("TemplateBody"), str):
+                    submitted = params["TemplateBody"].encode("utf-8")
+                    receipt.update(sha256=hashlib.sha256(submitted).hexdigest(), size_bytes=len(submitted))
+                validation_metadata["ros_remote_validation"] = receipt
             if target_error_message is not None:
                 self._last_action = ""
                 self._last_result = None
@@ -2788,7 +2819,7 @@ class AliyunApi(BaseCloudApi):
                     and contract.action in {"GetBucketInfo", "DeleteBucket", "ListBuckets"}
                 ):
                     public_error += "\n\n" + serialize_oss_bucket_response(response)
-                return ToolResult.error(public_error)
+                return ToolResult(content=public_error, is_error=True, metadata=validation_metadata or None)
             assert response is not None
             resource_references = collect_api_resource_references(
                 credential=credential,
@@ -2800,7 +2831,17 @@ class AliyunApi(BaseCloudApi):
                 tool_use_id=context.tool_use_id or "",
             )
             business_response = response
-            if trust_path == "public" and context.pipeline_mode:
+            if (
+                is_ros_validation
+                and trust_path == "delegated"
+                and context.ros_validation_summary_only
+                and isinstance(response.body, Mapping)
+            ):
+                business_response = replace(
+                    response,
+                    body=_validate_template_summary(response.body, validation_request_id),
+                )
+            elif trust_path == "public" and context.pipeline_mode:
                 from iac_code.tools.cloud.aliyun.api_hooks import project_step_result
 
                 business_response = replace(
@@ -2814,7 +2855,7 @@ class AliyunApi(BaseCloudApi):
                 contract,
                 body_format=body_format,
             )
-            if contract.product.casefold() == "ros" and contract.action == "ValidateTemplate":
+            if is_ros_validation:
                 _emit_validate_template_event(response.body, duration_ms)
             if (
                 context.event_queue is not None
@@ -2841,6 +2882,7 @@ class AliyunApi(BaseCloudApi):
                 content=business_content,
                 metadata={
                     ALIYUN_HTTP_METADATA_KEY: aliyun_http,
+                    **validation_metadata,
                     **(
                         {RESOURCE_REFERENCES_METADATA_KEY: resource_reference_metadata(resource_references)}
                         if resource_references

@@ -84,6 +84,14 @@ def test_ros_template_tools_reject_raw_template_source_fields(template_source: s
         assert "Additional properties are not allowed" in error
 
 
+def test_summary_only_is_an_optional_boolean_exclusive_to_validate_template() -> None:
+    tool = RosValidateTemplateTool()
+    assert tool.input_schema["properties"]["summary_only"]["default"] is True
+    assert not tool.validate_input({"template_url": "app.yml", "summary_only": "false"})[0]
+    for other in (RosGetTemplateParameterConstraintsTool(), RosPreviewTemplateTool(), RosEstimateTemplateCostTool()):
+        assert "summary_only" not in other.input_schema["properties"]
+
+
 def test_ros_template_tools_reject_flat_ros_parameter_keys() -> None:
     tool = RosEstimateTemplateCostTool()
 
@@ -283,7 +291,7 @@ async def test_ros_template_tool_result_display_matches_aliyun_api() -> None:
     tool = RosValidateTemplateTool(delegated_executor=delegated)
 
     result = await tool.execute(
-        tool_input={"template_url": "templates/app.yml"},
+        tool_input={"template_url": "templates/app.yml", "summary_only": False},
         context=ToolContext(pipeline_mode=True),
     )
 

@@ -5395,7 +5395,6 @@ msgid "Policies:"
 msgstr "Políticas:"
 
 #: src/iac_code/pipeline/selling/tools/infraguard_scan_tool.py
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "Summary:"
 msgstr "Resumen:"
 
@@ -10508,6 +10507,11 @@ msgstr "validación local ROS completada"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
+msgid "{}: {} errors, {} warnings."
+msgstr "{}: {} errores, {} advertencias."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
+#, python-brace-format
 msgid "{}: {} errors, {} warnings, {} limitations."
 msgstr "{}: Errores {}, advertencias {}, limitaciones {}."
 
@@ -10518,22 +10522,8 @@ msgstr ""
 "errores perdidos."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{} local-analysis limitations; details condensed."
-msgstr "{} limitaciones del análisis local; detalles condensados."
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "generated JSON "
 msgstr "JSON"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{}line {}:"
-msgstr "{}línea {}:"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-msgid "Details:"
-msgstr "Detalles:"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
@@ -10656,6 +10646,11 @@ msgstr "String no vacío"
 #, python-brace-format
 msgid "Use {} instead."
 msgstr "Use {} en su lugar."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
+#, python-brace-format
+msgid "Check whether you meant {}."
+msgstr "Compruebe si quería usar {}."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
 #, python-brace-format

@@ -5090,7 +5090,6 @@ msgid "Policies:"
 msgstr "ポリシー:"
 
 #: src/iac_code/pipeline/selling/tools/infraguard_scan_tool.py
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "Summary:"
 msgstr "サマリー:"
 
@@ -9759,6 +9758,11 @@ msgstr "ROSローカル検証完了"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
+msgid "{}: {} errors, {} warnings."
+msgstr "{}：エラー {} 件、警告 {} 件。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
+#, python-brace-format
 msgid "{}: {} errors, {} warnings, {} limitations."
 msgstr "{}:{}エラー、{}警告、{}制限。"
 
@@ -9767,22 +9771,8 @@ msgid "Analysis did not complete; this call was blocked to avoid missed errors."
 msgstr "解析は完了しませんでした。この呼び出しは、見逃されたエラーを避けるためにブロックされました。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{} local-analysis limitations; details condensed."
-msgstr "ローカル分析の制限は {} 件です。詳細は集約されています。"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "generated JSON "
 msgstr "生成 JSON"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{}line {}:"
-msgstr "{}第 {} 行："
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-msgid "Details:"
-msgstr "詳細:"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
@@ -9897,6 +9887,11 @@ msgstr "空でない String"
 #, python-brace-format
 msgid "Use {} instead."
 msgstr "代わりに {} を使用してください。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
+#, python-brace-format
+msgid "Check whether you meant {}."
+msgstr "{} を指定する意図だったか確認してください。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
 #, python-brace-format

@@ -15,6 +15,7 @@ class RosPreflightOutcome:
     report: ValidationReport
     blocking_result: ToolResult | None
     template_analyzed: bool = False
+    summary_only: bool = True
 
     # Compatibility for callers/tests that previously consumed ToolResult
     # directly from check_template().
@@ -26,21 +27,23 @@ class RosPreflightOutcome:
     def content(self) -> str:
         if self.blocking_result is not None:
             return self.blocking_result.content
-        return render_validation_report(self.report, blocking=False)
+        return render_validation_report(self.report, blocking=False, summary_only=self.summary_only)
 
 
-def outcome_from_report(report: ValidationReport, *, template_analyzed: bool = False) -> RosPreflightOutcome:
+def outcome_from_report(
+    report: ValidationReport, *, template_analyzed: bool = False, summary_only: bool = True
+) -> RosPreflightOutcome:
     blocking = report.has_errors or report.analysis_incomplete
     result = (
         ToolResult(
-            content=render_validation_report(report, blocking=True),
+            content=render_validation_report(report, blocking=True, summary_only=summary_only),
             is_error=True,
             metadata={"ros_validation": report.to_dict()},
         )
         if blocking
         else None
     )
-    return RosPreflightOutcome(report, result, template_analyzed=template_analyzed)
+    return RosPreflightOutcome(report, result, template_analyzed=template_analyzed, summary_only=summary_only)
 
 
 def _merge_report_payload(existing: dict, current: dict) -> dict:
@@ -97,9 +100,13 @@ def attach_ros_validation(result: ToolResult, outcome: RosPreflightOutcome | Non
             return result
         report_dict = _merge_report_payload(existing, report_dict)
     existing_metadata["ros_validation"] = report_dict
-    rendered = render_validation_report(outcome.report, blocking=False)
-    marker = _("\n\n---\nROS local preflight diagnostics:\n")
-    content = result.content if rendered in result.content else result.content + marker + rendered
+    # After a failed call, "0 errors" from the local check can be mistaken for a remote pass.
+    rendered = render_validation_report(
+        outcome.report, blocking=False, include_counts=not result.is_error, summary_only=outcome.summary_only
+    )
+    content = result.content
+    if rendered and rendered not in content:
+        content += _("\n\n---\nROS local preflight diagnostics:\n") + rendered
     return ToolResult(
         content=content,
         is_error=result.is_error,

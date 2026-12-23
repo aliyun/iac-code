@@ -5022,7 +5022,6 @@ msgid "Policies:"
 msgstr "策略："
 
 #: src/iac_code/pipeline/selling/tools/infraguard_scan_tool.py
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "Summary:"
 msgstr "摘要："
 
@@ -9552,6 +9551,11 @@ msgstr "ROS 本地校验完成"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
+msgid "{}: {} errors, {} warnings."
+msgstr "{}：{} 个错误，{} 个警告。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
+#, python-brace-format
 msgid "{}: {} errors, {} warnings, {} limitations."
 msgstr "{}：{} 个错误，{} 个警告，{} 个限制。"
 
@@ -9560,22 +9564,8 @@ msgid "Analysis did not complete; this call was blocked to avoid missed errors."
 msgstr "分析未完整完成；为避免漏检，本次调用已阻断。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{} local-analysis limitations; details condensed."
-msgstr "{} 项本地分析限制；详情已折叠。"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "generated JSON "
 msgstr "生成 JSON "
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{}line {}:"
-msgstr "{}第 {} 行："
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-msgid "Details:"
-msgstr "详情："
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
@@ -9690,6 +9680,11 @@ msgstr "非空 String"
 #, python-brace-format
 msgid "Use {} instead."
 msgstr "请改用 {}。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
+#, python-brace-format
+msgid "Check whether you meant {}."
+msgstr "请确认是否应使用 {}。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
 #, python-brace-format

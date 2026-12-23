@@ -103,6 +103,14 @@ def delegated_input_schema(action: str) -> dict[str, Any]:
     }
     required = ["template_url"]
     if action == "ValidateTemplate":
+        properties["summary_only"] = {
+            "type": "boolean",
+            "default": True,
+            "description": (
+                "Return RequestId, validation errors and warnings. Set false for the full ROS response "
+                "and local analysis limitations. Service errors are always returned."
+            ),
+        }
         return _schema(properties=properties, required=required)
     if action == "GetTemplateParameterConstraints":
         properties["parameters"] = _PARAMETERS_PROPERTY
@@ -235,7 +243,11 @@ class RosValidateTemplateTool(_RosTemplateTool):
 
     @property
     def description(self) -> str:
-        return "Validate a ROS template by template_url. Use this instead of aliyun_api ValidateTemplate."
+        return (
+            "Validate a ROS template by template_url. Use this instead of aliyun_api ValidateTemplate. "
+            "Validate the final file again after every edit. Only a successful remote call for that file "
+            "confirms validation. Local diagnostics and checks on other files do not confirm it."
+        )
 
     def user_facing_name(self, input: dict | None = None) -> str:
         return _("ROS Validate Template")

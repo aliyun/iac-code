@@ -171,4 +171,8 @@ def check_template(
         diagnostics.extend(report.diagnostics)
         analysis_incomplete = report.analysis_incomplete
     final_report = ValidationReport.build(diagnostics, analysis_incomplete=analysis_incomplete)
-    return outcome_from_report(final_report, template_analyzed=active_body)
+    return outcome_from_report(
+        final_report,
+        template_analyzed=active_body,
+        summary_only=context.ros_validation_summary_only if context else True,
+    )
