@@ -1233,6 +1233,9 @@ def _install_headless_fakes(monkeypatch, *, creds=None, skills=None, existing_co
         def __init__(self, projects_dir=None):
             captured["projects_dir"] = projects_dir
 
+        def read_metadata(self, cwd, session_id):
+            return None
+
     class FakeMemoryManager:
         def __init__(self, *, memory_dir):
             captured["memory_dir"] = memory_dir
@@ -1387,6 +1390,9 @@ def test_create_agent_loop_builds_expected_dependencies(monkeypatch):
 
     assert loop is not None
     assert fake_registry.default_registered is True
+    assert runner._output_file in fake_registry.registered
+    assert "output_file" in captured["agent_loop_kwargs"]["system_prompt"]
+    assert "prefix or suffix" in captured["agent_loop_kwargs"]["system_prompt"]
     pm = captured["provider_manager"]
     assert pm["model"] == "test-model"
     assert pm["credentials"]["anthropic"] == "ak"

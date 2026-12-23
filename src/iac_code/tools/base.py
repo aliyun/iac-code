@@ -129,6 +129,8 @@ class ToolResult:
     new_messages: list[dict[str, Any]] = field(default_factory=list)
     context_modifier: Callable[[dict], dict] | None = None
     metadata: dict[str, Any] | None = None
+    # A successful terminal tool delivers the answer outside model history.
+    terminal: bool = False
 
     @staticmethod
     def error(message: str) -> ToolResult:

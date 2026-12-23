@@ -50,7 +50,10 @@ class TemplateValidation:
             if self._required is None or path == self._required:
                 self._last = path, event
 
-    def failure(self) -> str | None:
+    def failure(self, *, output: tuple[Path, bytes] | None = None) -> str | None:
+        """Check the exact output snapshot, or re-read the final file at process exit."""
+        if output is not None and self._required is not None and output[0] != self._required:
+            return "output_file must use the file specified by --require-validated-template."
         missing = _("The required ROS template has no successful remote ValidateTemplate result.")
         if self._last is None:
             return missing if self._required else None
@@ -69,9 +72,12 @@ class TemplateValidation:
         # The file can change after the tool succeeds, including through a shell or an external editor.
         changed = _("The ROS template is missing or has changed since validation. Validate the final file again.")
         try:
-            if not path.is_file():
-                return changed
-            data = _read_body_file(path)
+            if output is not None and output[0] == path:
+                data = output[1]
+            else:
+                if not path.is_file():
+                    return changed
+                data = _read_body_file(path)
         except (ApiContractError, OSError, ValueError):
             return changed
         if hashlib.sha256(data).hexdigest() != receipt["sha256"]:

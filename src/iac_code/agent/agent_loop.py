@@ -2833,6 +2833,13 @@ class AgentLoop:
                             deniedResult=input_error,
                         )
                         continue
+                    if request.name == "output_file" and len(requests) > 1:
+                        reason = "Call output_file alone after completing all edits and validation."
+                        denied_results.append((request, ToolResult.error(reason)))
+                        continuation_decisions[request_index].update(
+                            state="deny", source="invalid_tool_batch", deniedResult=reason
+                        )
+                        continue
                     from iac_code.services.execution_policy import deferred_call
 
                     if deferred_result := deferred_call(request.name, request_index):
@@ -3345,7 +3352,7 @@ class AgentLoop:
 
                 async for event in self._submit_queued_inputs_after_tool_call(queued_input_provider):
                     yield event
-                if terminal_step_result:
+                if terminal_step_result or any(result.terminal and not result.is_error for result in results):
                     self._accepting_injected_user_messages = False
                     break
         else:

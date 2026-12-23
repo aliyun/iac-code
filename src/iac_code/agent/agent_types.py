@@ -42,7 +42,7 @@ def filter_tools(registry: "ToolRegistry", agent_def: AgentDefinition) -> "ToolR
 
     filtered = ToolRegistry()
     for tool in registry.list_tools():
-        if agent_def.is_tool_allowed(tool.name):
+        if tool.name != "output_file" and agent_def.is_tool_allowed(tool.name):
             filtered.register(tool)
     return filtered
 
