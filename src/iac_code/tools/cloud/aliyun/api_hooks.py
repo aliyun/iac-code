@@ -23,6 +23,7 @@ _hooks: dict[tuple[str, str], list[HookFn]] = {}
 _parameter_normalizers: dict[tuple[str, str], list[ParameterNormalizer]] = {}
 _action_aliases: dict[tuple[str, str], str] = {}
 _step_result_projectors: dict[tuple[str, str], StepResultProjector] = {}
+_model_content_hooks: dict[tuple[str, str], Callable[[str], str]] = {}
 _loaded = False
 
 
@@ -62,6 +63,29 @@ def parameter_normalizer(product: str, action: str | list[str]):
         return fn
 
     return decorator
+
+
+def model_content_hook(product: str, action: str):
+    """Format the model's view of an API response in both normal chat and pipelines."""
+
+    def decorator(fn: Callable[[str], str]):
+        _model_content_hooks[(product.casefold(), action)] = fn
+        return fn
+
+    return decorator
+
+
+def project_model_content(metadata: dict[str, Any], content: str) -> str:
+    from iac_code.tools.cloud.aliyun.result_contract import aliyun_http_from_metadata
+
+    http = aliyun_http_from_metadata(metadata)
+    if not http or http.get("body_format") != "json" or http.get("content_state") != "inline_final":
+        return content
+    if not 200 <= http.get("status", 200) < 300:
+        return content
+    _ensure_loaded()
+    hook = _model_content_hooks.get((http.get("product", "").casefold(), http.get("action", "")))
+    return hook(content) if hook else content
 
 
 def step_result_projector(product: str, action: str):

@@ -35,6 +35,14 @@ class ToolResultBlock(BaseModel):
     is_error: bool = False
     metadata: dict[str, Any] = Field(default_factory=dict)
 
+    def model_content(self) -> str:
+        """Project only the provider copy. Events and stored transcripts keep the API response."""
+        if self.is_error or "aliyun_http" not in self.metadata:
+            return self.content
+        from iac_code.tools.cloud.aliyun.api_hooks import project_model_content
+
+        return project_model_content(self.metadata, self.content)
+
 
 class ThinkingBlock(BaseModel):
     """An assistant reasoning/thinking block.
@@ -156,7 +164,7 @@ class Message(BaseModel):
                     {
                         "type": "tool_result",
                         "tool_use_id": block.tool_use_id,
-                        "content": block.content,
+                        "content": block.model_content(),
                         "is_error": block.is_error,
                     }
                 )
