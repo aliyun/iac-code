@@ -170,6 +170,11 @@ def main(
     output_format: str = typer.Option("text", "--output-format", help=_("Output format: text, json, stream-json")),
     input_format: str = typer.Option("text", "--input-format", help=_("Input format: text, stream-json")),
     max_turns: int = typer.Option(100, "--max-turns", help=_("Maximum agent turns in headless mode")),
+    require_validated_template: Path | None = typer.Option(
+        None,
+        "--require-validated-template",
+        help=_("Require a successful remote ROS validation of this final file with non-empty Resources."),
+    ),
     debug: bool = typer.Option(False, "--debug", "-d", help=_("Enable debug logging")),
     verbose: bool = typer.Option(False, "--verbose", help=_("Show headless progress on stderr")),
     thinking_enabled: bool | None = typer.Option(
@@ -219,6 +224,8 @@ def main(
         else:
             print(f"iac-code v{__version__}")
         raise typer.Exit()
+    if require_validated_template is not None and (not prompt or ctx.invoked_subcommand is not None):
+        raise typer.BadParameter(_("--require-validated-template requires --prompt."))
     if ctx.invoked_subcommand is not None:
         if ctx.invoked_subcommand == "tui" and any(
             ctx.get_parameter_source(name) == ParameterSource.COMMANDLINE for name in ctx.params
@@ -413,6 +420,7 @@ def main(
             runner = HeadlessRunner(
                 model=model,
                 output_format=fmt,
+                require_validated_template=require_validated_template,
                 max_turns=max_turns,
                 cli_allowed_tools=cli_allowed,
                 cli_disallowed_tools=cli_disallowed,

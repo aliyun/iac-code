@@ -1378,6 +1378,30 @@ msgid "Enable debug logging"
 msgstr "Activer la journalisation debug"
 
 #: src/iac_code/cli/main.py
+msgid "Require a successful remote ROS validation of this final file with non-empty Resources."
+msgstr "Exige que le fichier final soit validé à distance par ROS et que la section Resources soit non vide."
+
+#: src/iac_code/cli/main.py
+msgid "--require-validated-template requires --prompt."
+msgstr "--require-validated-template nécessite --prompt."
+
+#: src/iac_code/cli/template_validation.py
+msgid "The required ROS template has no successful remote ValidateTemplate result."
+msgstr "Aucune validation à distance réussie par ValidateTemplate pour le modèle ROS indiqué."
+
+#: src/iac_code/cli/template_validation.py
+msgid "ROS template validation failed. Check the tool result and validate the repaired template again."
+msgstr "Échec de la validation du modèle ROS. Vérifiez le résultat de l’outil, corrigez le modèle et validez-le à nouveau."
+
+#: src/iac_code/cli/template_validation.py
+msgid "The ROS template is missing or has changed since validation. Validate the final file again."
+msgstr "Le modèle ROS est introuvable ou a changé depuis la validation. Validez à nouveau le fichier final."
+
+#: src/iac_code/cli/template_validation.py
+msgid "The required ROS template must contain a non-empty Resources section."
+msgstr "Le modèle ROS indiqué doit contenir une section Resources non vide."
+
+#: src/iac_code/cli/main.py
 msgid "Show headless progress on stderr"
 msgstr "Afficher la progression headless sur stderr"
 
