@@ -148,14 +148,166 @@ def test_group_id_in_ip_field_is_a_local_error(value):
     ("kind", "field"),
     [
         ("ALIYUN::RDS::DBInstance", "SecurityIPList"),
+        ("ALIYUN::RDS::DBInstanceClone", "SecurityIPList"),
+        ("ALIYUN::RDS::DBInstanceSecurityIps", "DBInstanceIPArrayAttribute"),
+        ("ALIYUN::REDIS::Whitelist", "SecurityIps"),
+        ("ALIYUN::Memcache::Whitelist", "SecurityIps"),
+        ("ALIYUN::MEMCACHE::Instance", "SecurityIPArray"),
         ("ALIYUN::MONGODB::Instance", "SecurityIPArray"),
+        ("ALIYUN::MONGODB::PrepayInstance", "SecurityIPArray"),
+        ("ALIYUN::MONGODB::ShardingInstance", "SecurityIPArray"),
+        ("ALIYUN::MONGODB::ServerlessInstance", "SecurityIPArray"),
         ("ALIYUN::POLARDB::DBCluster", "SecurityIPList"),
+        ("ALIYUN::POLARDB::DBClusterAccessWhiteList", "SecurityIps"),
+        ("ALIYUN::POLARDB::Application", "SecurityIPList"),
+        ("ALIYUN::GPDB::DBInstance", "SecurityIPList"),
+        ("ALIYUN::GPDB::ElasticDBInstance", "SecurityIPList"),
+        ("ALIYUN::GPDB::SupabaseProject", "SecurityIPList"),
+        ("ALIYUN::GPDB::SupabaseProject", "DatabaseIPList"),
+        ("ALIYUN::HBase::Cluster", "SecurityIPList"),
+        ("ALIYUN::HBase::MultiZoneCluster", "SecurityIPList"),
+        ("ALIYUN::ClickHouse::EnterpriseDBClusterSecurityIP", "SecurityIpList"),
     ],
 )
 def test_network_access_warning_is_not_a_block(kind, field):
     result = _validate({"Database": {"Type": kind, "Properties": {field: "10.0.0.1, ::/0"}}})
     assert not result.is_error
-    assert any(item.code == "ROS5107" and item.severity is Severity.WARNING for item in result.report.diagnostics)
+    (warning,) = [item for item in result.report.diagnostics if item.code == "ROS5107"]
+    assert warning.severity is Severity.WARNING
+    assert display_path(warning.path) == f"$.Resources.Database.Properties.{field}"
+
+
+def test_clone_checks_default_and_conditional_networks_without_overriding_parameter_bindings():
+    resources = {
+        "Clone": {
+            "Type": "ALIYUN::RDS::DBInstanceClone",
+            "Properties": {"SecurityIPList": {"Fn::If": ["Create", {"Ref": "Range"}, "10.1.0.0/16"]}},
+        }
+    }
+    parameters = {"Range": {"Type": "String", "Default": "0.0.0.0/0"}}
+    result = _validate(resources, parameters=parameters)
+    assert not result.is_error and result.report.counts_by_code.get("ROS5107") == 1
+    assert "$.Resources.Clone.Properties.SecurityIPList" in result.content
+    restricted = _validate(resources, parameters=parameters, bindings={"Range": "192.168.0.0/16"})
+    assert "ROS5107" not in restricted.report.counts_by_code
+
+
+@pytest.mark.parametrize(
+    ("kind", "field"),
+    [
+        ("ALIYUN::MONGODB::GlobalSecurityIPGroup", "GlobalSecurityIpList"),
+        ("ALIYUN::POLARDB::GlobalSecurityIPGroup", "GIpList"),
+        ("ALIYUN::GPDB::DBInstanceIPArray", "SecurityIpList"),
+        ("ALIYUN::SELECTDB::DBInstance", "SecurityIPList"),
+        ("ALIYUN::Lindorm::Instance", "SecurityIpList"),
+        ("ALIYUN::Lindorm::MultiZoneInstance", "SecurityIpList"),
+        ("ALIYUN::TSDB::HiTSDBInstance", "SecurityIpList"),
+        ("ALIYUN::ElasticSearch::Instance", "PublicWhitelist"),
+        ("ALIYUN::ElasticSearch::Instance", "PrivateWhitelist"),
+        ("ALIYUN::ElasticSearch::Instance", "KibanaWhitelist"),
+    ],
+)
+def test_list_allowlists_check_every_entry_and_warn_once_per_field(kind, field):
+    items = ["10.0.0.1", "0.0.0.0/0", "::/0"]
+    result = _validate({"Store": {"Type": kind, "Properties": {field: items}}})
+    assert not result.is_error and result.report.counts_by_code.get("ROS5107") == 1
+    assert f"$.Resources.Store.Properties.{field}" in result.content
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"Ref": "Ranges"},
+        ["10.0.0.1", {"Fn::If": ["Create", "10.0.0.0/8", {"Ref": "Range"}]}],
+    ],
+)
+def test_list_allowlists_resolve_parameter_defaults_and_overrides(value):
+    parameters = {
+        "Range": {"Type": "String", "Default": "::/0"},
+        "Ranges": {"Type": "CommaDelimitedList", "Default": ["10.0.0.1", "0.0.0.0/0"]},
+    }
+    resources = {"Store": {"Type": "ALIYUN::SELECTDB::DBInstance", "Properties": {"SecurityIPList": value}}}
+    assert _validate(resources, parameters=parameters).report.counts_by_code.get("ROS5107") == 1
+    restricted = _validate(resources, parameters=parameters, bindings={"Ranges": ["10.0.0.1"], "Range": "10.0.0.0/8"})
+    assert "ROS5107" not in restricted.report.counts_by_code
+
+
+def test_new_network_checks_do_not_introduce_blocking_group_checks():
+    resources = {
+        "Group": {"Type": "ALIYUN::ECS::SecurityGroup"},
+        "Clone": {"Type": "ALIYUN::RDS::DBInstanceClone", "Properties": {"SecurityIPList": {"Ref": "Group"}}},
+    }
+    result = _validate(resources)
+    assert not result.is_error
+    assert not set(result.report.counts_by_code) & {"ROS5106", "ROS5107", "ROS5108"}
+
+
+@pytest.mark.parametrize(
+    ("kind", "props", "field"),
+    [
+        (
+            "ALIYUN::PolarDBX::DBInstance",
+            {"SecurityIpConfig": {"SecurityIPList": "::/0"}},
+            "SecurityIpConfig.SecurityIPList",
+        ),
+        (
+            "ALIYUN::GraphDatabase::DbInstance",
+            {"DBInstanceIPArray": [{"SecurityIps": "10.0.0.1"}, {"SecurityIps": "0.0.0.0/0"}]},
+            "DBInstanceIPArray[1].SecurityIps",
+        ),
+        (
+            "ALIYUN::POLARDB::Application",
+            {"Components": [{"SecurityIPList": "0.0.0.0/0"}]},
+            "Components[0].SecurityIPList",
+        ),
+        (
+            "ALIYUN::POLARDB::Application",
+            {"Components": {"Fn::If": ["Create", [], [{"SecurityIPList": "0.0.0.0/0"}]]}},
+            "Components.Fn::If[2][0].SecurityIPList",
+        ),
+        (
+            "ALIYUN::ElasticSearchServerless::App",
+            {"Network": [{"Enabled": True, "WhiteIpGroup": [{"Ips": ["0.0.0.0/0"]}]}]},
+            "Network[0].WhiteIpGroup[0].Ips",
+        ),
+        (
+            "ALIYUN::ElasticSearchServerless::App",
+            {"PrivateNetwork": [{"Enabled": True, "WhiteIpGroup": [{"Ips": ["::/0"]}]}]},
+            "PrivateNetwork[0].WhiteIpGroup[0].Ips",
+        ),
+    ],
+)
+def test_nested_allowlists_report_the_specific_field(kind, props, field):
+    result = _validate({"Store": {"Type": kind, "Properties": props}})
+    assert not result.is_error and result.report.counts_by_code.get("ROS5107") == 1
+    assert f"$.Resources.Store.Properties.{field}" in result.content
+
+
+def test_same_named_allowlists_have_independent_diagnostics():
+    props = {"SecurityIPList": "0.0.0.0/0", "Components": [{"SecurityIPList": "::/0"}, {"SecurityIPList": "10.0.0.1"}]}
+    result = _validate({"App": {"Type": "ALIYUN::POLARDB::Application", "Properties": props}})
+    assert {display_path(item.path) for item in result.report.diagnostics if item.code == "ROS5107"} == {
+        "$.Resources.App.Properties.SecurityIPList",
+        "$.Resources.App.Properties.Components[0].SecurityIPList",
+    }
+
+
+@pytest.mark.parametrize(
+    ("kind", "props"),
+    [
+        ("ALIYUN::RDS::DBInstanceClone", {"SecurityIPList": "10.0.0.0/8,::1/128"}),
+        ("ALIYUN::RDS::DBInstanceClone", {"SecurityIPList": {"Fn::Join": ["0.0.0.0/0", ["10.0.0.1"]]}}),
+        ("ALIYUN::RDS::ReadOnlyDBInstance", {"SecurityIPList": "0.0.0.0/0"}),
+        ("ALIYUN::RDS::PrepayDBInstance", {"SecurityIPList": "0.0.0.0/0"}),
+        ("ALIYUN::RDS::DBInstanceSecurityIps", {"SecurityIps": "0.0.0.0/0"}),
+        ("ALIYUN::PolarDBX::DBInstance", {"SecurityIpConfig": {"ModifyMode": "2", "SecurityIPList": "0.0.0.0/0"}}),
+        ("ALIYUN::POLARDB::Application", {"Tags": [{"SecurityIPList": "0.0.0.0/0"}]}),
+        ("ALIYUN::ECS::Instance", {"SecurityIPList": "0.0.0.0/0"}),
+    ],
+)
+def test_unrelated_values_and_restricted_networks_do_not_trigger_ros5107(kind, props):
+    result = _validate({"Store": {"Type": kind, "Properties": props}})
+    assert "ROS5107" not in result.report.counts_by_code
 
 
 def test_warn_on_conditional_access_and_respect_supplied_parameters():

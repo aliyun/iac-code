@@ -12,18 +12,46 @@ from iac_code.tools.cloud.aliyun.ros_validation.facts import RulePhase
 from iac_code.tools.cloud.aliyun.ros_validation.model import (
     Category,
     Diagnostic,
+    RosPath,
+    SequenceIndexSegment,
     Severity,
     make_diagnostic,
     mapping_segment,
 )
 
-# IP allowlist resource -> (IP field, optional group field on the owner).
-_ACCESS_FIELDS = {
-    "ALIYUN::REDIS::Whitelist": ("SecurityIps", "SecurityGroupId"),
-    "ALIYUN::RDS::DBInstance": ("SecurityIPList", "SecurityGroupId"),
-    "ALIYUN::POLARDB::DBCluster": ("SecurityIPList", "SecurityGroupIds"),
-    "ALIYUN::MONGODB::Instance": ("SecurityIPArray", "SecurityGroupId"),
-    "ALIYUN::MONGODB::ShardingInstance": ("SecurityIPArray", None),
+# Only follow declared whitelist properties. Similar names also occur in tags,
+# outputs and unrelated API inputs. A "*" selects entries of a list of groups.
+_IP_ALLOWLISTS = {
+    "ALIYUN::RDS::DBInstance": ("SecurityIPList",),
+    "ALIYUN::RDS::DBInstanceClone": ("SecurityIPList",),
+    "ALIYUN::RDS::DBInstanceSecurityIps": ("DBInstanceIPArrayAttribute",),
+    "ALIYUN::REDIS::Whitelist": ("SecurityIps",),
+    "ALIYUN::Memcache::Whitelist": ("SecurityIps",),
+    "ALIYUN::MEMCACHE::Instance": ("SecurityIPArray",),
+    "ALIYUN::MONGODB::Instance": ("SecurityIPArray",),
+    "ALIYUN::MONGODB::PrepayInstance": ("SecurityIPArray",),
+    "ALIYUN::MONGODB::ShardingInstance": ("SecurityIPArray",),
+    "ALIYUN::MONGODB::ServerlessInstance": ("SecurityIPArray",),
+    "ALIYUN::MONGODB::GlobalSecurityIPGroup": ("GlobalSecurityIpList",),
+    "ALIYUN::POLARDB::DBCluster": ("SecurityIPList",),
+    "ALIYUN::POLARDB::DBClusterAccessWhiteList": ("SecurityIps",),
+    "ALIYUN::POLARDB::GlobalSecurityIPGroup": ("GIpList",),
+    "ALIYUN::POLARDB::Application": ("SecurityIPList", "Components.*.SecurityIPList"),
+    "ALIYUN::PolarDBX::DBInstance": ("SecurityIpConfig.SecurityIPList",),
+    "ALIYUN::GPDB::DBInstance": ("SecurityIPList",),
+    "ALIYUN::GPDB::ElasticDBInstance": ("SecurityIPList",),
+    "ALIYUN::GPDB::DBInstanceIPArray": ("SecurityIpList",),
+    "ALIYUN::GPDB::SupabaseProject": ("SecurityIPList", "DatabaseIPList"),
+    "ALIYUN::HBase::Cluster": ("SecurityIPList",),
+    "ALIYUN::HBase::MultiZoneCluster": ("SecurityIPList",),
+    "ALIYUN::ClickHouse::EnterpriseDBClusterSecurityIP": ("SecurityIpList",),
+    "ALIYUN::SELECTDB::DBInstance": ("SecurityIPList",),
+    "ALIYUN::Lindorm::Instance": ("SecurityIpList",),
+    "ALIYUN::Lindorm::MultiZoneInstance": ("SecurityIpList",),
+    "ALIYUN::TSDB::HiTSDBInstance": ("SecurityIpList",),
+    "ALIYUN::GraphDatabase::DbInstance": ("DBInstanceIPArray.*.SecurityIps",),
+    "ALIYUN::ElasticSearch::Instance": ("PublicWhitelist", "PrivateWhitelist", "KibanaWhitelist"),
+    "ALIYUN::ElasticSearchServerless::App": ("Network.*.WhiteIpGroup.*.Ips", "PrivateNetwork.*.WhiteIpGroup.*.Ips"),
 }
 
 # These services authorize members of a group. Attaching a network interface
@@ -63,13 +91,61 @@ def _branches(value: Any) -> Iterator[Any]:
         yield value
 
 
-def _network_scope(value: Any, parameters: Mapping, bindings: Mapping) -> int | None:
+def _resolve_parameter(value: Any, parameters: Mapping, bindings: Mapping) -> Any:
     ref = _mapping(value).get("Ref")
     if isinstance(ref, str):
-        value = bindings.get(ref, _mapping(parameters.get(ref)).get("Default"))
+        return bindings.get(ref, _mapping(parameters.get(ref)).get("Default"))
+    return value
+
+
+def _allowlist_fields(
+    kind: str, props: Mapping, path: RosPath, parameters: Mapping, bindings: Mapping
+) -> Iterator[tuple[str, RosPath, Any]]:
+    """Follow only the declared map keys and lists of whitelist groups."""
+
+    def visit(value: Any, selector: str, current: RosPath) -> Iterator[tuple[str, RosPath, Any]]:
+        key, _, rest = selector.partition(".")
+        args = _mapping(value).get("Fn::If")
+        if isinstance(args, list) and len(args) == 3:
+            for index in (1, 2):
+                location = current + (mapping_segment("Fn::If"), SequenceIndexSegment(index))
+                yield from visit(args[index], selector, location)
+            return
+        if key == "*":
+            if isinstance(value, list):
+                for index, item in enumerate(value):
+                    yield from visit(item, rest, current + (SequenceIndexSegment(index),))
+            return
+        if not isinstance(value, Mapping) or key not in value:
+            return
+        if kind == "ALIYUN::PolarDBX::DBInstance" and key == "SecurityIPList":
+            mode = _resolve_parameter(value.get("ModifyMode"), parameters, bindings)
+            if mode in ("2", 2):  # Deleting a whitelist group does not grant access.
+                return
+        location = current + (mapping_segment(key),)
+        if rest:
+            yield from visit(value[key], rest, location)
+        else:
+            yield key, location, value[key]
+
+    for selector in _IP_ALLOWLISTS[kind]:
+        yield from visit(props, selector, path)
+
+
+def _network_scopes(values: list[Any], parameters: Mapping, bindings: Mapping) -> Iterator[int]:
+    for value in values:
+        resolved = _resolve_parameter(value, parameters, bindings)
+        if isinstance(resolved, list):
+            for item in resolved:
+                for branch in _branches(item):
+                    yield from _prefixes(_resolve_parameter(branch, parameters, bindings))
+        else:
+            yield from _prefixes(resolved)
+
+
+def _prefixes(value: Any) -> Iterator[int]:
     if not isinstance(value, str):
-        return None
-    prefixes = []
+        return
     for address in value.split(","):
         if "/" not in address:
             continue
@@ -78,8 +154,7 @@ def _network_scope(value: Any, parameters: Mapping, bindings: Mapping) -> int | 
         except ValueError:
             continue
         if network.num_addresses > 1:
-            prefixes.append(network.prefixlen)
-    return min(prefixes, default=None)
+            yield network.prefixlen
 
 
 def _group_refs(value: Any, *, possible: bool = False) -> set[str]:
@@ -196,60 +271,65 @@ class IpAllowlistRule:
         diagnostics = []
         for name, resource in resources.items():
             kind = _mapping(resource).get("Type")
-            if not isinstance(name, str) or not isinstance(kind, str) or kind not in _ACCESS_FIELDS:
+            if not isinstance(name, str) or not isinstance(kind, str) or kind not in _IP_ALLOWLISTS:
                 continue
-            field, group_field = _ACCESS_FIELDS[kind]
             props = _mapping(resource.get("Properties"))
-            if field not in props:
-                continue
             owner = props
+            group_field = _MEMBER_ACCESS.get(kind)
             if kind == "ALIYUN::REDIS::Whitelist":
                 target = _target(props.get("InstanceId"), "InstanceId")
                 owner = _mapping(_mapping(resources.get(target)).get("Properties"))
-            values = list(_branches(props[field]))
-            invalid = any(
-                _mapping(resources.get(_target(value, "SecurityGroupId"))).get("Type") == "ALIYUN::ECS::SecurityGroup"
-                for value in values
-            )
-            scopes = {_network_scope(value, parameters, context.parameter_bindings) for value in values}
-            scopes.discard(None)
-            if invalid:
-                code = "ROS5106"
-                summary = _("{} requires IP addresses or CIDRs. A security group ID is not an IP address.").format(
-                    field
+                group_field = "SecurityGroupId"
+            path = tuple(mapping_segment(part) for part in ("Resources", name, "Properties"))
+            # Network-only rules must not expand the set of blocking security group checks.
+            check_group = group_field is not None or kind == "ALIYUN::MONGODB::ShardingInstance"
+            for field, field_path, value in _allowlist_fields(
+                kind, props, path, parameters, context.parameter_bindings
+            ):
+                values = list(_branches(value))
+                invalid = check_group and any(
+                    _mapping(resources.get(_target(item, "SecurityGroupId"))).get("Type")
+                    == "ALIYUN::ECS::SecurityGroup"
+                    for item in values
                 )
-                suggestion = (
-                    _("For group access, use the instance's {} with the client security group.").format(group_field)
-                    if group_field
-                    else None
+                scopes = set(_network_scopes(values, parameters, context.parameter_bindings))
+                if invalid:
+                    code = "ROS5106"
+                    summary = _("{} requires IP addresses or CIDRs. A security group ID is not an IP address.").format(
+                        field
+                    )
+                    suggestion = (
+                        _("For group access, use the instance's {} with the client security group.").format(group_field)
+                        if group_field
+                        else None
+                    )
+                elif 0 in scopes:
+                    code = "ROS5107"
+                    summary = _("{} includes an all-address network in a value, default or conditional branch.").format(
+                        field
+                    )
+                    suggestion = _(
+                        "Check every branch. Keep unrestricted access only when explicitly requested. "
+                        "Use a required CIDR parameter if the network is unknown."
+                    )
+                elif scopes and group_field and owner.get(group_field):
+                    code = "ROS5108"
+                    summary = _("{} may grant network access in addition to security group access.").format(field)
+                    suggestion = _("If access is limited to group members, remove the additional IP range.")
+                else:
+                    continue
+                diagnostics.append(
+                    make_diagnostic(
+                        code=code,
+                        severity=Severity.ERROR if invalid else Severity.WARNING,
+                        category=Category.COMPATIBILITY if invalid else Category.QUALITY,
+                        summary=summary,
+                        detail="",
+                        suggestion=suggestion,
+                        path=field_path,
+                        source_map=parsed.source_map,
+                        subject=name,
+                        stable_args=(name, field),
+                    )
                 )
-            elif 0 in scopes:
-                code = "ROS5107"
-                summary = _("{} includes an all-address network in a value, default or conditional branch.").format(
-                    field
-                )
-                suggestion = _(
-                    "Check every branch. Keep unrestricted access only when explicitly requested. "
-                    "Use a required CIDR parameter if the network is unknown."
-                )
-            elif scopes and group_field and owner.get(group_field):
-                code = "ROS5108"
-                summary = _("{} may grant network access in addition to security group access.").format(field)
-                suggestion = _("If access is limited to group members, remove the additional IP range.")
-            else:
-                continue
-            diagnostics.append(
-                make_diagnostic(
-                    code=code,
-                    severity=Severity.ERROR if invalid else Severity.WARNING,
-                    category=Category.COMPATIBILITY if invalid else Category.QUALITY,
-                    summary=summary,
-                    detail="",
-                    suggestion=suggestion,
-                    path=tuple(mapping_segment(part) for part in ("Resources", name, "Properties", field)),
-                    source_map=parsed.source_map,
-                    subject=name,
-                    stable_args=(name, field),
-                )
-            )
         return tuple(diagnostics)

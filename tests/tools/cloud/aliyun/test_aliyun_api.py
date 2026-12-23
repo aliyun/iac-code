@@ -2613,6 +2613,35 @@ async def test_openmeta_preserves_hook_error_result(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
+async def test_validate_template_reports_rds_clone_open_network_without_blocking(tmp_path) -> None:
+    services, _, _, transport = _production_services()
+    template = tmp_path / "template.yml"
+    template.write_text(
+        "ROSTemplateFormatVersion: '2015-09-01'\n"
+        "Resources:\n"
+        "  Clone:\n"
+        "    Type: ALIYUN::RDS::DBInstanceClone\n"
+        "    Properties:\n"
+        "      DBInstanceId: rds-example\n"
+        "      SecurityIPList: '0.0.0.0/0'\n",
+        encoding="utf-8",
+    )
+    tool = RosValidateTemplateTool(
+        delegated_executor=AliyunDelegatedExecutor(AliyunApi(services=services), action="ValidateTemplate")
+    )
+    result = await _production_execute(
+        tool, {"template_url": str(template), "region_id": "cn-hangzhou"}, cwd=str(tmp_path)
+    )
+
+    assert not result.is_error
+    assert len(transport.calls) == 1
+    assert "WARNING ROS5107" in result.content
+    (warning,) = result.metadata["ros_validation"]["diagnostics"]
+    assert warning["path"] == "$.Resources.Clone.Properties.SecurityIPList"
+    assert warning["line"] == 7
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("options", [{}, {"summary_only": False}])
 @pytest.mark.parametrize("blocked", [False, True])
 async def test_validate_template_limitation_visibility_does_not_change_preflight(tmp_path, options, blocked) -> None:
