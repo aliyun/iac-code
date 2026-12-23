@@ -231,6 +231,98 @@ class TestValidateStructure:
         assert errors == []
 
 
+class TestPublicClbNetwork:
+    @staticmethod
+    def _check(properties, *, action="ValidateTemplate", params=None, condition=None, kind="ALIYUN::SLB::LoadBalancer"):
+        resource = {"Type": kind, "Properties": properties}
+        if condition:
+            resource["Condition"] = condition
+        body = {
+            "ROSTemplateFormatVersion": "2015-09-01",
+            "Parameters": {
+                "Network": {"Type": "String", "Default": "internet"},
+                "Switch": {"Type": "String"},
+                "Version": {"Type": "String"},
+            },
+            "Conditions": {
+                "Public": {"Fn::Equals": [{"Ref": "Network"}, "internet"]},
+                "Private": {"Fn::Equals": [{"Ref": "Network"}, "intranet"]},
+                "KnownSwitch": {"Fn::Equals": [{"Ref": "Switch"}, "vsw-example"]},
+            },
+            "Resources": {"Entry": resource},
+        }
+        result = check_template("ros", action, {"TemplateBody": body, "Parameters": params or {}})
+        assert result is not None and result.template_analyzed
+        return result
+
+    @pytest.mark.parametrize("action", ["ValidateTemplate", "GetTemplateEstimateCost", "CreateStack", "UpdateStack"])
+    def test_public_ipv4_with_bound_switch_is_blocked(self, action):
+        props = {"AddressType": {"Ref": "Network"}, "VSwitchId": {"Ref": "Switch"}}
+        result = self._check(props, action=action, params={"Switch": "vsw-example"})
+        assert result.is_error and result.report.counts_by_code["ROS5106"] == 1
+        assert "$.Resources.Entry.Properties.VSwitchId" in result.content
+        assert "ALIYUN::NoValue" in result.content
+        assert "vsw-example" not in result.content
+
+    def test_reference_to_new_switch_already_specifies_a_network(self):
+        body = """ROSTemplateFormatVersion: '2015-09-01'
+Resources:
+  Subnet:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: vpc-example, ZoneId: zone-example, CidrBlock: 10.0.1.0/24}
+  Entry:
+    Type: ALIYUN::SLB::LoadBalancer
+    Properties:
+      AddressType: internet
+      VSwitchId: !Ref Subnet
+"""
+        result = check_template("ros", "ValidateTemplate", {"TemplateBody": body})
+        assert result is not None and result.report.counts_by_code.get("ROS5106") == 1
+
+    def test_selected_branch_and_ip_version(self):
+        props = {
+            "AddressType": "internet",
+            "AddressIPVersion": {"Ref": "Version"},
+            "VSwitchId": {"Fn::If": ["Public", "vsw-example", {"Ref": "ALIYUN::NoValue"}]},
+        }
+        assert self._check(props, params={"Version": "ipv4"}).is_error
+        assert not self._check(props, params={"Version": "ipv6"}).is_error
+        assert not self._check(props).is_error
+
+    def test_public_branch_omits_switch_and_private_override_keeps_it(self):
+        props = {
+            "AddressType": {"Ref": "Network"},
+            "VSwitchId": {"Fn::If": ["Public", {"Ref": "ALIYUN::NoValue"}, {"Ref": "Switch"}]},
+        }
+        for network in ("internet", "intranet"):
+            assert not self._check(props, params={"Network": network, "Switch": "vsw-example"}).is_error
+
+    @pytest.mark.parametrize(
+        "switch",
+        [
+            "",
+            None,
+            {"Ref": "Switch"},
+            {"Ref": "ALIYUN::NoValue"},
+            {"Fn::If": ["KnownSwitch", "vsw-example", {"Ref": "ALIYUN::NoValue"}]},
+        ],
+    )
+    def test_empty_or_unresolved_switch_does_not_block(self, switch):
+        assert not self._check({"AddressType": "internet", "VSwitchId": switch}).is_error
+
+    def test_only_definite_public_clb_conflicts(self):
+        props = {"AddressType": "internet", "VSwitchId": "vsw-example"}
+        assert self._check(props).is_error
+        assert not self._check(props, condition="Private").is_error
+        assert not self._check(props, condition="KnownSwitch").is_error
+        assert not self._check(props, kind="ALIYUN::ECS::Instance").is_error
+        assert not self._check({"AddressType": "internet", "VpcId": "vpc-example"}).is_error
+        assert not self._check({"VSwitchId": "vsw-example"}).is_error
+        assert not self._check({"AddressType": {"Ref": "Switch"}, "VSwitchId": "vsw-example"}).is_error
+        refs = {"AddressType": {"Ref": "Network"}, "VSwitchId": "vsw-example"}
+        assert not self._check(refs, params={"Network": "intranet"}).is_error
+
+
 class TestCheckTemplate:
     @pytest.mark.parametrize("action", ["ValidateTemplate", "PreviewStack", "GetTemplateEstimateCost", "CreateStack"])
     @pytest.mark.parametrize("kind", ["EIP", "EIPAssociation"])
