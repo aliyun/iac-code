@@ -149,8 +149,8 @@ def _serve(root, port, *, model_url, enabled, wiki_root=None, pipeline=False):
 
     execute_grep = GrepTool.execute
 
-    async def observed_grep(self, *, tool_input, context):
-        result = await execute_grep(self, tool_input=tool_input, context=context)
+    async def observed_grep(self, *, tool_input, context, **kwargs):
+        result = await execute_grep(self, tool_input=tool_input, context=context, **kwargs)
         with (root / "searches.jsonl").open("a", encoding="utf-8") as output:
             output.write(json.dumps({"pattern": tool_input["pattern"], "is_error": result.is_error}) + "\n")
         return result

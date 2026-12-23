@@ -3,6 +3,7 @@
 import html
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -46,3 +47,17 @@ async def test_answer_reaches_model_context(case):
         assert index is not None
         anchors = {n for entries in index.postings.values() for path, n, _ in entries if path == target}
         assert any(n in anchors and case["answer"] in text for n, text in visible), case["question"]
+
+
+@pytest.mark.asyncio
+async def test_packaged_search_preserves_every_rendered_excerpt(tmp_path, monkeypatch):
+    package = wiki.get_iac_code_application_root()
+    for name in ("knowledge", "wiki_index"):
+        shutil.copytree(package / name, tmp_path / name)
+    root = tmp_path / "knowledge"
+    monkeypatch.setattr("iac_code.tools.path_safety.get_iac_code_application_root", lambda: tmp_path)
+    expected = {name: await _render(root, case) for name, case in CASES.items()}
+    wiki.wiki_index.build_bundle(tmp_path)
+    assert wiki.wiki_index.packaged_index(root) is not None
+    for name, case in CASES.items():
+        assert await _render(root, case) == expected[name], name

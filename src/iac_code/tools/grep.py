@@ -352,7 +352,7 @@ class GrepTool(Tool):
             "required": ["pattern"],
         }
 
-    async def execute(self, *, tool_input: dict[str, Any], context: ToolContext) -> ToolResult:
+    async def execute(self, *, tool_input: dict[str, Any], context: ToolContext, paginate: bool = True) -> ToolResult:
         pattern: str = tool_input["pattern"]
         raw_path: str = tool_input.get("path", context.cwd)
         glob: str | None = tool_input.get("glob")
@@ -429,10 +429,13 @@ class GrepTool(Tool):
                 )
             ).strip()
 
-        if not output:
-            return ToolResult.success("No matches")
         if output.startswith("Invalid pattern:"):
             return ToolResult.error(output)
+        # Python-only internal ranking consumes a bounded scan. The model cannot opt out of paging.
+        if not paginate:
+            return ToolResult.success("\n".join(output.splitlines()[:max_results]))
+        if not output:
+            return ToolResult.success("No matches")
 
         lines = output.splitlines()
         candidates = lines[offset : offset + max_results]

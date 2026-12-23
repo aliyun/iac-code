@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
+import zipfile
+import zlib
 from collections import defaultdict
-from collections.abc import Callable
-from functools import lru_cache
+from collections.abc import Callable, Iterator, Mapping
+from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any
 
-from iac_code.tools.path_safety import get_iac_code_application_root
-
 FILES = ("documents.json", "common_terms.json", "overrides.json")
+BUNDLE = "search-*.zip"
+BUNDLE_VERSION = 1
+Posting = tuple[str, int, float]
 MAX_PAGES = 48
 MAX_CHINESE_FRAGMENT = 8
 
@@ -51,10 +55,12 @@ class WikiIndex:
     def __init__(self, documents: dict[str, Any], common: dict[str, float], overrides: dict[str, Any]):
         if not isinstance(common, dict) or any(type(v) not in (int, float) or not 0 < v <= 1 for v in common.values()):
             raise ValueError("Invalid Wiki term statistics")
+        self.corpus: _Corpus | None = None
         self.common = common
         self.digests = {}
         self.by_prefix: dict[str, set[str]] = defaultdict(set)
-        self.postings: dict[str, list[tuple[str, int, float]]] = defaultdict(list)
+        postings: dict[str, list[Posting]] = defaultdict(list)
+        self.postings: Mapping[str, list[Posting]] = postings
         self.subjects: set[str] = set()
         for path, doc in documents.items():
             self.digests[path] = doc["sha256"]
@@ -83,14 +89,14 @@ class WikiIndex:
                     key = normalize(word)
                     if not number:
                         self.subjects.add(key)
-                    self.postings[key].append((path, number, weight))
+                    postings[key].append((path, number, weight))
                     self.by_prefix[key[:2]].add(key)
                     # A natural question often uses the noun without its qualifier.
                     if number and len(key) >= 4 and re.search("[一-鿿]", key):
                         for length in range(2, min(len(key), MAX_CHINESE_FRAGMENT + 1)):
                             for part in {key[:length], key[-length:]}:
                                 if re.search("[一-鿿]", part):
-                                    self.postings[part].append((path, number, min(weight, 1.5)))
+                                    postings[part].append((path, number, min(weight, 1.5)))
 
     def phrases(self, query: str) -> set[str]:
         text = normalize(query)
@@ -113,7 +119,7 @@ class WikiIndex:
         terms: dict[str, float],
         allowed: Callable[[Path], bool],
     ) -> dict[str, tuple[dict[int, dict[str, float]], list[str]]]:
-        """Check permissions, containment and content hash before resolving line numbers."""
+        """Resolve candidates. Packaged hits are checked against disk after ranking."""
         pages = self.matches(terms)
 
         def rank(path: str) -> tuple[float, str]:
@@ -122,24 +128,158 @@ class WikiIndex:
             return -(topic + intent), path
 
         result = {}
+        base = root.resolve()
         for relative in sorted(pages, key=rank)[:MAX_PAGES]:
-            path = root / relative
-            try:
-                if not path.resolve().is_relative_to(root.resolve()) or path.is_symlink() or not allowed(path):
-                    continue
-                text = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeError, RuntimeError):
+            if self.corpus is not None:
+                if allowed(base / relative):
+                    result[relative] = pages[relative], self.corpus.lines[relative]
                 continue
-            if hashlib.sha256(text.encode()).hexdigest() == self.digests[relative]:
+            text = self.verified_text(base, relative, allowed)
+            if text is not None:
                 result[relative] = pages[relative], text.splitlines()
         return result
 
+    def verified_text(self, base: Path, relative: str, allowed: Callable[[Path], bool]) -> str | None:
+        path = base / relative
+        try:
+            if not path.resolve().is_relative_to(base) or path.is_symlink() or not allowed(path):
+                return None
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError, RuntimeError):
+            return None
+        return text if hashlib.sha256(text.encode()).hexdigest() == self.digests.get(relative) else None
+
+
+def _bucket(term: str) -> str:
+    # Distribute frequent prefixes across small blocks. Python's hash() varies by process.
+    return str(zlib.crc32(term.encode()) % 1024)
+
+
+def _from_json(directory: Path) -> WikiIndex:
+    docs, common, overrides = [json.loads((directory / name).read_text(encoding="utf-8")) for name in FILES]
+    if docs["version"]["format"] != 1:
+        raise ValueError("Unsupported Wiki index")
+    return WikiIndex(docs["documents"], common, overrides)
+
+
+def build_bundle(package: Path, *, originals: dict[str, str] | None = None) -> Path:
+    """Compile in the staging tree, never in a mutable checkout. Uses only the standard library."""
+    directory = package / "wiki_index"
+    root = package / "knowledge"
+    index = _from_json(directory)
+    sources = {}
+    texts = []
+    for path in sorted(root.rglob("*.md")):
+        if path.is_symlink():
+            raise ValueError(f"Unexpected Wiki symlink: {path}")
+        key = path.relative_to(root).as_posix()
+        text = path.read_text(encoding="utf-8")
+        # Frozen runtimes substitute executable names without moving source lines.
+        original = (originals or {}).get(key, text)
+        if original.count("\n") != text.count("\n"):
+            raise ValueError(f"Wiki lines moved during staging: {key}")
+        if hashlib.sha256(original.encode()).hexdigest() != index.digests.get(key):
+            raise ValueError(f"Stale Wiki metadata for {key}. Run scripts/generate_wiki_index.py --check")
+        sources[key] = hashlib.sha256(text.encode()).hexdigest()
+        texts.append(text)
+    if sources.keys() != index.digests.keys():
+        raise ValueError("Wiki page list differs from metadata")
+    index.digests = sources
+    pages = {path: i for i, path in enumerate(index.digests)}
+    blocks: dict[str, dict[str, Any]] = defaultdict(dict)
+    for term, entries in index.postings.items():
+        blocks[_bucket(term)][term] = [(pages[path], line, weight) for path, line, weight in entries]
+
+    def write(name: str, data: Any) -> None:
+        raw = json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        archive.writestr(zipfile.ZipInfo(name), raw, compress_type=zipfile.ZIP_DEFLATED)
+
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        write(
+            "meta",
+            {
+                "version": BUNDLE_VERSION,
+                "pages": list(index.digests.items()),
+                "common": index.common,
+                "subjects": sorted(index.subjects),
+                "prefixes": {k: sorted(v) for k, v in index.by_prefix.items()},
+                "count": len(index.postings),
+            },
+        )
+        write("corpus", texts)
+        for key in sorted(blocks):
+            write(key, blocks[key])
+
+    data = output.getvalue()
+    target = directory / f"search-{hashlib.sha256(data).hexdigest()}.zip"
+    target.write_bytes(data)
+    for old in directory.glob(BUNDLE):
+        if old != target:
+            old.unlink()
+    return target
+
+
+class _Corpus:
+    """Candidate snapshot only. Check selected pages against the installed files before use."""
+
+    def __init__(self, archive: zipfile.ZipFile, paths: list[str]) -> None:
+        self.archive = archive
+        self.paths = paths
+
+    @cached_property
+    def lines(self) -> dict[str, list[str]]:
+        texts = json.loads(self.archive.read("corpus"))
+        return {path: text.splitlines() for path, text in zip(self.paths, texts, strict=True)}
+
+    def scan(self, pattern: str, limit: int) -> list[tuple[str, int, str]]:
+        match = re.compile(pattern, re.IGNORECASE).search
+        rows = []
+        for path, lines in self.lines.items():
+            for number, line in enumerate(lines, 1):
+                if match(line):
+                    rows.append((path, number, line))
+                    if len(rows) == limit:
+                        return rows
+        return rows
+
+
+class _Postings(Mapping[str, list[Posting]]):
+    """Decode only the buckets queried. The archive is held in memory, with no open file handle."""
+
+    def __init__(self, archive: zipfile.ZipFile, paths: list[str], count: int) -> None:
+        self.archive = archive
+        self.paths = paths
+        self.count = count
+        self.block = lru_cache(maxsize=32)(self._read)
+
+    def _read(self, key: str) -> dict[str, list[tuple[int, int, float]]]:
+        return json.loads(self.archive.read(key))
+
+    def __getitem__(self, term: str) -> list[Posting]:
+        return [(self.paths[i], line, weight) for i, line, weight in self.block(_bucket(term))[term]]
+
+    def __len__(self) -> int:
+        return self.count
+
+    def __iter__(self) -> Iterator[str]:
+        for name in self.archive.namelist():
+            if name.isdigit():
+                yield from self.block(name)
+
+
+def _bundled(root: Path) -> bool:
+    from iac_code.tools.path_safety import get_iac_code_application_root
+
+    return root.resolve() == (get_iac_code_application_root() / "knowledge").resolve()
+
 
 def signature(root: Path) -> tuple[tuple[int, int], ...]:
-    if root.resolve() != (get_iac_code_application_root() / "knowledge").resolve():
+    if not _bundled(root):
         return ()
     try:
-        stats = [(root.parent / "wiki_index" / name).stat() for name in FILES]
+        directory = root.resolve().parent / "wiki_index"
+        stats = [(directory / name).stat() for name in FILES]
     except OSError:
         return ()
     return tuple((s.st_size, s.st_mtime_ns) for s in stats)
@@ -148,14 +288,55 @@ def signature(root: Path) -> tuple[tuple[int, int], ...]:
 @lru_cache(maxsize=2)
 def _load(directory: Path, stamp: tuple[tuple[int, int], ...]) -> WikiIndex | None:
     try:
-        docs, common, overrides = [json.loads((directory / name).read_text(encoding="utf-8")) for name in FILES]
-        if docs["version"]["format"] == 1:
-            return WikiIndex(docs["documents"], common, overrides)
+        return _from_json(directory)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        pass
-    return None
+        return None
+
+
+@lru_cache(maxsize=2)
+def _read_bundle(path: Path, size: int, mtime_ns: int) -> WikiIndex | None:
+    try:
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != path.stem.removeprefix("search-"):
+            return None
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        meta = json.loads(archive.read("meta"))
+        if meta["version"] != BUNDLE_VERSION:
+            return None
+        index = WikiIndex({}, meta["common"], {})
+        index.digests = dict(meta["pages"])
+        index.subjects = set(meta["subjects"])
+        index.by_prefix = meta["prefixes"]
+        paths = list(index.digests)
+        index.postings = _Postings(archive, paths, meta["count"])
+        index.corpus = _Corpus(archive, paths)
+        return index
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, zlib.error):
+        return None
+
+
+def bundle_path(root: Path) -> Path | None:
+    # Only builds have an immutable bundle. The filename is the offline corpus fingerprint.
+    if not _bundled(root):
+        return None
+    files = list((root.resolve().parent / "wiki_index").glob(BUNDLE))
+    return files[0] if len(files) == 1 and not files[0].is_symlink() else None
+
+
+def packaged_index(root: Path) -> WikiIndex | None:
+    path = bundle_path(root)
+    if path is None:
+        return None
+    try:
+        stat = path.stat()
+        return _read_bundle(path, stat.st_size, stat.st_mtime_ns)
+    except OSError:
+        return None
 
 
 def load(root: Path) -> WikiIndex | None:
+    index = packaged_index(root)
+    if index is not None:
+        return index
     stamp = signature(root)
-    return _load(root.parent / "wiki_index", stamp) if stamp else None
+    return _load(root.resolve().parent / "wiki_index", stamp) if stamp else None

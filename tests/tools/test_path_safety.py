@@ -191,6 +191,25 @@ def test_windows_root_containment_is_case_insensitive(monkeypatch, tmp_path):
     assert _path_is_under(str(child).upper(), str(root).lower())
 
 
+def test_macos_only_probes_case_sensitivity_for_ambiguous_paths(monkeypatch, tmp_path):
+    import iac_code.tools.path_safety as path_safety
+
+    monkeypatch.setattr(path_safety.sys, "platform", "darwin")
+    probes = []
+
+    def case_sensitive(root):
+        probes.append(root)
+        return True
+
+    monkeypatch.setattr(path_safety, "_path_case_sensitive", case_sensitive)
+    root = str(tmp_path / "Project")
+    assert _path_is_under(str(tmp_path / "Project/file"), root)
+    assert not _path_is_under(str(tmp_path / "Projects/file"), root)
+    assert not probes
+    assert not _path_is_under(str(tmp_path / "project/file"), root)
+    assert len(probes) == 1
+
+
 def test_macos_case_insensitive_root_containment_allows_differently_cased_project_path(monkeypatch, tmp_path):
     import iac_code.tools.path_safety as path_safety
 

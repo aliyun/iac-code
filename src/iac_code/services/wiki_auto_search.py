@@ -164,9 +164,13 @@ def _literal(term: str) -> str:
 
 
 def corpus_fingerprint(root: Path) -> str:
+    bundle = wiki_index.bundle_path(root)
+    if bundle is not None:
+        return bundle.stem.removeprefix("search-")
     digest = hashlib.sha256()
+    base = root.resolve()
     for path in sorted(root.rglob("*.md")):
-        if not path.is_symlink() and path.resolve().is_relative_to(root.resolve()):
+        if not path.is_symlink() and path.resolve().is_relative_to(base):
             stat = path.stat()
             digest.update(f"{path.relative_to(root)}:{stat.st_size}:{stat.st_mtime_ns}".encode())
     digest.update(str(wiki_index.signature(root)).encode())
@@ -282,7 +286,9 @@ def _excerpt(text: str, patterns: dict[str, Any]) -> str:
     return ("…" if windows[0][0] else "") + "…".join(parts) + ("…" if windows[-1][1] < len(text) else "")
 
 
-async def _wiki_lines(root: Path, pattern: str, context: ToolContext, permission: Any) -> list[tuple[str, int, str]]:
+async def _wiki_lines(
+    root: Path, pattern: str, context: ToolContext, permission: Any, index: wiki_index.WikiIndex | None = None
+) -> list[tuple[str, int, str]]:
     """Read bounded Wiki candidates through the permission-checked grep backend."""
     tool = GrepTool()
     arguments = {
@@ -298,29 +304,26 @@ async def _wiki_lines(root: Path, pattern: str, context: ToolContext, permission
     permission = permission or ToolPermissionContext(cwd=context.cwd)
     if (await tool.check_permissions(arguments, permission)).behavior != "allow":
         raise PermissionError("Wiki read denied")
-    # This is an internal ranked search, not model-visible output. Consume the
-    # pages up to the existing candidate limit so later documents still compete.
-    candidate_lines: list[str] = []
-    remaining = arguments["max_results"]
-    while remaining:
-        result = await tool.execute(tool_input={**arguments, "max_results": remaining}, context=context)
-        if result.is_error:
-            raise ValueError("Wiki search failed")
-        candidate_lines.extend(result.content.splitlines())
-        page = (result.metadata or {}).get("search_page", {})
-        if not page.get("has_more") or not page.get("next_cursor") or not page.get("count"):
-            break
-        remaining -= page["count"]
-        arguments["cursor"] = page["next_cursor"]
+    if index is not None and index.corpus is not None:
+        return await asyncio.to_thread(index.corpus.scan, pattern, arguments["max_results"])
+    result = await tool.execute(tool_input=arguments, context=context, paginate=False)
+    if result.is_error:
+        raise ValueError("Wiki search failed")
+    base = root.resolve()
+    paths: dict[str, str | None] = {}
     rows = []
-    for line in candidate_lines:
+    for line in result.content.splitlines():
         match = re.match(r"^(.+?\.md):(\d+):(.*)$", line)
         if not match:
             continue
-        path = Path(resolve_read_path(match[1], context.cwd))
-        if not path.is_relative_to(root.resolve()) or path.suffix != ".md":
+        name = match[1]
+        if name not in paths:
+            path = Path(resolve_read_path(name, context.cwd))
+            valid = path.is_relative_to(base) and path.suffix == ".md"
+            paths[name] = path.relative_to(base).as_posix() if valid else None
+        relative = paths[name]
+        if relative is None:
             continue
-        relative = path.relative_to(root.resolve()).as_posix()
         number, value = int(match[2]), match[3]
         rows.append((relative, number, value))
     return rows
@@ -436,6 +439,21 @@ def _select_lines(candidates: list[_Candidate], local: dict[str, float], indexed
             covered.update(best.scores)
 
 
+def _verified_hits(
+    hits: list[dict[str, Any]],
+    index: wiki_index.WikiIndex | None,
+    root: Path,
+    permission: Any,
+) -> list[dict[str, Any]]:
+    """Only return snapshot excerpts from accessible, unchanged source files."""
+    if index is None or index.corpus is None:
+        return hits
+    base = root.resolve()
+    return [
+        hit for hit in hits if index.verified_text(base, hit["path"], lambda p: _allowed(p, permission)) is not None
+    ]
+
+
 async def search(
     root: Path,
     keywords: list[str],
@@ -458,7 +476,7 @@ async def search(
     patterns = {term: re.compile(_literal(term), re.I) for term in weights}
     pattern = "|".join([*(_portable_literal(term) for term in weights), "^# "])
     try:
-        rows = await _wiki_lines(root, pattern, context, permission)
+        rows = await _wiki_lines(root, pattern, context, permission, index)
     except PermissionError:
         return []
     bodies = {(path, n): value for path, n, value in rows}
@@ -538,10 +556,11 @@ async def search(
         hits[line.path]["lines"].append({"number": line.number, "score": score, "text": excerpt})
     for hit in hits.values():
         hit["lines"].sort(key=lambda line: line["number"])
-    return sorted(
+    ranked = sorted(
         (hit for hit in hits.values() if hit["lines"]),
         key=lambda hit: (-max(line["score"] for line in hit["lines"]), hit["path"]),
     )
+    return _verified_hits(ranked, index, root, permission)
 
 
 # Match a qualified field or a resource type immediately followed by its
@@ -553,10 +572,13 @@ async def template_field_hits(
     root: Path, fields: dict[str, set[str]], context: ToolContext, permission: Any
 ) -> list[dict[str, Any]]:
     """Prefer fields used by their own resource, then fields found elsewhere in the template."""
+    if not _allowed(root, permission):
+        return []
     all_fields = {key for keys in fields.values() for key in keys}
     candidates = []
+    index = wiki_index.packaged_index(root)
     try:
-        rows = await _wiki_lines(root, _ROS_FIELD.pattern, context, permission)
+        rows = await _wiki_lines(root, _ROS_FIELD.pattern, context, permission, index)
     except PermissionError:
         return []
     for path, number, text in rows:
@@ -581,7 +603,7 @@ async def template_field_hits(
         hit["lines"].append({"number": number, "score": score, "text": text})
         if len(seen) == MAX_TEMPLATE_TYPES:
             break
-    return list(hits.values())
+    return _verified_hits(list(hits.values()), index, root, permission)
 
 
 @dataclass

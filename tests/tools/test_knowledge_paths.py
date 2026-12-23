@@ -32,6 +32,26 @@ def wiki(tmp_path, monkeypatch):
     return app, root, workspace
 
 
+@pytest.mark.asyncio
+async def test_logical_search_does_not_invalidate_a_pending_wiki_page(wiki, monkeypatch):
+    _, root, workspace = wiki
+    monkeypatch.setattr(path_safety.sys, "platform", "darwin")
+    monkeypatch.setattr(grep, "_is_rg_available", lambda: False)
+    context = ToolContext(cwd=str(workspace))
+    tool = GrepTool()
+    args = {"path": str(root), "pattern": "Hardware|TDX", "output_mode": "content", "max_results": 1}
+    first = await tool.execute(tool_input=args, context=context)
+    cursor = first.metadata["search_page"]["next_cursor"]
+    assert cursor
+
+    # A concurrent read via knowledge:// must not touch the directory used by automatic search.
+    other = await tool.execute(tool_input={**args, "path": "knowledge://"}, context=context)
+    assert not other.is_error
+    second = await tool.execute(tool_input={**args, "cursor": cursor}, context=context)
+    assert not second.is_error
+    assert "TDX: source:payload" in second.content
+
+
 @pytest.mark.parametrize("safe", [False, True])
 @pytest.mark.asyncio
 async def test_logical_paths_roundtrip_between_three_tools_and_keep_line_numbers(wiki, monkeypatch, safe):

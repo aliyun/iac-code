@@ -596,3 +596,151 @@ def test_fenced_examples_are_excluded_and_expansion_is_bounded():
     assert len(local) == 1 + search.MAX_KEYWORDS
     assert wiki_index.question_text("Example\n\x60\x60\x60yaml\n" + query) == "Example\n"
     assert not index.phrases("brAb23")
+
+
+@pytest.fixture
+def packaged_wiki(tmp_path, monkeypatch):
+    root = tmp_path / "knowledge"
+    directory = tmp_path / "wiki_index"
+    root.mkdir()
+    text = "# Galaxy\nUse the palette.\nALIYUN::Demo::Page.Color is optional."
+    pages = {"guide.md": text, "other.md": "# Other\nBackground"}
+    for name, content in pages.items():
+        (root / name).write_text(content, encoding="utf-8")
+    docs = {"guide.md": record(text), "other.md": record(pages["other.md"], "相册", "自动换背景")}
+    build.publish(directory, build.version("demo", "demo"), docs, pages)
+    (directory / "overrides.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("iac_code.tools.path_safety.get_iac_code_application_root", lambda: tmp_path)
+    return root
+
+
+def test_bundle_is_deterministic_lazy_and_equivalent(packaged_wiki, monkeypatch):
+    root = packaged_wiki
+    original = wiki_index.load(root)
+    path = wiki_index.build_bundle(root.parent)
+    assert path == wiki_index.build_bundle(root.parent)
+    reads = []
+    read = Path.read_bytes
+
+    def observe(file):
+        reads.append(file)
+        return read(file)
+
+    monkeypatch.setattr(Path, "read_bytes", observe)
+    monkeypatch.setattr(Path, "rglob", lambda *_: pytest.fail("fingerprint traversed packaged Wiki"))
+    monkeypatch.setattr(wiki_index, "_from_json", lambda *_: pytest.fail("rebuilt postings at runtime"))
+    assert search.corpus_fingerprint(root) == path.stem.removeprefix("search-")
+    assert not reads
+    index = wiki_index.load(root)
+    assert index is wiki_index.load(root) and index.corpus is not None
+    assert dict(index.postings) == dict(original.postings)
+    assert index.matches({"未知": 1, "自动换": 1}) == original.matches({"未知": 1, "自动换": 1})
+    assert index.phrases("银河系怎么换颜色") == original.phrases("银河系怎么换颜色")
+    assert index.digests == original.digests
+    assert index.subjects == original.subjects
+    assert index.common == original.common
+    assert reads == [path]
+
+
+def test_bundle_detects_stale_inputs_replaces_previous_and_falls_back(packaged_wiki):
+    root = packaged_wiki
+    first = wiki_index.build_bundle(root.parent)
+    old = search.corpus_fingerprint(root)
+    directory = first.parent
+    (directory / "common_terms.json").write_text('{"palette":0.5}', encoding="utf-8")
+    second = wiki_index.build_bundle(root.parent)
+    assert not first.exists() and search.corpus_fingerprint(root) != old
+    assert wiki_index.load(root).common["palette"] == 0.5
+    second.write_bytes(b"truncated")
+    assert wiki_index.load(root).corpus is None
+    second.unlink()
+    fingerprint = search.corpus_fingerprint(root)
+    (root / "guide.md").write_text("# Changed", encoding="utf-8")
+    assert search.corpus_fingerprint(root) != fingerprint
+    with pytest.raises(ValueError, match="Stale Wiki"):
+        wiki_index.build_bundle(root.parent)
+
+
+@pytest.mark.asyncio
+async def test_packaged_search_scans_once_and_checks_only_returned_sources(packaged_wiki, monkeypatch):
+    root = packaged_wiki
+    context = ToolContext(cwd=str(root))
+    args = (root, ["palette"], context, None)
+    expected = await search.search(*args)
+    fields = {"ALIYUN::Demo::Page": {"Color"}}
+    expected_fields = await search.template_field_hits(root, fields, context, None)
+    assert expected and expected_fields
+    wiki_index.build_bundle(root.parent)
+    monkeypatch.setattr(search.GrepTool, "execute", lambda **kw: pytest.fail("scanned files instead of snapshot"))
+    corpus = wiki_index.load(root).corpus
+    scan = corpus.scan
+    calls = []
+    reads = []
+    read = Path.read_text
+
+    def observe(file, **kwargs):
+        reads.append(file)
+        return read(file, **kwargs)
+
+    def count(pattern, limit):
+        calls.append(limit)
+        return scan(pattern, limit)
+
+    monkeypatch.setattr(Path, "read_text", observe)
+    monkeypatch.setattr(corpus, "scan", count)
+    assert await search.search(*args) == expected
+    assert calls == [2000] and reads == [root / "guide.md"]
+    assert await search.template_field_hits(root, fields, context, None) == expected_fields
+    assert calls == [2000, 2000]
+    (root / "guide.md").write_text("# Replaced\nNew answer", encoding="utf-8")
+    assert not await search.search(*args)
+    assert not await search.template_field_hits(root, fields, context, None)
+    assert not await search.search(root, ["换颜色"], context, None)
+    monkeypatch.setattr(search.GrepTool, "check_permissions", AsyncMock(return_value=SimpleNamespace(behavior="deny")))
+    calls.clear()
+    reads.clear()
+    assert not await search.search(*args)
+    assert not calls and not reads
+
+
+@pytest.mark.asyncio
+async def test_mutable_wiki_one_scan_preserves_bound_and_public_grep_paging(tmp_path, monkeypatch):
+    from iac_code.tools import grep
+
+    page = tmp_path / "guide.md"
+    page.write_text("a" * 100 + "\n", encoding="utf-8")
+    context = ToolContext(cwd=str(tmp_path))
+    output = "\n".join(f"{page}:{n}:alpha {'x' * 100}" for n in range(1, 2002))
+    scan = AsyncMock(return_value=(0, output, ""))
+    monkeypatch.setattr(grep, "_run_rg", scan)
+    monkeypatch.setattr(grep, "_is_rg_available", lambda: True)
+    rows = await search._wiki_lines(tmp_path, "alpha", context, None)
+    assert len(rows) == 2000 and rows[-1][:2] == ("guide.md", 2000)
+    scan.assert_awaited_once()
+    arguments = {"path": str(tmp_path), "pattern": "alpha", "output_mode": "content", "max_results": 2000}
+    result = await grep.GrepTool().execute(tool_input={**arguments, "paginate": False}, context=context)
+    assert result.metadata["search_page"]["has_more"] and result.metadata["search_page"]["count"] < 2000
+
+
+@pytest.mark.asyncio
+async def test_packaged_ranking_reads_only_selected_pages(packaged_wiki, monkeypatch):
+    root = packaged_wiki
+    pages = {f"topic-{n}.md": f"# Guide {n}\nUse the palette." for n in range(25)}
+    for page in root.glob("*.md"):
+        page.unlink()
+    for name, text in pages.items():
+        (root / name).write_text(text, encoding="utf-8")
+    docs = {name: record(text) for name, text in pages.items()}
+    build.publish(root.parent / "wiki_index", build.version("demo", "demo"), docs, pages)
+    wiki_index.build_bundle(root.parent)
+    reads = []
+    read = Path.read_text
+
+    def observe(file, **kwargs):
+        reads.append(file.name)
+        return read(file, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", observe)
+    hits = await search.search(root, ["换颜色"], ToolContext(cwd=str(root)), None)
+    assert len(hits) == search.MAX_LINES < len(pages)
+    assert sorted(reads) == sorted(hit["path"] for hit in hits)
