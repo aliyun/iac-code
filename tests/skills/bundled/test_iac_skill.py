@@ -64,6 +64,19 @@ class TestIacSkill:
         assert "ros_validate_template" not in iac_skill.content
         assert "ros_estimate_template_cost" not in iac_skill.content
 
+    def test_review_prioritizes_explicit_requirements_and_corrects_fixable_mismatches(self):
+        init_bundled_skills()
+        skill = next(s for s in get_bundled_skills() if s.name == "iac-aliyun")
+        assert "示例中的名称、资源数量和引用写法不构成限制" in skill.content
+        assert "同步调整下游引用和输出" in skill.content
+        assert "复用已有网络时引用或查询实际网段" in skill.content
+        review = skill.content.split("**独立需求复核**")[1].split("**交付**")[0]
+        assert "不单独调用模型或子代理" in review
+        assert "不能从示例或其他资源的授权推断" in review
+        assert "有可行方案就修复" in review
+        assert "重新校验并复核" in review
+        assert "仅要求校验时只报告结果和风险，不修改模板" in review
+
     def test_iac_skill_keeps_generated_templates_in_working_directory(self):
         init_bundled_skills()
         skills = get_bundled_skills()

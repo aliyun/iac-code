@@ -28,9 +28,8 @@ class WriteFileTool(Tool):
     @property
     def description(self) -> str:
         return (
-            "Write content to a file. Creates the file if it doesn't exist, or "
-            "overwrites it if it does. Creates parent directories as needed. "
-            "Use EditFile for making targeted changes to existing files."
+            "Create a new file or overwrite an entire file. Creates parent directories as needed. "
+            "For a targeted change, first call `read_file` on the target path, then prefer `edit_file`."
         )
 
     @property
