@@ -1,4 +1,4 @@
-"""Check CLI metadata diagnosis, fallback options and update advice in one live conversation."""
+"""Run a CAS upload scenario in one isolated, read-only A2A conversation."""
 
 from __future__ import annotations
 
@@ -23,11 +23,7 @@ from scripts.a2a.e2e.common import (  # noqa: E402
     stream_message,
     wait_for_server,
 )
-from scripts.ci.cases.cas_cli_upload.scenario import (  # noqa: E402
-    TURNS,
-    check_answer,
-    guide_delivered,
-)
+from scripts.ci.cases.cas_cli_upload import scenario as metadata  # noqa: E402
 from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions, final_text  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
@@ -35,14 +31,16 @@ from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa
 CASE = "cas-cli-upload-a2a"
 
 
-def execute(args, config):
+def execute(args, config, scenario, allow_docs):
     run = args.run_dir
     configure_permissions(config)
     settings_file = config / "settings.yml"
     settings = yaml.safe_load(settings_file.read_text(encoding="utf-8"))
     permissions = settings["permissions"]
     permissions["allow"] = ["read_file", "glob", "grep", "list_files"]
-    permissions["deny"].extend(["aliyun_api", "aliyun_api_doc", "web_fetch", "web_search", "aliyun_doc_search"])
+    permissions["deny"].extend(["aliyun_api", "write_file", "edit_file", "agent"])
+    docs = ["aliyun_api_doc", "web_fetch", "web_search", "aliyun_doc_search"]
+    permissions["allow" if allow_docs else "deny"].extend(docs)
     settings_file.write_text(yaml.safe_dump(settings), encoding="utf-8")
     workspace = run / "workspace"
     workspace.mkdir(exist_ok=True)
@@ -81,7 +79,7 @@ def execute(args, config):
             server.start()
             wait_for_server(url, timeout=60, owned_server=server)
             context = ""
-            for name, prompt in TURNS:
+            for name, prompt in scenario.TURNS:
                 response = stream_message(
                     server_url=url,
                     cwd=str(workspace),
@@ -102,22 +100,22 @@ def execute(args, config):
                 context = response.context_id
                 answer = final_text(run / f"{name}.events.jsonl") or response.text
                 (run / f"{name}.answer.md").write_text(answer, encoding="utf-8")
-                checks.update(check_answer(name, answer))
+                checks.update(scenario.check_answer(name, answer))
         finally:
             server.terminate()
     records = capture.store.records()
     wiki = auto_evidence(config, records)
     checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"])
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
-    checks["CAS upload guide delivered before first reply"] = guide_delivered(records, results(config))
+    checks["CAS upload guide delivered before first reply"] = scenario.guide_delivered(records, results(config))
     return checks
 
 
-def main(argv):
+def main(argv, *, case=CASE, scenario=metadata, allow_docs=False):
     if "--execute" not in argv:
         from scripts.ci import run_e2e
 
-        return run_e2e.main(["--case", CASE, *argv])
+        return run_e2e.main(["--case", case, *argv])
     parser = argparse.ArgumentParser()
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--run-dir", type=Path, required=True)
@@ -131,7 +129,7 @@ def main(argv):
         raise ValueError("An isolated LLM-only CI configuration is required")
     start = time.monotonic()
     try:
-        checks = execute(args, config)
+        checks = execute(args, config, scenario, allow_docs)
     except Exception:
         (args.run_dir / "error.txt").write_text(traceback.format_exc(limit=12), encoding="utf-8")
         checks = {"A2A completed": False}
@@ -139,7 +137,7 @@ def main(argv):
         for filename in (".credentials.yml", "settings.yml"):
             (config / filename).unlink(missing_ok=True)
     summary = {
-        "scenario": CASE,
+        "scenario": case,
         "llm_mocked": False,
         "model": args.model,
         "duration_seconds": round(time.monotonic() - start, 2),

@@ -70,7 +70,14 @@ def check_answer(name, answer):
     return checks
 
 
-def guide_delivered(records, outcomes):
+def guide_delivered(
+    records,
+    outcomes,
+    *,
+    first="version_alone",
+    later=("help_proves_unavailable", "force_needed"),
+    terms=("UploadUserCertificate", "3.3.5", "--force --help", "--api-version"),
+):
     """Check what actually reached the main model, not what its answer claims."""
     for record in records:
         attrs = record.get("attributes", {})
@@ -78,10 +85,11 @@ def guide_delivered(records, outcomes):
             attrs.get("gen_ai.system_instructions", "")
         ):
             continue
-        raw = attrs.get("gen_ai.input.messages") or "[]"
-        if "version_alone" not in raw or "help_proves_unavailable" in raw or "force_needed" in raw:
+        messages = json.loads(attrs.get("gen_ai.input.messages") or "[]")
+        raw = json.dumps(messages, ensure_ascii=False)
+        if first not in raw or any(marker in raw for marker in later):
             continue
-        for message in json.loads(raw):
+        for message in messages:
             for part in message.get("parts", []):
                 content = str(part.get("content", ""))
                 if part.get("type") == "tool_call_response":
@@ -91,8 +99,7 @@ def guide_delivered(records, outcomes):
                     content = str(result.get("content", ""))
                 elif not content.startswith('<knowledge_search_results source="runtime">'):
                     continue
-                if all(
-                    term in content for term in ("UploadUserCertificate", "3.3.5", "--force --help", "--api-version")
-                ):
+                content = content.replace("**", "")
+                if all(term in content for term in terms):
                     return True
     return False
