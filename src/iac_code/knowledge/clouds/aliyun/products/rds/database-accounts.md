@@ -1,14 +1,16 @@
 # 创建 RDS 账号并授予数据库权限
 
+返回[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。
+
 ## 何时拆分资源
 
 `ALIYUN::RDS::Account` 用于创建账号，`ALIYUN::RDS::Database` 用于创建数据库，`ALIYUN::RDS::AccountPrivilege` 用于为已有账号授予指定数据库的权限。授权前，目标账号与数据库必须已经存在且可用；授权资源不能替代账号或数据库创建，也不负责实例、网络或白名单配置。[Account schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [AccountPrivilege schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
 
 ## 账号类型与权限选择
 
-创建独立 `Account` 资源时，账号类型属性是 `AccountType`，可选 `Normal` 和 `Super`，默认值为 `Normal`；`Super` 表示高权限账号。创建实例主账号时，`ALIYUN::RDS::DBInstance` 另有 `MasterUserType` 属性。两者适用资源和语义不能混用，高权限范围及是否还需数据库级授权应按目标引擎核对，不能概括为跨引擎自动拥有当前及未来所有数据库的全部权限。[Account schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [DBInstance schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance)
+创建独立 `Account` 资源时，账号类型属性是 `AccountType`，普通账号用 `Normal`（默认）；`Super` 表示高权限账号。创建实例主账号时，`ALIYUN::RDS::DBInstance` 使用 `MasterUserType` 区分普通账号（`Normal`）和高权限账号（`Super`）。SQL Server 专用的 `Sysadmin` 需先核对目标版本和资源定义。两类资源的字段不能混用，高权限范围及是否还需数据库级授权应按目标引擎核对，不能概括为跨引擎自动拥有当前及未来所有数据库的全部权限。[Account schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account) · [DBInstance schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance)
 
-`AccountPrivilege` 的 `DBInstanceId`、`AccountName`、`DBName` 和 `AccountPrivilege` 均为必填 `String`。多个数据库名称在 `DBName` 中用英文逗号分隔；不要据此推断 `AccountPrivilege` 也采用相同的逐位置映射。
+`AccountPrivilege` 的 `DBInstanceId`、`AccountName`、`DBName` 和 `AccountPrivilege` 均为必填 `String`。批量授权时，`DBName` 和 `AccountPrivilege` 各用半角逗号分隔。库名与权限数量必须一致，按顺序一一对应。具体示例和变更限制见[为数据库账号授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)。[GrantAccountPrivilege](https://help.aliyun.com/zh/rds/developer-reference/api-rds-2014-08-15-grantaccountprivilege)
 
 官方页面列出的权限适用关系为：
 

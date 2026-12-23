@@ -1,75 +1,49 @@
 # 复用与查询已有 SAE 命名空间
 
-本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)。
+本专题属于 [SAE 产品入口](knowledge://clouds/aliyun/products/sae/sae.md)，承接“不接管配置且已定位单目标”。多目标见[批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)，由列表收敛单目标时先读[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)，接管配置见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。本页是入口四步第 1 步的单目标分支，第 2–4 步按序见「决策顺序与可停点」。
+
+## 决策顺序与可停点
+
+入口四步在本页的落点：①选查询方式——已定位单目标且下游要单个标识或详情，用本类型并跳过列表盘点；②定刷新——跨栈更新仍要最新详情才显式传 `RefreshOptions: Always`，默认 `Never` 更新不重查（见「查询属性」）；③匹配与归属——命中后按完整 `NamespaceId` 确认目标，调用方已限定地域/租户时按权威期望逐项比对，地域用 `BelongRegion`（见「输出与易错边界」）；④放行或停止——已限定维度一致才交付，缺失、为空或无法取得即停止绑定并标记无法判定（见「输出与易错边界」）。只读接线、不用输出做迁入/替换判断时，读完「声明与接线」「查询属性」即可停，不预读[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
 
 ## 何时采用
 
-- 目标命名空间已在栈外存在（含每个地域自带的默认命名空间，见[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)），模板只需读取其标识、网络或运行详情：直接声明 `DATASOURCE::SAE::Namespace`，查询条件由参数或已知值传入。
-- 同栈先用 `ALIYUN::SAE::Namespace` 创建、再读取详情：创建资源仅输出 `NamespaceId`，VPC、应用数、发布单状态等要靠数据源补齐。新建本身的约束见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
+- 栈外已有命名空间（含地域默认命名空间），模板只读其标识、网络或运行详情：用 `DATASOURCE::SAE::Namespace`。它只查询，不创建、不导入、不纳管、不提供删除保护。
+- 同栈先创建再读详情：`ALIYUN::SAE::Namespace` 仅输出 `NamespaceId`，网络、应用数、发布单状态靠数据源补齐；新建约束见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
 
-数据源只查询、不创建资源，也不把已有命名空间纳入栈的生命周期；查询依赖目标命名空间已存在。若不止查询、还要把已有命名空间改为栈统一管理，先看[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)的三选一决策。
+## 声明与接线
 
-## 查询定位
-
-依据 [DATASOURCE::SAE::Namespace 资源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)，数据源**没有必填属性**：官方定义中三个查询属性的「必须」列均为「否」，且都是顶层字符串。该结论已对照官方定义核实，声明数据源时按需传入定位条件即可，不存在其他必须补齐的必填项，也无需联网重取页面确认可选性：
-
-- `NameSpaceShortId`：短版命名空间 ID，官方推荐用法。不带地域前缀，不超过 20 个字符，仅允许小写英文字母和数字。注意拼写是 `NameSpace`（S 大写）。
-- `NamespaceId`：完整命名空间 ID。与 `NameSpaceShortId` 能否同时传入及优先级，现有摘录未覆盖，需要时查官方资源定义或 `GetResourceType`，不臆造规则。`NamespaceId` 既是查询属性也是输出属性名，按上下文区分。
-- `RefreshOptions`：资源栈更新时数据源的刷新策略。资源 schema 的 `AllowedValues` 为 `Always`、`Never`：`Never` 表示更新栈时不刷新数据源，`Always` 表示重新查询。官方定义明确默认值为 `Never`（更新栈时不刷新）；希望栈更新时拿到最新网络/发布单详情，显式设置 `Always`。
-
-## 同栈创建后查询的接线
-
-把数据源的 `Properties.NamespaceId` 设为创建资源的输出引用，既传入标识，又建立先创建后查询的隐式依赖：
+依据[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)，数据源声明在顶级 `Resources` 下，`Type` 为 `DATASOURCE::SAE::Namespace`，`Properties` 传查询条件；没有 `Datasources` 顶级节。局部写法：
 
 ```json
-{
+"NamespaceQuery": {
   "Type": "DATASOURCE::SAE::Namespace",
-  "Properties": {
-    "NamespaceId": {"Fn::GetAtt": ["<创建资源逻辑ID>", "NamespaceId"]}
-  }
+  "Properties": {"NamespaceId": {"Ref": "<参数名>"}}
 }
 ```
 
-- `Fn::GetAtt` 的属性名必须取自目标资源的可用输出列表；创建资源这里只能用 `NamespaceId`。
-- 资源间没有直接引用时，用 `DependsOn` 显式声明依赖，见 [资源（Resources）](https://help.aliyun.com/zh/ros/user-guide/resources)。
-- 需要暴露查询结果时，从数据源输出取值，例如 `{"Fn::GetAtt": ["<数据源逻辑ID>", "VpcId"]}`。
+- 外部输入建参数并用 `Ref` 绑定；调用方已指定参数名、固定值或引用表达式时按原样使用。同一输入只保留一个来源，不为已指定输入另建重复参数。
+- 参数类型跟随资源定义：字符串用 `String`，对象或列表用 `Json`，整数用 `Number`；调用方要求的必填输入不设 `Default`。
+- 参数名与属性名是两个命名域：属性名和输出属性名固定，参数名按调用方约定；不要因属性名出现在需求中就把它当作参数名。
+- 读取返回值用 `{"Fn::GetAtt": ["<数据源逻辑ID>", "<输出属性名>"]}`，不用输入参数或资源本身替代资源返回值。
+- 同栈先建后查时，`Properties.NamespaceId` 可引用创建资源输出 `NamespaceId` 并形成隐式依赖；无直接引用时用 `DependsOn`。条件化查询时，资源与输出绑定同一 `Condition`。
 
-## 可用输出属性
+## 查询属性
 
-以下是[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)的完整 `Fn::GetAtt` 输出列表（共 19 项，已对照官方页面与 `GetResourceType` 摘要核实）；引用列表内属性可直接照抄书写，无需联网重取确认，字段含义与类型以官方定义为准：
+三个属性均可选，无必须补齐的必填项；定位单目标仍应传入推荐标识（[官方定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)）：
 
-- 标识与归属：`NamespaceId`、`NamespaceName`、`NameSpaceShortId`、`BelongRegion`、`TenantId`、`UserId`
-- 网络：`VpcId`、`VpcName`、`VSwitchId`、`VSwitchName`、`SecurityGroupId`
-- 应用与变更：`AppCount`、`JumpServerAppId`、`JumpServerIp`、`LastChangeOrderId`、`LastChangeOrderRunning`、`LastChangeOrderStatus`
-- 其他：`Description`、`NotificationExpired`
+- `NameSpaceShortId`：短版 ID，官方推荐；不带地域前缀，不超过 20 字符，仅小写英文字母和数字；拼写为 `NameSpace`。
+- `NamespaceId`：完整 ID，既是查询属性也是输出名；是否可与短 ID 同时传入及优先级官方摘录未覆盖，需要时查官方定义，不臆造。
+- `RefreshOptions`：`Always` 或 `Never`，默认 `Never`（更新栈不刷新）；需更新时重查显式传 `Always`。该枚举约束资源属性，不是参数校验要求。
 
-这些详情字段仅属于数据源输出；对 `ALIYUN::SAE::Namespace` 使用它们无效。调用方按业务语义（网络、应用个数、发布单状态等）指定要读取的详情时，在本列表内按语义定位官方属性名后用 `Fn::GetAtt` 取值；列表外的属性不臆造，也不用 `Ref` 资源本身或输入参数替代返回值。
+短 ID 的长度与字符约束不得加到完整 `NamespaceId` 输入。
 
-## 按环境条件化查询
+## 输出与易错边界
 
-需要按环境控制是否执行查询时：
+官方输出覆盖标识、网络、应用与发布单详情；迁移与接线常用 `NamespaceId`、`NameSpaceShortId`、`BelongRegion`、`VpcId`、`VSwitchId`、`SecurityGroupId`、`AppCount`、`LastChangeOrderId`、`LastChangeOrderRunning`、`LastChangeOrderStatus`，完整字段与含义见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)。调用方按业务语义在官方输出内定位属性名；例如“VPC 的 ID”用 `VpcId`。
 
-- 声明 `String` 选择参数，用 `AllowedValues` 列出环境值，取值由调用方提供。
-- 在 `Conditions` 中为每个环境值声明一个条件：`Fn::Equals` 第一操作数为 `{"Ref": "<选择参数名>"}`，第二操作数为对应环境字面值。
-- 数据源资源与其输出通过 `"Condition": "<条件名>"` 绑定同一条件，避免条件关闭时输出引用未创建的资源。
-
-最短局部片段：
-
-```json
-"Conditions": {
-  "IsProduction": {
-    "Fn::Equals": [{"Ref": "Environment"}, "prod"]
-  }
-}
-```
-
-条件与函数的通用语义见 [条件（Conditions）](https://help.aliyun.com/zh/ros/user-guide/conditions)。
-
-## 易错边界
-
-- 拼写：短 ID 属性与输出都是 `NameSpaceShortId`（S 大写）；`NamespaceId`、`NamespaceName` 的 s 小写。属性名逐字匹配官方定义，不要自行“纠正”拼写。
-- 数据源查询属性全部可选，不代表可以不传任何定位条件就期望命中特定命名空间；定位单个命名空间时传入官方推荐的短 ID 或完整 ID。
-- 期望数据源“顺手创建”或纳管已有命名空间：它只读；存量命名空间改由栈管理须先按[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)核实导入支持并配置删除保护，不要用创建资源接管已有 ID。
-- 目标命名空间不存在时查询无法命中，先确认标识与地域归属（可用输出 `BelongRegion` 核对）。
-- 栈更新后读到旧详情：检查 `RefreshOptions` 是否让数据源在更新时重新查询。
-- 参数名与属性名混淆、约束加错输入、重复默认参数或输出引用越界：按[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)逐项检查。
+- 查询成功不等于纳管、导入、删除保护或发布成功；发布单状态判读见[故障排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)。
+- 调用方已限定地域或租户时，查询成功不等于可放行：按权威期望逐项比对官方返回字段后再交付单目标，地域用 `BelongRegion`；租户字段是否返回未确认，先按[官方数据源定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespace)核实，不套用列表详情的 `RegionId`、`TenantId`。已限定维度缺失、为空或无法取得时停止绑定并标记无法判定；列表收敛来的单目标仍按[候选归属复核](knowledge://clouds/aliyun/products/sae/sae-namespace-candidate-ownership-check.md)执行。
+- 默认 `RefreshOptions: Never` 下，栈更新后的旧输出不能当作当前应用数或发布单状态；动作前复核见[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)。
+- 不要把列表数据源或创建资源的输出混用到本类型；也不要对创建资源引用 `VpcId`、`AppCount`。
+- 查询未命中时核对标识拼写与地域；字段未覆盖或冲突按[字段核对入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)处理。

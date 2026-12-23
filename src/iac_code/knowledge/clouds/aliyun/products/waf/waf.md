@@ -1,30 +1,37 @@
 # Web应用防火墙（WAF）
 
-阿里云 Web应用防火墙基于云安全大数据能力，防御各类 OWASP 常见 Web 攻击并过滤海量恶意 CC 攻击，避免网站资产数据泄露，保障网站业务的安全性与可用性（[产品官方文档](https://help.aliyun.com/zh/waf/)）。在 ROS 中，WAF 实例是接入防护的入口资源：实例属性只负责购买与开通能力，防护对象接入与规则配置在 WAF 侧或其他资源类型中完成，需要时查询对应官方资源文档。
+阿里云 Web应用防火墙基于云安全大数据能力，防御 OWASP 常见 Web 攻击并过滤恶意 CC 攻击，保护网站业务安全与可用性（[产品官方文档](https://help.aliyun.com/zh/waf/)）。ROS 实例资源负责购买、开通或存量模板维护；域名接入与防护规则在 WAF 侧配置，实例资源不能代替后续配置。
 
-## 核心选型：两个实例资源类型
+## 查阅顺序
 
-- 新的防护需求一律选 `ALIYUN::WAF3::Instance`（WAF 3.0）：必填属性仅 `PayType`、`Region`，版本、规格与防护能力用顶层枚举/数值/布尔属性表达，已确认可用输出为 `InstanceId`（[官方 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)）。
-- `ALIYUN::WAF::Instance` 对应旧版 WAF 2.0，仅用于维护或核对存量模板。WAF 2.0 已于 2022-10-31 公测结束后停止新购；同一阿里云账号 ID 下 WAF 2.0 与 3.0 不能共存，存量 2.0 实例可继续使用、续费或升级规格，并可通过自助升级工具升级到 3.0（[停止新购公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/waf-3-0-released-and-waf-2-0-end-of-sale)）。为仍有 2.0 实例的账号规划 WAF3 栈前，先确认旧实例的升级或迁移方案，不能靠模板绕过。详见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)。
-- 自 2026-11-13 18:00（UTC+8）起，新购 WAF 3.0 实例统一升级为 Agentic WAF，包年包月基础版（`WafVersion` 为 `Basic`）停止新购，存量实例可继续使用并按需升级（[Agentic WAF 发布公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/waf-agentic-waf-release-notice)）。ROS schema 枚举与售卖状态可能不同步，选型以售卖公告为准，新建包年包月栈不要默认选 `Basic`。
-- 两个资源类型的属性体系完全不同，不可互相替代或混写字段；同名属性 `LogStorage`、`Period` 跨版本类型与必填性不同，差异对照见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)。以上约束仅适用于这两种 WAF 资源类型，编辑既有模板时不得据此删除其他非目标资源。
+1. 先定代际：旧版 `ALIYUN::WAF::Instance` 用 `SubscriptionType`/`PackageCode`/`RenewalStatus`/`RenewPeriod`；`ALIYUN::WAF3::Instance` 用 `PayType`/`Region`/`WafVersion`/`PeriodUnit`/`AutoRenew`。`Period` 两代同名，`PackageCode` 中的数字不作判据。
+2. 代际、参数类型、必填与引用绑定等常见模板侧核对，入口结论已足够；需要完整必填名单、枚举/套餐、订阅时长、地域分组、复用、输出或属性类型分组时，按代际只读对应专题：WAF3 见购买专题（属性类型与参数 `Type` 的对应在「结构、输出与更新行为」），防护模块依赖、容量范围与 API 安全授权见防护专题，旧版套餐、取值与输出见旧版专题。
+3. 属性细节、默认值与未覆盖约束以官方资源文档或 ROS `GetResourceType`（传完整类型名）为准；售卖与计费以公告和计费文档为准。临时不可用不表示资源不支持，不凭 API/SDK 推断 ROS 层级、枚举与默认值。
 
-## 关键操作判断
+## 核心选型
 
-- 计费方式：业务稳定、中长期使用选包年包月（`PayType: Subscription`）；短期、临时或弹性业务选按量付费（`PayType: PayAsYouGo`）。计费、版本、订阅时长与「复用已有实例还是同栈新建」的取舍见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)。
-- `Region` 取服务地域分组枚举 `ChineseMainland` / `OutsideChineseMainland`，按源站位置选择，不是 `cn-hangzhou` 这类部署地域 ID，规则见购买专题。
-- 计费功能调整（自 2026-05-28 起逐步生效）：包年包月弹性后付费 QPS 默认开启且不可关闭，按量付费的流量计费保护阈值功能取消（[官方公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/announcement-notice-on-adjustments-to-waf-billing-features)）。schema 仍保留 `ElasticQps`、`TrafficBillingProtectionThreshold` 属性，不要按旧语义设计计费保护，详见购买专题。
-- 防护模块与容量扩展按需启用：`FraudDetection` 依赖先启用 Bot 管理模块；订阅时长 `Period` 合法值随 `PeriodUnit` 变化。启用条件与取值见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)。离线校验时须一并检查枚举、范围与这些组合的合法性，属性名逐字对照 schema（含旧版 `PrefessionalService` 的官方拼写）。
-- 本页与随任务提供的离线官方材料优先使用；未覆盖或需精确核对的字段（枚举、默认值、嵌套结构、更新行为），用 ROS `GetResourceType`（传入完整 `ResourceType`）或官方资源文档（[WAF3](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)、[旧版](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf-instance#concept-1952063)）核对，不凭字段名或 API/SDK 参数推断 ROS 层级与取值；无法确认时向调用方明示。
+- 新购选 `ALIYUN::WAF3::Instance`：必填 `PayType`、`Region`；中长期用 `Subscription`，短期弹性用 `PayAsYouGo`；`Region` 取源站位置分组 `ChineseMainland`/`OutsideChineseMainland`，不是 `cn-hangzhou` 这类部署地域 ID；输出仅 `InstanceId`（[官方 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf3-instance)）。售卖状态、订阅组合、复用/退订见[WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)（下称购买专题）。
+- `ApiSecurity` × `Region` 决策：开启 `ApiSecurity` 即授权 WAF 检测符合指定特征的请求/响应内容以判断数据泄露风险；`Region` 选 `ChineseMainland` 时服务部署与数据处理均在中国内地，非中国内地的处理位置与合规结论未核实。`Region` 不能只按源站位置分组理解，细节见[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)「API 安全的授权与数据处理地域」。
+- `ALIYUN::WAF::Instance` 仅维护/核对存量 WAF 2.0 模板：已停售（[停售公告](https://help.aliyun.com/zh/waf/web-application-firewall-3-0/product-overview/waf-3-0-released-and-waf-2-0-end-of-sale)）；仅支持杭州 `cn-hangzhou`，无 `Region` 属性；`SubscriptionType` 仅 `Subscription` 预付费；13 个属性（10 必填、3 可选）均为 string，开关/数量/带宽/时长类也不例外，参数用 `String` 不用 `Number`/`Json`；全部属性不允许更新；实例 ID 用 `Fn::GetAtt` 取 `InstanceId`（[官方资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-waf-instance#concept-1952063)）。必填清单、开关/枚举取值、套餐代码、续费组合、地域处置、输出与跨版本差异见[旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)（下称旧版专题）。
+- 两代属性体系不互通；以 `Type` 与属性集合定代际，不能靠改字段名、换 `Type` 或重试跨代套用。「由栈新建/配置」只描述 ROS 生命周期，不改变代际选择。
 
-## 专题导航
+## 校验与创建失败的分诊
 
-- [WAF 3.0 实例购买与计费选择](knowledge://clouds/aliyun/products/waf/waf-instance-purchase.md)：计费方式、版本与订阅时长、地域分组、复用与新建取舍、计费调整与退订边界、输出与更新行为。
-- [WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)：Bot 管理、API 安全、欺诈检测、日志与 QPS/域名/节点/独享 IP 扩展的启用条件和依赖。
-- [旧版 WAF 实例模板维护](knowledge://clouds/aliyun/products/waf/waf-legacy-instance.md)：`ALIYUN::WAF::Instance` 的必填套餐参数、输出、跨版本同名字段差异与存量处置。
+先归因再动手：模板侧改模板，账号与售卖侧先处理存量实例或复用；改字段名、换 `Type` 或重试绕不过售卖限制。按序判断：
 
-## 相关导航
+1. 判代际与属性体系（模板侧）：按「查阅顺序」定代际，再按该代 schema 核对属性名/类型/必填。混写、自行更正拼写（如 `PrefessionalService`）、套用另一代参数类型、业务 `Ref` 指向仅供 `Conditions` 的开关，到对应专题修正。
+2. 核对地域与必填取值（模板侧）：栈地域与资源支持地域、必填、取值/单位/枚举、参数类型、条件必填与组合依赖；不要新增地域属性或改地域重试。旧版见旧版专题「存量模板的地域核对」「属性体系与资源依赖」；WAF3 见购买专题「地域分组」「订阅时长与支付」。
+3. 核对售卖与共存（账号/售卖侧）：旧版停售拒购、同账号 2.0/3.0 不共存、WAF3 唯一性报错（`IgnoreExisting` 默认 `false` 且已有实例）不是字段错误。先按旧版专题「与 WAF 3.0 的关系」升级/迁移，或按购买专题「复用已有实例还是同栈新建」复用，再回模板；唯一性报错是复用信号。
 
+输入/输出报错逐个资源核对：显式绑定优先于命名规则，`Ref`/`Fn::GetAtt` 不得误用另一资源输入，输出只取该资源创建支持的返回属性、不用只读查询返回项；清单不一致先按同页示例或 `GetResourceType` 核实。细节见旧版专题「存量模板的输入核对」「输出属性」或购买专题「结构、输出与更新行为」。
+
+## 按域名开启日志采集
+
+`ALIYUN::WAF::LogServiceEnable` 仅对已购实例下已接入域名开启日志采集，不购买实例、不接入域名、非只读查询，实例级日志开关/容量不能替代；依赖、输入输出与更新边界见[按域名开启 WAF 日志采集](knowledge://clouds/aliyun/products/waf/waf-domain-logging.md)。
+
+## 按需专题与导航
+
+- 排查沙箱、流量高峰与当前计费（弹性 QPS 与流量计费保护语义已调整）：[WAF 3.0 实例沙箱与流量高峰排查](knowledge://clouds/aliyun/products/waf/waf-instance-sandbox.md)
+- 选择防护模块、容量与实例级日志，或判断 API 安全授权与数据处理地域：[WAF 3.0 防护模块与容量扩展](knowledge://clouds/aliyun/products/waf/waf-protection-capacity.md)
 - 产品与专题导航：[knowledge://clouds/aliyun/products/index.md](knowledge://clouds/aliyun/products/index.md)
-- ROS 原生模板最佳实践（条件部署、嵌套栈等）：[knowledge://clouds/aliyun/products/ros/ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)
-- 模板参数规范（AssociationProperty、Label、分组）：[knowledge://clouds/aliyun/products/ros/template-parameters.md](knowledge://clouds/aliyun/products/ros/template-parameters.md)
+- 需要条件部署、嵌套栈等模板结构时读 [ROS 原生模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)；需要 `AssociationProperty`、Label、参数分组等参数元数据时读 [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)。仅补齐属性与输出引用时不读这两页。

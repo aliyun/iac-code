@@ -1,5 +1,7 @@
 # 为 RDS SQL Server 配置自建 AD 域
 
+返回[阿里云 RDS 产品指南](knowledge://clouds/aliyun/products/rds/rds.md)。域信息已配置时，先查[AD 域变更判定与故障排查](knowledge://clouds/aliyun/products/rds/ad-domain-config.md)。
+
 ## 何时采用
 
 既有 RDS SQL Server 实例需要接入自建 Active Directory 时，可用 `ALIYUN::RDS::ADInfo` 配置 RDS 侧的域信息。该资源不创建实例、域控、域账号或 DNS 服务，也不代替网络打通。以下规则仅适用于该场景，不能扩展到其他 RDS 引擎。[ADInfo 资源 schema](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo) · [RDS SQL Server 接入自建域](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/connect-an-apsaradb-rds-for-sql-server-instance-to-a-self-managed-domain)
@@ -25,7 +27,7 @@
 
 域控位于 ECS 且使用安全组时，入方向应按官方完整列表配置：TCP `88`、`135`、`445`、`3268`、`49152~65535`，以及 TCP/UDP `53`、`389`；不要只放通 DNS、Kerberos 或 SMB 端口。出站规则按实际通信要求核对，不能与 RDS 访问域控的入方向规则混淆。[官方网络配置](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/connect-an-apsaradb-rds-for-sql-server-instance-to-a-self-managed-domain)
 
-域密码建议通过无默认值的 `String` 参数传入并设置 `NoEcho: true`，不要写入输出、公开示例或排查日志。`NoEcho` 是参数显示保护建议，不是 `ADInfo` 的额外属性，也不能替代凭据管理和权限控制。
+域密码通过无默认值的 `String` 参数传入并设置 `NoEcho: true`，不要写入输出、公开示例或排查日志。`NoEcho` 是参数显示保护建议，不是 `ADInfo` 的额外属性，也不能替代凭据管理和权限控制。
 
 ## 输出与易错边界
 

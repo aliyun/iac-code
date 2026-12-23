@@ -1,28 +1,37 @@
 # 复用或创建 SchedulerX 命名空间与应用分组
 
-命名空间字段与输出依据 [`ALIYUN::SchedulerX::Namespace` 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)，应用分组字段依据 [`ALIYUN::SchedulerX::AppGroup` 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-appgroup)，控制台操作与 worker 状态依据[应用管理文档](https://help.aliyun.com/zh/schedulerx/schedulerx-serverless/user-guide/application-management)。产品入口与核心选型见[SchedulerX 产品入口](knowledge://clouds/aliyun/products/schedulerx/schedulerx.md)。
+本页在来源确定后核对 Namespace/AppGroup/Job 的字段、绑定、参数与输出，依据 [`ALIYUN::SchedulerX::Namespace`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)、[`ALIYUN::SchedulerX::AppGroup`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-appgroup)、[`ALIYUN::SchedulerX::Job`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-job) 与[应用管理](https://help.aliyun.com/zh/schedulerx/schedulerx-serverless/user-guide/application-management)。入口见[SchedulerX 产品入口](knowledge://clouds/aliyun/products/schedulerx/schedulerx.md)，条件切换见[按环境复用或条件创建命名空间](knowledge://clouds/aliyun/products/schedulerx/namespace-environment-reuse.md)，既有模板改造见[命名空间配置迁移](knowledge://clouds/aliyun/products/schedulerx/namespace-migration.md)。
 
-## 何时采用
+## 落地核对
 
-- **复用已有命名空间和应用分组**：分组、worker 接入和权限已经稳定时适用。模板只声明 `ALIYUN::SchedulerX::Job`，`Namespace` 和 `GroupId` 通过 String 参数或调用方直接提供的取值传入；两者必须属于同一命名空间，创建任务前确认外部资源状态。不要为了形成依赖而重复创建等价资源。
-- **同栈创建命名空间**：需要把命名空间纳入同一份 ROS 模板管理时适用。先声明 `ALIYUN::SchedulerX::Namespace`，任务 `Properties.Namespace` 用 `Fn::GetAtt` 取该资源的 `NamespaceUid`。
-- **应用分组缺失**：仅靠 `ALIYUN::SchedulerX::Job` 无法解决。任务资源只消费 `GroupId`，不创建应用分组；可在 SchedulerX 控制台的应用管理中创建，或使用 `ALIYUN::SchedulerX::AppGroup` 资源。任务运行还依赖该分组下有可用的客户端机器（worker）。
+- **复用已有**：只声明 `ALIYUN::SchedulerX::Job`，`Namespace` 与 `GroupId` 用 String 参数或调用方取值传入；二者必须同属一个命名空间，分组有可用 worker，所有者允许引用，不为形成依赖重复创建。
+- **同栈创建**：先声明 `ALIYUN::SchedulerX::Namespace`，下游 `Namespace` 绑定用 `Fn::GetAtt` 取 `NamespaceUid`。
+- **应用分组缺失**：Job 只消费 `GroupId`，不创建分组；可用控制台应用管理或 `ALIYUN::SchedulerX::AppGroup`。
 
-## 依赖与准备
+## 字段与依赖
 
-- `ALIYUN::SchedulerX::Namespace` 可独立声明，仅 `Name` 必填；`Description` 可选，`Uid` 可选。`Uid` 全局唯一，官方建议用 UUID 生成；调用方未指定时不要自行生成并填入。
-- `ALIYUN::SchedulerX::AppGroup` 的 `AppName`、`GroupId`、`Namespace` 为必填，输出 `AppGroupId`。`GroupId` 即应用（分组）的唯一标识，客户端初始化时使用的也是该值。同栈创建分组时，任务的 `GroupId` 可用 `Fn::GetAtt` 取该输出；若改为与分组资源共用同一个参数，应在任务上显式声明 `DependsOn` 指向分组资源，仅靠同名参数无法建立创建顺序。
-- `ALIYUN::SchedulerX::Job` 的 `Namespace` 必填，指向任务所在命名空间的标识；`GroupId` 必填，指向同一命名空间内的应用分组。二者不匹配会导致任务归属错误或创建失败。
-- 命名空间不在本栈创建时，`Namespace` 可由已声明的 String 参数或调用方提供的值传入；此时无法通过栈内依赖保证其存在。外部分组 ID 不是栈内资源名，不能作为 `Ref`、`Fn::GetAtt` 或 `DependsOn` 的资源目标使用。
-- `ALIYUN::SchedulerX::Job` 已文档化的创建输出仅 `JobId`；`NamespaceUid`、`AppGroupId` 分别是 Namespace、AppGroup 的输出，不能从 Job 资源上 `Fn::GetAtt` 取得。引用输出前确认目标资源和属性均已声明。
+- `ALIYUN::SchedulerX::Namespace` 用于创建命名空间。`Name` 为 String、必填且不可更新；`Description` 为 String、可选且可更新；`Uid` 为 String、可选且不可更新，取值全局唯一，官方建议 UUID，调用方未指定时不自行生成。`Fn::GetAtt` 输出为 `NamespaceUid`。
+- `ALIYUN::SchedulerX::AppGroup` 必填 `AppName`、`GroupId`、`Namespace`（均为 String），输出 `AppGroupId`；`GroupId` 是应用分组唯一标识，客户端初始化也使用该值。分组 `Namespace` 传命名空间标识，不是 `NamespaceName` 或逻辑资源 ID。同栈创建时分组 `Namespace` 取 `NamespaceUid`，任务 `GroupId` 可取 `AppGroupId`；若 Job 与分组共用参数而非资源引用，应显式 `DependsOn` 分组。
+- **AppGroup 属性类型与参数映射（已核对[官方属性表](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-appgroup)）**：`AppType`、`AppVersion`、`MaxJobs` 为 Integer，外部化用 `Number`，其中 `AppType`/`AppVersion` 官方取值 `1`、`2`；`EnableLog`、`ScheduleBusyWorkers` 为 Boolean，外部化用 `Boolean`；`MonitorConfig` 为 Map、`MonitorContacts` 为 List（官方长度上限 100），外部化用 `Json`；其余可选属性为 String。参数 `Type` 按资源定义匹配，不按取值外观判断。允许更新分支见[排查应用分组故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/app-group-troubleshooting.md)。
+- `ALIYUN::SchedulerX::Job` 的 `Namespace` 与 `GroupId` 必须指向同一命名空间内的有效对象；不匹配会导致归属错误或创建失败。
+- Namespace 不在本栈创建时，`Namespace` 由参数或调用方取值传入，栈内依赖不能证明其存在。外部分组 ID 不是栈内资源名，不能作为 `Ref`、`Fn::GetAtt` 或 `DependsOn` 目标。
+
+## 参数与输出
+
+- 先按所选资源核对属性绑定与输入来源，确认没有误用另一资源的输入或业务开关；再核对 `Ref`、`Fn::GetAtt` 目标。输出分别使用已核实的 `NamespaceUid`、`AppGroupId`、`JobId`，不能跨资源套取，也不能用名称、逻辑资源 ID 或指向资源自身的普通 `Ref` 代替指定返回属性。
+- **误绑**：`AppName` 是应用名称，不是启用/暂停一类业务开关；把开关或其他资源的参数绑到 `AppName`，开关取值会被当作应用名称下发。报必填缺失、类型不匹配或输出属性不存在时，只补缺失项与对应绑定，不重写整份模板。
+- **输出归属**：AppGroup 已文档化的创建输出仅 `AppGroupId`；`NamespaceUid`、`JobId` 分别属于 Namespace 与 Job，不能从分组上取。AppGroup 普通 `Ref` 语义未被当前依据覆盖，确需使用先核对官方资源定义或 ROS `GetResourceType`。
+- **必填性由无 `Default` 表达**：调用方要求「必填参数/必传/无默认值」时，全部外部化输入（含可选属性与 `Json` 参数）逐项不写 `Default`，创建栈时未传值 ROS 即报错，必填性由此表达；这不是点名 `Required` 字段。ROS 参数级 `Required` 仅在前端体现效果，不影响参数验证，补写它不能使参数变为必填；仅当调用方明确点名该字段时才写入，否则属额外元数据，不补写。复核必填性时逐项检查无 `Default`，不把 `Required: true` 当作必填依据（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- **区分模板元数据和资源属性**。按[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)核实并设置参数关联、`Label` 和分组。调用方明确要求只使用指定字段时，不额外添加模板级和参数级 `Description`。AppGroup 或 Namespace 的 `Properties.Description` 描述分组或命名空间，按资源定义与调用方要求填写，不能与模板或参数的说明互换。复核时同时检查模板顶层键与每个参数定义内部（[ROS Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+- Namespace 资源普通 `Ref` 的返回语义未被当前依据覆盖；传递命名空间标识优先用 `Fn::GetAtt` 取 `NamespaceUid`，必须使用 `Ref` 前先核对 ROS schema。
+- 创建资源与只读查询资源支持的返回属性分别核对；当前依据未给出 SchedulerX 查询类型，需查官方资源文档或 ROS `GetResourceType`，不推断其输出。
 
 ## 易错边界
 
-- `Uid` 是 Namespace 的可选输入属性，`NamespaceUid` 是 `Fn::GetAtt` 可取的输出属性；二者名称相近但用途不同，不可互相替代。
-- 对 Namespace 资源使用 `Ref` 的返回语义未被当前依据覆盖；传递命名空间标识时优先使用已文档化的 `Fn::GetAtt` 取 `NamespaceUid`，必须使用 `Ref` 前先核对当前 ROS schema。
-- 删除应用（分组）后，其关联的任务将不能再执行；调整分组前先确认关联任务的影响范围。任务改挂分组、命名空间或更换类型的迁移决策见[任务配置迁移与既有配置保护](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)。
-- 分组由外部提供时不需要 `DependsOn`；同栈创建且属性引用无法表达先后关系时才显式声明，依赖名必须是已声明资源。
-- 约束证据不全时，查询 [Namespace 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-namespace)、[AppGroup 资源文档](https://help.aliyun.com/zh/ros/developer-reference/aliyun-schedulerx-appgroup)或 ROS `GetResourceType`，不要把常见示例当成完整校验规则。
+- 栈报错，或栈成功但任务未落在预期命名空间，按[命名空间排查](knowledge://clouds/aliyun/products/schedulerx/namespace-troubleshooting.md)的症状分支处理，不靠资源名或栈内依赖猜测云端归属。
+- 删除应用分组后，其关联任务不能再执行；调整分组前确认影响范围。分组自身哪些属性可原地更新、改绑前核对与验证路径见[排查应用分组故障与配置错误](knowledge://clouds/aliyun/products/schedulerx/app-group-troubleshooting.md)。任务改挂分组、命名空间或更换类型见[任务配置迁移](knowledge://clouds/aliyun/products/schedulerx/job-migration.md)。
+- 外部分组不需要 `DependsOn`；同栈创建且属性引用无法表达先后关系时才显式声明，依赖名必须是已声明资源。
+- 常见示例不是完整校验规则；未核实项说明边界，不编造约束、错误码或云端结果。
 
 ## 官方资料
 

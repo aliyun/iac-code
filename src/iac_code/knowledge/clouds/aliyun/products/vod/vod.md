@@ -1,22 +1,33 @@
 # 视频点播 VOD
 
-阿里云视频点播（ApsaraVideo VOD）是集音视频上传、自动化转码处理、媒体资源管理、分发加速于一体的全链路音视频点播服务，用于搭建安全、弹性、高可定制的点播平台与应用（[什么是视频点播](https://help.aliyun.com/zh/vod/product-overview/what-is-apsaravideo-vod)）。存储是点播媒资的落点：媒体上传、转码产物和分发都依托已接入点播的存储。在 ROS 模板中，VOD 侧最常编排的是存储管理——查询已接入的存储，或把自有 OSS Bucket 接入点播；转码、分发域名、媒资接口等其他能力以[点播产品文档](https://help.aliyun.com/zh/vod/)为准。
+阿里云视频点播（ApsaraVideo VOD）是集音视频上传、自动化转码处理、媒体资源管理、分发加速于一体的全链路音视频点播服务，用于搭建安全、弹性、高可定制的点播平台与应用（[什么是视频点播](https://help.aliyun.com/zh/vod/product-overview/what-is-apsaravideo-vod)）。存储是媒资落点，上传、转码与分发依托已接入的存储；云剪辑工程可由栈创建维护，也可只读查询已有工程。转码、分发域名、媒资接口等见[点播产品文档](https://help.aliyun.com/zh/vod/)。
 
 ## 核心选型
 
-- **复用已有存储，只读取信息**（分组 ID、存储使用率、ACL、是否默认上传等，供 `Outputs` 或下游资源引用）→ 数据源 `DATASOURCE::VOD::Storage`，按存储标识查询单个已存在存储，只读，不创建也不修改。输入、依赖、刷新策略与返回属性见[查询已有 VOD 存储](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
-- **把已有 OSS 自有 Bucket 纳入点播管理**（媒资已在 OSS，或需要 OSS 高级功能）→ 资源 `ALIYUN::VOD::Storage`，必填 `StorageLocation` 与 `StorageType`，有同地域、标准存储、MPS 绑定等前提。前提与配置判断见[接入自有 OSS Bucket 作为点播存储](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)。
-- **同一模板先接入再查询** → 数据源的 `StorageLocation` 用 `Fn::GetAtt` 取新建存储资源的 `StorageLocation` 返回属性，既传值又形成隐式依赖；查询值不含资源引用时才需要显式 `DependsOn`。仅接入而不查询时，`ALIYUN::VOD::Storage` 自身返回属性已含 `GroupId` 等，多数输出场景无需再加数据源。片段与规则见查询专题。
+- **先判断产品边界，再选 VOD 存储资源**：只需对象存储能力用 OSS，媒资已在 OSS 不等于要接入点播；实时推流和观看用视频直播；需要上传、转码、媒资管理、分发播放链路的点播内容库才选点播存储。场景对照见[视频点播存储选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-storage-selection.md)。
+- **在线剪辑是可选的内容生产能力**：已确定使用点播后，先确认本次是否需要在线剪辑；官方概述列于广电传媒（广播电视、新闻机构等）。产品支持该能力、已接入存储或需转码分发，均不要求创建工程。未定是否建工程→[云剪辑工程产品选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)；已明确本栈创建或维护→用下一条。
+- **工程由本栈创建或维护**（标题、名称或时间线进模板，下游引用工程标识）→ `ALIYUN::VOD::EditingProject`：创建云剪辑工程，`Title` 必填，`EditingProjectName`、`Timeline` 可选，均允许更新，已上线工程原地更新、不套用存储替换流程；更新后按返回值核对配置，`CreateTime` 不变不等于更新失败，勿据此删除重建；`EditingProjectId` 等返回属性供 `Fn::GetAtt` 引用。详见[云剪辑工程配置迁移](knowledge://clouds/aliyun/products/vod/vod-editing-project-migration.md)与[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-editingproject)。
+- **只读批量查询已有云剪辑工程**：工程由控制台或其他栈管理，盘点或下游只需工程 ID、标题、状态、上次修改时间或地域归属时，用 `DATASOURCE::VOD::EditingProjects`；查询结果不含时间线、创建时间与项目名称。需要这些字段、或工程由本栈创建维护时如何取值，见[查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)。
+- **只读取一个已接入存储**（分组 ID、使用率、ACL、是否默认上传等，供 `Outputs` 或下游引用）→ 数据源 `DATASOURCE::VOD::Storage`，按存储标识只读查询，不创建也不修改。输入、依赖、刷新策略与返回属性见[存储查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
+- **一次核对多个已接入存储**（迁移期核对新旧接入并存与默认上传归属，或按资源组筛选）→ 数据源 `DATASOURCE::VOD::Storages`，无必填输入，可选 `ResourceGroupId` 过滤；列表项不含 `StorageAcl`，需要 ACL 时改用单存储数据源。适用条件与返回语义见[存储查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
+- **把已有 OSS 自有 Bucket 纳入点播管理**（已确定使用点播，媒资在自有 Bucket 或需要 OSS 高级功能）→ 资源 `ALIYUN::VOD::Storage`：必填 `StorageLocation` 与 `StorageType`，有同地域、标准存储、未绑定 MPS 等前提；点播托管的系统 Bucket 在控制台启用，不经本资源接入。取舍见[选型专题](knowledge://clouds/aliyun/products/vod/vod-storage-selection.md)，接入前提与 `StorageType` 取值见[接入专题](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)，变更地址/类型的迁移与既有资源保护见[迁移专题](knowledge://clouds/aliyun/products/vod/vod-storage-migration.md)。
+- **同一模板先接入再查询** → 数据源的 `StorageLocation` 用 `Fn::GetAtt` 取新建存储资源的同名返回属性，既传值又形成隐式依赖；仅接入不查询时用接入资源自身返回属性即可。显式 `DependsOn` 的条件与片段见[存储查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
 
 ## 会改变设计的约束
 
-- 数据源的前提是目标存储已在云端存在且属于当前账号与地域；前提不满足的失败发生在部署阶段，离线 validate 通过不代表云端查询成功，也不代表权限、部署或运行时健康已验证。排查顺序见查询专题。
-- 两类资源属性集不可混用，同名 `StorageLocation` 语义有差异（接入侧是存储地址，数据源侧是待查询存储 ID）；具体判断见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
-- 更新行为不同：接入侧 `StorageLocation`、`StorageType` 不允许更新，变更走资源替换；数据源侧属性允许更新，但默认不刷新（`RefreshOptions` 默认 `Never`），下游输出或资源属性依赖最新存储状态时必须显式设 `Always`。两种取值的栈更新语义、「更新后查询值不变」的排查结论见[查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
-- `StorageType` 的官方约束栏为「无」，已核实资料未给出枚举：落值前查[接入资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vod-storage)或 ROS `GetResourceType` schema，不填猜测值。
-- 本页约束仅适用于上述两类 VOD 存储资源；修改既有模板时不得据此删改其他资源。
+- 数据源前提是目标存储已在云端存在且属当前账号与地域；前提不满足在部署阶段才失败，离线 validate 通过不代表云端查询、权限、部署或运行时健康已验证。排查顺序见[存储查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)。
+- 各资源属性集不可混用：同名 `StorageLocation` 接入侧是存储地址、数据源侧是待查询存储 ID；创建与只读查询的返回属性也按各自定义核对，不用另一资源补位。
+- 更新行为不同：数据源属性允许更新但栈更新默认不重查（`RefreshOptions` 默认 `Never`，需最新查询值才显式 `Always`）；接入侧 `StorageLocation`、`StorageType` 不可更新，变更走默认关闭、须显式开启的替换更新，按删旧建新规划。
+- 接入侧 `StorageType` 必填且不可更新：自有 OSS Bucket 接入场景经资源定义与 `DescribeVodStorageData` 核实填 `OSS`，官方未列 `AllowedValues`，不当白名单。取值判断与生效条件见[接入专题](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)。
+- 本页约束只适用于上述 VOD 资源，修改既有模板时不据此删改其他资源。
+
+## 按操作取用专题
+
+- **云剪辑工程**：是否需要工程未定 → [选型与适用场景](knowledge://clouds/aliyun/products/vod/vod-editing-project-selection.md)；已明确由本栈创建、更新或迁移工程配置 → [配置迁移](knowledge://clouds/aliyun/products/vod/vod-editing-project-migration.md)（含更新后返回值核对与误判排查），不必再读选型与存储专题；只读已有工程、按所需字段分流、切换查询目标、旧 ID/顺序核对、标题绑定与标题/ID 区分、空结果与刷新时点 → [查询已有云剪辑工程](knowledge://clouds/aliyun/products/vod/vod-editing-projects-query.md)。
+- **点播存储**：尚未确定是否该用点播 → [存储选型](knowledge://clouds/aliyun/products/vod/vod-storage-selection.md)；新增接入自有 Bucket、判断 `StorageType` → [接入专题](knowledge://clouds/aliyun/products/vod/vod-storage-onboarding.md)，不必读查询与迁移专题；补全或核对单个只读查询、列举多个存储或按资源组筛选 → [存储查询专题](knowledge://clouds/aliyun/products/vod/vod-storage-query.md)，不必读接入与迁移专题；变更已接入存储的地址/类型、迁移既有接入 → [迁移专题](knowledge://clouds/aliyun/products/vod/vod-storage-migration.md)。
+- 只取当前操作所需专题；多操作分别取用，不通读目录。
 
 ## 共享规范与导航
 
-- 资源引用、`DependsOn`、条件部署、常用函数与 Outputs 约定等跨产品规则见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)；`AssociationProperty` 等参数元数据见[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)；产品导航见[产品知识与专题导航](knowledge://clouds/aliyun/products/index.md)。本页与专题只保留 VOD 存储相关判断。
+- 跨产品规则见 [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)（条件、函数、Outputs）与[模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)（`AllowedValues`、`NoEcho`、`AssociationProperty` 等元数据）；调用方未要求时先不读，专题内最小写法已够用。产品导航见[产品知识与专题导航](knowledge://clouds/aliyun/products/index.md)。
 - 官方操作资料：[点播存储管理](https://help.aliyun.com/zh/vod/user-guide/manage-vod-storage-media/)。

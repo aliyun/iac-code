@@ -1,28 +1,32 @@
 # Serverless 应用引擎（SAE）
 
-Serverless 应用引擎 SAE（Serverless App Engine）是零代码改造、自适应弹性的应用全托管平台：上传源代码、代码包或 Docker 镜像即可秒级部署任意语言的在线应用与 Job 任务，平台代管底层计算资源，免除 IaaS 和 K8s 运维，实例自动伸缩、按实际用量计费，开箱即用日志、监控、负载均衡等能力。适用于微服务、单体应用、前后端分离、静态网站及 AI 应用（例如部署 Dify）等场景。见[产品首页](https://help.aliyun.com/zh/sae/)与[什么是 Serverless 应用引擎](https://help.aliyun.com/zh/sae/product-overview/what-is-serverless-app-engine)。
+SAE 是零代码改造、自适应弹性的应用全托管平台：从源代码、代码包或镜像部署应用与 Job 任务，代管计算、自动伸缩并内置日志、监控、负载均衡（[什么是 SAE](https://help.aliyun.com/zh/sae/product-overview/what-is-serverless-app-engine)）。命名空间是逻辑隔离运行环境，每地域自带默认命名空间，隔离不足才新建自定义命名空间（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)）。
 
-命名空间是 SAE 中逻辑隔离的运行环境，从服务调用与分布式配置推送的视角隔离开发、测试、生产等环境（[基本概念](https://help.aliyun.com/zh/sae/product-overview/terms)）。SAE 为每个地域提供一个默认命名空间，无需手动创建；默认命名空间不满足业务隔离需求时才新建自定义命名空间（[管理命名空间](https://help.aliyun.com/zh/sae/manage-namespaces-2-0)）。
+## 选型门与资源分流
 
-本页覆盖命名空间相关的两个 ROS 类型：`ALIYUN::SAE::Namespace`（创建并管理）与 `DATASOURCE::SAE::Namespace`（只读查询已有）。其他 SAE 资源类型不在覆盖范围内，使用前查官方 ROS 资源目录与 `GetResourceType` 资源定义（入口：<https://help.aliyun.com/zh/ros/>），不要凭字段名推断未覆盖的属性或约束。
+只给资源短名时先映射到完整 ROS 类型名再写 `Type`。`ALIYUN::SAE::*` 由栈新建并管理生命周期；`DATASOURCE::SAE::*` 只读已存在对象，不创建、不导入、不接管，无删除保护。
 
-## 核心选型：新建、复用还是纳管存量命名空间
+- **Secret 选型门**：镜像应用需仓库凭据时，[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-sae-secret) 的 `kubernetes.io/dockerconfigjson` 用于拉取镜像鉴权、材料为仓库用户名和密码，两项同时匹配才选用 `ALIYUN::SAE::Secret`；任一项不符或说不清即停止核实，不推断可存任意敏感数据或已加密。该类型由栈在已有命名空间内新建（须先存在），仅 `SecretData` 允许更新。必填项、`Data` 包裹与输出接线只读[保密字典配置与排查](knowledge://clouds/aliyun/products/sae/sae-secret-troubleshooting.md)，新建不预读其他 Secret 专题；轮换、改名、改类型、迁移或更新不生效才读[凭据轮换与替换保护](knowledge://clouds/aliyun/products/sae/sae-secret-change-and-replacement.md)；用途/材料存疑或超出已列范围才读[镜像鉴权材料形态选型](knowledge://clouds/aliyun/products/sae/sae-secret-image-auth-material-selection.md)。
+- `ALIYUN::SAE::ConfigMap`：键值配置由栈在已有命名空间内新建维护，字段与输出见[配置项专题](knowledge://clouds/aliyun/products/sae/sae-configmap-selection-and-change.md)。仅 `Data`、`Description` 可原地更新，`Name`、`NamespaceId` 变化须新建替换并保护旧配置；导入未核实前不得新建同名冒充接管，见[配置项迁入与保护](knowledge://clouds/aliyun/products/sae/sae-configmap-import-and-protection.md)。
+- `ALIYUN::SAE::Namespace`：创建并管理命名空间，`NamespaceId` 不允许更新，创建约束见[创建命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。命名空间不是网络隔离边界，须分 VPC、跨地域规划，见[隔离层级](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-levels.md)；成本治理不得牺牲已定隔离边界，见[隔离与成本](knowledge://clouds/aliyun/products/sae/sae-namespace-isolation-and-cost.md)。仅改 `NamespaceName` 或 `NamespaceDescription` 走栈更新，标识短段变化才走新建/替换，见[约束分流](knowledge://clouds/aliyun/products/sae/sae-namespace-name-id-constraints-and-change.md)。
+- 既有命名空间要接管且不改 `NamespaceId`：先核实导入支持，可行则导入 `ALIYUN::SAE::Namespace` 并设 `DeletionPolicy: Retain`，不可行转新建替换，见[迁入与保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)；已由栈管理而必须更换 `NamespaceId` 时走新建替换，先核对应用与网络影响并保护旧资源。不接管时按下节四步。
+- `ALIYUN::SAE::NlbBinding`：为已有 SAE 应用绑定 NLB，不创建应用或 NLB，应用与实例由栈外或同栈供值；官方所列字段均不允许更新，新建见[NLB 绑定约束](knowledge://clouds/aliyun/products/sae/sae-nlb-binding-constraints.md)，存量纳管或替换见[NLB 迁入与替换保护](knowledge://clouds/aliyun/products/sae/sae-nlb-binding-import-and-protection.md)。
 
-- **新建自定义命名空间**：需要按环境（如 dev/test/prod）隔离应用、且默认命名空间不够用时，用 `ALIYUN::SAE::Namespace` 纳入栈管理。命名空间 ID 创建后不可修改，标识要在设计期定好。操作与约束见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
-- **复用已有命名空间**：目标命名空间已在栈外存在（含地域默认命名空间），只需读取其标识、网络与运行详情时，用 `DATASOURCE::SAE::Namespace`。数据源只查询、不创建，也不会把已有资源纳入栈的生命周期。见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
-- **同栈先创建、后读取详情**：创建资源仅输出 `NamespaceId`；需要 VPC、应用数、发布单状态等详情时，在同一模板追加数据源，并用 `{"Fn::GetAtt": ["<创建资源逻辑ID>", "NamespaceId"]}` 作为数据源的查询属性，同时建立先创建后查询的依赖。接线方式、刷新策略与按环境条件化查询见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
-- **存量命名空间改为栈统一管理**：命名空间已在控制台创建并承载应用，希望模板接管其配置时，先在只读引用、资源导入纳管、新建替换中三选一：不需要模板管理配置就选数据源；需要接管名称、描述等可更新属性且确认支持导入才走导入；必须更换 `NamespaceId` 只能新建替换。导入支持与标识符属性先经 ROS 官方导入文档或 `GetResourceType` 核实；导入模板须设置资源级 `DeletionPolicy`（官方建议 `Retain`），并按需启用资源栈删除保护。决策依据与保护机制见[存量 SAE 命名空间迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)；导入与删除保护官方入口见[资源导入概览](https://help.aliyun.com/zh/ros/user-guide/overview-6)与[启用删除保护](https://help.aliyun.com/zh/ros/user-guide/enable-deletion-protection)。
+其他 SAE 类型先查[官方 ROS 资源目录](https://help.aliyun.com/zh/ros/)与 `GetResourceType`，不凭字段名推断属性或约束。
 
-## 影响设计的关键约束
+## 只读查询命名空间：按序四步，够用即停
 
-- `ALIYUN::SAE::Namespace` 的 `NamespaceId`、`NamespaceName` 必填；`NamespaceId` 不允许更新，短 ID 部分仅小写英文字母或数字。格式与更新行为的细节见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
-- `DATASOURCE::SAE::Namespace` 的查询属性全部可选，官方推荐用不带地域前缀的 `NameSpaceShortId`（注意 `NameSpace` 的大小写）定位；`VpcId`、`VSwitchId`、`AppCount` 等详情只能从数据源输出获取，创建资源不输出这些字段。见[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)。
-- **参数与属性、输出分属两层**：参数名由调用方自定，资源属性名与输出名固定按官方定义拼写（数据源短版 ID 为 `NameSpaceShortId`，S 大写）；必填输入以不设置 `Default` 表达，`Required` 仅影响前端展示、不参与校验；显式绑定优先，仅对其余输入用默认命名，同一输入不得重复生成默认参数；需求中出现的属性名只指明要绑定的资源属性，不等于调用方已指定参数名；短版 ID 的长度与字符约束不得加到完整 ID 参数上；创建资源仅输出 `NamespaceId`，详情引用一律取自数据源输出列表。逐项核对清单见[SAE 命名空间参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。
-- 命名空间与 VPC 的关联在控制台创建时必选，但 ROS 创建资源的属性中没有 VPC 绑定字段；需要在模板中控制网络绑定时先核对官方资源定义，不要臆造属性。边界说明见[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)。
+**先判形态**。生成 ROS 模板前先加载 `iac-aliyun` 技能。只读查询且调用方已点名类型、参数绑定与输出时，本节已覆盖所需的资源枚举与输出，无需为同一结论重复检索。仅收敛、归属、转单项、迁入或报错才读专题。
 
-## 字段查证与通用语法
+1. **选查询方式**：已定位单目标且下游要单个标识或详情 → `DATASOURCE::SAE::Namespace`，**跳过盘点**（[复用与查询](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)）；多目标盘点或下游接收整份列表 → `DATASOURCE::SAE::Namespaces`，纯列表接线留在本节，盘点转迁入才读[批量盘点](knowledge://clouds/aliyun/products/sae/sae-namespace-bulk-inventory-and-migration.md)；下游只收单个标识但目标未定位 → 先列表再按第3步收敛（[匹配与基数排查](knowledge://clouds/aliyun/products/sae/sae-namespace-list-to-single-target.md)）。
+2. **定刷新**：列表数据源无必填属性，唯一输入 `RefreshOptions`（String、可选、允许更新），完整枚举仅 `Always`、`Never`；跨更新仍要最新结果才显式 `Always` 并**刷新后再放行**，默认 `Never` 更新不重查；只控更新时重查，不是查询开关或过滤器（[官方定义](https://help.aliyun.com/zh/ros/developer-reference/datasource-sae-namespaces)）。
+3. **匹配与归属**：收敛单目标按完整 `NamespaceId` 精确唯一命中；已限定地域/租户时交付前按权威期望逐项比对（[候选归属复核](knowledge://clouds/aliyun/products/sae/sae-namespace-candidate-ownership-check.md)），未限定则跳过强制比对。列表详情用 `RegionId`/`TenantId`，单项地域用 `BelongRegion`，不跨类型套用。
+4. **放行或停止**：单目标须唯一命中且已限定维度一致；整份列表须逐项归属通过，未限定地域/租户可直接交付。零命中、多命中、归属不符、缺失/为空或详情项定位不到即停止绑定并复核，不取首项或整表冒充单目标。
 
-- **按场景取页**：只读查询已有并输出详情，读[复用与查询已有 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-reuse.md)（定位属性、完整输出列表、同栈接线、刷新策略）加[参数绑定与输出引用核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)（参数声明、约束落点、引用边界）；新建读[创建 SAE 命名空间](knowledge://clouds/aliyun/products/sae/sae-namespace-create.md)加同一核对专题；纳管存量读[迁入栈管理与既有资源保护](knowledge://clouds/aliyun/products/sae/sae-namespace-import-and-protection.md)。本页已索引全部专题，不必再列目录探索；只有这些专题未覆盖的字段才查[SAE 资源字段核对与查询入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)。
-- **已覆盖字段离线可用**：拼写、可选性、约束与输出列表已对照官方定义核实，直接采用，不要为“再确认一次”发起联网抓取。遇到名称解析或网络错误（离线环境常见）时不重试同一 URL、也不改用其他 URL 试探，按已核实规则继续；未覆盖字段保留官方入口待查，不臆造取值。
-- ROS 模板通用结构、条件与资源依赖见 [ROS 模板结构](https://help.aliyun.com/zh/ros/user-guide/template-structure)、[条件](https://help.aliyun.com/zh/ros/user-guide/conditions)与[资源](https://help.aliyun.com/zh/ros/user-guide/resources)。
-- 参数元数据规范（`AssociationProperty`、`AssociationPropertyMetadata`、`Label`）见 [Parameters 参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)与[AssociationProperty 和 AssociationPropertyMetadata](https://help.aliyun.com/zh/ros/user-guide/associationproperty-and-associationpropertymetadata/)。
+**列表接线速查**：顶层输出仅 `NamespaceIds`（ID列表）与 `Namespaces`（详情列表），`NamespaceId` 等只是详情项字段；输出用 `Fn::GetAtt` 取顶层名，不用输入参数或资源本身替代。必填参数不设 `Default`，`Required` 只影响前端展示。调用方未要求时，不额外添加 `Required` 或 `Description`，也不把资源枚举自动写成 `AllowedValues`。参数类型与属性匹配，`RefreshOptions` 用 String、直接 `Ref`、不包 `Json`（[参数语法](https://help.aliyun.com/zh/ros/user-guide/overview-10)）。
+
+## 查阅顺序与纠偏
+
+- 命中一条只读该专题，无报错不预读其他；已核实结论直接用。命名规则（含拼接与分隔符）按调用方约定执行。类型、必填项和校验落点要符合资源定义，参数关联和敏感信息保护按[ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)处理。不为类型名、属性名、枚举、参数名、逻辑 ID 或措辞全库/跨产品检索。约定未定或落点存疑才读[参数绑定与输出核对](knowledge://clouds/aliyun/products/sae/sae-namespace-binding-and-outputs.md)。
+- 输入参数或引用报错：Secret 读保密字典专题，命名空间侧读该专题，逐个核对调用方绑定、参数命名与下游引用，不误用另一资源输入。类型或输出错误：先区分创建资源与只读数据源，再按专题核对各自返回属性；出处差异按已核实专题执行；字段未覆盖、截断、版本差异或新冲突才读[字段核对入口](knowledge://clouds/aliyun/products/sae/schema-lookup.md)，仍不足标未确认。
+- 发布单判读写[故障排查](knowledge://clouds/aliyun/products/sae/sae-namespace-troubleshooting.md)；迁入前刷新复核读[运行态复核](knowledge://clouds/aliyun/products/sae/sae-namespace-query-refresh-and-runtime-check.md)；执行导入读[导入操作细节](knowledge://clouds/aliyun/products/sae/sae-namespace-ros-import-procedure.md)；换标识后仍见旧目标读[换标识后旧目标排查](knowledge://clouds/aliyun/products/sae/sae-namespace-old-target-after-id-change.md)。
