@@ -846,10 +846,12 @@ class TestPromptContract:
         assert "**环境类错误**" in skill_text
         assert "不得用重写模板的方式绕过" in skill_text
 
-    def test_pricing_keeps_both_list_and_contract_amounts(self, skill_text):
+    def test_pricing_distinguishes_the_list_price_from_the_quoted_amount_due(self, skill_text):
         assert "OriginalAmount" in skill_text
         assert "TradeAmount" in skill_text
-        assert "列表价" in skill_text
+        assert "目录价" in skill_text
+        assert "预计应付" in skill_text
+        assert "用券抵扣" in skill_text
         # 不允许退回 Step 1 的粗估价格。
         assert "粗估" in skill_text
 

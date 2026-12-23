@@ -219,10 +219,10 @@ ros_estimate_template_cost(
 
 本阶段的价格是 **ROS 询价**结果，展示时必须标注「ROS 询价」，不得使用方案选择步骤的「架构粗估」区间作为精确价格，也不得在询价失败时回退使用粗估价。
 
-价格字段不由模型复制。Python 从 ParameterSetAnchor 的真实响应读取 `OriginalAmount`（列表价）、
-`TradeAmount`（合同优惠价）、`Currency` 和 `Resources`，按
-`¥<OriginalAmount>/月（列表价，合同优惠后约 ¥<TradeAmount>/月）` 投影到公共 cost 路径；明确空
-`Resources` 且无金额才是 `¥0/月`，缺失或无效字段不得冒充免费。
+价格由 Python 从真实询价记录生成。`OriginalAmount` 是目录价，`TradeAmount` 是本次询价的预计应付。
+仅在回包明确标识合同时称为合同折扣。用券抵扣只适用于本次询价周期。
+在 `solution_summary` 中不得根据券面额或单次抵扣推断剩余可用金额、可抵扣期数或续费能否用券。
+优惠来源不明时只说明报价，无优惠时不重复列价。缺失或无效金额不得当作免费。
 
 ### 新建资源受限时先确认解决方向
 

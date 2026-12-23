@@ -5838,6 +5838,70 @@ msgid "{value}/month"
 msgstr "{value}/Monat"
 
 #: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "List price {original}/month"
+msgstr "Listenpreis {original}/Monat"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+msgid "Different billing periods, see itemized quotes"
+msgstr "Unterschiedliche Zeiträume, siehe Einzelposten"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Coupon applied · quoted amount {trade}"
+msgstr "Gutschein angewendet · Angebotspreis {trade}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Quoted equivalent {trade}/month"
+msgstr "Angebot entspricht {trade}/Monat"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} h"
+msgstr "{n} Std."
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} d"
+msgstr "{n} T."
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} wk"
+msgstr "{n} Wo."
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} mo"
+msgstr "{n} Mon."
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} yr"
+msgstr "{n} J."
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Coupon deduction {amount} · estimated due {due}"
+msgstr "Gutscheinabzug {amount} · voraussichtlich fällig {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Estimated due after coupon and other discounts {due}"
+msgstr "Nach Gutschein und weiteren Rabatten voraussichtlich fällig {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Estimated due {due}"
+msgstr "Voraussichtlich fällig {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "This quote ({period})"
+msgstr "Angebot ({period})"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
 msgid "Price unavailable"
 msgstr "Preis nicht verfügbar"
 
@@ -8703,6 +8767,18 @@ msgstr "Resource {} {} muss eine Mapping- oder ROS-Funktion sein."
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "ROS does not accept root nodes such as String, List, or Null."
 msgstr "ROS akzeptiert keine Root-Knoten wie String, List oder Null."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "VSwitchId can cause a public IPv4 CLB to be created as a private instance."
+msgstr "Mit VSwitchId wird ein öffentlicher IPv4-CLB möglicherweise als private Instanz erstellt."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "This CLB sets AddressType to internet and also supplies VSwitchId."
+msgstr "Bei diesem CLB ist AddressType auf internet gesetzt und zusätzlich VSwitchId angegeben."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Omit VSwitchId on the public CLB or use Fn::If with ALIYUN::NoValue for its public branch. Keep the backend ECS vSwitch settings."
+msgstr "Lassen Sie VSwitchId beim öffentlichen CLB weg oder verwenden Sie Fn::If mit ALIYUN::NoValue im öffentlichen Zweig. Behalten Sie die vSwitch-Einstellungen der Backend-ECS-Instanzen bei."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "DependsOn members must be String, Null, or an empty string."
