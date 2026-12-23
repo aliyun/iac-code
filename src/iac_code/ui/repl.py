@@ -707,6 +707,8 @@ class InlineREPL:
             )
         )
         self.tool_registry.register(ReadMemoryTool(self._memory_manager))
+        if resume_session_id:
+            self._refresh_step_history()
         self.tool_registry.register(WriteMemoryTool(self._memory_manager))
         self.tool_registry.register(TaskListTool(self._task_manager))
         self.tool_registry.register(TaskGetTool(self._task_manager))
@@ -2362,6 +2364,20 @@ class InlineREPL:
 
     def _set_runtime_mode(self, mode: RunMode) -> None:
         self._runtime_mode = mode
+        self._refresh_step_history()
+
+    def _refresh_step_history(self) -> None:
+        from iac_code.pipeline.config import RunMode
+
+        registry = getattr(self, "tool_registry", None)
+        if registry is None:
+            return
+        registry.unregister("read_step_history")
+        if self._runtime_mode == RunMode.NORMAL:
+            from iac_code.pipeline.engine.step_history import bind_step_history
+
+            root = Path(self._session_storage.session_dir(self._permission_audit_cwd(), self._session_id))
+            bind_step_history(registry, root)
 
     async def _backup_normal_turn_end(self) -> None:
         backup_service = getattr(self, "_backup_service", None)

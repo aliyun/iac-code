@@ -742,6 +742,8 @@ class StepExecutor:
         from iac_code.agent.agent_loop import AgentLoop
 
         agent_session_id = transcript_id or session_id
+        # A per-step clone must never inherit the normal chat's view of later steps.
+        tool_registry.unregister("read_step_history")
         session_usage_store = None
         result_storage_dir = None
         transcript_image_cache_dir = None
@@ -752,6 +754,14 @@ class StepExecutor:
             and hasattr(self._root_session_storage, "session_dir")
         ):
             root_session_dir = Path(self._root_session_storage.session_dir(self._cwd or "", session_id))
+            history_allowed = step.tools is None or (
+                (not step.tools.include or "read_step_history" in step.tools.include)
+                and "read_step_history" not in step.tools.exclude
+            )
+            if history_allowed and self._pipeline.steps and step.step_id != self._pipeline.steps[0].step_id:
+                from iac_code.pipeline.engine.step_history import bind_step_history
+
+                bind_step_history(tool_registry, root_session_dir, before=step.step_id)
             if require_supported_session_layout(root_session_dir) == SESSION_LAYOUT_VERSION_V2:
                 session_paths = SessionPaths.require_supported(root_session_dir)
                 transcript_dir = ensure_session_owned_dir(root_session_dir, session_paths.transcript_dir(transcript_id))

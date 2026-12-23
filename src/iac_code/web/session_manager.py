@@ -2502,6 +2502,21 @@ class WebSessionManager:
         except Exception:
             return []
 
+    def pipeline_history_root(self, session: WebSession) -> Path | None:
+        """A Web handoff keeps the original server-owned A2A context, not its transcript files."""
+        if session.mode != "normal" or not session.context_id:
+            return None
+        try:
+            from iac_code.a2a.persistence import A2APersistenceStore
+            from iac_code.config import get_config_dir
+
+            snapshot = A2APersistenceStore(get_config_dir() / "a2a").load_context(session.context_id)
+            if snapshot and snapshot.context_id == session.context_id and Path(snapshot.cwd) == Path(session.cwd):
+                return SessionStorage().session_dir(snapshot.cwd, snapshot.session_id)
+        except (OSError, ValueError):
+            pass
+        return None
+
     def _load_a2a_pipeline_envelopes(self, context_id: str | None) -> list[dict[str, Any]]:
         """Read the fine-grained A2A pipeline event journal for a web pipeline context.
 

@@ -167,6 +167,34 @@ async def test_pipeline_prompt_uses_each_concurrent_callers_console_region(execu
         assert "使用 `status: rejected`" in prompt
 
 
+@pytest.mark.parametrize("awareness", [False, True])
+@pytest.mark.parametrize("safe_mode", [False, True])
+def test_file_delivery_follows_ros_awareness_across_steps_and_normal_chat(
+    executor, monkeypatch, tmp_path, awareness, safe_mode
+):
+    from iac_code.a2a.projection import a2a_safe_mode_enabled
+    from iac_code.services.agent_factory import AgentFactoryOptions, create_agent_runtime
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("IAC_CODE_ROS_AGENT_AWARENESS", str(awareness).lower())
+    monkeypatch.setenv("IAC_CODE_A2A_SAFE_MODE", str(safe_mode).lower())
+    runtime = create_agent_runtime(
+        AgentFactoryOptions(
+            model="qwen3.7-max",
+            cwd=str(tmp_path),
+            session_id="ros-file-delivery",
+            disable_external_services=True,
+            a2a_safe_mode=a2a_safe_mode_enabled(),
+        )
+    )
+    context = PipelineContext(executor._pipeline.context_dependencies)
+    prompts = [executor._build_full_system_prompt(step, context) for step in executor._pipeline.steps]
+    prompts.extend([runtime.agent_loop.system_prompt, runtime.agent_loop._system_prompt_refresher()])
+    for prompt in prompts:
+        assert prompt.count("cannot provide downloadable files or attachments") == int(awareness)
+    assert (runtime.tool_registry.get("write_file") is None) is safe_mode
+
+
 def test_handoff_is_limited_to_planning_and_leaves_normal_prompts_alone(executor, monkeypatch, tmp_path):
     monkeypatch.setenv("IAC_CODE_ROS_AGENT_AWARENESS", "true")
     monkeypatch.setenv("ALIBABA_CLOUD_REGION_ID", "cn-beijing")

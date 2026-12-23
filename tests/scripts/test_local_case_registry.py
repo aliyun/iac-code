@@ -44,6 +44,7 @@ def test_reproduction_command_selects_only_the_original_registered_case(case):
         {"name": "../outside"},
         {"timeout": True},
         {"timeout": 0},
+        {"multimodal": "true"},
         {"cloud_write": True},
         {"live_runner": "selling"},
     ],
