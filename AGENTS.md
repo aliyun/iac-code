@@ -75,6 +75,13 @@ Prefer using `uv` and existing Makefile targets. When adding new dependencies, u
   - `i18n/` — translation infrastructure and compiled `locales/`.
   - `state/`, `tasks/`, `types/`, `utils/` — shared app state, background task management, shared type definitions, and common utilities.
 
+## Wiki maintenance
+
+- When changing Markdown under `src/iac_code/knowledge/`, maintain its search metadata in the same change. Run `uv run python scripts/generate_wiki_index.py --prepare` and open the draft it prints. See [Wiki index maintenance](scripts/wiki-index.md).
+- Read the relevant sections as reference data and fill the draft's `keywords`. Use 2 for core intent, 1.5 for strong matches and 1.1 for related terms. Use `{}` only for rows with no independent answer. Optional `--batch` generation also produces a draft.
+- Run `uv run python scripts/generate_wiki_index.py --review <draft>`. A separate semantic pass by the current coding agent is mandatory for every changed topic and row, including empty keyword decisions. Reread the source, independently consider how a user would ask, then check coverage, everyday wording, intent and constraints, and specificity. Mark each verified flag in `review` true individually. Never bulk-approve. After editing terms or weights, rerun `--review` and recheck the affected entries. This requires no additional model calls.
+- Run `uv run python scripts/generate_wiki_index.py --apply <draft>` even for moves and deletions, then `uv run python scripts/generate_wiki_index.py --check` and `uv run pytest -q tests/knowledge/`. Review the index diff and add a natural-language regression for any missed answer you fix. Include changed files under `src/iac_code/wiki_index/` with the Wiki change. Keep drafts in the ignored cache.
+
 ## Testing Requirements
 
 - For behavioral changes, prioritize adding or updating pytest cases under `tests/`.
