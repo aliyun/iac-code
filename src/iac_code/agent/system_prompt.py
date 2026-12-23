@@ -189,12 +189,16 @@ def _build_environment_section(cwd: str) -> str:
     return "\n".join(lines)
 
 
+def local_prompt_time() -> str:
+    return datetime.now().astimezone().isoformat(sep=" ", timespec="seconds")
+
+
 def _build_runtime_context_section(
     current_time: str | None = None,
     provider_display: str = "",
     model: str = "",
 ) -> str:
-    now = current_time or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now = current_time or local_prompt_time()
     lines = ["# Runtime Context", f"- Current time: {now}"]
     provider_display = provider_display.strip()
     model = model.strip()

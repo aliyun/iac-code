@@ -1,0 +1,5 @@
+{
+  "name": "ssf-step1-ecs-deadline",
+  "timeout": 600,
+  "live_runner": "pipeline_step"
+}

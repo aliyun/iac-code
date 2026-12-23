@@ -23,7 +23,6 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime
 from io import StringIO
 from pathlib import Path
 from types import ModuleType
@@ -37,7 +36,7 @@ from rich.text import Text
 
 from iac_code.agent.agent_loop import AgentLoop
 from iac_code.agent.message import ContentBlock, ImageBlock, Message
-from iac_code.agent.system_prompt import build_system_prompt
+from iac_code.agent.system_prompt import build_system_prompt, local_prompt_time
 from iac_code.commands import create_default_registry
 from iac_code.commands.registry import CommandResult, LocalCommand, PromptCommand
 from iac_code.config import get_active_provider_key, get_config_dir, get_history_path, load_credentials
@@ -633,7 +632,7 @@ class InlineREPL:
         self._aliyun_delegated_executor_factory = (
             aliyun_delegated_executor_factory or self._aliyun_services.delegated_executor_factory
         )
-        self._runtime_current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self._runtime_current_time = local_prompt_time()
         self.store = AppStateStore(initial_state=AppState(model=model))
         self.command_registry = create_default_registry()
         self.tool_registry = ToolRegistry()
