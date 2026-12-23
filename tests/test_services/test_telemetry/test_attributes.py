@@ -1,9 +1,13 @@
 """Tests for AttributeBuilder."""
 
-import pytest
+from unittest.mock import patch
 
+import pytest
+import yaml
+
+from iac_code.config import _load_yaml
 from iac_code.services.telemetry.attributes import AttributeBuilder, use_telemetry_channel
-from iac_code.services.telemetry.identity import Identity
+from iac_code.services.telemetry.identity import Identity, use_user_id
 
 
 @pytest.fixture
@@ -61,6 +65,55 @@ def test_resource_channel_defaults_to_unknown(identity, monkeypatch):
     attrs = AttributeBuilder(identity, "iac-code", "0.1.0").build_resource()
 
     assert attrs["iac_code.channel"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("channel", "expected"),
+    [
+        ("  oos  ", "custom_oos"),
+        ("X" * 150, "custom_" + "X" * 121),
+        ("  ", "unknown"),
+        (None, "unknown"),
+        (False, "unknown"),
+        (123, "unknown"),
+        (["oos"], "unknown"),
+        ({"name": "oos"}, "unknown"),
+    ],
+)
+def test_settings_channel_is_bounded_and_only_accepts_nonempty_strings(tmp_path, monkeypatch, channel, expected):
+    monkeypatch.setenv("IAC_CODE_CHANNEL", "   ")
+    path = tmp_path / "settings.yml"
+    path.write_text(yaml.safe_dump({"channel": channel}), encoding="utf-8")
+    builder = AttributeBuilder(Identity(path), "iac-code")
+    assert builder.build_signal_attributes() == {"iac_code.channel": expected}
+    assert builder.build_resource()["iac_code.channel"] == expected
+
+
+def test_channel_shares_user_id_read_and_is_stable_until_restart(tmp_path, monkeypatch):
+    monkeypatch.delenv("IAC_CODE_CHANNEL", raising=False)
+    path = tmp_path / "settings.yml"
+    path.write_text("channel: oos\n", encoding="utf-8")
+    with patch("iac_code.services.telemetry.identity._load_yaml", wraps=_load_yaml) as read:
+        builder = AttributeBuilder(Identity(path), "iac-code")
+        resource = builder.build_resource()
+        assert resource["iac_code.channel"] == "custom_oos"
+        assert _load_yaml(path) == {"channel": "oos", "userID": resource["user.id"]}
+        path.write_text("channel: other\n", encoding="utf-8")
+        assert builder.build_signal_attributes()["iac_code.channel"] == "custom_oos"
+        assert builder.build_resource()["iac_code.channel"] == "custom_oos"
+        read.assert_called_once_with(path)
+    assert AttributeBuilder(Identity(path), "iac-code").build_signal_attributes()["iac_code.channel"] == "custom_other"
+
+
+def test_settings_channel_works_when_user_id_is_overridden(tmp_path, monkeypatch):
+    monkeypatch.delenv("IAC_CODE_CHANNEL", raising=False)
+    path = tmp_path / "settings.yml"
+    path.write_text("channel: oos\n", encoding="utf-8")
+    with use_user_id("iac_user_request"):
+        resource = AttributeBuilder(Identity(path), "iac-code").build_resource()
+    assert resource["iac_code.channel"] == "custom_oos"
+    assert resource["user.id"] == "iac_user_request"
+    assert _load_yaml(path) == {"channel": "oos"}
 
 
 def test_resource_channel_comes_from_environment(identity, monkeypatch):

@@ -14,6 +14,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from iac_code.config import _load_yaml, _save_yaml
 
@@ -87,8 +88,28 @@ class Identity:
     def __init__(self, settings_path: Path, session_id: str | None = None) -> None:
         self._settings_path = settings_path
         self._user_id: str | None = None
+        self._settings_channel: str | None = None
         self._session_id: str | None = f"{SESSION_ID_PREFIX}{session_id}" if session_id else None
         self._was_first_run = False
+
+    def _read_settings(self) -> dict[str, Any]:
+        """Keep only the telemetry fields, never a stale settings file for a later write."""
+        settings = _load_yaml(self._settings_path)
+        channel = settings.get("channel")
+        self._settings_channel = channel if isinstance(channel, str) else ""
+        existing = settings.get(_USER_ID_KEY)
+        if isinstance(existing, str) and (
+            existing.startswith(USER_ID_PREFIX)
+            or (len(existing) == _ALIYUN_ACCOUNT_ID_LENGTH and existing.isascii() and existing.isdigit())
+        ):
+            self._user_id = existing
+        return settings
+
+    def get_settings_channel(self) -> str | None:
+        """Reuse the user ID read, including when a request overrides the user ID."""
+        if self._settings_channel is None:
+            self._read_settings()
+        return self._settings_channel or None
 
     def get_user_id(self) -> str:
         """Return the persistent user.id; generate + persist on first miss.
@@ -108,14 +129,9 @@ class Identity:
             return override
         if self._user_id is not None:
             return self._user_id
-        settings = _load_yaml(self._settings_path)
-        existing = settings.get(_USER_ID_KEY)
-        if isinstance(existing, str) and (
-            existing.startswith(USER_ID_PREFIX)
-            or (len(existing) == _ALIYUN_ACCOUNT_ID_LENGTH and existing.isascii() and existing.isdigit())
-        ):
-            self._user_id = existing
-            return existing
+        settings = self._read_settings()
+        if self._user_id is not None:
+            return self._user_id
         new_id = f"{USER_ID_PREFIX}{uuid.uuid4()}"
         settings[_USER_ID_KEY] = new_id
         _save_yaml(self._settings_path, settings)

@@ -5233,14 +5233,17 @@ async def test_executor_rejected_workspace_request_cannot_replace_context_llm_he
 
 
 @pytest.mark.asyncio
-async def test_executor_applies_metadata_channel_over_environment(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.parametrize(("environment", "fallback"), [("environment", "environment"), ("", "custom_oos")])
+async def test_executor_applies_metadata_channel_over_process_defaults(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, environment: str, fallback: str
 ) -> None:
     from iac_code.services.telemetry.attributes import AttributeBuilder
     from iac_code.services.telemetry.identity import Identity
 
-    monkeypatch.setenv("IAC_CODE_CHANNEL", "environment")
-    attributes = AttributeBuilder(Identity(tmp_path / "settings.yml"), "iac-code", "0.1.0")
+    monkeypatch.setenv("IAC_CODE_CHANNEL", environment)
+    settings = tmp_path / "settings.yml"
+    settings.write_text("channel: oos\n", encoding="utf-8")
+    attributes = AttributeBuilder(Identity(settings), "iac-code", "0.1.0")
     captured_channels: list[str] = []
     original_run_streaming = FakeAgentLoop.run_streaming
 
@@ -5270,7 +5273,7 @@ async def test_executor_applies_metadata_channel_over_environment(
     await executor.execute(followup_context, FakeEventQueue())
 
     assert captured_channels == ["a2a-request", "a2a-request"]
-    assert attributes.build_signal_attributes()["iac_code.channel"] == "environment"
+    assert attributes.build_signal_attributes()["iac_code.channel"] == fallback
 
 
 @pytest.mark.asyncio
