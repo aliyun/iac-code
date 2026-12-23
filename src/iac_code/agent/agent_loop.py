@@ -51,6 +51,7 @@ from iac_code.tools.cloud.aliyun.contract_store import (
     PROCESS_RESOLVED_CONTRACT_STORE,
     canonical_input_sha256,
 )
+from iac_code.tools.cloud.aliyun.ros_validation.outcome import with_validation_review
 from iac_code.tools.result_storage import EXTERNALIZED_RESULT_PATH_METADATA_KEY, ResultStorage
 from iac_code.tools.tool_executor import ToolCallRequest, ToolExecutor
 from iac_code.types.permissions import (
@@ -1919,7 +1920,7 @@ class AgentLoop:
             result_blocks.append(
                 ToolResultBlock(
                     tool_use_id=request.id,
-                    content=result.content,
+                    content=with_validation_review(request.name, result.content, result),
                     is_error=result.is_error,
                     metadata=result.metadata or {},
                 )
@@ -2425,6 +2426,7 @@ class AgentLoop:
         from iac_code.services.telemetry.names import GenAiAttr, GenAiOperationName, GenAiSpanKind, Spans
 
         output_limit_continuations = 0
+        ros_attributes: dict[str, set[str]] = {}
         for _turn in range(self._max_turns):
             # Pipeline interrupt/recovery can pause between LLM turns and
             # inject supplemental user text before the next provider call.
@@ -2771,6 +2773,7 @@ class AgentLoop:
                     pipeline_mode=self._pipeline_mode,
                     env_overrides=dict(self._tool_context_env_overrides),
                     telemetry_attributes=dict(self._telemetry_attributes),
+                    ros_resource_attributes=ros_attributes,
                 )
 
                 allowed_requests: list[ToolCallRequest] = []
@@ -3297,7 +3300,7 @@ class AgentLoop:
                     tool_result_blocks.append(
                         ToolResultBlock(
                             tool_use_id=req.id,
-                            content=processed.content,
+                            content=with_validation_review(req.name, processed.content, result),
                             is_error=result.is_error,
                             metadata=self._tool_result_block_metadata(processed, result_metadata),
                         )

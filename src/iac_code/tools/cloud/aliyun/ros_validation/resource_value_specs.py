@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from types import MappingProxyType
 from typing import Any, Mapping
@@ -171,9 +172,38 @@ def _verify_catalog_checksum(payload: Mapping[str, Any]) -> None:
             raise RuntimeError("ROS resource value catalog NOT_FOUND evidence contains an undocumented type")
 
 
+def remember_resource_attributes(cache: dict[str, set[str]], resource_type: Any, body: Any) -> None:
+    """Keep only positive attribute evidence from this run's successful GetResourceType calls."""
+    if not isinstance(resource_type, str) or not re.fullmatch(r"(?:ALIYUN|DATASOURCE)::\w+::\w+", resource_type):
+        return
+    if not isinstance(body, Mapping) or body.get("ResourceType") != resource_type:
+        return
+    attributes = body.get("Attributes")
+    if not isinstance(attributes, Mapping) or len(attributes) > 512:
+        return
+    names = {name for name in attributes if isinstance(name, str) and re.fullmatch(r"[A-Za-z]\w{0,99}", name)}
+    if names:
+        cache.setdefault(resource_type, set()).update(names)
+
+
 class ResourceValueSpecRegistry:
     def __init__(self, specs: Mapping[str, ResourceValueSpec] | None = None) -> None:
         self._specs = dict(specs or _load_specs())
+
+    def with_observed_attributes(self, observed: Mapping[str, set[str]]) -> ResourceValueSpecRegistry:
+        specs = self._specs.copy()
+        for name, attributes in observed.items():
+            spec = specs.get(name)
+            if spec is not None:
+                specs[name] = replace(spec, attributes=spec.attributes.union(attributes))
+        return ResourceValueSpecRegistry(specs)
+
+    def attribute_alternatives(self, resource_type: str, attribute: str) -> list[str]:
+        """Suggest qualified variants only. Catalog omissions alone are inconclusive."""
+        spec = self.get(resource_type)
+        if not spec or not spec.attributes_complete or attribute in spec.attributes or len(attribute) < 3:
+            return []
+        return sorted(name for name in spec.attributes if name.lower().endswith(attribute.lower()))[:5]
 
     def get(self, resource_type: str) -> ResourceValueSpec | None:
         return self._specs.get(resource_type)

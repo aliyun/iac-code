@@ -310,8 +310,8 @@ def test_committed_resource_catalog_and_ref_types() -> None:
         "Null": 3,
         "String | Null": 143,
     }
-    assert sum(bool(item["attributes"]) for item in records) == 1221
-    assert sum(bool(item["attribute_types"]) for item in records) == 1221
+    assert sum(bool(item["attributes"]) for item in records) == 1223
+    assert sum(bool(item["attribute_types"]) for item in records) == 1223
     assert all(
         set(item["attribute_types"]) == set(item["attributes"])
         and set(item["attribute_types"].values())

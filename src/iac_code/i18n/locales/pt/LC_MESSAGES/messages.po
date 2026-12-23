@@ -2547,6 +2547,75 @@ msgstr "(nenhum)"
 msgid "Generated"
 msgstr "Gerado"
 
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} requires IP addresses or CIDRs. A security group ID is not an IP "
+"address."
+msgstr ""
+"{} exige endereços IP ou blocos CIDR. Um ID de grupo de segurança não é "
+"um endereço IP."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"The client groups already have direct access. Remove {} unless its "
+"members also need access."
+msgstr "Os grupos de clientes já têm acesso direto. Remova {} a menos que seus membros também precisem de acesso."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "To authorize the source group's clients, use {field}: {ref}"
+msgstr "Para autorizar os clientes do grupo de origem, use {field}: {ref}"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "Verify which client groups need access and reference them directly in {}."
+msgstr "Verifique quais grupos de clientes precisam de acesso e faça referência a eles diretamente em {}."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"No client in this template belongs to {}. Ingress rules do not grant "
+"group membership."
+msgstr "Nenhum cliente deste modelo pertence a {}. As regras de entrada não tornam os clientes membros do grupo."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "For group access, use the instance's {} with the client security group."
+msgstr ""
+"Para conceder acesso ao grupo, informe o grupo de segurança do cliente em"
+" {} da instância."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} includes an all-address network in a value, default or conditional "
+"branch."
+msgstr ""
+"Um valor, valor padrão ou ramo condicional de {} inclui uma rede que "
+"abrange todos os endereços."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid ""
+"Check every branch. Keep unrestricted access only when explicitly "
+"requested. Use a required CIDR parameter if the network is unknown."
+msgstr ""
+"Verifique todos os ramos. Mantenha o acesso irrestrito somente quando "
+"solicitado explicitamente. Se a rede for desconhecida, use um parâmetro "
+"CIDR obrigatório."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "{} may grant network access in addition to security group access."
+msgstr "{} pode conceder acesso à rede além do acesso pelo grupo de segurança."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid "If access is limited to group members, remove the additional IP range."
+msgstr ""
+"Se o acesso for limitado aos membros do grupo, remova o intervalo de IP "
+"adicional."
+
 #: src/iac_code/commands/prompt.py src/iac_code/commands/status.py
 #: src/iac_code/ui/banner.py
 msgid "Session"
@@ -10197,6 +10266,20 @@ msgstr "Fn::TransformNamespace.DependsOn tem um valor Lookup inválido."
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "Every Lookup value must be List[String]."
 msgstr "Cada valor Lookup deve ser List[String]."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid "The local catalog for {} does not list the return attribute {}."
+msgstr "O catálogo local de {} não inclui o atributo de retorno {}."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid ""
+"Check GetResourceType for the intended attribute. Possible matches "
+"include {}."
+msgstr ""
+"Verifique o atributo desejado com GetResourceType. As possíveis "
+"correspondências incluem {}."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/facts.py
 msgid "An internal ROS local-validator component failed."

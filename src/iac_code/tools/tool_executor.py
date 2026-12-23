@@ -114,6 +114,7 @@ class ToolExecutor:
             security_digest=call.security_digest,
             execution_class=call.execution_class,
             ros_preflight_outcome=None,
+            ros_resource_attributes=context.ros_resource_attributes,
             trusted_ros_account_context=context.trusted_ros_account_context,
         )
 

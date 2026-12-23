@@ -2789,6 +2789,16 @@ class AliyunApi(BaseCloudApi):
                     outcome_observer = getattr(runtime, "target_outcome_observer", None)
                     if callable(outcome_observer):
                         outcome_observer({"outcome": target_outcome, "duration_ms": duration_ms})
+            if (
+                contract.product.casefold() == "ros"
+                and contract.action == "GetResourceType"
+                and target_outcome == "success"
+                and context.ros_resource_attributes is not None
+                and response is not None
+            ):
+                from iac_code.tools.cloud.aliyun.ros_validation.resource_value_specs import remember_resource_attributes
+
+                remember_resource_attributes(context.ros_resource_attributes, params.get("ResourceType"), response.body)
             validation_metadata: dict[str, Any] = {}
             validation_request_id = None
             if is_ros_validation and response is not None:

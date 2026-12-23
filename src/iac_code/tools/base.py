@@ -49,6 +49,7 @@ class ToolContext:
     ros_preflight_outcome: RosPreflightOutcome | None = None
     trusted_ros_account_context: TrustedRosAccountContext | None = None
     tool_result_directory: str | None = None
+    ros_resource_attributes: dict[str, set[str]] | None = None
     ros_validation_summary_only: bool = True
 
     def __init__(
@@ -72,6 +73,7 @@ class ToolContext:
         ros_preflight_outcome: RosPreflightOutcome | None = None,
         trusted_ros_account_context: TrustedRosAccountContext | None = None,
         tool_result_directory: str | None = None,
+        ros_resource_attributes: dict[str, set[str]] | None = None,
         ros_validation_summary_only: bool = True,
     ) -> None:
         if isinstance(tool_use_id, list) and isinstance(additional_directories, list):
@@ -105,6 +107,7 @@ class ToolContext:
         self.trusted_ros_account_context = trusted_ros_account_context
         self.permission_context = permission_context
         self.tool_result_directory = tool_result_directory
+        self.ros_resource_attributes = ros_resource_attributes
         self.ros_validation_summary_only = ros_validation_summary_only
 
     def set_permission_context(self, permission_context: Any) -> None:

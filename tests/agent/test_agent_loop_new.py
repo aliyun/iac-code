@@ -2472,6 +2472,55 @@ class TestAgentLoopStreaming:
         assert modifier_called
         assert loop._allowed_tool_rules == ["read:*"]
 
+    @pytest.mark.parametrize("tool_name", ["ros_validate_template", "aliyun_api"])
+    @pytest.mark.parametrize("externalized", [False, True])
+    async def test_ros_review_only_reaches_model_after_validation(
+        self, mock_provider, mock_registry, tmp_path, tool_name, externalized
+    ):
+        calls = []
+
+        async def fake_stream(messages, system, tools=None):
+            calls.append(messages)
+            yield MessageStartEvent(message_id=str(len(calls)))
+            if len(calls) == 1:
+                yield ToolUseStartEvent(tool_use_id="check", name=tool_name)
+                yield ToolUseEndEvent(tool_use_id="check", name=tool_name, input={})
+                yield MessageEndEvent(stop_reason="tool_use", usage=Usage())
+                return
+            yield TextDeltaEvent(text="Done")
+            yield MessageEndEvent(stop_reason="end_turn", usage=Usage())
+
+        mock_provider.stream = fake_stream
+        loop = AgentLoop(
+            provider_manager=mock_provider,
+            system_prompt="test",
+            tool_registry=mock_registry,
+            result_storage_dir=tmp_path,
+        )
+        raw = "x" * 21_000 if externalized else '{"RequestId":"example"}'
+        result = ToolResult(
+            content=raw,
+            metadata={
+                "ros_remote_validation": {"http_status": 200},
+                "ros_validation": {"counts_by_code": {"ROS5107": 2}},
+            },
+        )
+        loop._tool_executor.execute_batch = AsyncMock(return_value=[result])
+        events = [e async for e in loop.run_streaming("Generate a template.")]
+        event = next(e for e in events if isinstance(e, ToolResultEvent))
+        assert not event.is_error and "ROS5107" not in event.result
+        if externalized:
+            assert "tool-result://" in event.result
+            assert (tmp_path / "check.txt").read_text(encoding="utf-8") == raw
+        else:
+            assert event.result == raw
+        assert len(calls) == 2
+        block = calls[-1][-1].content[0]
+        assert block.type == "tool_result" and block.tool_use_id == "check"
+        assert block.content.startswith(event.result)
+        assert "Resolve ROS5107" in block.content
+        assert "revalidate after edits" in block.content
+
     async def test_externalized_tool_result_event_carries_internal_result_path(
         self, mock_provider, mock_registry, tmp_path
     ):

@@ -2560,6 +2560,77 @@ msgstr "(aucun)"
 msgid "Generated"
 msgstr "Généré"
 
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} requires IP addresses or CIDRs. A security group ID is not an IP "
+"address."
+msgstr ""
+"{} attend des adresses IP ou des blocs CIDR. Un ID de groupe de sécurité "
+"n’est pas une adresse IP."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"The client groups already have direct access. Remove {} unless its "
+"members also need access."
+msgstr "Les groupes clients ont déjà un accès direct. Retirez {} sauf si ses membres ont aussi besoin d’un accès."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "To authorize the source group's clients, use {field}: {ref}"
+msgstr "Pour autoriser les clients du groupe source, utilisez {field}: {ref}"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "Verify which client groups need access and reference them directly in {}."
+msgstr "Vérifiez quels groupes de clients ont besoin d’un accès et référencez-les directement dans {}."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"No client in this template belongs to {}. Ingress rules do not grant "
+"group membership."
+msgstr "Aucun client de ce modèle n’appartient à {}. Les règles de trafic entrant ne confèrent pas l’appartenance au groupe."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "For group access, use the instance's {} with the client security group."
+msgstr ""
+"Pour autoriser un groupe, indiquez le groupe de sécurité du client dans "
+"{} de l’instance."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} includes an all-address network in a value, default or conditional "
+"branch."
+msgstr ""
+"Une valeur, une valeur par défaut ou une branche conditionnelle de {} "
+"inclut un réseau couvrant toutes les adresses."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid ""
+"Check every branch. Keep unrestricted access only when explicitly "
+"requested. Use a required CIDR parameter if the network is unknown."
+msgstr ""
+"Vérifiez chaque branche. Ne conservez un accès illimité que sur demande "
+"explicite. Si le réseau est inconnu, utilisez un paramètre CIDR "
+"obligatoire."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "{} may grant network access in addition to security group access."
+msgstr ""
+"{} peut accorder un accès réseau en plus de l’accès par groupe de "
+"sécurité."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid "If access is limited to group members, remove the additional IP range."
+msgstr ""
+"Si seuls les membres du groupe doivent avoir accès, supprimez la plage IP"
+" supplémentaire."
+
 #: src/iac_code/commands/prompt.py src/iac_code/commands/status.py
 #: src/iac_code/ui/banner.py
 msgid "Session"
@@ -10344,6 +10415,20 @@ msgstr "Fn::TransformNamespace.DependsOn a une valeur Lookup non valide."
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "Every Lookup value must be List[String]."
 msgstr "Chaque valeur Lookup doit être List[String]."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid "The local catalog for {} does not list the return attribute {}."
+msgstr "Le catalogue local de {} ne répertorie pas l’attribut de retour {}."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid ""
+"Check GetResourceType for the intended attribute. Possible matches "
+"include {}."
+msgstr ""
+"Vérifiez l’attribut voulu avec GetResourceType. Les correspondances "
+"possibles incluent {}."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/facts.py
 msgid "An internal ROS local-validator component failed."

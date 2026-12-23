@@ -22997,11 +22997,17 @@
       "resource_type": "ALIYUN::ECS::SSHKeyPairAttachment"
     },
     {
-      "attribute_types": {},
-      "attributes": [],
+      "attribute_types": {
+        "SecurityGroupId": "AnyValue",
+        "SecurityGroupName": "AnyValue"
+      },
+      "attributes": [
+        "SecurityGroupId",
+        "SecurityGroupName"
+      ],
       "attributes_complete": true,
       "known_differences": [
-        "runtime attributes_schema differs from locked ros-resource-meta attribute snapshot"
+        "Attribute names verified with ROS GetResourceType in cn-hangzhou on 2026-12-21."
       ],
       "official_evidence": [
         {
@@ -30721,6 +30727,7 @@
     },
     {
       "attribute_types": {
+        "Arn": "AnyValue",
         "ConnectionURI": "AnyValue",
         "DBInstanceId": "AnyValue",
         "DBInstanceStatus": "AnyValue",
@@ -30728,6 +30735,7 @@
         "ReplicaSetName": "AnyValue"
       },
       "attributes": [
+        "Arn",
         "ConnectionURI",
         "DBInstanceId",
         "DBInstanceStatus",
@@ -30736,7 +30744,7 @@
       ],
       "attributes_complete": true,
       "known_differences": [
-        "runtime attributes_schema differs from locked ros-resource-meta attribute snapshot"
+        "Attribute names verified with ROS GetResourceType in cn-hangzhou on 2026-12-21."
       ],
       "official_evidence": [
         {
@@ -30836,11 +30844,21 @@
       "resource_type": "ALIYUN::MONGODB::ServerlessInstance"
     },
     {
-      "attribute_types": {},
-      "attributes": [],
+      "attribute_types": {
+        "Arn": "AnyValue",
+        "DBInstanceId": "AnyValue",
+        "DBInstanceStatus": "AnyValue",
+        "OrderId": "AnyValue"
+      },
+      "attributes": [
+        "Arn",
+        "DBInstanceId",
+        "DBInstanceStatus",
+        "OrderId"
+      ],
       "attributes_complete": true,
       "known_differences": [
-        "runtime attributes_schema differs from locked ros-resource-meta attribute snapshot"
+        "Attribute names verified with ROS GetResourceType in cn-hangzhou on 2026-12-21."
       ],
       "official_evidence": [
         {
@@ -34255,6 +34273,7 @@
     },
     {
       "attribute_types": {
+        "Arn": "AnyValue",
         "ClusterConnectionString": "AnyValue",
         "ClusterEndpointId": "AnyValue",
         "ColdStorageInstanceId": "AnyValue",
@@ -34270,6 +34289,7 @@
         "PrimaryEndpointIds": "AnyValue"
       },
       "attributes": [
+        "Arn",
         "ClusterConnectionString",
         "ClusterEndpointId",
         "ColdStorageInstanceId",
@@ -34286,7 +34306,7 @@
       ],
       "attributes_complete": true,
       "known_differences": [
-        "runtime attributes_schema differs from locked ros-resource-meta attribute snapshot"
+        "Attribute names verified with ROS GetResourceType in cn-hangzhou on 2026-12-21."
       ],
       "official_evidence": [
         {
@@ -35621,14 +35641,26 @@
     },
     {
       "attribute_types": {
-        "DBInstanceId": "AnyValue"
+        "DBInstanceId": "AnyValue",
+        "InnerConnectionString": "AnyValue",
+        "InnerIPAddress": "AnyValue",
+        "InnerPort": "AnyValue",
+        "PublicConnectionString": "AnyValue",
+        "PublicIPAddress": "AnyValue",
+        "PublicPort": "AnyValue"
       },
       "attributes": [
-        "DBInstanceId"
+        "DBInstanceId",
+        "InnerConnectionString",
+        "InnerIPAddress",
+        "InnerPort",
+        "PublicConnectionString",
+        "PublicIPAddress",
+        "PublicPort"
       ],
       "attributes_complete": true,
       "known_differences": [
-        "runtime attributes_schema differs from locked ros-resource-meta attribute snapshot"
+        "Attribute names verified with ROS GetResourceType in cn-hangzhou on 2026-12-21."
       ],
       "official_evidence": [
         {
@@ -56210,5 +56242,5 @@
     }
   ],
   "schema_version": 4,
-  "content_sha256": "a7c12b7666bf2f315cebbf4fa361735ebc68ad862524d19bb69984aedc4d6b5d"
+  "content_sha256": "6ddc3daa364c63ca0bcb67fdf5df096471443a3c4687431297ec263c26a6cc88"
 }
