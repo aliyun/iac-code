@@ -500,6 +500,29 @@ def test_short_subject_needs_two_independent_aliases_and_long_phrases_are_search
     assert index.matches({"自动整理相片": 1})["guide.md"][2] == {"自动整理相片": 1.5}
 
 
+def test_inferred_fragments_need_a_documented_phrase_but_explicit_short_keys_do_not():
+    doc = record("# Guide\nFirst\nSecond", "相册管理", "照片分类")
+    doc["sections"].append({"line": 3, "keywords": {"照片归档": 1.5}})
+    index = wiki_index.WikiIndex({"guide.md": doc}, {}, {})
+    assert search._query_terms(index, {"照片曝光": 1}, "照片曝光是什么") == {"照片曝光": 1}
+    assert "照片" in search._query_terms(index, {"照片整理": 1}, "相册管理里如何做照片整理")
+    assert "照片" in search._query_terms(index, {"照片": 1}, "照片")
+
+
+@pytest.mark.asyncio
+async def test_short_terms_still_match_alone_or_as_documented_keywords(tmp_path, monkeypatch):
+    text = "# Guide\n照片归档后自动备份"
+    (tmp_path / "guide.md").write_text(text, encoding="utf-8")
+    doc = record(text, "相册管理", "归档")
+    idx = wiki_index.WikiIndex({"guide.md": doc}, {}, {})
+    monkeypatch.setattr(wiki_index, "load", lambda _: idx)
+    context = ToolContext(cwd=str(tmp_path))
+    assert await search.search(tmp_path, ["照片"], context, None, query="照片")
+    assert await search.search(tmp_path, ["照片", "备份"], context, None, query="照片怎么备份")
+    assert await search.search(tmp_path, ["新功能", "归档"], context, None, query="新功能如何归档")
+    assert await search.search(tmp_path, ["照片归档", "区别"], context, None, query="照片归档有何区别")
+
+
 @pytest.mark.asyncio
 async def test_overlapping_aliases_score_once_and_short_phrases_still_work_alone(tmp_path, monkeypatch):
     text = "# Guide\nFirst\nSecond"

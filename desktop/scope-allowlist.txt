@@ -712,3 +712,76 @@ tests/providers/test_thinking_registry.py
 tests/services/capabilities/test_multimodal.py
 tests/services/test_context_manager.py
 tests/ui/dialogs/test_model_picker.py
+
+# Compiled Wiki in the Desktop sidecar and Python packages, including generation,
+# retrieval, A2A warmup and recall fixtures.
+scripts/generate_wiki_index.py
+scripts/wiki-index.md
+src/iac_code/a2a/warmup.py
+src/iac_code/knowledge/clouds/aliyun/products/cs/managed-cluster-nodepool.md
+src/iac_code/services/wiki_index.py
+src/iac_code/services/wiki_keyword_handoff.py
+src/iac_code/wiki_index/common_terms.json
+src/iac_code/wiki_index/documents.json
+src/iac_code/wiki_index/overrides.json
+tests/a2a/test_startup_preparation.py
+tests/knowledge/test_wiki_index.py
+tests/knowledge/test_wiki_recall.py
+tests/knowledge/wiki_recall.json
+
+# Shared ROS preflight, resource metadata and validation results.
+src/iac_code/tools/cloud/aliyun/hooks/ros_validate.py
+src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+src/iac_code/tools/cloud/aliyun/ros_validation/association_property_specs.py
+src/iac_code/tools/cloud/aliyun/ros_validation/data/ros_resource_value_specs.json
+src/iac_code/tools/cloud/aliyun/ros_validation/outcome.py
+src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
+src/iac_code/tools/cloud/aliyun/ros_validation/resource_value_specs.py
+src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
+src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+src/iac_code/tools/cloud/aliyun/ros_validation/validator.py
+tests/tools/cloud/aliyun/test_ros_access_and_attributes.py
+tests/tools/cloud/aliyun/test_ros_association_property_validation.py
+tests/tools/cloud/aliyun/test_ros_validation_registry.py
+tests/tools/cloud/aliyun/test_ros_validation_semantics.py
+
+# Agent tool registration, headless file delivery and validation contracts.
+src/iac_code/agent/agent_types.py
+src/iac_code/agent/message.py
+src/iac_code/cli/headless.py
+src/iac_code/cli/output_file.py
+src/iac_code/cli/output_formats.py
+src/iac_code/cli/template_validation.py
+src/iac_code/services/agent_factory.py
+src/iac_code/tools/base.py
+tests/cli/test_headless.py
+tests/cli/test_output_file.py
+tests/cli/test_template_validation.py
+tests/tools/test_path_safety.py
+tests/tools/test_tool_executor.py
+
+# Shared telemetry identity and A2A channel and task recovery regressions.
+src/iac_code/services/telemetry/attributes.py
+src/iac_code/services/telemetry/identity.py
+src/iac_code/a2a/task_store.py
+tests/a2a/test_executor.py
+tests/a2a/test_task_store.py
+tests/test_services/test_telemetry/test_attributes.py
+tests/test_services/test_telemetry/test_end_to_end.py
+tests/web/test_blocking_flow.py
+
+# Wiki search defaults and warmup documentation across supported locales.
+website/docs/automation/non-interactive-mode.md
+website/docs/configuration/environment-variables.md
+website/i18n/de/docusaurus-plugin-content-docs/current/automation/non-interactive-mode.md
+website/i18n/de/docusaurus-plugin-content-docs/current/configuration/environment-variables.md
+website/i18n/es/docusaurus-plugin-content-docs/current/automation/non-interactive-mode.md
+website/i18n/es/docusaurus-plugin-content-docs/current/configuration/environment-variables.md
+website/i18n/fr/docusaurus-plugin-content-docs/current/automation/non-interactive-mode.md
+website/i18n/fr/docusaurus-plugin-content-docs/current/configuration/environment-variables.md
+website/i18n/ja/docusaurus-plugin-content-docs/current/automation/non-interactive-mode.md
+website/i18n/ja/docusaurus-plugin-content-docs/current/configuration/environment-variables.md
+website/i18n/pt/docusaurus-plugin-content-docs/current/automation/non-interactive-mode.md
+website/i18n/pt/docusaurus-plugin-content-docs/current/configuration/environment-variables.md
+website/i18n/zh-Hans/docusaurus-plugin-content-docs/current/automation/non-interactive-mode.md
+website/i18n/zh-Hans/docusaurus-plugin-content-docs/current/configuration/environment-variables.md

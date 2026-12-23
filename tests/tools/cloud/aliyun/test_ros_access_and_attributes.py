@@ -6,7 +6,7 @@ import pytest
 
 from iac_code.tools.base import ToolContext, ToolResult
 from iac_code.tools.cloud.aliyun.ros_validation.model import Severity, display_path
-from iac_code.tools.cloud.aliyun.ros_validation.outcome import attach_ros_validation, with_validation_review
+from iac_code.tools.cloud.aliyun.ros_validation.outcome import attach_ros_validation, validation_review
 from iac_code.tools.cloud.aliyun.ros_validation.resource_value_specs import (
     DEFAULT_RESOURCE_SPECS,
     remember_resource_attributes,
@@ -82,13 +82,13 @@ def test_group_access_checks_membership_without_blocking_validation(standalone_i
     result = attach_ros_validation(remote, outcome)
     assert not result.is_error
     for text in (result.content, "Complete output saved as a file"):
-        review = with_validation_review("ros_validate_template", text, result)
+        review = validation_review("ros_validate_template", text, result)
         assert "Resolve ROS5109" in review
         assert "Do not add clients to another group" in review
-        assert review.count("SecurityGroupId: {Ref: A}") == 1
+        assert (text + review).count("SecurityGroupId: {Ref: A}") == 1
     resources["Cache"]["Properties"]["SecurityGroupId"] = {"Ref": "A"}
     fixed = attach_ros_validation(remote, _validate(resources))
-    assert "ROS5109" not in with_validation_review("ros_validate_template", fixed.content, fixed)
+    assert "ROS5109" not in validation_review("ros_validate_template", fixed.content, fixed)
 
 
 def test_group_access_avoids_guessing_a_client_when_multiple_groups_match():
@@ -327,7 +327,7 @@ def test_review_uses_the_current_report_and_keeps_read_only_checks_read_only():
         outcome = _validate(_allowlist({"Fn::If": ["Create", "10.0.0.1", existing_range]}))
         remote = ToolResult(content="ok", metadata={"ros_remote_validation": {"http_status": 200}})
         result = attach_ros_validation(remote, outcome)
-        content = with_validation_review("ros_validate_template", result.content, result)
+        content = validation_review("ros_validate_template", result.content, result)
         assert not result.is_error
         assert "report findings without editing" in content
         assert "user's requirements" in content
@@ -349,7 +349,7 @@ def test_review_uses_the_current_report_and_keeps_read_only_checks_read_only():
 def test_review_requires_successful_remote_validation(tool_name, status, is_error):
     metadata = {"ros_remote_validation": {"http_status": status}} if status else {}
     result = ToolResult(content="ROS5107", is_error=is_error, metadata=metadata)
-    assert with_validation_review(tool_name, result.content, result) == result.content
+    assert validation_review(tool_name, result.content, result) == ""
 
 
 def test_no_inference_from_names_or_arbitrary_nested_values():

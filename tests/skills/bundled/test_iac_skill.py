@@ -60,6 +60,7 @@ class TestIacSkill:
         iac_skill = next(s for s in skills if s.name == "iac-aliyun")
 
         assert 'aliyun_api(product="ros", action="ValidateTemplate"' in iac_skill.content
+        assert "若当前工具列表中两者都没有，直接进入需求复核" in iac_skill.content
         assert 'aliyun_api(product="ros", action="GetTemplateEstimateCost"' in iac_skill.content
         assert "ros_validate_template" not in iac_skill.content
         assert "ros_estimate_template_cost" not in iac_skill.content

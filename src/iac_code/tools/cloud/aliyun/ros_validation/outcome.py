@@ -10,15 +10,15 @@ from iac_code.tools.cloud.aliyun.ros_validation.model import ValidationReport
 from iac_code.tools.cloud.aliyun.ros_validation.renderer import render_validation_report
 
 
-def with_validation_review(tool_name: str, content: str, result: ToolResult) -> str:
-    """Guide the next model turn after result storage, preserving the API response and validation status."""
+def validation_review(tool_name: str, content: str, result: ToolResult) -> str:
+    """Return model-only guidance separately from the API response."""
     if tool_name not in {"ros_validate_template", "aliyun_api"} or result.is_error:
-        return content
+        return ""
     metadata = result.metadata or {}
     receipt = metadata.get("ros_remote_validation")
     status = receipt.get("http_status") if isinstance(receipt, dict) else None
     if not isinstance(status, int) or not 200 <= status < 300:
-        return content
+        return ""
 
     # Use trusted diagnostic codes even when the full result has been moved to a file.
     report = metadata.get("ros_validation")
@@ -45,7 +45,7 @@ def with_validation_review(tool_name: str, content: str, result: ToolResult) -> 
             findings = [d for d in report.get("diagnostics", []) if isinstance(d, dict) and d.get("code") == "ROS5109"]
             for item in findings[:3]:
                 review += "\n" + " ".join(str(item.get(k) or "") for k in ("path", "summary", "suggestion"))
-    return content + "\n\n" + review + " Fix every correctable mismatch and revalidate after edits."
+    return review + " Fix every correctable mismatch and revalidate after edits."
 
 
 @dataclass(frozen=True)

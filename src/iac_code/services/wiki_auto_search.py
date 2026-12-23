@@ -359,15 +359,17 @@ def _query_terms(index: wiki_index.WikiIndex, weights: dict[str, float], query: 
         or (t in index.subjects and re.fullmatch("[a-z0-9]{3,8}", t))
         or re.fullmatch("[一-鿿]{3,}", t)
     }
-    # A compound query may share a shorter noun with the index. Keep it only
-    # when it also occurs in the question, never expand generated guesses.
+    scored = {term: v * index.common.get(_keyword_key(term), 1) for term, v in weights.items()}
+    # Inferred prefixes and suffixes can refine a known topic, but should not
+    # turn an unrelated question into a hit. Explicit keys still search as usual.
+    if not native:
+        return scored
     for key in sorted(known):
         for span in re.findall(r"[一-鿿]{3,}", key):
             for length in (2, 3, 4):
                 for part in (span[:length], span[-length:]):
                     if part in query and len(index.postings.get(part, ())) >= 2:
                         native.add(part)
-    scored = {term: v * index.common.get(_keyword_key(term), 1) for term, v in weights.items()}
     normalized = wiki_index.normalize(query)
     for t in sorted(native - known, key=lambda t: (t not in index.subjects, normalized.find(t), -len(t), t)):
         if len(scored) >= len(weights) + MAX_KEYWORDS:
@@ -550,6 +552,18 @@ async def search(
         hit["hit_lines"].append(n)
         hit["matched_terms"] = list(dict.fromkeys(hit["matched_terms"] + sorted(scores)))
         candidates.append(_Candidate(path, n, text, matches, scores, bool(section), paired_subject, context_score))
+
+    if index and question and len(weights) > 1:
+        # A short Chinese substring can match unrelated prose or a fragment
+        # of an alias. For multi-key searches require a more specific match,
+        # a documented short term, or two literal matches on the same line.
+        specific = {
+            term
+            for term in local
+            if not re.fullmatch(rf"[{_CJK}]{{1,2}}", term) or term in index.by_prefix.get(term[:2], ())
+        }
+        if not any(specific.intersection(line.scores) or len(line.matches) >= 2 for line in candidates):
+            return []
 
     for line, score in _select_lines(candidates, local, index is not None):
         excerpt = _excerpt(line.text, line.matches) if line.matches else line.text[:360]

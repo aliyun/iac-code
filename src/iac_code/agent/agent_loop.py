@@ -51,7 +51,7 @@ from iac_code.tools.cloud.aliyun.contract_store import (
     PROCESS_RESOLVED_CONTRACT_STORE,
     canonical_input_sha256,
 )
-from iac_code.tools.cloud.aliyun.ros_validation.outcome import with_validation_review
+from iac_code.tools.cloud.aliyun.ros_validation.outcome import validation_review
 from iac_code.tools.result_storage import EXTERNALIZED_RESULT_PATH_METADATA_KEY, ResultStorage
 from iac_code.tools.tool_executor import ToolCallRequest, ToolExecutor
 from iac_code.types.permissions import (
@@ -1923,10 +1923,10 @@ class AgentLoop:
             result_blocks.append(
                 ToolResultBlock(
                     tool_use_id=request.id,
-                    content=with_validation_review(request.name, result.content, result),
+                    content=result.content,
                     is_error=result.is_error,
                     metadata=result.metadata or {},
-                )
+                ).with_model_note(validation_review(request.name, result.content, result))
             )
         self.context_manager.add_tool_results(result_blocks)
         if self._session_storage:
@@ -3321,10 +3321,10 @@ class AgentLoop:
                     tool_result_blocks.append(
                         ToolResultBlock(
                             tool_use_id=req.id,
-                            content=with_validation_review(req.name, processed.content, result),
+                            content=processed.content,
                             is_error=result.is_error,
                             metadata=self._tool_result_block_metadata(processed, result_metadata),
-                        )
+                        ).with_model_note(validation_review(req.name, processed.content, result))
                     )
 
                 result_message = self.context_manager.add_tool_results(tool_result_blocks)

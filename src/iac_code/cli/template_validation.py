@@ -47,6 +47,10 @@ class TemplateValidation:
             event.tool_name == "ros_validate_template" or event.tool_use_id in self._pending
         ):
             path = self._pending.pop(event.tool_use_id, None)
+            # An unregistered tool never ran. Keep any prior validation result
+            # and let strict mode continue to require an actual remote receipt.
+            if event.is_error and (event.metadata or {}).get("tool_not_found") is True:
+                return
             if self._required is None or path == self._required:
                 self._last = path, event
 

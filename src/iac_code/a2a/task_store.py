@@ -2350,7 +2350,9 @@ def _task_state_from_sdk_task(task: Task) -> str:
 def _task_updated_at_from_sdk_task(task: Task) -> float:
     if task.HasField("status") and task.status.HasField("timestamp"):
         return float(task.status.timestamp.seconds) + (float(task.status.timestamp.nanos) / 1_000_000_000)
-    return time.time()
+    # Match the SDK's datetime precision. A finer fallback can make a later
+    # failure from the same Windows clock tick look older than the input wait.
+    return (time.time_ns() // 1_000) / 1_000_000
 
 
 def _task_status_timestamp_key(task: Task) -> tuple[int, int] | None:

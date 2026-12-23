@@ -49,15 +49,44 @@ async def test_answer_reaches_model_context(case):
         assert any(n in anchors and case["answer"] in text for n, text in visible), case["question"]
 
 
-@pytest.mark.asyncio
-async def test_packaged_search_preserves_every_rendered_excerpt(tmp_path, monkeypatch):
+@pytest.fixture(scope="module")
+def packaged_wiki(tmp_path_factory):
     package = wiki.get_iac_code_application_root()
+    staged = tmp_path_factory.mktemp("packaged-wiki")
     for name in ("knowledge", "wiki_index"):
-        shutil.copytree(package / name, tmp_path / name)
-    root = tmp_path / "knowledge"
-    monkeypatch.setattr("iac_code.tools.path_safety.get_iac_code_application_root", lambda: tmp_path)
-    expected = {name: await _render(root, case) for name, case in CASES.items()}
-    wiki.wiki_index.build_bundle(tmp_path)
-    assert wiki.wiki_index.packaged_index(root) is not None
-    for name, case in CASES.items():
-        assert await _render(root, case) == expected[name], name
+        shutil.copytree(package / name, staged / name)
+    wiki.wiki_index.build_bundle(staged)
+    return staged / "knowledge"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
+async def test_packaged_search_preserves_rendered_excerpt(case, packaged_wiki, monkeypatch):
+    monkeypatch.setattr("iac_code.tools.path_safety.get_iac_code_application_root", lambda: packaged_wiki.parent)
+    # Hide only the archive for the baseline so both searches read the same staged pages.
+    with monkeypatch.context() as source:
+        source.setattr(wiki.wiki_index, "bundle_path", lambda root: None)
+        assert wiki.wiki_index.load(packaged_wiki) is not None
+        expected = await _render(packaged_wiki, case)
+    assert wiki.wiki_index.packaged_index(packaged_wiki) is not None
+    assert await _render(packaged_wiki, case) == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("question", "keys"),
+    [
+        (
+            "RISC-V 向量扩展 RVV 1.0 的 VLEN 与 AVX-512 的向量寄存器宽度有什么区别？",
+            ["RISC-V 向量扩展", "RVV 1.0", "VLEN", "AVX-512", "向量寄存器宽度"],
+        ),
+        ("RVV 1.0 和 AVX-512 有什么区别？", ["RVV 1.0", "AVX-512", "区别"]),
+        ("帮我把“祝你生日快乐”翻译成英文。", ["翻译", "祝你生日快乐", "英文"]),
+        ("帮我把“祝你生日快乐”翻译成英文。", ["翻译", "英文"]),
+    ],
+)
+async def test_unrelated_questions_do_not_inject_incidental_matches(packaged_wiki, monkeypatch, question, keys):
+    source = wiki.get_iac_code_application_root() / "knowledge"
+    assert not await wiki.search(source, keys, ToolContext(cwd=str(source)), None, query=question)
+    monkeypatch.setattr("iac_code.tools.path_safety.get_iac_code_application_root", lambda: packaged_wiki.parent)
+    assert not await wiki.search(packaged_wiki, keys, ToolContext(cwd=str(packaged_wiki)), None, query=question)

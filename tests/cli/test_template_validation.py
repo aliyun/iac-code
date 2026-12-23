@@ -14,7 +14,11 @@ from typer.testing import CliRunner
 
 from iac_code.cli.headless import EXIT_ERROR, EXIT_MAX_TURNS, EXIT_OK, HeadlessRunner
 from iac_code.cli.main import app
+from iac_code.cli.output_file import OutputFileTool
 from iac_code.cli.output_formats import OutputFormat
+from iac_code.cli.template_validation import TemplateValidation
+from iac_code.tools.base import ToolContext, ToolRegistry
+from iac_code.tools.tool_executor import ToolCallRequest, ToolExecutor
 from iac_code.types.stream_events import (
     MessageEndEvent,
     TextDeltaEvent,
@@ -83,6 +87,28 @@ async def test_remote_failure_overrides_success_claim_and_exposes_receipt(tmp_pa
         records = [json.loads(line) for line in out.splitlines()]
         assert records[-1]["type"] == "error"
         assert records[1]["metadata"]["ros_remote_validation"]["request_id"] == "request-1"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("generic", [True, False])
+async def test_unregistered_validator_is_not_a_validation_attempt(tmp_path, generic):
+    target = tmp_path / "app.yml"
+    target.write_bytes(TEMPLATE)
+    context = ToolContext(cwd=str(tmp_path))
+    call = validation(target, generic=generic, call="unavailable")[0]
+    request = ToolCallRequest(id=call.tool_use_id, name=call.name, input=call.input)
+    (result,) = await ToolExecutor(ToolRegistry()).execute_batch([request], context)
+    assert result.is_error
+    events = [call, ToolResultEvent(request.id, request.name, result.content, result.is_error, result.metadata)]
+    assert (await run(events))[0] == EXIT_OK
+    assert (await run(events, required=target))[0] == EXIT_ERROR
+    assert (await run(validation(target, failed=True) + events))[0] == EXIT_ERROR
+    assert (await run(validation(target) + events, required=target))[0] == EXIT_OK
+
+    tool = OutputFileTool(TemplateValidation())
+    for event in events:
+        tool.validation.handle(event)
+    assert (await tool.execute(tool_input={"path": target.name}, context=context)).terminal
 
 
 @pytest.mark.asyncio

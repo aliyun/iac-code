@@ -2520,6 +2520,16 @@ class TestAgentLoopStreaming:
         assert block.content.startswith(event.result)
         assert "Resolve ROS5107" in block.content
         assert "revalidate after edits" in block.content
+        # Both ordinary session writes and recovery serialize the original tool result.
+        message = loop.context_manager.get_messages()[-2]
+        assert message.content[0].content == event.result
+        saved = message.to_dict()
+        assert "revalidate after edits" not in json.dumps(saved)
+        restored = AgentMessage.from_dict(saved)
+        assert restored.to_api_format()["content"][0]["content"] == event.result
+        assert message.to_api_format()["content"][0]["content"] == block.content
+        _, telemetry = loop._get_provider_messages_with_telemetry()
+        assert telemetry[-2].content[0].content == event.result
 
     async def test_externalized_tool_result_event_carries_internal_result_path(
         self, mock_provider, mock_registry, tmp_path

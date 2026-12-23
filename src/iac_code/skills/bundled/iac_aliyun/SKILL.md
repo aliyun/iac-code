@@ -90,7 +90,7 @@ auto_trigger:
 4. 生成模板（库存相关属性按「参数化规则」定义为 Parameters，所有 Parameters 必须添加 AssociationProperty）并写入文件
    - 生成的模板默认放在当前工作目录；仅当用户指定其他路径时才写入该路径，不要默认使用 `/tmp` 等工作目录外路径
    - **Terraform**：生成 `.tf` 等文件后，必须先用 `tf2ros.py` 打包为 ROS Terraform 类型模板（用法见 [terraform-template.md](knowledge://clouds/aliyun/products/ros/terraform-template.md) 的「与 ROS 集成」节），后续步骤校验/部署的都是这份打包后的 `.yml`
-5. 使用专用 ROS 校验工具对最终文件进行远端校验，工具不可用时调用 aliyun_api(product="ros", action="ValidateTemplate", params={"TemplateURL": <模板文件路径>})。修改后重新校验。
+5. 远端校验最终文件，修改后重新校验。优先使用专用 ROS 校验工具，其次使用 aliyun_api(product="ros", action="ValidateTemplate", params={"TemplateURL": <模板文件路径>})。若当前工具列表中两者都没有，直接进入需求复核，不用 Bash 或 CLI 代替，也不声称已校验。
 6. 校验失败 → 分析错误 → 修复 → 重试（最多 5 轮）
 7. **独立需求复核**。即使远端校验通过，也要在当前上下文中完成复核，不单独调用模型或子代理。
    - 重新对照用户原始需求和后续修订，逐项核实必需条件和禁止项。按需回读最终文件，定位实际生效的属性和引用，不能仅凭生成计划、资源名称或注释判定满足。
