@@ -653,6 +653,24 @@
         "verified_at": "2026-12-03"
       }
     ],
+    "clouds/aliyun/products/rds/backup-restore.md": [
+      {
+        "url": "https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/api-rds-2014-08-15-describebackups-mysql",
+        "verified_at": "2026-12-23"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/api-rds-2014-08-15-describedetachedbackups-mysql",
+        "verified_at": "2026-12-23"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/release-or-unsubscribe-from-an-instance",
+        "verified_at": "2026-12-23"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstanceclone",
+        "verified_at": "2026-12-23"
+      }
+    ],
     "clouds/aliyun/products/ros/resource-cleaner.md": [
       {
         "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-ros-resourcecleaner",
