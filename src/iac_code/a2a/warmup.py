@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
 from contextlib import redirect_stdout
 from importlib import import_module
 from pkgutil import walk_packages
+
+logger = logging.getLogger(__name__)
 
 # These are shipped implementation packages, never user skills, hooks or MCP
 # servers. Walking them also covers tools added after the warmup was written.
@@ -66,6 +69,24 @@ def warmup_runtime() -> None:
     # wire for stdio A2A, so startup diagnostics must go to stderr instead.
     with redirect_stdout(sys.stderr):
         _warmup_public_resources()
+        _warmup_wiki()
+
+
+def _warmup_wiki() -> None:
+    """Prime the shared snapshot without running a query or expanding keyword buckets."""
+    from iac_code.services import wiki_auto_search, wiki_index
+    from iac_code.tools.path_safety import get_knowledge_root
+
+    if not wiki_auto_search.enabled():
+        return
+    try:
+        # Only releases have a prebuilt index. Never rebuild a mutable Wiki at startup.
+        index = wiki_index.packaged_index(get_knowledge_root())
+        if index is not None and index.corpus is not None:
+            _ = index.corpus.lines  # cached_property, shared with the first request
+    except Exception as exc:
+        # Optional search data must not prevent the server from accepting requests.
+        logger.warning("A2A Wiki warmup failed error_type=%s", type(exc).__name__)
 
 
 def _warmup_public_resources() -> None:

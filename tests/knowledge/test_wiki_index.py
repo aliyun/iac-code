@@ -1,6 +1,8 @@
 """Offline contracts for the generated Wiki index and source-only excerpts."""
 
+import asyncio
 import json
+import zipfile
 from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
@@ -640,6 +642,31 @@ def test_bundle_is_deterministic_lazy_and_equivalent(packaged_wiki, monkeypatch)
     assert index.subjects == original.subjects
     assert index.common == original.common
     assert reads == [path]
+
+
+@pytest.mark.asyncio
+async def test_a2a_warms_snapshot_once_and_defers_keyword_buckets(packaged_wiki, monkeypatch):
+    from iac_code.a2a import warmup
+
+    root = packaged_wiki
+    wiki_index.build_bundle(root.parent)
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "true")
+    entries = []
+    read = zipfile.ZipFile.read
+
+    def observe(archive, name, *args, **kwargs):
+        entries.append(name)
+        return read(archive, name, *args, **kwargs)
+
+    monkeypatch.setattr(zipfile.ZipFile, "read", observe)
+    await asyncio.to_thread(warmup._warmup_wiki)
+    await asyncio.to_thread(warmup._warmup_wiki)
+    assert entries == ["meta", "corpus"]
+    hits = await search.search(root, ["换颜色"], ToolContext(cwd=str(root)), None)
+    assert hits[0]["path"] == "guide.md"
+    assert len(entries) > 2 and all(name.isdigit() for name in entries[2:])
+    (root / "guide.md").write_text("# Edited", encoding="utf-8")
+    assert not await search.search(root, ["换颜色"], ToolContext(cwd=str(root)), None)
 
 
 def test_bundle_detects_stale_inputs_replaces_previous_and_falls_back(packaged_wiki):
