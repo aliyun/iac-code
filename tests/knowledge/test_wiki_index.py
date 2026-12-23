@@ -2,11 +2,15 @@
 
 import json
 from copy import deepcopy
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 
+from iac_code.services import wiki_auto_search as search
 from iac_code.services import wiki_index
+from iac_code.tools.base import ToolContext
 from scripts import generate_wiki_index as build
 
 
@@ -492,3 +496,103 @@ def test_short_subject_needs_two_independent_aliases_and_long_phrases_are_search
     assert "空间" not in index.subjects
     assert "相册" not in wiki_index._short_subjects({"相册里的相册": 2})
     assert index.matches({"自动整理相片": 1})["guide.md"][2] == {"自动整理相片": 1.5}
+
+
+@pytest.mark.asyncio
+async def test_overlapping_aliases_score_once_and_short_phrases_still_work_alone(tmp_path, monkeypatch):
+    text = "# Guide\nFirst\nSecond"
+    doc = record(text, "文档", "自动调亮", 2)
+    doc["sections"][0]["keywords"].update({"调亮": 1.5, "自动调": 1.5})
+    doc["sections"].append({"line": 3, "keywords": {"调亮": 1.5}})
+    (tmp_path / "guide.md").write_text(text, encoding="utf-8")
+    idx = wiki_index.WikiIndex({"guide.md": doc}, {}, {})
+    monkeypatch.setattr(wiki_index, "load", lambda _: idx)
+    weights = {"自动调亮": 1, "调亮": 0.8, "自动调": 0.8}
+    hits = await search.search(tmp_path, list(weights), ToolContext(cwd=str(tmp_path)), None, weights=weights)
+    assert [(line["number"], line["score"]) for line in hits[0]["lines"]] == [(2, 2), (3, 1.2)]
+    assert not search._containing_terms({"net": 1, "network": 1})["net"]
+
+
+def test_tied_repeated_matches_prefer_the_complete_phrase_over_the_file_name():
+    def candidate(path, scores):
+        return search._Candidate(path, 2, "body", {}, scores, True, None, 0)
+
+    items = [
+        candidate("a.md", {"调亮": 1}),
+        candidate("b.md", {"自动调亮": 1}),
+        candidate("c.md", {"自动调亮": 2}),
+        candidate("d.md", {"调亮": 2}),
+    ]
+    selected = search._select_lines(items, {"调亮": 1, "自动调亮": 1}, True)
+    assert [item.path for item, _ in selected] == ["c.md", "d.md", "b.md", "a.md"]
+
+
+def test_stale_overrides_cannot_retarget_new_content():
+    text = "# Guide\nUse the switch."
+    docs = {"one.md": record(text)}
+    overrides = {"one.md": {"sha256": build.digest(text), "terms": {"2": {"换颜色": 0, "换皮肤": 1.75}}}}
+    build.validate({"one.md": text}, docs, overrides)
+    idx = wiki_index.WikiIndex(docs, {}, overrides)
+    assert idx.matches({"换颜色": 1}) == {}
+    assert idx.matches({"换皮肤": 1})["one.md"][2] == {"换皮肤": 1.75}
+    overrides["one.md"]["sha256"] = "stale"
+    assert not wiki_index.WikiIndex(docs, {}, overrides).matches({"换皮肤": 1})
+    with pytest.raises(ValueError, match="overrides"):
+        build.validate({"one.md": text}, docs, overrides)
+
+
+@pytest.mark.asyncio
+async def test_natural_alias_can_find_a_source_only_rule_but_never_stale_text(monkeypatch, tmp_path):
+    page = tmp_path / "one.md"
+    source = "# Galaxy\nUse the palette."
+    page.write_text(source, encoding="utf-8")
+    idx = wiki_index.WikiIndex({"one.md": record(source)}, {}, {})
+    monkeypatch.setattr(wiki_index, "load", lambda _: idx)
+    context = ToolContext(cwd=str(tmp_path))
+    hits = await search.search(tmp_path, ["换颜色"], context, None, query="银河系可以换颜色吗")
+    assert hits[0]["lines"] == [{"number": 2, "score": 2.3, "text": "Use the palette."}]
+    page.write_text("# Galaxy\nDifferent advice.", encoding="utf-8")
+    assert not await search.search(tmp_path, ["换颜色"], context, None, query="银河系可以换颜色吗")
+    assert await search.search(tmp_path, ["Different"], context, None)
+
+
+@pytest.mark.asyncio
+async def test_permission_denial_does_not_allow_the_index_to_read_pages(monkeypatch, tmp_path):
+    page = tmp_path / "one.md"
+    source = "# Book\nDo not read."
+    page.write_text(source, encoding="utf-8")
+    idx = wiki_index.WikiIndex({"one.md": record(source)}, {}, {})
+    monkeypatch.setattr(wiki_index, "load", lambda _: idx)
+    denied = AsyncMock(return_value=SimpleNamespace(behavior="deny"))
+    monkeypatch.setattr(search.GrepTool, "check_permissions", denied)
+    monkeypatch.setattr(Path, "read_text", lambda *_a, **_kw: pytest.fail("read denied file"))
+    assert not await search.search(tmp_path, ["换颜色"], ToolContext(cwd=str(tmp_path)), None)
+    assert not idx.anchors(tmp_path, {"换颜色": 1}, lambda _: False)
+
+
+@pytest.mark.asyncio
+async def test_only_best_matching_line_receives_weight_and_short_rule_is_whole(monkeypatch, tmp_path):
+    rule = "青空的换颜色功能。" + "说明文字" * 26 + "需先重启。"
+    source = f"# 青空\n{rule}\n换颜色"
+    doc = record(source, "青空", "换颜色")
+    doc["sections"].append({"line": 3, "keywords": {"换颜色": 1.1}})
+    (tmp_path / "book.md").write_text(source, encoding="utf-8")
+    idx = wiki_index.WikiIndex({"book.md": doc}, {}, {})
+    monkeypatch.setattr(wiki_index, "load", lambda _: idx)
+    hits = await search.search(
+        tmp_path, ["青空", "换颜色"], ToolContext(cwd=str(tmp_path)), None, query="青空怎么换颜色"
+    )
+    lines = {item["number"]: item for item in hits[0]["lines"]}
+    assert lines[2]["score"] > 2 and lines[3]["score"] <= 1
+    assert lines[2]["text"].replace("**", "") == rule
+
+
+def test_fenced_examples_are_excluded_and_expansion_is_bounded():
+    source = "# Demo\nRule"
+    docs = {f"{i}.md": record(source, f"Ab{i}") for i in range(100)}
+    index = wiki_index.WikiIndex(docs, {}, {})
+    query = " ".join(f"Ab{i}" for i in range(100))
+    local = search._query_terms(index, {"Demo": 1}, query)
+    assert len(local) == 1 + search.MAX_KEYWORDS
+    assert wiki_index.question_text("Example\n\x60\x60\x60yaml\n" + query) == "Example\n"
+    assert not index.phrases("brAb23")

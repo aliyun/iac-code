@@ -7,6 +7,8 @@ description: Einmalige Prompts aus Argumenten oder stdin ausführen.
 
 Headless führt einen Prompt aus und beendet sich anschließend. Verwenden Sie es für wiederholbare Aufgaben, Skripte und CI.
 
+Standardmäßig durchsucht `--prompt` das mitgelieferte Wiki. Dabei kann eine zusätzliche Modellanfrage zur Ermittlung von Schlüsselwörtern anfallen. Passende Textstellen werden in den Kontext des Agenten aufgenommen. Mit `IAC_CODE_WIKI_AUTO_SEARCH=false` deaktivieren Sie die automatische Suche.
+
 Verwenden Sie `--prompt`, um den Prompt direkt zu übergeben:
 
 ```bash

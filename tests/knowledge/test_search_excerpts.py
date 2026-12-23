@@ -21,6 +21,67 @@ def test_weighted_groups_merge_variants_without_summing_and_filter_whole_blackli
     assert weights == {"频谱型 k": 0.7, "CPU 积分": 0.8, "ALIYUN::ECS::Instance": 0.9}
 
 
+def test_multi_resource_filter_frees_keyword_slots_before_ranking():
+    identifiers = ["ALIYUN::Test::One", "DATASOURCE::Test::Two"]
+    common = ["ROS 模板", "FN::GetAtt", "Ref", "NoEcho", "AssociationProperty", "Properties", "AllowedValues"]
+    details = ["Fn::Select", "AssociationPropertyMetadata", "One.NoEcho", "CacheSize", "VPC", "InstanceIds"]
+    terms = common + identifiers + details + ["extra"]
+    assert list(parse_keyword_weights(json.dumps({"keywords": terms}))) == identifiers + details + ["extra"]
+
+
+def test_ros_syntax_is_searchable_when_it_is_the_topic():
+    terms = ["Fn::GetAtt", "NoEcho", "AssociationProperty"]
+    assert list(parse_keyword_weights(json.dumps({"keywords": terms}))) == terms
+    query = terms + ["ALIYUN::Test::One", "aliyun::test::one", {"text": "ALIYUN::Test::Two", "relevance": 0}]
+    assert list(parse_keyword_weights(json.dumps({"keywords": query}))) == terms + ["ALIYUN::Test::One"]
+
+
+def test_resource_and_specific_field_filter_broad_terms_without_changing_relevance():
+    terms = ["ROS", "Outputs", "ALIYUN::Test::One", {"text": "CacheSize", "relevance": 0.7}]
+    assert parse_keyword_weights(json.dumps({"keywords": terms})) == {"ALIYUN::Test::One": 0.5, "CacheSize": 0.7}
+
+
+@pytest.mark.asyncio
+async def test_ros_identifier_shapes_use_the_original_weights(tmp_path):
+    kind = "ALIYUN::Test::Widget"
+    (tmp_path / "examples.md").write_text(f"Example {kind} {kind}\n" * 2, encoding="utf-8")
+    (tmp_path / "guide.md").write_text(
+        f"- `{kind}` documented behavior\n`CacheSize` field\nOther CacheSize use\n", encoding="utf-8"
+    )
+    weights = {kind: 0.9, "CacheSize": 0.7}
+    hits = await search(tmp_path, list(weights), ToolContext(cwd=str(tmp_path)), None, weights=weights)
+    by_file = {hit["path"]: [line["score"] for line in hit["lines"]] for hit in hits}
+    assert by_file == {"guide.md": [0.9, 0.7, 0.7], "examples.md": [0.9, 0.9]}
+    assert weights == {kind: 0.9, "CacheSize": 0.7}
+
+
+@pytest.mark.asyncio
+async def test_directory_names_do_not_change_field_scores(tmp_path):
+    products = tmp_path / "clouds" / "aliyun" / "products"
+    for name in ("another", "target"):
+        (products / name).mkdir(parents=True)
+        (products / name / "guide.md").write_text("`SharedField` documented behavior\n", encoding="utf-8")
+    kind = "ALIYUN::Target::Widget"
+    (products / "another" / "related.md").write_text(f"{kind}.RelatedField\n", encoding="utf-8")
+    hits = await search(tmp_path, [kind, "SharedField", "RelatedField"], ToolContext(cwd=str(tmp_path)), None)
+    prefix = "clouds/aliyun/products/"
+    assert {hit["path"].removeprefix(prefix): hit["lines"][0]["score"] for hit in hits} == {
+        "another/guide.md": 0.5,
+        "target/guide.md": 0.5,
+        "another/related.md": 1.0,
+    }
+
+
+@pytest.mark.asyncio
+async def test_ordinary_weights_do_not_depend_on_keyword_order(tmp_path):
+    kind = "ALIYUN::Test::Widget"
+    (tmp_path / "facts.md").write_text(f"`{kind}`\nOther {kind} CacheSize\n`CacheSize` alpha beta\n", encoding="utf-8")
+    weights = {kind: 0.8, "CacheSize": 0.7, "alpha": 0.5, "beta": 0.4}
+    for terms in (list(weights), list(reversed(weights))):
+        hits = await search(tmp_path, terms, ToolContext(cwd=str(tmp_path)), None, weights=weights)
+        assert [line["score"] for line in hits[0]["lines"]] == [0.8, 1.5, 1.6]
+
+
 @pytest.mark.parametrize("weight", [-0.1, 1.1, True, None, "0.7", float("inf"), float("nan")])
 def test_invalid_relevance_is_rejected(weight):
     with pytest.raises(ValueError):

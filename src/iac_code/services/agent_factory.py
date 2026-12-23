@@ -525,6 +525,7 @@ def _create_runtime_tools(
             cwd=cwd,
             permission_context=permission_context,
             auto_trigger_skills=command_registry.get_model_invocable_skills(),
+            wiki_auto_search_default=options.source == "headless",
             memory_recall_service=memory_recall_service,
             system_prompt_refresher=build_agent_system_prompt,
             prompt_time=prompt_time,

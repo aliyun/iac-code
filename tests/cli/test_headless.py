@@ -226,6 +226,26 @@ async def test_headless_closes_agent_runtime_after_run(monkeypatch):
     runtime.aclose.assert_awaited_once()
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("flag", "expected"), [(None, True), ("true", True), ("false", False), ("0", False)])
+async def test_headless_wiki_default_is_local_to_the_runner(monkeypatch, tmp_path, flag, expected):
+    from iac_code.services.wiki_auto_search import enabled
+
+    monkeypatch.chdir(tmp_path)
+    if flag is None:
+        monkeypatch.delenv("IAC_CODE_WIKI_AUTO_SEARCH", raising=False)
+    else:
+        monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", flag)
+
+    runner = _make_runner()
+    loop = runner._create_agent_loop()
+    try:
+        assert (loop._wiki_search is not None) is expected
+        assert enabled() is (flag == "true")
+    finally:
+        await runner._runtime.aclose()
+
+
 def test_headless_explicit_resume_restores_backup_only_session(monkeypatch, tmp_path):
     config_dir = tmp_path / "config"
     backup_root = tmp_path / "backup"

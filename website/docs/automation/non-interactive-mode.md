@@ -7,6 +7,8 @@ description: Run one-shot prompts from arguments or stdin.
 
 Headless mode runs one prompt and exits. Use it for repeatable tasks, scripts, and CI jobs.
 
+By default, `--prompt` searches the bundled Wiki. It can make an extra model request to extract keywords and include matching excerpts in the agent’s context. Set `IAC_CODE_WIKI_AUTO_SEARCH=false` to disable automatic search.
+
 Use `--prompt` to pass the prompt directly:
 
 ```bash

@@ -26,6 +26,7 @@ from typing import Any
 from iac_code.agent.message import Message, TextBlock, ToolResultBlock
 from iac_code.providers.base import Message as ProviderMessage
 from iac_code.providers.request_policy import ProviderRequestPolicy, bool_or_none
+from iac_code.services import wiki_index
 from iac_code.services.first_token_timing import auxiliary_model_timing, timing_phase
 from iac_code.services.token_counter import TokenCounter
 from iac_code.tools.base import ToolContext
@@ -44,13 +45,26 @@ METADATA_KEY = "wiki_auto_search"
 SCHEMA_VERSION = 1
 EXTRACTOR_VERSION = 4
 KEYWORD_BLACKLIST = frozenset({"阿里云", "alibaba cloud", "aliyun"})
+# Keep syntax searchable when the user is asking about the language itself.
+_ROS_TEMPLATE_TERMS = frozenset(
+    """
+    ROS ROS模板 ROS模板生成 模板 Ref Fn::GetAtt Fn::Equals
+    Parameters Properties Resources Outputs Conditions Condition DependsOn
+    Type Description Label Default AllowedValues NoEcho AssociationProperty Value
+    String Json Number
+    """.casefold().split()
+)
+MAX_KEYWORDS = 24
 MAX_LINES = 10
 _CJK = r"\u3400-\u9fff"
 PROMPT = (
     "Wiki keyword extraction for a Simplified Chinese technical Wiki. Output only JSON: "
-    '{"keywords":[{"text":"lookup key","relevance":0.8}]}, with 0 to 8 independent keys. '
-    "Each relevance is independently between 0 and 1; they do not sum to 1. Give specific IaC resources, "
-    "APIs, parameters and specifications closely related to the current question higher relevance than broad context.\n"
+    '{"keywords":[{"text":"lookup key","relevance":0.8}]}, '
+    f"with 0 to {MAX_KEYWORDS} independent keys. "
+    "Each relevance is independently between 0 and 1. Use only as many keys as needed. Cover distinct user "
+    "goals, product names and constraints before technical identifiers. Prefer the user's own phrases and "
+    "short Chinese terms people would use to describe the task. Separate the subject from the requested action. "
+    "Do not let generic syntax, pasted references or examples crowd out other parts of a multi-topic request.\n"
     'Return {"keywords":[]} when the current request needs no new technical facts (thanks, reformatting or '
     "translating existing text). Recent inputs only resolve references in a new question.\n"
     "Translate descriptive concepts from any language into short standard Chinese terms. Extract bare "
@@ -82,8 +96,11 @@ def local_ui_auto_search():
         _LOCAL_UI_SEARCH.reset(token)
 
 
-def enabled() -> bool:
-    return _LOCAL_UI_SEARCH.get() or bool_or_none(os.environ.get("IAC_CODE_WIKI_AUTO_SEARCH")) is True
+def enabled(*, default: bool = False) -> bool:
+    if _LOCAL_UI_SEARCH.get():
+        return True
+    configured = bool_or_none(os.environ.get("IAC_CODE_WIKI_AUTO_SEARCH"))
+    return default if configured is None else configured
 
 
 @asynccontextmanager
@@ -127,8 +144,7 @@ def question_answer_text(message: Message, history: list[Message]) -> str:
 
 
 def _keyword_key(term: str) -> str:
-    term = re.sub(r"\s+", " ", term.strip()).casefold()
-    return re.sub(rf"(?<=[{_CJK}]) +(?=[A-Za-z0-9])|(?<=[A-Za-z0-9]) +(?=[{_CJK}])", "", term)
+    return wiki_index.normalize(term)
 
 
 def _portable_literal(term: str) -> str:
@@ -152,6 +168,7 @@ def corpus_fingerprint(root: Path) -> str:
         if not path.is_symlink() and path.resolve().is_relative_to(root.resolve()):
             stat = path.stat()
             digest.update(f"{path.relative_to(root)}:{stat.st_size}:{stat.st_mtime_ns}".encode())
+    digest.update(str(wiki_index.signature(root)).encode())
     return digest.hexdigest()
 
 
@@ -161,11 +178,12 @@ def parse_keyword_weights(text: str) -> dict[str, float]:
         text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
     payload = json.loads(text)
     terms = payload.get("keywords") if isinstance(payload, dict) else None
-    return _group_keywords(terms)
+    # Tolerate excess model output without relaxing the upstream handoff contract.
+    return _group_keywords(terms, allow_overflow=True)
 
 
-def _group_keywords(terms: Any) -> dict[str, float]:
-    if not isinstance(terms, list) or len(terms) > 8:
+def _group_keywords(terms: Any, *, allow_overflow: bool = False) -> dict[str, float]:
+    if not isinstance(terms, list) or (not allow_overflow and len(terms) > MAX_KEYWORDS):
         raise ValueError("invalid Wiki keywords")
     grouped: dict[str, tuple[str, float]] = {}
     for item in terms:
@@ -189,6 +207,13 @@ def _group_keywords(terms: Any) -> dict[str, float]:
             continue
         original, prior = grouped.get(key, (term, 0.0))
         grouped[key] = (original, max(prior, float(weight)))
+    # Filter after validation and deduplication, before filling the keyword budget.
+    specific = grouped.keys() - _ROS_TEMPLATE_TERMS
+    if len(specific) > 1 and len(grouped) >= 4:
+        grouped = {key: item for key, item in grouped.items() if key not in _ROS_TEMPLATE_TERMS}
+    if len(grouped) > MAX_KEYWORDS:
+        # Rank distinct terms only. Stable sorting preserves the first occurrence on ties.
+        return dict(sorted(grouped.values(), key=lambda item: item[1], reverse=True)[:MAX_KEYWORDS])
     return dict(grouped.values())
 
 
@@ -241,6 +266,9 @@ def _excerpt(text: str, patterns: dict[str, Any]) -> str:
         return ""
     padding = max(12, min(70, (320 - sum(end - start for start, end in spans)) // (2 * len(spans))))
     windows = _merge_spans([(max(0, start - padding), min(len(text), end + padding)) for start, end in spans])
+    # Short rules often put the recommendation after a link or an example.
+    if len(text) <= 220:
+        windows = [(0, len(text))]
     parts = []
     for start, end in windows:
         part = text[start:end]
@@ -253,19 +281,8 @@ def _excerpt(text: str, patterns: dict[str, Any]) -> str:
     return ("…" if windows[0][0] else "") + "…".join(parts) + ("…" if windows[-1][1] < len(text) else "")
 
 
-async def search(
-    root: Path,
-    keywords: list[str],
-    context: ToolContext,
-    permission: Any,
-    *,
-    weights: dict[str, float] | None = None,
-) -> list[dict[str, Any]]:
-    """Reuse grep's path checks, subprocess backend and Windows/Python fallback."""
-    weights = _group_keywords([{"text": term, "relevance": (weights or {}).get(term, 0.5)} for term in keywords])
-    if not weights:
-        return []
-    patterns = {term: re.compile(_literal(term), re.I) for term in weights}
+async def _wiki_lines(root: Path, pattern: str, context: ToolContext, permission: Any) -> list[tuple[str, int, str]]:
+    """Read bounded Wiki candidates through the permission-checked grep backend."""
     tool = GrepTool()
     arguments = {
         "path": str(root),
@@ -274,12 +291,12 @@ async def search(
         "case_insensitive": True,
         # Candidate lines use portable literals; enforce identifier boundaries below.
         # Rust rg regex does not support lookbehind, unlike Python's re fallback.
-        "pattern": "|".join([*(_portable_literal(term) for term in weights), "^# "]),
+        "pattern": pattern,
         "max_results": 2000,
     }
     permission = permission or ToolPermissionContext(cwd=context.cwd)
     if (await tool.check_permissions(arguments, permission)).behavior != "allow":
-        return []
+        raise PermissionError("Wiki read denied")
     # This is an internal ranked search, not model-visible output. Consume the
     # pages up to the existing candidate limit so later documents still compete.
     candidate_lines: list[str] = []
@@ -294,9 +311,7 @@ async def search(
             break
         remaining -= page["count"]
         arguments["cursor"] = page["next_cursor"]
-    hits: dict[str, dict[str, Any]] = {}
-    titles: dict[str, str] = {}
-    headings: set[tuple[str, int]] = set()
+    rows = []
     for line in candidate_lines:
         match = re.match(r"^(.+?\.md):(\d+):(.*)$", line)
         if not match:
@@ -306,36 +321,222 @@ async def search(
             continue
         relative = path.relative_to(root.resolve()).as_posix()
         number, value = int(match[2]), match[3]
-        if value.startswith("# "):
-            titles.setdefault(relative, value[2:].strip()[:160])
-            headings.add((relative, number))
-        matched = [term for term, pattern in patterns.items() if pattern.search(value)]
-        if not matched:
-            continue
-        hit = hits.setdefault(relative, {"path": relative, "matched_terms": [], "hit_lines": [], "lines": []})
-        hit["matched_terms"] = list(dict.fromkeys(hit["matched_terms"] + matched))
-        hit["hit_lines"].append(number)
-        hit["lines"].append(
-            {
-                "number": number,
-                "score": round(sum(weights[term] for term in matched), 6),
-                "text": _excerpt(value, {term: patterns[term] for term in matched}),
-            }
-        )
-    for relative, hit in hits.items():
-        hit["title"] = titles.get(relative, Path(relative).stem)
+        rows.append((relative, number, value))
+    return rows
 
-    best = sorted(
-        (
-            (line["score"], path, line["number"], (path, line["number"]) in headings)
-            for path, hit in hits.items()
-            for line in hit["lines"]
-        ),
-        key=lambda row: (-row[0], row[3], row[1], row[2]),
-    )[:MAX_LINES]
-    selected = {(path, number) for _, path, number, _ in best}
-    for path, hit in hits.items():
-        hit["lines"] = [line for line in hit["lines"] if (path, line["number"]) in selected]
+
+def _allowed(path: Path, permission: Any) -> bool:
+    if not isinstance(permission, ToolPermissionContext):
+        return True
+    return (
+        check_read_path(
+            str(path),
+            cwd=permission.cwd,
+            additional_directories=permission.additional_directories,
+            trusted_read_directories=permission.trusted_read_directories,
+            relative_read_directories=permission.relative_read_directories,
+            strict_read_directories=permission.strict_read_directories,
+            read_path_violation_behavior=permission.read_path_violation_behavior,
+        ).behavior
+        == "allow"
+    )
+
+
+def _query_terms(index: wiki_index.WikiIndex, weights: dict[str, float], query: str) -> dict[str, float]:
+    """Merge local phrase matches before spending the bounded search budget."""
+    known = {_keyword_key(t) for t in weights}
+    phrases = index.phrases(query) - KEYWORD_BLACKLIST - _ROS_TEMPLATE_TERMS
+    # Include documented subjects and nouns even when the extractor omitted
+    # them. Discard generic substrings and field fragments from examples.
+    native = {
+        t
+        for t in phrases
+        if any(t in k for k in known)
+        or (t in index.subjects and re.fullmatch("[a-z0-9]{3,8}", t))
+        or re.fullmatch("[一-鿿]{3,}", t)
+    }
+    # A compound query may share a shorter noun with the index. Keep it only
+    # when it also occurs in the question, never expand generated guesses.
+    for key in sorted(known):
+        for span in re.findall(r"[一-鿿]{3,}", key):
+            for length in (2, 3, 4):
+                for part in (span[:length], span[-length:]):
+                    if part in query and len(index.postings.get(part, ())) >= 2:
+                        native.add(part)
+    scored = {term: v * index.common.get(_keyword_key(term), 1) for term, v in weights.items()}
+    normalized = wiki_index.normalize(query)
+    for t in sorted(native - known, key=lambda t: (t not in index.subjects, normalized.find(t), -len(t), t)):
+        if len(scored) >= len(weights) + MAX_KEYWORDS:
+            break
+        if t in KEYWORD_BLACKLIST or t in _ROS_TEMPLATE_TERMS:
+            continue
+        if t.isascii() and (t not in index.subjects or any(t in p.split("::") for p in _ROS_TEMPLATE_TERMS)):
+            continue
+        if t not in index.subjects and any(t in k for k in phrases if k != t):
+            continue
+        # A documented phrase completing a shorter keyword is stronger than
+        # a prefix/suffix guessed from it. Keep fragments as fallback only.
+        if t not in phrases or any(t in k for k in known):
+            relevance = 0.35
+        elif any(k in t for k in known):
+            relevance = 1.0
+        else:
+            relevance = 0.65
+        scored[t] = relevance * index.common.get(t, 1)
+    return scored
+
+
+@dataclass
+class _Candidate:
+    path: str
+    number: int
+    text: str
+    matches: dict[str, re.Pattern[str]]
+    scores: dict[str, float]
+    anchored: bool
+    subject: str | None
+    context_score: float
+
+
+def _containing_terms(terms: dict[str, float]) -> dict[str, set[str]]:
+    """Find longer phrases once per query. A fragment can still match a different line on its own."""
+    keys = {term: _keyword_key(term) for term in terms}
+    return {
+        term: {other for other, phrase in keys.items() if len(phrase) > len(key) and wiki_index.contains(phrase, key)}
+        for term, key in keys.items()
+    }
+
+
+def _select_lines(candidates: list[_Candidate], local: dict[str, float], indexed: bool):
+    """Reward new evidence once. Long lists of tangential matches have diminishing weight."""
+    paired_topics: set[str] = set()
+    covered: set[str] = set()
+    lengths = {t: len(_keyword_key(t)) for t in local}
+
+    def rank(item: _Candidate):
+        values = sorted((local[t] * 0.45 if t in covered else s for t, s in item.scores.items()), reverse=True)
+        value = sum(values[:2]) + sum(values[2:]) * (0.25 if indexed else 1)
+        if item.subject not in paired_topics:
+            value += item.context_score
+        if item.text.lstrip("- ").startswith("[") and "](knowledge://" in item.text:
+            value *= 0.3
+        # Repeated matches can tie after the first boost. Prefer the fuller expression
+        # over its fragment before falling back to alphabetical order.
+        longest = max((lengths[t] for t in item.scores), default=0) if item.anchored else 0
+        return (-round(value, 6), item.text.startswith("# "), not item.anchored, -longest, item.path, item.number)
+
+    for _ in range(min(MAX_LINES, len(candidates))):
+        best = min(candidates, key=rank)
+        yield best, -rank(best)[0]
+        candidates.remove(best)
+        if best.subject:
+            paired_topics.add(best.subject)
+        if indexed:
+            covered.update(best.scores)
+
+
+async def search(
+    root: Path,
+    keywords: list[str],
+    context: ToolContext,
+    permission: Any,
+    *,
+    weights: dict[str, float] | None = None,
+    query: str = "",
+) -> list[dict[str, Any]]:
+    """Rank literal and indexed candidates, returning only permission-checked Markdown."""
+    weights = _group_keywords([{"text": term, "relevance": (weights or {}).get(term, 0.5)} for term in keywords])
+    if not weights or not _allowed(root, permission):
+        return []
+    index = wiki_index.load(root)
+    question = wiki_index.question_text(query)
+    local = _query_terms(index, weights, question) if index else weights
+    containing = _containing_terms(local)
+    clauses = [wiki_index.normalize(c) for c in re.split(r"[；;。\n]", question) if c.strip()]
+    locations = {t: {i for i, c in enumerate(clauses) if wiki_index.contains(c, _keyword_key(t))} for t in local}
+    patterns = {term: re.compile(_literal(term), re.I) for term in weights}
+    pattern = "|".join([*(_portable_literal(term) for term in weights), "^# "])
+    try:
+        rows = await _wiki_lines(root, pattern, context, permission)
+    except PermissionError:
+        return []
+    bodies = {(path, n): value for path, n, value in rows}
+    titles = {path: value[2:].strip()[:160] for path, _, value in rows if value.startswith("# ")}
+    pages = index.anchors(root, local, lambda p: _allowed(p, permission)) if index else {}
+    headings: dict[tuple[str, int], str] = {}
+    for path, (entries, source) in pages.items():
+        title = ""
+        titles[path] = source[0].removeprefix("# ")[:160]
+        for n, value in enumerate(source, 1):
+            if value.startswith("#"):
+                title = value
+            if n in entries or (path, n) in bodies:
+                headings[path, n] = title
+                bodies[path, n] = value
+
+    hits: dict[str, dict[str, Any]] = {}
+    candidates = []
+    for (path, n), text in bodies.items():
+        matches = {t: rx for t, rx in patterns.items() if rx.search(text)}
+        entries = pages[path][0] if path in pages else {}
+        section = entries.get(n, {})
+        # Raw aliases alone do not justify injecting an index of unrelated links.
+        if not matches and (not section or re.fullmatch(r"-?\s*\[.+?\]\(knowledge://[^)]+\)", text.strip())):
+            continue
+        topic = entries.get(0, {})
+        terms = set(matches) | set(section)
+        if path in pages:
+            terms.update(t for t, rx in patterns.items() if rx.search(headings.get((path, n), "")))
+        # A document subject supplies context once. A more specific anchor wins
+        # over its document when the same phrase occurs in both.
+        scores = {t: local[t] * section.get(t, 1) for t in terms}
+        paired_subject = None
+        context_score = 0.0
+        subject = max(topic, key=lambda t: local[t] * topic[t], default=None)
+        if subject:
+            scores[subject] = max(scores.get(subject, 0), local[subject] * topic[subject])
+        # Keep the longest matched expression per concept, including heading and metadata hits.
+        # Leave literal matches intact for highlighting the original source.
+        scores = {t: score for t, score in scores.items() if containing[t].isdisjoint(scores)}
+        if subject and subject in scores:
+            # Prefer a topic and an intent expressed together in the same request.
+            evidence = wiki_index.normalize(text)
+            paired = {
+                u
+                for u in section
+                if u in scores
+                and u != subject
+                and locations[subject] & locations[u]
+                and _keyword_key(u) not in _keyword_key(subject)
+                and _keyword_key(subject) not in _keyword_key(u)
+                and wiki_index.contains(evidence, _keyword_key(u))
+            }
+            if paired:
+                focus = max(paired, key=lambda t: (scores[t], t))
+                # Explicit evidence for both phrases is stronger than a loose topical match.
+                paired_subject = subject
+                direct = wiki_index.contains(evidence, _keyword_key(subject))
+                titled = wiki_index.contains(wiki_index.normalize(titles.get(path, "")), _keyword_key(subject))
+                context_score = (scores[subject] + scores[focus]) * (1.5 if direct and titled else 0.75)
+        hit = hits.setdefault(
+            path,
+            {
+                "path": path,
+                "title": titles.get(path, Path(path).stem),
+                "matched_terms": [],
+                "hit_lines": [],
+                "lines": [],
+            },
+        )
+        hit["hit_lines"].append(n)
+        hit["matched_terms"] = list(dict.fromkeys(hit["matched_terms"] + sorted(scores)))
+        candidates.append(_Candidate(path, n, text, matches, scores, bool(section), paired_subject, context_score))
+
+    for line, score in _select_lines(candidates, local, index is not None):
+        excerpt = _excerpt(line.text, line.matches) if line.matches else line.text[:360]
+        hits[line.path]["lines"].append({"number": line.number, "score": score, "text": excerpt})
+    for hit in hits.values():
+        hit["lines"].sort(key=lambda line: line["number"])
     return sorted(
         (hit for hit in hits.values() if hit["lines"]),
         key=lambda hit: (-max(line["score"] for line in hit["lines"]), hit["path"]),
@@ -761,8 +962,8 @@ class WikiAutoSearch:
                     raise
                 except Exception:
                     fallback = True
-                    fallback_terms = list(dict.fromkeys(re.findall(r"[A-Za-z][A-Za-z0-9_.:-]{2,80}", query)))[:8]
-                    weights = _group_keywords(fallback_terms)
+                    fallback_terms = re.findall(r"[A-Za-z][A-Za-z0-9_.:-]{2,80}", query)
+                    weights = _group_keywords(list(dict.fromkeys(fallback_terms)), allow_overflow=True)
                     terms = list(weights)
             snapshot.update(
                 keywords=terms,
@@ -775,7 +976,7 @@ class WikiAutoSearch:
             else:
                 work.emit("searching")
                 with timing_phase("wiki_search"):
-                    hits = await search(self.root, terms, context, permission, weights=weights)
+                    hits = await search(self.root, terms, context, permission, weights=weights, query=query)
                 snapshot.update(hits=hits, status=("fallback_ready" if fallback else "ready") if hits else "no_matches")
         except asyncio.CancelledError:
             snapshot.update(status="canceled", hits=[])
@@ -797,29 +998,14 @@ def reference(snapshot: dict[str, Any], root: Path, *, counter: Any, max_tokens:
     keywords, hits = snapshot.get("keywords"), snapshot.get("hits")
     if (
         not isinstance(keywords, list)
-        or len(keywords) > 8
+        or len(keywords) > MAX_KEYWORDS
         or not all(isinstance(term, str) and len(term) <= 100 for term in keywords)
     ):
         return ""
     if not isinstance(hits, list):
         return ""
 
-    def allowed(path):
-        return (
-            not isinstance(permission, ToolPermissionContext)
-            or check_read_path(
-                str(path),
-                cwd=permission.cwd,
-                additional_directories=permission.additional_directories,
-                trusted_read_directories=permission.trusted_read_directories,
-                relative_read_directories=permission.relative_read_directories,
-                strict_read_directories=permission.strict_read_directories,
-                read_path_violation_behavior=permission.read_path_violation_behavior,
-            ).behavior
-            == "allow"
-        )
-
-    if not allowed(root):
+    if not _allowed(root, permission):
         return ""
     sources, candidates = {}, []
     for hit in hits[:MAX_LINES]:
@@ -831,7 +1017,7 @@ def reference(snapshot: dict[str, Any], root: Path, *, counter: Any, max_tokens:
             continue
         try:
             path = (root / hit["path"]).resolve()
-            if not path.is_relative_to(root.resolve()) or not path.is_file() or not allowed(path):
+            if not path.is_relative_to(root.resolve()) or not path.is_file() or not _allowed(path, permission):
                 continue
         except (OSError, ValueError, RuntimeError):
             continue

@@ -363,6 +363,7 @@ class AgentLoop:
         telemetry_attributes: dict[str, Any] | None = None,
         wiki_search_context: dict[str, Any] | None = None,
         prompt_time: Any = None,
+        wiki_auto_search_default: bool = False,
     ) -> None:
         self._provider_manager = provider_manager
         self.system_prompt = system_prompt
@@ -399,7 +400,9 @@ class AgentLoop:
 
         self._wiki_context = dict(wiki_search_context or {})
         self._wiki_search: WikiAutoSearch | None = None
-        if enabled() and (not pipeline_mode or self._wiki_context.get("enabled") is True):
+        if enabled(default=wiki_auto_search_default) and (
+            not pipeline_mode or self._wiki_context.get("enabled") is True
+        ):
             wiki_storage_root = getattr(session_storage, "_projects_dir", None)
             if wiki_storage_root is None:
                 wiki_storage_root = getattr(session_storage, "_sidecar_dir", None)

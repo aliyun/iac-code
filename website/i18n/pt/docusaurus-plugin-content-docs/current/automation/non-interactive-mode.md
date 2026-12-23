@@ -7,6 +7,8 @@ description: Executar prompts únicos a partir de argumentos ou stdin.
 
 O modo headless executa um prompt e encerra. Use-o para tarefas repetíveis, scripts e CI.
 
+Por padrão, `--prompt` pesquisa na wiki integrada. A pesquisa pode fazer uma solicitação adicional ao modelo para extrair palavras-chave e incluir os trechos relevantes no contexto do agente. Para desativar a pesquisa automática, defina `IAC_CODE_WIKI_AUTO_SEARCH=false`.
+
 Use `--prompt` para passar o prompt diretamente:
 
 ```bash

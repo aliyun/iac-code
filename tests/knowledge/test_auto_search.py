@@ -40,12 +40,17 @@ def test_keywords_do_not_require_padding(text, expected):
         '{"keywords":"B70"}',
         '{"keywords":[""]}',
         '{"keywords":[1]}',
-        json.dumps({"keywords": [str(i) for i in range(9)]}),
+        json.dumps({"keywords": ["valid"] * 8 + [{"text": "bad", "relevance": 2}]}),
     ],
 )
 def test_invalid_keywords_are_not_silently_accepted(text):
     with pytest.raises(ValueError):
         parse_keywords(text)
+
+
+def test_overflow_keeps_first_24_legacy_keywords_on_equal_scores():
+    terms = [f"term{i}" for i in range(26)]
+    assert parse_keywords(json.dumps({"keywords": terms})) == terms[:24]
 
 
 @pytest.mark.asyncio
@@ -121,6 +126,55 @@ async def test_local_ui_wiki_scope_is_nested_task_local_and_restored_after_failu
         with pytest.raises(RuntimeError, match="test failure"):
             await task
     assert enabled() is False
+
+
+@pytest.mark.asyncio
+async def test_overflow_ranks_distinct_keywords_before_search_without_falling_back(tmp_path):
+    (tmp_path / "facts.md").write_text("lateWinner\nterm23\nfallback\n", encoding="utf-8")
+    terms = [
+        {"text": "aliyun", "relevance": 1},
+        {"text": "unused", "relevance": 0},
+        {"text": "CPU 积分", "relevance": 0.1},
+        *[{"text": f"term{i}", "relevance": 0.5} for i in range(24)],
+        {"text": "cpu积分", "relevance": 0.8},
+        {"text": "lateWinner", "relevance": 1},
+    ]
+    extractor = Extractor(json.dumps({"keywords": terms}))
+    work = WikiAutoSearch(extractor, root=tmp_path).start(
+        Message(role="user", content="fallback"),
+        scope_id="overflow",
+        serial=True,
+        context=ToolContext(cwd=str(tmp_path)),
+        permission=None,
+        recent=[],
+        persist=lambda _: None,
+        record_usage=lambda *args: None,
+    )
+    await work.task
+    assert extractor.calls == 1
+    assert work.snapshot["status"] == "ready"
+    assert work.snapshot["keywords"] == ["lateWinner", "CPU 积分", *[f"term{i}" for i in range(22)]]
+    assert work.snapshot["keyword_weights"]["CPU 积分"] == 0.8
+    assert work.snapshot["hits"][0]["hit_lines"] == [1]
+
+
+@pytest.mark.asyncio
+async def test_fallback_fills_slots_after_filtering_ros_template_terms(tmp_path):
+    (tmp_path / "facts.md").write_text("CacheSize\n", encoding="utf-8")
+    query = "ROS Parameters Fn::GetAtt NoEcho Outputs Properties Type AssociationProperty ALIYUN::Test::One CacheSize"
+    work = WikiAutoSearch(Extractor("invalid json"), root=tmp_path).start(
+        Message(role="user", content=query),
+        scope_id="fallback",
+        serial=True,
+        context=ToolContext(cwd=str(tmp_path)),
+        permission=None,
+        recent=[],
+        persist=lambda _: None,
+        record_usage=lambda *args: None,
+    )
+    await work.task
+    assert work.snapshot["status"] == "fallback_ready"
+    assert work.snapshot["keywords"] == ["ALIYUN::Test::One", "CacheSize"]
 
 
 @pytest.mark.asyncio
