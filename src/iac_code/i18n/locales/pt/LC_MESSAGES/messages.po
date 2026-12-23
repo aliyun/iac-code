@@ -8318,6 +8318,15 @@ msgstr ""
 "params.TemplateURL, por exemplo um caminho de arquivo local ou uma URL "
 "OSS/HTTP."
 
+#: src/iac_code/tools/cloud/aliyun/hooks/redis_price.py
+msgid ""
+"R-kvstore DescribePrice defaults to PostPaid. For a subscription, set "
+"ChargeType=PrePaid and keep Period. For pay-as-you-go, omit Period."
+msgstr ""
+"O padrão de R-kvstore DescribePrice é PostPaid. Para assinatura, defina "
+"ChargeType=PrePaid e mantenha Period. Para pagamento por uso, omita "
+"Period."
+
 #: src/iac_code/tools/cloud/aliyun/hooks/ros_validate.py
 msgid "The local ROS template file cannot be read."
 msgstr "O arquivo de modelo ROS local não pode ser lido."

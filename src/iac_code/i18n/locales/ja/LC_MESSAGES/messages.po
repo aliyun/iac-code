@@ -7885,6 +7885,14 @@ msgstr ""
 "を渡す必要があります。テンプレートをファイルに保存し、ローカルファイルパスまたは OSS/HTTP URL などを "
 "params.TemplateURL として渡してください。"
 
+#: src/iac_code/tools/cloud/aliyun/hooks/redis_price.py
+msgid ""
+"R-kvstore DescribePrice defaults to PostPaid. For a subscription, set "
+"ChargeType=PrePaid and keep Period. For pay-as-you-go, omit Period."
+msgstr ""
+"R-kvstore DescribePrice のデフォルトは PostPaid です。サブスクリプションの場合は "
+"ChargeType=PrePaid を指定し、Period を維持してください。従量課金の場合は Period を省略してください。"
+
 #: src/iac_code/tools/cloud/aliyun/hooks/ros_validate.py
 msgid "The local ROS template file cannot be read."
 msgstr "ローカルROSテンプレートファイルは読みません。"
