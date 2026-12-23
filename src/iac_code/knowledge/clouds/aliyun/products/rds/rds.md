@@ -57,6 +57,10 @@ ROS `ALIYUN::RDS::DBInstance` 指定主备跨区时，先核实规格和主备�
 - 开发/测试：可临时开放公网，IP 白名单严格限制
 - 使用安全组或 IP 白名单控制访问来源
 
+## RDS MySQL 公网连接计费
+
+申请实例自带的[外网地址](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/apply-for-or-release-a-public-endpoint-for-an-apsaradb-rds-for-mysql-instance)和通过该地址连接数据库产生的公网流量（入站、出站）均不收费。实例费用另计，外网下载备份文件超出免费额度的部分按量计费。
+
 ## RDS MySQL 访问来源
 
 [IP 白名单与关联安全组](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/set-security-group) 同时生效，允许来源取并集。安全组放行的是组内 ECS 实例，组的入站规则不会收窄已放行的 IP 网段。仅走内网也不代表仅应用层可访问。
