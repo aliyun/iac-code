@@ -30,7 +30,7 @@ class EditFileTool(Tool):
     def description(self) -> str:
         return (
             "Make targeted edits to a file using search and replace. The old_string must "
-            "match exactly one location in the file. For creating new files, use WriteFile instead. "
+            "match exactly one location in the file. For new files, use `write_file`. "
             "Always read the file first to understand its current content before editing."
         )
 

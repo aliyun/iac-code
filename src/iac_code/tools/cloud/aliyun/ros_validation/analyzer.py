@@ -3099,6 +3099,23 @@ class ExpressionAnalyzer:
                     ).format(resource_name),
                 )
             return InferredValue.invalid()
+        if semantic_reachable and attribute is not None and symbol.resource_type != "ALIYUN::ROS::Stack":
+            alternatives = self.resource_specs.attribute_alternatives(symbol.resource_type, attribute)
+            if alternatives:
+                self.diagnostic(
+                    "ROS5209",
+                    _("The local catalog for {} does not list the return attribute {}.").format(
+                        symbol.resource_type, attribute
+                    ),
+                    "",
+                    _index(path, 1),
+                    severity=Severity.WARNING,
+                    category=Category.QUALITY,
+                    stable_args=(symbol.resource_type, attribute),
+                    suggestion=_(
+                        "Check GetResourceType for the intended attribute. Possible matches include {}."
+                    ).format(", ".join(alternatives)),
+                )
         base_type = (
             self.resource_specs.attribute_type(symbol.resource_type, attribute) if attribute is not None else ANY_VALUE
         )

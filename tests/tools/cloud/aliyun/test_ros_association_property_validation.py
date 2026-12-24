@@ -495,6 +495,46 @@ def test_known_unknown_excluded_apsara_and_deprecated_association_properties() -
     assert "does not block the template" in deprecated_diagnostic.detail
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("ALIYUN::ECS::Instance::ZoneId", "ALIYUN::ECS::ZoneId"),
+        ("ALIYUN::ECS::VSwitch::VSwitchId", "ALIYUN::VPC::VSwitch::VSwitchId"),
+        ("ALIYUN::CAS::Certificate", "ALIYUN::CAS::Certificate::CertificateId"),
+        ("ALIYUN::ECS::Image::Id", "ALIYUN::ECS::Image::ImageId"),
+        ("ALIYUN::VPC::VPC::Id", "ALIYUN::ECS::VPC::VPCId"),
+        ("ALIYUN::VPC::VSwitch::Id", "ALIYUN::VPC::VSwitch::VSwitchId"),
+        ("ALIYUN::ECS::VPC::VpcId", "ALIYUN::ECS::VPC::VPCId"),
+        ("APSARA::RDS::Instance::Id", "APSARA::RDS::Instance::InstanceId"),
+    ],
+)
+def test_association_warning_suggests_an_active_selector(value, expected) -> None:
+    report = _validate({"Type": "String", "AssociationProperty": value})
+    (warning,) = _association_diagnostics(report)
+    assert warning.severity == Severity.WARNING
+    assert warning.suggestion and f"AssociationProperty: {expected}" in warning.suggestion
+    assert not _association_diagnostics(_validate({"Type": "String", "AssociationProperty": expected}))
+
+
+@pytest.mark.parametrize("value", ["ALIYUN::Future::Instance::Id", "ALIYUN::ECS::Unknown::Id", "NewWidget"])
+def test_unknown_selector_does_not_guess_from_an_unrelated_component(value) -> None:
+    (warning,) = _association_diagnostics(_validate({"Type": "String", "AssociationProperty": value}))
+    assert warning.code == "ROS5303" and warning.suggestion is None
+
+
+def test_ambiguous_selector_replacements_are_not_suggested() -> None:
+    specs = load_association_property_specs()
+    keys = dict(specs.association_properties)
+    for source, alias in (
+        ("ALIYUN::ECS::ZoneId", "ALIYUN::ECS::OtherZoneId"),
+        ("ALIYUN::ECS::VPC::VPCId", "ALIYUN::Other::VPC::VPCId"),
+    ):
+        keys[alias] = replace(keys[source], key=alias)
+    ambiguous = replace(specs, association_properties=MappingProxyType(keys))
+    assert ambiguous.suggested_association("ALIYUN::ECS::Instance::ZoneId") is None
+    assert ambiguous.suggested_association("ALIYUN::VPC::VPC::Id") is None
+
+
 def test_runtime_dependent_component_and_reference_limitations_explain_the_uncertainty() -> None:
     component_dependent = _validate(
         {

@@ -1291,6 +1291,30 @@ msgid "Enable debug logging"
 msgstr "デバッグログを有効にする"
 
 #: src/iac_code/cli/main.py
+msgid "Require a successful remote ROS validation of this final file with non-empty Resources."
+msgstr "最終ファイルが ROS のリモート検証に合格し、Resources が空でないことを必須とします。"
+
+#: src/iac_code/cli/main.py
+msgid "--require-validated-template requires --prompt."
+msgstr "--require-validated-template には --prompt が必要です。"
+
+#: src/iac_code/cli/template_validation.py
+msgid "The required ROS template has no successful remote ValidateTemplate result."
+msgstr "指定された ROS テンプレートには、リモートの ValidateTemplate による検証の成功記録がありません。"
+
+#: src/iac_code/cli/template_validation.py
+msgid "ROS template validation failed. Check the tool result and validate the repaired template again."
+msgstr "ROS テンプレートの検証に失敗しました。ツールの結果を確認し、修正後に再検証してください。"
+
+#: src/iac_code/cli/template_validation.py
+msgid "The ROS template is missing or has changed since validation. Validate the final file again."
+msgstr "ROS テンプレートが見つからないか、検証後に変更されています。最終ファイルを再検証してください。"
+
+#: src/iac_code/cli/template_validation.py
+msgid "The required ROS template must contain a non-empty Resources section."
+msgstr "指定された ROS テンプレートには、空でない Resources セクションが必要です。"
+
+#: src/iac_code/cli/main.py
 msgid "Show headless progress on stderr"
 msgstr "ヘッドレス進行状況を stderr に表示"
 
@@ -2448,6 +2472,66 @@ msgstr "（なし）"
 #: src/iac_code/commands/prompt.py
 msgid "Generated"
 msgstr "生成日時"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} requires IP addresses or CIDRs. A security group ID is not an IP "
+"address."
+msgstr "{} には IP アドレスまたは CIDR ブロックが必要です。セキュリティグループ ID は IP アドレスではありません。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"The client groups already have direct access. Remove {} unless its "
+"members also need access."
+msgstr "クライアントのグループにはすでに直接アクセスが許可されています。{} のメンバーにもアクセスが必要な場合を除き、このグループを削除してください。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "To authorize the source group's clients, use {field}: {ref}"
+msgstr "送信元グループのクライアントにアクセスを許可する場合は、{field}: {ref} を使用してください。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "Verify which client groups need access and reference them directly in {}."
+msgstr "アクセスが必要なクライアントのグループを確認し、{} で直接参照してください。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"No client in this template belongs to {}. Ingress rules do not grant "
+"group membership."
+msgstr "このテンプレートには {} に所属するクライアントがありません。受信ルールでグループのメンバーになることはありません。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "For group access, use the instance's {} with the client security group."
+msgstr "グループ単位でアクセスを許可するには、インスタンスの {} にクライアントが属するセキュリティグループを指定してください。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} includes an all-address network in a value, default or conditional "
+"branch."
+msgstr "{} の値、デフォルト値、または条件分岐に、すべてのアドレスを含むネットワークがあります。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid ""
+"Check every branch. Keep unrestricted access only when explicitly "
+"requested. Use a required CIDR parameter if the network is unknown."
+msgstr ""
+"すべての分岐を確認してください。無制限のアクセスは明示的に要求された場合にのみ許可してください。ネットワークが不明な場合は、必須の CIDR "
+"パラメーターを使用してください。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "{} may grant network access in addition to security group access."
+msgstr "{} では、セキュリティグループによるアクセスに加えてネットワークからのアクセスも許可される可能性があります。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid "If access is limited to group members, remove the additional IP range."
+msgstr "アクセスをグループのメンバーに限定する場合は、追加の IP 範囲を削除してください。"
 
 #: src/iac_code/commands/prompt.py src/iac_code/commands/status.py
 #: src/iac_code/ui/banner.py
@@ -5090,7 +5174,6 @@ msgid "Policies:"
 msgstr "ポリシー:"
 
 #: src/iac_code/pipeline/selling/tools/infraguard_scan_tool.py
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "Summary:"
 msgstr "サマリー:"
 
@@ -9565,6 +9648,18 @@ msgstr "Fn::TransformNamespace.DependsOnは無効なLookup値を持っていま�
 msgid "Every Lookup value must be List[String]."
 msgstr "すべてのLookup値はList[String]でなければなりません。"
 
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid "The local catalog for {} does not list the return attribute {}."
+msgstr "{} のローカルカタログに戻り属性 {} がありません。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid ""
+"Check GetResourceType for the intended attribute. Possible matches "
+"include {}."
+msgstr "GetResourceType で目的の属性を確認してください。候補には {} があります。"
+
 #: src/iac_code/tools/cloud/aliyun/ros_validation/facts.py
 msgid "An internal ROS local-validator component failed."
 msgstr "内部のROSローカルvalidatorコンポーネントは失敗しました。"
@@ -9759,6 +9854,11 @@ msgstr "ROSローカル検証完了"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
+msgid "{}: {} errors, {} warnings."
+msgstr "{}：エラー {} 件、警告 {} 件。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
+#, python-brace-format
 msgid "{}: {} errors, {} warnings, {} limitations."
 msgstr "{}:{}エラー、{}警告、{}制限。"
 
@@ -9767,22 +9867,8 @@ msgid "Analysis did not complete; this call was blocked to avoid missed errors."
 msgstr "解析は完了しませんでした。この呼び出しは、見逃されたエラーを避けるためにブロックされました。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{} local-analysis limitations; details condensed."
-msgstr "ローカル分析の制限は {} 件です。詳細は集約されています。"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "generated JSON "
 msgstr "生成 JSON"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{}line {}:"
-msgstr "{}第 {} 行："
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-msgid "Details:"
-msgstr "詳細:"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
@@ -9897,6 +9983,11 @@ msgstr "空でない String"
 #, python-brace-format
 msgid "Use {} instead."
 msgstr "代わりに {} を使用してください。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
+#, python-brace-format
+msgid "Check whether you meant {}."
+msgstr "{} を指定する意図だったか確認してください。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
 #, python-brace-format

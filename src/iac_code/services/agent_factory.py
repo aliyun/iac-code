@@ -8,9 +8,12 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from iac_code.services.first_token_timing import timed_phase, timing_phase
+
+if TYPE_CHECKING:
+    from iac_code.tools.base import Tool
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,7 @@ class AgentFactoryOptions:
     source: str | None = None
     resource_selector_enabled: bool = False
     provider_ready: Callable[[Any], None] | None = field(default=None, repr=False, compare=False)
+    headless_output_tool: Tool | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass
@@ -259,6 +263,9 @@ def _create_runtime_tools(
 
     tool_registry = ToolRegistry()
     tool_registry.register_default_tools()
+    headless_output_tool = options.headless_output_tool if options.source == "headless" else None
+    if headless_output_tool is not None:
+        tool_registry.register(headless_output_tool)
     register_cloud_tools(tool_registry, CloudCredentials(), aliyun_services)
 
     resource_selector_requested = options.resource_selector_enabled
@@ -488,7 +495,7 @@ def _create_runtime_tools(
         skill_listing_holder = {"value": build_skill_listing(command_registry.get_model_invocable_skills())}
 
         def build_agent_system_prompt() -> str:
-            return build_system_prompt(
+            prompt = build_system_prompt(
                 cwd=cwd,
                 memory_context=memory_runtime.build_memory_context(),
                 skill_listing=skill_listing_holder["value"],
@@ -497,6 +504,15 @@ def _create_runtime_tools(
                 provider_display=runtime_provider_display(),
                 model=runtime_model(),
             )
+            if headless_output_tool is not None:
+                prompt += (
+                    "\n\nWhen the user wants the complete file in a Markdown code block, finish all checks, then "
+                    "call output_file alone with the requested language. It delivers the entire file directly, "
+                    "even for large files. Include all requested accompanying details (such as validation status "
+                    "and a resource inventory) in prefix or suffix, based on the final file and actual tool results. "
+                    "Omit both for code-only replies. Do not send separate prose or retype the file."
+                )
+            return prompt
 
         agent_loop = AgentLoop(
             provider_manager=provider_manager,
@@ -509,6 +525,7 @@ def _create_runtime_tools(
             cwd=cwd,
             permission_context=permission_context,
             auto_trigger_skills=command_registry.get_model_invocable_skills(),
+            wiki_auto_search_default=options.source == "headless",
             memory_recall_service=memory_recall_service,
             system_prompt_refresher=build_agent_system_prompt,
             prompt_time=prompt_time,

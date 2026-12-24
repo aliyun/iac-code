@@ -1673,6 +1673,28 @@ async def test_save_persists_sdk_task_owner_even_before_executor_record_exists(t
 
 
 @pytest.mark.asyncio
+async def test_untimestamped_input_wait_accepts_sdk_failure_in_the_same_clock_tick(monkeypatch) -> None:
+    # Windows can return the same wall-clock tick for both writes. The SDK
+    # constructs the failure timestamp through datetime, dropping sub-microseconds.
+    now_ns = 1_800_000_000_123_456_700
+    clock = SimpleNamespace(time=lambda: now_ns / 1_000_000_000, time_ns=lambda: now_ns, monotonic=time.monotonic)
+    monkeypatch.setattr("iac_code.a2a.task_store.time", clock)
+    store = A2ATaskStore()
+    context = call_context("alice")
+    await store.save(
+        Task(id="task-1", context_id="ctx-1", status=TaskStatus(state=TaskState.TASK_STATE_INPUT_REQUIRED)),
+        context,
+    )
+    for nanos, expected in (
+        (123_455_000, TaskState.TASK_STATE_INPUT_REQUIRED),
+        (123_456_000, TaskState.TASK_STATE_FAILED),
+    ):
+        status = TaskStatus(state=TaskState.TASK_STATE_FAILED, timestamp=timestamp_with_nanos(1_800_000_000, nanos))
+        await store.save(Task(id="task-1", context_id="ctx-1", status=status), context)
+        assert (await store.get("task-1", context)).status.state == expected
+
+
+@pytest.mark.asyncio
 async def test_save_updates_existing_executor_record_state_in_persistence(tmp_path) -> None:
     persistence = A2APersistenceStore(tmp_path)
     store = A2ATaskStore(metrics=NoOpA2AMetrics(), persistence=persistence)

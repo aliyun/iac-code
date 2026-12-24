@@ -154,6 +154,42 @@ class AssociationPropertySpecRegistry:
     def component(self, name: str) -> ComponentSpec | None:
         return self.components.get(name)
 
+    def suggested_association(self, key: str) -> str | None:
+        """Suggest a unique active key from this form contract, never a fuzzy product match."""
+        current = self.association(key)
+        active = [spec for spec in self.association_properties.values() if not spec.deprecated]
+        if current is not None:
+            if not current.deprecated:
+                return None
+            if current.replacement and any(spec.key == current.replacement for spec in active):
+                return current.replacement
+            aliases = [spec.key for spec in active if spec.component == current.component]
+            # Prefer a qualified selector over a shorthand for the same component.
+            matches = [alias for alias in aliases if "::" in alias] or aliases
+            return matches[0] if len(matches) == 1 else None
+
+        folded = key.casefold()
+        matches = [spec.key for spec in active if spec.key.casefold() == folded]
+        parts = folded.split("::")
+        if matches or len(parts) != 4 or parts[-1] != "id" or not all(parts):
+            return matches[0] if len(matches) == 1 else None
+
+        # Expand Resource::Id only when the registry actually defines Resource::ResourceId.
+        namespace, product, resource, _ = parts
+        suffix = f"::{resource}::{resource}id"
+        expanded = f"{namespace}::{product}{suffix}"
+        matches = [spec.key for spec in active if spec.key.casefold() == expanded]
+        if not matches and product == resource:
+            # Some products expose their own resource's selector under another service.
+            prefix = f"{namespace}::{product}::{resource}::"
+            if any(spec.key.casefold().startswith(prefix) for spec in active):
+                matches = [
+                    spec.key
+                    for spec in active
+                    if spec.key.casefold().startswith(namespace + "::") and spec.key.casefold().endswith(suffix)
+                ]
+        return matches[0] if len(matches) == 1 else None
+
 
 def _no_duplicate_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}

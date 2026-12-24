@@ -6,6 +6,7 @@
 - ALIYUN::ECS::VSwitch: 创建交换机
 - ALIYUN::ECS::SecurityGroup: 创建安全组（同时支持安全组规则）
 - ALIYUN::ECS::InstanceGroup: 创建N个ECS实例（通过 `MaxAmount` 指定数量）
+- 部署时随机生成密码或名称，用 `ALIYUN::RandomString`（`length`、`character_classes`），通过 `Fn::GetAtt: [资源名, value]` 引用随机密码或随机字符串。`GetResourceType` 可能拒绝该两段式类型，可用 ROS `ValidateTemplate` 验证。`AutoCompleteInput` 仅用于表单填值。
 
 ## 在实例中执行命令
 

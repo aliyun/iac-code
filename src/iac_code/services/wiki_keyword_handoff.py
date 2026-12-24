@@ -94,6 +94,9 @@ class KeywordHandoff:
             return False
         from iac_code.services.wiki_auto_search import _group_keywords
 
+        # The trusted v4/v5 wire protocol still accepts at most eight terms.
+        if not isinstance(value["keywords"], list) or len(value["keywords"]) > 8:
+            return False
         try:
             weights = _group_keywords(value["keywords"])
         except (TypeError, ValueError):

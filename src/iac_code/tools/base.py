@@ -49,6 +49,9 @@ class ToolContext:
     ros_preflight_outcome: RosPreflightOutcome | None = None
     trusted_ros_account_context: TrustedRosAccountContext | None = None
     tool_result_directory: str | None = None
+    ros_resource_attributes: dict[str, set[str]] | None = None
+    ros_template_fields: dict[str, set[str]] | None = None
+    ros_validation_summary_only: bool = True
 
     def __init__(
         self,
@@ -71,6 +74,9 @@ class ToolContext:
         ros_preflight_outcome: RosPreflightOutcome | None = None,
         trusted_ros_account_context: TrustedRosAccountContext | None = None,
         tool_result_directory: str | None = None,
+        ros_resource_attributes: dict[str, set[str]] | None = None,
+        ros_template_fields: dict[str, set[str]] | None = None,
+        ros_validation_summary_only: bool = True,
     ) -> None:
         if isinstance(tool_use_id, list) and isinstance(additional_directories, list):
             old_additional_directories = tool_use_id
@@ -103,6 +109,9 @@ class ToolContext:
         self.trusted_ros_account_context = trusted_ros_account_context
         self.permission_context = permission_context
         self.tool_result_directory = tool_result_directory
+        self.ros_resource_attributes = ros_resource_attributes
+        self.ros_template_fields = ros_template_fields
+        self.ros_validation_summary_only = ros_validation_summary_only
 
     def set_permission_context(self, permission_context: Any) -> None:
         self.permission_context = permission_context
@@ -123,6 +132,8 @@ class ToolResult:
     new_messages: list[dict[str, Any]] = field(default_factory=list)
     context_modifier: Callable[[dict], dict] | None = None
     metadata: dict[str, Any] | None = None
+    # A successful terminal tool delivers the answer outside model history.
+    terminal: bool = False
 
     @staticmethod
     def error(message: str) -> ToolResult:

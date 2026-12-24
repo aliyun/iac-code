@@ -304,7 +304,7 @@ class TestToolExecutor:
             ToolContext(),
         )
 
-        assert results == [ToolResult.error("i18n:Unknown tool: missing")]
+        assert results == [ToolResult("i18n:Unknown tool: missing", is_error=True, metadata={"tool_not_found": True})]
 
     async def test_tool_specific_timeout_result_overrides_generic_message(self):
         class SafeTimeoutTool(FakeReadTool):

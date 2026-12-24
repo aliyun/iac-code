@@ -29,6 +29,7 @@ from iac_code.tools.cloud.aliyun.ros_validation.outcome import (
     outcome_from_report,
 )
 from iac_code.tools.cloud.aliyun.ros_validation.parser import parse_template_source
+from iac_code.tools.cloud.aliyun.ros_validation.resource_value_specs import DEFAULT_RESOURCE_SPECS
 from iac_code.tools.cloud.aliyun.ros_validation.validator import validate_ros_template
 
 _FLAT_PARAMETER = re.compile(r"^Parameters\.(\d+)\.(ParameterKey|ParameterValue)$")
@@ -167,8 +168,16 @@ def check_template(
             request,
             policy=ValidationPolicy.STRICT,
             parameter_bindings=_parameter_bindings(params),
+            resource_specs=DEFAULT_RESOURCE_SPECS.with_observed_attributes(context.ros_resource_attributes)
+            if context and context.ros_resource_attributes
+            else DEFAULT_RESOURCE_SPECS,
+            template_fields=context.ros_template_fields if context and action == "ValidateTemplate" else None,
         )
         diagnostics.extend(report.diagnostics)
         analysis_incomplete = report.analysis_incomplete
     final_report = ValidationReport.build(diagnostics, analysis_incomplete=analysis_incomplete)
-    return outcome_from_report(final_report, template_analyzed=active_body)
+    return outcome_from_report(
+        final_report,
+        template_analyzed=active_body,
+        summary_only=context.ros_validation_summary_only if context else True,
+    )

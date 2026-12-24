@@ -7,6 +7,8 @@ description: 从参数或 stdin 运行一次性提示词。
 
 Headless 模式执行单条提示词后退出，适用于重复任务、脚本和 CI。
 
+`--prompt` 默认自动检索内置 Wiki。检索时可能额外调用一次模型提取关键词，并将命中的片段加入上下文。设置 `IAC_CODE_WIKI_AUTO_SEARCH=false` 可关闭自动检索。
+
 使用 `--prompt` 直接传入提示词：
 
 ```bash

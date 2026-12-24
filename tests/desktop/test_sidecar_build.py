@@ -74,6 +74,7 @@ def test_sidecar_staging_materializes_resources_and_desktop_helper_instructions(
     assert list((package / "i18n/locales").glob("*/LC_MESSAGES/webui.mo"))
     assert (package / "pipeline/engine/architecture_rules.json").is_file()
     wiki = package / "knowledge"
+    assert len(list((package / "wiki_index").glob("search-*.zip"))) == 1
     assert (wiki / "clouds/aliyun/solutions/iac-code-web.ros.yml").is_file()
     assert (wiki / "clouds/aliyun/products/bss/coupons.md").is_file()
     assert not list(package.rglob("cloud-products"))

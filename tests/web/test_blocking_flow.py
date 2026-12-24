@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import textwrap
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -125,6 +126,7 @@ async def test_permission_answer_resolves_agent_loop_future(
 
     monkeypatch.setattr("iac_code.web.runtime.create_agent_runtime", lambda _options: FakeAgentRuntime())
     monkeypatch.setattr("iac_code.web.runtime.load_saved_model", lambda: "fake-model")
+    monkeypatch.setattr("iac_code.web.runtime.flush_web_telemetry", AsyncMock())
 
     manager = WebSessionManager(projects_dir=tmp_path / "projects", cwd=tmp_path / "project")
     session = manager.create_session(session_id="session-1")
@@ -189,9 +191,11 @@ async def test_question_answer_resolves_agent_loop_future(tmp_path, monkeypatch)
 
     monkeypatch.setattr("iac_code.web.runtime.create_agent_runtime", lambda _options: FakeAgentRuntime())
     monkeypatch.setattr("iac_code.web.runtime.load_saved_model", lambda: "fake-model")
+    monkeypatch.setattr("iac_code.web.runtime.flush_web_telemetry", AsyncMock())
 
     manager = WebSessionManager(projects_dir=tmp_path / "projects", cwd=tmp_path / "project")
     session = manager.create_session(session_id="session-1")
+    session.pending_llm_title = False
     runtime = WebSessionRuntime(session, manager=manager)
     app = create_app(session_manager=manager)
 

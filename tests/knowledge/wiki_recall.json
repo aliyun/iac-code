@@ -1,0 +1,245 @@
+{
+  "image-search": {
+    "question": "ECS 怎么做镜像查询？",
+    "weights": {
+      "ECS": 0.9,
+      "镜像查询": 1.0
+    },
+    "page": "ecs/ecs.md",
+    "answer": "DescribeImages 可指定 ImageName",
+    "require_anchor": true
+  },
+  "ssh-source": {
+    "question": "ECS 的 SSH 端口要做来源限制吗？",
+    "weights": {
+      "ECS": 0.9,
+      "SSH 端口": 0.9,
+      "来源限制": 0.9
+    },
+    "page": "ecs/ecs.md",
+    "answer": "必须限定来源",
+    "require_anchor": true
+  },
+  "batch-egress": {
+    "question": "ECS 安全组如何批量配置出方向规则？",
+    "weights": {
+      "安全组": 1.0,
+      "出方向规则": 1.0,
+      "批量配置": 0.9
+    },
+    "page": "ecs/ecs.md",
+    "answer": "为目标安全组批量声明出方向规则",
+    "require_anchor": true
+  },
+  "multi-zone": {
+    "question": "ECS 在生产环境如何做高可用？",
+    "weights": {
+      "ECS": 0.9,
+      "高可用": 1.0,
+      "生产环境": 0.8
+    },
+    "page": "ecs/ecs.md",
+    "answer": "分布在不同可用区",
+    "require_anchor": true
+  },
+  "image-compatibility": {
+    "question": "ECS 镜像与规格有什么关系？",
+    "weights": {
+      "ECS 镜像": 0.9,
+      "ECS 规格": 0.9,
+      "兼容性": 0.6
+    },
+    "page": "ecs/ecs.md",
+    "answer": "可用镜像受 InstanceType 影响",
+    "require_anchor": true
+  },
+  "batch-instances": {
+    "question": "用 ROS 怎么批量创建实例？",
+    "weights": {
+      "ROS": 0.9,
+      "批量创建实例": 1.0
+    },
+    "page": "ros/ros-template.md",
+    "answer": "MaxAmount",
+    "require_anchor": true
+  },
+  "nested-stack": {
+    "question": "ROS 里怎么用嵌套栈拆分模板？",
+    "weights": {
+      "ROS": 0.9,
+      "嵌套栈": 1.0,
+      "模板拆分": 0.9
+    },
+    "page": "ros/ros-template.md",
+    "answer": "Type: ALIYUN::ROS::Stack",
+    "require_anchor": true
+  },
+  "conditional": {
+    "question": "ROS 如何按条件创建资源？",
+    "weights": {
+      "ROS": 0.9,
+      "条件创建": 1.0,
+      "资源": 0.9
+    },
+    "page": "ros/ros-template.md",
+    "answer": "通过 Conditions 实现环境差异化",
+    "require_anchor": true
+  },
+  "multi-switch": {
+    "question": "三台云服务器要分散在两个交换机上，怎么安排？",
+    "weights": {
+      "云服务器": 0.9,
+      "交换机": 0.9,
+      "分散部署": 0.8,
+      "网络架构": 0.6
+    },
+    "page": "ecs/ecs.md",
+    "answer": "按交换机分别建组"
+  },
+  "generated-password": {
+    "question": "数据库密码想让模板在部署时随机生成，不想手动填写，应该怎么做？",
+    "weights": {
+      "数据库密码": 0.9,
+      "随机生成": 0.9,
+      "部署": 0.8,
+      "免手动填写": 0.6
+    },
+    "page": "ros/ros-template.md",
+    "answer": "ALIYUN::RandomString"
+  },
+  "access-group": {
+    "question": "我只想让网站安全组里的机器访问 Redis，机器增减的时候不想维护地址列表。",
+    "weights": {
+      "Redis": 0.9,
+      "安全组": 0.9,
+      "访问控制": 0.8,
+      "免维护地址列表": 0.7,
+      "动态成员": 0.6
+    },
+    "page": "redis/redis.md",
+    "answer": "应引用客户端所属的安全组"
+  },
+  "cache-size": {
+    "question": "SelectDB 的缓存大小最小能填多少，最大呢？",
+    "weights": {
+      "SelectDB": 0.9,
+      "缓存大小": 1.0,
+      "最小值": 0.7,
+      "最大值": 0.7
+    },
+    "page": "selectdb/create-instance.md",
+    "answer": "100–4000"
+  },
+  "pod-network": {
+    "question": "托管的容器集群用了 Terway，应用和节点能共用一个交换机吗？",
+    "weights": {
+      "托管容器集群": 0.9,
+      "Terway": 1.0,
+      "应用与节点共用交换机": 0.9,
+      "交换机": 0.5
+    },
+    "page": "cs/managed-cluster-nodepool.md",
+    "answer": "不复用节点交换机"
+  },
+  "cache-whitelist": {
+    "question": "缓存的白名单可以跟着应用服务器的安全组走吗？",
+    "weights": {
+      "缓存": 0.9,
+      "白名单": 0.9,
+      "应用服务器": 0.8,
+      "安全组": 0.9
+    },
+    "page": "redis/redis.md",
+    "answer": "应引用客户端所属的安全组",
+    "require_anchor": true
+  },
+  "storage-transition": {
+    "question": "对象存储里有一批旧照片，想按目录满一个月转低频，半年转归档，如何自动处理？",
+    "weights": {
+      "对象存储": 0.9,
+      "生命周期规则": 0.9,
+      "低频存储": 0.8,
+      "归档存储": 0.8,
+      "自动转储": 0.7
+    },
+    "page": "oss/data-protection-lifecycle.md",
+    "answer": "`Transition` 列表",
+    "require_anchor": true
+  },
+  "backend-public-ip": {
+    "question": "网站已经用负载均衡接收外网访问，后面的云服务器还要单独分配公网地址吗？",
+    "weights": {
+      "负载均衡": 0.9,
+      "云服务器": 0.9,
+      "公网地址": 1.0,
+      "外网访问": 0.6
+    },
+    "page": "ecs/ecs.md",
+    "answer": "避免重复公网入口",
+    "require_anchor": true
+  },
+  "early-deletion": {
+    "question": "对象存储转到归档后很快就删了，会有额外费用吗？",
+    "weights": {
+      "对象存储": 0.9,
+      "归档存储": 0.9,
+      "删除费用": 1.0,
+      "提前删除": 0.8,
+      "额外费用": 0.7
+    },
+    "page": "oss/data-protection-lifecycle.md",
+    "answer": "补偿计费",
+    "require_anchor": true
+  },
+  "cache-new-group-member": {
+    "question": "缓存服务能不能让加进应用安全组的新机器自动获得访问权限？",
+    "weights": {
+      "缓存服务": 0.9,
+      "应用安全组": 0.9,
+      "自动授权": 0.8,
+      "访问权限": 0.7,
+      "新加入机器": 0.6
+    },
+    "page": "redis/redis.md",
+    "answer": "应引用客户端所属的安全组",
+    "require_anchor": true
+  },
+  "redis-server-fleet-growth": {
+    "question": "用 Redis 存数据，只给后端那组服务器开访问权限，扩容时还要一个个加地址吗？",
+    "weights": {
+      "Redis": 0.9,
+      "访问权限": 0.9,
+      "白名单": 0.7,
+      "扩容": 0.8,
+      "IP 地址": 0.6
+    },
+    "page": "redis/redis.md",
+    "answer": "应引用客户端所属的安全组",
+    "require_anchor": true
+  },
+  "archive-deletion-billing": {
+    "question": "刚存进对象存储归档层就删除了，为什么还会收钱？",
+    "weights": {
+      "对象存储": 0.9,
+      "归档层": 0.9,
+      "删除后计费": 1.0,
+      "存储费用": 0.7
+    },
+    "page": "oss/data-protection-lifecycle.md",
+    "answer": "补偿计费",
+    "require_anchor": true
+  },
+  "storage-folder-transition": {
+    "question": "对象存储能自动把某个文件夹下三十天没人用的文件转成低频存储吗？",
+    "weights": {
+      "对象存储": 0.9,
+      "自动转储": 0.8,
+      "低频存储": 0.9,
+      "文件夹": 0.5,
+      "闲置30天": 0.7
+    },
+    "page": "oss/data-protection-lifecycle.md",
+    "answer": "`Transition` 列表",
+    "require_anchor": true
+  }
+}

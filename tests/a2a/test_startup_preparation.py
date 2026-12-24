@@ -8,6 +8,7 @@ import subprocess
 import sys
 from contextlib import AsyncExitStack
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -40,6 +41,37 @@ async def test_startup_warms_before_background_admission(monkeypatch, value, ena
     )
     await components.start_background_services()
     assert order == (["warm"] if enabled else []) + ["start", "recover"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "startup,wiki,expected",
+    [(None, None, False), (None, "true", True), ("0", "1", False), ("1", "off", False)],
+)
+async def test_wiki_warmup_requires_both_flags(monkeypatch, startup, wiki, expected):
+    from iac_code.services import wiki_index
+
+    for name, value in (("IAC_CODE_A2A_STARTUP_WARMUP", startup), ("IAC_CODE_WIKI_AUTO_SEARCH", wiki)):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+    load = Mock(return_value=None)
+    monkeypatch.setattr(warmup, "_warmup_public_resources", lambda: None)
+    monkeypatch.setattr(wiki_index, "packaged_index", load)
+    monkeypatch.setattr(wiki_index, "load", lambda _: pytest.fail("startup must not rebuild a mutable Wiki"))
+    components = A2ARuntimeComponents(handler=None, task_store=None, card=None, app=None, _exit_stack=AsyncExitStack())
+    await components.start_background_services()
+    assert load.call_count == int(expected)
+
+
+def test_optional_wiki_warmup_failure_does_not_block_startup(monkeypatch, caplog):
+    from iac_code.services import wiki_index
+
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "1")
+    monkeypatch.setattr(wiki_index, "packaged_index", Mock(side_effect=OSError("unavailable")))
+    warmup._warmup_wiki()
+    assert "A2A Wiki warmup failed" in caplog.text
 
 
 def test_public_warmup_does_not_construct_session_or_credential_bound_services(monkeypatch):

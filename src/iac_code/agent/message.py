@@ -6,7 +6,7 @@ import re
 import uuid
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 
 class TextBlock(BaseModel):
@@ -34,6 +34,16 @@ class ToolResultBlock(BaseModel):
     content: str
     is_error: bool = False
     metadata: dict[str, Any] = Field(default_factory=dict)
+    _model_note: str = PrivateAttr(default="")
+
+    def with_model_note(self, note: str) -> ToolResultBlock:
+        """Keep guidance for model requests out of the persisted tool result."""
+        self._model_note = note
+        return self
+
+    @property
+    def model_content(self) -> str:
+        return f"{self.content}\n\n{self._model_note}" if self._model_note else self.content
 
 
 class ThinkingBlock(BaseModel):
@@ -156,7 +166,7 @@ class Message(BaseModel):
                     {
                         "type": "tool_result",
                         "tool_use_id": block.tool_use_id,
-                        "content": block.content,
+                        "content": block.model_content,
                         "is_error": block.is_error,
                     }
                 )

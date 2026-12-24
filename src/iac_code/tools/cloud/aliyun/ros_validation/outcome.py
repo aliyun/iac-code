@@ -10,11 +10,50 @@ from iac_code.tools.cloud.aliyun.ros_validation.model import ValidationReport
 from iac_code.tools.cloud.aliyun.ros_validation.renderer import render_validation_report
 
 
+def validation_review(tool_name: str, content: str, result: ToolResult) -> str:
+    """Return model-only guidance separately from the API response."""
+    if tool_name not in {"ros_validate_template", "aliyun_api"} or result.is_error:
+        return ""
+    metadata = result.metadata or {}
+    receipt = metadata.get("ros_remote_validation")
+    status = receipt.get("http_status") if isinstance(receipt, dict) else None
+    if not isinstance(status, int) or not 200 <= status < 300:
+        return ""
+
+    # Use trusted diagnostic codes even when the full result has been moved to a file.
+    report = metadata.get("ros_validation")
+    counts = report.get("counts_by_code") if isinstance(report, dict) else None
+    review = (
+        "For validation-only requests, report findings without editing. When generating or updating a template, "
+        "check actual counts, placement, references and access in every branch against the user's requirements. "
+        "Split resources and update dependents if needed unless explicitly prohibited."
+    )
+    if isinstance(counts, dict) and counts.get("ROS5107"):
+        review += (
+            " Resolve ROS5107 in every branch. Only an explicit request for that resource permits unrestricted "
+            "access. Examples do not grant permission. Derive permitted CIDRs from the intended clients, e.g. "
+            "read CidrBlock from DATASOURCE::VPC::VSwitch at deployment, or require a CIDR input without a default."
+        )
+    if isinstance(report, dict) and isinstance(counts, dict) and counts.get("ROS5109"):
+        review += (
+            " Resolve ROS5109 using the intended clients' existing groups. Ingress rules do not transfer "
+            "membership. Correct the service allowlist unless the selected group is intentional. "
+            "Do not add clients to another group just to clear the warning."
+        )
+        # A full API response can be externalized. Keep the actionable finding next to the reminder.
+        if "ROS5109" not in content:
+            findings = [d for d in report.get("diagnostics", []) if isinstance(d, dict) and d.get("code") == "ROS5109"]
+            for item in findings[:3]:
+                review += "\n" + " ".join(str(item.get(k) or "") for k in ("path", "summary", "suggestion"))
+    return review + " Fix every correctable mismatch and revalidate after edits."
+
+
 @dataclass(frozen=True)
 class RosPreflightOutcome:
     report: ValidationReport
     blocking_result: ToolResult | None
     template_analyzed: bool = False
+    summary_only: bool = True
 
     # Compatibility for callers/tests that previously consumed ToolResult
     # directly from check_template().
@@ -26,21 +65,23 @@ class RosPreflightOutcome:
     def content(self) -> str:
         if self.blocking_result is not None:
             return self.blocking_result.content
-        return render_validation_report(self.report, blocking=False)
+        return render_validation_report(self.report, blocking=False, summary_only=self.summary_only)
 
 
-def outcome_from_report(report: ValidationReport, *, template_analyzed: bool = False) -> RosPreflightOutcome:
+def outcome_from_report(
+    report: ValidationReport, *, template_analyzed: bool = False, summary_only: bool = True
+) -> RosPreflightOutcome:
     blocking = report.has_errors or report.analysis_incomplete
     result = (
         ToolResult(
-            content=render_validation_report(report, blocking=True),
+            content=render_validation_report(report, blocking=True, summary_only=summary_only),
             is_error=True,
             metadata={"ros_validation": report.to_dict()},
         )
         if blocking
         else None
     )
-    return RosPreflightOutcome(report, result, template_analyzed=template_analyzed)
+    return RosPreflightOutcome(report, result, template_analyzed=template_analyzed, summary_only=summary_only)
 
 
 def _merge_report_payload(existing: dict, current: dict) -> dict:
@@ -97,9 +138,13 @@ def attach_ros_validation(result: ToolResult, outcome: RosPreflightOutcome | Non
             return result
         report_dict = _merge_report_payload(existing, report_dict)
     existing_metadata["ros_validation"] = report_dict
-    rendered = render_validation_report(outcome.report, blocking=False)
-    marker = _("\n\n---\nROS local preflight diagnostics:\n")
-    content = result.content if rendered in result.content else result.content + marker + rendered
+    # After a failed call, "0 errors" from the local check can be mistaken for a remote pass.
+    rendered = render_validation_report(
+        outcome.report, blocking=False, include_counts=not result.is_error, summary_only=outcome.summary_only
+    )
+    content = result.content
+    if rendered and rendered not in content:
+        content += _("\n\n---\nROS local preflight diagnostics:\n") + rendered
     return ToolResult(
         content=content,
         is_error=result.is_error,

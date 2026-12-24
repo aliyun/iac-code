@@ -13,6 +13,7 @@ from iac_code.services.token_counter import TokenCounter
 from iac_code.services.wiki_auto_search import (
     METADATA_KEY,
     WikiAutoSearch,
+    WikiWork,
     extraction_input,
     input_text,
     local_ui_auto_search,
@@ -40,12 +41,17 @@ def test_keywords_do_not_require_padding(text, expected):
         '{"keywords":"B70"}',
         '{"keywords":[""]}',
         '{"keywords":[1]}',
-        json.dumps({"keywords": [str(i) for i in range(9)]}),
+        json.dumps({"keywords": ["valid"] * 8 + [{"text": "bad", "relevance": 2}]}),
     ],
 )
 def test_invalid_keywords_are_not_silently_accepted(text):
     with pytest.raises(ValueError):
         parse_keywords(text)
+
+
+def test_overflow_keeps_first_24_legacy_keywords_on_equal_scores():
+    terms = [f"term{i}" for i in range(26)]
+    assert parse_keywords(json.dumps({"keywords": terms})) == terms[:24]
 
 
 @pytest.mark.asyncio
@@ -121,6 +127,55 @@ async def test_local_ui_wiki_scope_is_nested_task_local_and_restored_after_failu
         with pytest.raises(RuntimeError, match="test failure"):
             await task
     assert enabled() is False
+
+
+@pytest.mark.asyncio
+async def test_overflow_ranks_distinct_keywords_before_search_without_falling_back(tmp_path):
+    (tmp_path / "facts.md").write_text("lateWinner\nterm23\nfallback\n", encoding="utf-8")
+    terms = [
+        {"text": "aliyun", "relevance": 1},
+        {"text": "unused", "relevance": 0},
+        {"text": "CPU 积分", "relevance": 0.1},
+        *[{"text": f"term{i}", "relevance": 0.5} for i in range(24)],
+        {"text": "cpu积分", "relevance": 0.8},
+        {"text": "lateWinner", "relevance": 1},
+    ]
+    extractor = Extractor(json.dumps({"keywords": terms}))
+    work = WikiAutoSearch(extractor, root=tmp_path).start(
+        Message(role="user", content="fallback"),
+        scope_id="overflow",
+        serial=True,
+        context=ToolContext(cwd=str(tmp_path)),
+        permission=None,
+        recent=[],
+        persist=lambda _: None,
+        record_usage=lambda *args: None,
+    )
+    await work.task
+    assert extractor.calls == 1
+    assert work.snapshot["status"] == "ready"
+    assert work.snapshot["keywords"] == ["lateWinner", "CPU 积分", *[f"term{i}" for i in range(22)]]
+    assert work.snapshot["keyword_weights"]["CPU 积分"] == 0.8
+    assert work.snapshot["hits"][0]["hit_lines"] == [1]
+
+
+@pytest.mark.asyncio
+async def test_fallback_fills_slots_after_filtering_ros_template_terms(tmp_path):
+    (tmp_path / "facts.md").write_text("CacheSize\n", encoding="utf-8")
+    query = "ROS Parameters Fn::GetAtt NoEcho Outputs Properties Type AssociationProperty ALIYUN::Test::One CacheSize"
+    work = WikiAutoSearch(Extractor("invalid json"), root=tmp_path).start(
+        Message(role="user", content=query),
+        scope_id="fallback",
+        serial=True,
+        context=ToolContext(cwd=str(tmp_path)),
+        permission=None,
+        recent=[],
+        persist=lambda _: None,
+        record_usage=lambda *args: None,
+    )
+    await work.task
+    assert work.snapshot["status"] == "fallback_ready"
+    assert work.snapshot["keywords"] == ["ALIYUN::Test::One", "CacheSize"]
 
 
 @pytest.mark.asyncio
@@ -813,3 +868,133 @@ async def test_wiki_cleanup_is_scoped_to_the_session_storage(tmp_path, monkeypat
         for manager in managers:
             manager.release.set()
         await asyncio.gather(*(work.task for work in works), return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_template_knowledge_is_bounded_permission_checked_and_request_only(tmp_path):
+    root = tmp_path / "knowledge"
+    root.mkdir()
+    page = root / "sample.md"
+    page.write_text(
+        "# Sample\n"
+        "ALIYUN::TEST::First.Other\n"
+        "ALIYUN::TEST::First.Used actual property\n"
+        "`ALIYUN::TEST::Second` 的 `Related` 引用\n"
+        "ALIYUN::TEST::Unrelated.Used\n" + "".join(f"ALIYUN::TEST::More{i}.Unused\n" for i in range(10)),
+        encoding="utf-8",
+    )
+    fields = {"ALIYUN::TEST::First": {"Used", "Related"}, "ALIYUN::TEST::Second": set()}
+    fields.update({f"ALIYUN::TEST::More{i}": set() for i in range(10)})
+    context = ToolContext(cwd=str(tmp_path))
+    service = WikiAutoSearch(None, root=root)
+    initial = {"status": "no_matches", "hits": [], "keywords": ["original"]}
+    work = WikiWork(copy.deepcopy(initial))
+    await service.supplement_template(work, fields, context, None)
+    assert work.snapshot == initial
+    snapshot = work.reference_snapshot()
+    assert len(snapshot["hits"][0]["lines"]) == 8
+    block = reference(snapshot, root, counter=TokenCounter(), max_tokens=1200)
+    assert "First.Used" in block and "Related" in block
+    assert "Unrelated" not in block and "First.Other" not in block
+    assert reference(snapshot, root, counter=TokenCounter(), max_tokens=20) == ""
+    restricted = tmp_path / "restricted"
+    restricted.mkdir()
+    permission = ToolPermissionContext(
+        cwd=str(tmp_path), strict_read_directories=[str(restricted)], read_path_violation_behavior="deny"
+    )
+    assert not reference(snapshot, root, counter=TokenCounter(), max_tokens=1200, permission=permission)
+    denied = WikiWork(copy.deepcopy(initial))
+    await service.supplement_template(denied, fields, context, permission)
+    assert denied.reference_snapshot() == initial
+    cached = work.template_hits
+    await service.supplement_template(work, dict(reversed(list(fields.items()))), context, None)
+    assert work.template_hits is cached
+    await service.supplement_template(work, {"ALIYUN::TEST::Unrelated": {"Used"}}, context, None)
+    updated = reference(work.reference_snapshot(), root, counter=TokenCounter(), max_tokens=1200)
+    assert "Unrelated.Used" in updated and "First.Used" not in updated
+    assert work.snapshot == initial
+
+
+@pytest.mark.asyncio
+async def test_template_search_failure_preserves_initial_results(tmp_path, monkeypatch):
+    from iac_code.services import wiki_auto_search
+
+    async def fail(*args):
+        raise ValueError("unavailable")
+
+    monkeypatch.setattr(wiki_auto_search, "template_field_hits", fail)
+    work = WikiWork({"status": "ready", "keywords": ["original"], "hits": [{"path": "initial.md"}]})
+    service = WikiAutoSearch(None, root=tmp_path)
+    await service.supplement_template(work, {"ALIYUN::TEST::First": {"Name"}}, ToolContext(cwd=str(tmp_path)), None)
+    assert work.reference_snapshot() is work.snapshot
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("enabled", [True, False])
+async def test_delegated_ros_validation_supplements_next_request_only(tmp_path, monkeypatch, enabled):
+    from iac_code.agent.agent_loop import AgentLoop
+    from iac_code.tools.base import ToolRegistry, ToolResult
+    from iac_code.tools.cloud.aliyun.hooks.ros_validate import check_template
+    from iac_code.tools.cloud.aliyun.ros_template_tools import RosValidateTemplateTool
+    from iac_code.tools.cloud.aliyun.runtime import AliyunDelegatedExecutor
+    from iac_code.types.permissions import PermissionResult
+    from iac_code.types.stream_events import MessageEndEvent, TextDeltaEvent, ToolUseEndEvent, ToolUseStartEvent
+
+    monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", str(enabled).lower())
+    root = tmp_path / "knowledge"
+    root.mkdir()
+    (root / "facts.md").write_text("initial keyword\nALIYUN::TEST::Thing.Size additional fact\n", encoding="utf-8")
+    requests = []
+
+    class Provider(Extractor):
+        async def stream(self, messages, **kwargs):
+            requests.append(str(messages))
+            if len(requests) == 1:
+                yield ToolUseStartEvent(tool_use_id="v", name="ros_validate_template")
+                yield ToolUseEndEvent(
+                    tool_use_id="v", name="ros_validate_template", input={"template_url": "example.yaml"}
+                )
+                yield MessageEndEvent(stop_reason="tool_use", usage=Usage())
+            else:
+                yield TextDeltaEvent(text="done")
+                yield MessageEndEvent(stop_reason="end_turn", usage=Usage())
+
+    class LocalApi:
+        async def check_shape_permissions(self, shape, context):
+            return PermissionResult(
+                behavior="allow", execution_class="serial", invocation_binding=context.invocation_binding
+            )
+
+        async def execute_delegated(self, shape, tool_input, context):
+            body = {
+                "ROSTemplateFormatVersion": "2015-09-01",
+                "Resources": {"Sample": {"Type": "ALIYUN::TEST::Thing", "Properties": {"Size": 3}}},
+            }
+            check_template("ros", "ValidateTemplate", {"TemplateBody": body}, context=context)
+            return ToolResult.success("fixture validated")
+
+        def _invalidate_runtime_handoff(self, context):
+            pass
+
+    registry = ToolRegistry()
+    registry.register(
+        RosValidateTemplateTool(delegated_executor=AliyunDelegatedExecutor(LocalApi(), action="ValidateTemplate"))
+    )
+    provider = Provider('{"keywords":["initial"]}')
+    loop = AgentLoop(
+        provider_manager=provider,
+        system_prompt="test",
+        tool_registry=registry,
+        session_id="validate",
+        cwd=str(tmp_path),
+    )
+    if enabled:
+        loop._wiki_search.root = root
+    async for _ in loop.run_streaming("initial"):
+        pass
+    assert len(requests) == 2 and "fixture validated" in requests[1]
+    assert "additional fact" not in requests[0]
+    assert ("additional fact" in requests[1]) is enabled
+    assert provider.calls == int(enabled)
+    assert "additional fact" not in str(loop.context_manager.get_messages())

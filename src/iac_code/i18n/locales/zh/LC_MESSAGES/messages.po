@@ -1281,6 +1281,30 @@ msgid "Enable debug logging"
 msgstr "启用调试日志"
 
 #: src/iac_code/cli/main.py
+msgid "Require a successful remote ROS validation of this final file with non-empty Resources."
+msgstr "要求最终文件通过 ROS 远端校验，且 Resources 非空。"
+
+#: src/iac_code/cli/main.py
+msgid "--require-validated-template requires --prompt."
+msgstr "--require-validated-template 必须与 --prompt 一起使用。"
+
+#: src/iac_code/cli/template_validation.py
+msgid "The required ROS template has no successful remote ValidateTemplate result."
+msgstr "指定的 ROS 模板缺少远端 ValidateTemplate 成功回执。"
+
+#: src/iac_code/cli/template_validation.py
+msgid "ROS template validation failed. Check the tool result and validate the repaired template again."
+msgstr "ROS 模板校验失败。请检查工具结果，修复模板后重新校验。"
+
+#: src/iac_code/cli/template_validation.py
+msgid "The ROS template is missing or has changed since validation. Validate the final file again."
+msgstr "ROS 模板缺失或在校验后发生了变化。请重新校验最终文件。"
+
+#: src/iac_code/cli/template_validation.py
+msgid "The required ROS template must contain a non-empty Resources section."
+msgstr "指定的 ROS 模板必须包含非空的 Resources。"
+
+#: src/iac_code/cli/main.py
 msgid "Show headless progress on stderr"
 msgstr "在 stderr 显示无头模式进度"
 
@@ -2430,6 +2454,64 @@ msgstr "（无）"
 #: src/iac_code/commands/prompt.py
 msgid "Generated"
 msgstr "生成时间"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} requires IP addresses or CIDRs. A security group ID is not an IP "
+"address."
+msgstr "{} 需要 IP 地址或 CIDR 网段，不能填写安全组 ID。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"The client groups already have direct access. Remove {} unless its "
+"members also need access."
+msgstr "客户端安全组已获得直接授权。如果无需授权 {} 的成员，请移除该组。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "To authorize the source group's clients, use {field}: {ref}"
+msgstr "如需授权来源安全组中的客户端，请使用 {field}: {ref}"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "Verify which client groups need access and reference them directly in {}."
+msgstr "请核实哪些客户端安全组需要访问权限，并在 {} 中直接引用它们。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"No client in this template belongs to {}. Ingress rules do not grant "
+"group membership."
+msgstr "本模板中没有客户端属于安全组 {}。入方向规则不会使来源安全组的成员加入该组。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "For group access, use the instance's {} with the client security group."
+msgstr "如需按安全组授权，请在实例的 {} 中引用客户端所属的安全组。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} includes an all-address network in a value, default or conditional "
+"branch."
+msgstr "{} 的值、默认值或条件分支中包含允许所有地址的网段。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid ""
+"Check every branch. Keep unrestricted access only when explicitly "
+"requested. Use a required CIDR parameter if the network is unknown."
+msgstr "请逐一检查各个分支。仅在明确要求时允许所有地址。网段未知时，请使用必填的 CIDR 参数。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "{} may grant network access in addition to security group access."
+msgstr "{} 可能在安全组授权之外额外放开网段访问。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid "If access is limited to group members, remove the additional IP range."
+msgstr "如果仅允许安全组成员访问，请移除额外的 IP 网段。"
 
 #: src/iac_code/commands/prompt.py src/iac_code/commands/status.py
 #: src/iac_code/ui/banner.py
@@ -5022,7 +5104,6 @@ msgid "Policies:"
 msgstr "策略："
 
 #: src/iac_code/pipeline/selling/tools/infraguard_scan_tool.py
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "Summary:"
 msgstr "摘要："
 
@@ -9358,6 +9439,18 @@ msgstr "Fn::TransformNamespace.DependsOn 的 Lookup 值无效。"
 msgid "Every Lookup value must be List[String]."
 msgstr "Lookup 的每个 value 都必须是 List[String]。"
 
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid "The local catalog for {} does not list the return attribute {}."
+msgstr "{} 的本地资源目录中未列出返回属性 {}。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid ""
+"Check GetResourceType for the intended attribute. Possible matches "
+"include {}."
+msgstr "请用 GetResourceType 核对返回属性。可参考这些名称：{}。"
+
 #: src/iac_code/tools/cloud/aliyun/ros_validation/facts.py
 msgid "An internal ROS local-validator component failed."
 msgstr "ROS 本地校验器内部组件执行失败。"
@@ -9552,6 +9645,11 @@ msgstr "ROS 本地校验完成"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
+msgid "{}: {} errors, {} warnings."
+msgstr "{}：{} 个错误，{} 个警告。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
+#, python-brace-format
 msgid "{}: {} errors, {} warnings, {} limitations."
 msgstr "{}：{} 个错误，{} 个警告，{} 个限制。"
 
@@ -9560,22 +9658,8 @@ msgid "Analysis did not complete; this call was blocked to avoid missed errors."
 msgstr "分析未完整完成；为避免漏检，本次调用已阻断。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{} local-analysis limitations; details condensed."
-msgstr "{} 项本地分析限制；详情已折叠。"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "generated JSON "
 msgstr "生成 JSON "
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{}line {}:"
-msgstr "{}第 {} 行："
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-msgid "Details:"
-msgstr "详情："
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
@@ -9690,6 +9774,11 @@ msgstr "非空 String"
 #, python-brace-format
 msgid "Use {} instead."
 msgstr "请改用 {}。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
+#, python-brace-format
+msgid "Check whether you meant {}."
+msgstr "请确认是否应使用 {}。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
 #, python-brace-format

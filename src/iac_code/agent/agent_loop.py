@@ -51,6 +51,7 @@ from iac_code.tools.cloud.aliyun.contract_store import (
     PROCESS_RESOLVED_CONTRACT_STORE,
     canonical_input_sha256,
 )
+from iac_code.tools.cloud.aliyun.ros_validation.outcome import validation_review
 from iac_code.tools.result_storage import EXTERNALIZED_RESULT_PATH_METADATA_KEY, ResultStorage
 from iac_code.tools.tool_executor import ToolCallRequest, ToolExecutor
 from iac_code.types.permissions import (
@@ -362,6 +363,7 @@ class AgentLoop:
         telemetry_attributes: dict[str, Any] | None = None,
         wiki_search_context: dict[str, Any] | None = None,
         prompt_time: Any = None,
+        wiki_auto_search_default: bool = False,
     ) -> None:
         self._provider_manager = provider_manager
         self.system_prompt = system_prompt
@@ -398,7 +400,9 @@ class AgentLoop:
 
         self._wiki_context = dict(wiki_search_context or {})
         self._wiki_search: WikiAutoSearch | None = None
-        if enabled() and (not pipeline_mode or self._wiki_context.get("enabled") is True):
+        if enabled(default=wiki_auto_search_default) and (
+            not pipeline_mode or self._wiki_context.get("enabled") is True
+        ):
             wiki_storage_root = getattr(session_storage, "_projects_dir", None)
             if wiki_storage_root is None:
                 wiki_storage_root = getattr(session_storage, "_sidecar_dir", None)
@@ -971,7 +975,7 @@ class AgentLoop:
         window = self.context_manager.context_window
         budget = min(1200, int(window * 0.05), max(0, window - self.context_manager.get_total_tokens() - 8192))
         block = reference(
-            work.snapshot,
+            work.reference_snapshot(),
             self._wiki_search.root,
             counter=self.context_manager._token_counter,
             max_tokens=budget,
@@ -1922,7 +1926,7 @@ class AgentLoop:
                     content=result.content,
                     is_error=result.is_error,
                     metadata=result.metadata or {},
-                )
+                ).with_model_note(validation_review(request.name, result.content, result))
             )
         self.context_manager.add_tool_results(result_blocks)
         if self._session_storage:
@@ -2425,6 +2429,7 @@ class AgentLoop:
         from iac_code.services.telemetry.names import GenAiAttr, GenAiOperationName, GenAiSpanKind, Spans
 
         output_limit_continuations = 0
+        ros_attributes: dict[str, set[str]] = {}
         for _turn in range(self._max_turns):
             # Pipeline interrupt/recovery can pause between LLM turns and
             # inject supplemental user text before the next provider call.
@@ -2771,6 +2776,8 @@ class AgentLoop:
                     pipeline_mode=self._pipeline_mode,
                     env_overrides=dict(self._tool_context_env_overrides),
                     telemetry_attributes=dict(self._telemetry_attributes),
+                    ros_resource_attributes=ros_attributes,
+                    ros_template_fields={} if self._wiki_work is not None else None,
                 )
 
                 allowed_requests: list[ToolCallRequest] = []
@@ -2828,6 +2835,13 @@ class AgentLoop:
                             state="deny",
                             source="input_error",
                             deniedResult=input_error,
+                        )
+                        continue
+                    if request.name == "output_file" and len(requests) > 1:
+                        reason = "Call output_file alone after completing all edits and validation."
+                        denied_results.append((request, ToolResult.error(reason)))
+                        continuation_decisions[request_index].update(
+                            state="deny", source="invalid_tool_batch", deniedResult=reason
                         )
                         continue
                     from iac_code.services.execution_policy import deferred_call
@@ -3235,6 +3249,16 @@ class AgentLoop:
                         await asyncio.gather(exec_task, return_exceptions=True)
                     raise
 
+                if context.ros_template_fields and self._wiki_work is not None and self._wiki_search is not None:
+                    permission = (
+                        self._permission_context_getter()
+                        if callable(self._permission_context_getter)
+                        else self._permission_context
+                    )
+                    await self._wiki_search.supplement_template(
+                        self._wiki_work, context.ros_template_fields, context, permission
+                    )
+
                 # Process results and yield ToolResultEvents.
                 terminal_step_result = False
                 tool_result_blocks: list[ToolResultBlock] = [
@@ -3300,7 +3324,7 @@ class AgentLoop:
                             content=processed.content,
                             is_error=result.is_error,
                             metadata=self._tool_result_block_metadata(processed, result_metadata),
-                        )
+                        ).with_model_note(validation_review(req.name, processed.content, result))
                     )
 
                 result_message = self.context_manager.add_tool_results(tool_result_blocks)
@@ -3342,7 +3366,7 @@ class AgentLoop:
 
                 async for event in self._submit_queued_inputs_after_tool_call(queued_input_provider):
                     yield event
-                if terminal_step_result:
+                if terminal_step_result or any(result.terminal and not result.is_error for result in results):
                     self._accepting_injected_user_messages = False
                     break
         else:

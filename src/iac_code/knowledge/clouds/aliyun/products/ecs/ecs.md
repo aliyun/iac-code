@@ -36,6 +36,10 @@
 - ECS 公网能力按场景最小化：普通 ECS 无明确公网需求时不创建 EIP，并显式设置 `AllocatePublicIP: false`；网站、公开 API 等场景配置一种必要的公网入口；通过 EIP 或公网负载均衡提供入口时，后端 ECS 同样设置 `AllocatePublicIP: false`，避免重复公网入口。EIP 绑定约束由模板校验硬门禁强制执行。
 - `ALIYUN::ECS::Instance` 和 `ALIYUN::ECS::InstanceGroup` 必须在 `Properties` 中显式设置 `VSwitchId`（引用新建或已有交换机），不得省略后回退到经典网络，此约束由模板校验硬门禁强制执行。
 
+## 实例组与交换机
+
+`ALIYUN::ECS::InstanceGroup` 的 `VSwitchId` 只能指定一个交换机。跨交换机部署时按交换机分别建组，将实例总数分配到各组。示例中的单组写法不限制组数。挂载负载均衡后端时，逐组从 `InstanceIds` 取值，每组索引从 0 开始。输出汇总各组的 `InstanceIds` 和 `PrivateIps`。
+
 ## 安全组最佳实践
 
 **默认不开 22/3389**——用 RunCommand/Invocation 部署即可，业务只开必要端口（Web → 80/443，层间通信 → `SourceGroupId`）。

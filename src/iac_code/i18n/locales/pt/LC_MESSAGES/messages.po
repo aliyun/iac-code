@@ -1377,6 +1377,30 @@ msgid "Enable debug logging"
 msgstr "Ativar debug"
 
 #: src/iac_code/cli/main.py
+msgid "Require a successful remote ROS validation of this final file with non-empty Resources."
+msgstr "Exige que o arquivo final passe na validação remota do ROS e que Resources não esteja vazio."
+
+#: src/iac_code/cli/main.py
+msgid "--require-validated-template requires --prompt."
+msgstr "--require-validated-template exige --prompt."
+
+#: src/iac_code/cli/template_validation.py
+msgid "The required ROS template has no successful remote ValidateTemplate result."
+msgstr "Não há registro de validação remota bem-sucedida pelo ValidateTemplate para o modelo ROS especificado."
+
+#: src/iac_code/cli/template_validation.py
+msgid "ROS template validation failed. Check the tool result and validate the repaired template again."
+msgstr "Falha na validação do modelo ROS. Confira o resultado da ferramenta, corrija o modelo e valide-o novamente."
+
+#: src/iac_code/cli/template_validation.py
+msgid "The ROS template is missing or has changed since validation. Validate the final file again."
+msgstr "O modelo ROS não foi encontrado ou foi alterado após a validação. Valide o arquivo final novamente."
+
+#: src/iac_code/cli/template_validation.py
+msgid "The required ROS template must contain a non-empty Resources section."
+msgstr "O modelo ROS especificado deve conter uma seção Resources não vazia."
+
+#: src/iac_code/cli/main.py
 msgid "Show headless progress on stderr"
 msgstr "Mostrar progresso do modo headless no stderr"
 
@@ -2546,6 +2570,75 @@ msgstr "(nenhum)"
 #: src/iac_code/commands/prompt.py
 msgid "Generated"
 msgstr "Gerado"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} requires IP addresses or CIDRs. A security group ID is not an IP "
+"address."
+msgstr ""
+"{} exige endereços IP ou blocos CIDR. Um ID de grupo de segurança não é "
+"um endereço IP."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"The client groups already have direct access. Remove {} unless its "
+"members also need access."
+msgstr "Os grupos de clientes já têm acesso direto. Remova {} a menos que seus membros também precisem de acesso."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "To authorize the source group's clients, use {field}: {ref}"
+msgstr "Para autorizar os clientes do grupo de origem, use {field}: {ref}"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "Verify which client groups need access and reference them directly in {}."
+msgstr "Verifique quais grupos de clientes precisam de acesso e faça referência a eles diretamente em {}."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"No client in this template belongs to {}. Ingress rules do not grant "
+"group membership."
+msgstr "Nenhum cliente deste modelo pertence a {}. As regras de entrada não tornam os clientes membros do grupo."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "For group access, use the instance's {} with the client security group."
+msgstr ""
+"Para conceder acesso ao grupo, informe o grupo de segurança do cliente em"
+" {} da instância."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid ""
+"{} includes an all-address network in a value, default or conditional "
+"branch."
+msgstr ""
+"Um valor, valor padrão ou ramo condicional de {} inclui uma rede que "
+"abrange todos os endereços."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid ""
+"Check every branch. Keep unrestricted access only when explicitly "
+"requested. Use a required CIDR parameter if the network is unknown."
+msgstr ""
+"Verifique todos os ramos. Mantenha o acesso irrestrito somente quando "
+"solicitado explicitamente. Se a rede for desconhecida, use um parâmetro "
+"CIDR obrigatório."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+#, python-brace-format
+msgid "{} may grant network access in addition to security group access."
+msgstr "{} pode conceder acesso à rede além do acesso pelo grupo de segurança."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py
+msgid "If access is limited to group members, remove the additional IP range."
+msgstr ""
+"Se o acesso for limitado aos membros do grupo, remova o intervalo de IP "
+"adicional."
 
 #: src/iac_code/commands/prompt.py src/iac_code/commands/status.py
 #: src/iac_code/ui/banner.py
@@ -5358,7 +5451,6 @@ msgid "Policies:"
 msgstr "Políticas:"
 
 #: src/iac_code/pipeline/selling/tools/infraguard_scan_tool.py
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "Summary:"
 msgstr "Resumo:"
 
@@ -10199,6 +10291,20 @@ msgstr "Fn::TransformNamespace.DependsOn tem um valor Lookup inválido."
 msgid "Every Lookup value must be List[String]."
 msgstr "Cada valor Lookup deve ser List[String]."
 
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid "The local catalog for {} does not list the return attribute {}."
+msgstr "O catálogo local de {} não inclui o atributo de retorno {}."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+#, python-brace-format
+msgid ""
+"Check GetResourceType for the intended attribute. Possible matches "
+"include {}."
+msgstr ""
+"Verifique o atributo desejado com GetResourceType. As possíveis "
+"correspondências incluem {}."
+
 #: src/iac_code/tools/cloud/aliyun/ros_validation/facts.py
 msgid "An internal ROS local-validator component failed."
 msgstr "Um componente interno de validação local do ROS falhou."
@@ -10401,6 +10507,11 @@ msgstr "A validação local do ROS foi concluída"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
+msgid "{}: {} errors, {} warnings."
+msgstr "{}: {} erros, {} avisos."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
+#, python-brace-format
 msgid "{}: {} errors, {} warnings, {} limitations."
 msgstr "{}: erros {}, avisos {}, limitações {}."
 
@@ -10411,22 +10522,8 @@ msgstr ""
 "perdidos."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{} local-analysis limitations; details condensed."
-msgstr "{} limitações da análise local; detalhes condensados."
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 msgid "generated JSON "
 msgstr "gerado JSON"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-#, python-brace-format
-msgid "{}line {}:"
-msgstr "{}linha {}:"
-
-#: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
-msgid "Details:"
-msgstr "Detalhes:"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/renderer.py
 #, python-brace-format
@@ -10549,6 +10646,11 @@ msgstr "String não vazia"
 #, python-brace-format
 msgid "Use {} instead."
 msgstr "Use {} em vez disso."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
+#, python-brace-format
+msgid "Check whether you meant {}."
+msgstr "Verifique se você quis usar {}."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/rules/association_property.py
 #, python-brace-format

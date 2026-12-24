@@ -241,3 +241,28 @@ def test_shared_deployment_credentials_and_provider_paths_do_not_admit_neighbor_
         assert module._allowed(path, entries)
         neighbor = PurePosixPath(path).with_stem("unreviewed")
         assert not module._allowed(str(neighbor), entries)
+
+
+def test_packaged_wiki_and_template_integration_paths_are_file_scoped():
+    from pathlib import PurePosixPath
+
+    module = _scope_module()
+    entries = module.ALLOWLIST.read_text(encoding="utf-8").splitlines()
+    for path in (
+        "scripts/generate_wiki_index.py",
+        "src/iac_code/services/wiki_index.py",
+        "src/iac_code/wiki_index/documents.json",
+        "src/iac_code/agent/message.py",
+        "src/iac_code/tools/cloud/aliyun/ros_validation/rules/ip_allowlist.py",
+        "src/iac_code/cli/output_file.py",
+        "src/iac_code/services/telemetry/attributes.py",
+        "src/iac_code/a2a/task_store.py",
+        "tests/knowledge/test_wiki_recall.py",
+        "tests/tools/test_tool_executor.py",
+        "tests/web/test_blocking_flow.py",
+        "website/docs/automation/non-interactive-mode.md",
+        "website/i18n/zh-Hans/docusaurus-plugin-content-docs/current/configuration/environment-variables.md",
+    ):
+        assert path in entries
+        assert module._allowed(path, entries)
+        assert not module._allowed(str(PurePosixPath(path).with_stem("unreviewed")), entries)

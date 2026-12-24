@@ -1920,7 +1920,7 @@ def _execution_context(permission_context: ToolPermissionContext, permission) ->
         (
             "ros_validate_template",
             "ValidateTemplate",
-            {"template_url": "https://example.com/template.yml", "region_id": "cn-hangzhou"},
+            {"template_url": "https://example.com/template.yml", "region_id": "cn-hangzhou", "summary_only": False},
         ),
         (
             "ros_get_template_parameter_constraints",
@@ -1965,7 +1965,7 @@ async def test_delegated_ros_tools_propagate_business_body_and_internal_http_met
         action=action,
         operation_type="read",
     )
-    public_tool, _runtime = _execution_runtime(contract)
+    public_tool, runtime = _execution_runtime(contract)
     delegated = AliyunDelegatedExecutor(public_tool, action=action)
     permission_context = _bound_context(outer_input, tool_name=tool_name, pipeline_mode=True)
 
@@ -1975,6 +1975,7 @@ async def test_delegated_ros_tools_propagate_business_body_and_internal_http_met
 
     assert result.is_error is False
     assert json.loads(result.content) == {"RequestId": "request", "Business": "value"}
+    assert "summary_only" not in runtime.request_builder.inputs[0]["params"]
     assert result.metadata is not None
     http_metadata = result.metadata[ALIYUN_HTTP_METADATA_KEY]
     assert http_metadata["contract_version"] == ALIYUN_BODY_CONTRACT_VERSION
@@ -2411,6 +2412,7 @@ async def test_delegated_local_template_is_materialized_only_after_contract_cons
     assert result.is_error is False
     assert context.ros_preflight_outcome is not None
     assert context.ros_preflight_outcome.report.warning_count == 1
+    assert json.JSONDecoder().raw_decode(result.content)[0] == {"RequestId": "request"}
     builder_input = runtime.request_builder.inputs[0]
     assert builder_input["params"]["TemplateBody"] == template_body
     assert "TemplateURL" not in builder_input["params"]

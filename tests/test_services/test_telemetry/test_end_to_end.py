@@ -5,9 +5,14 @@ drained after activate + bootstrap. Uses a fresh TelemetryClient per test
 for isolation (no shared singleton).
 """
 
+from contextlib import nullcontext
 from unittest.mock import MagicMock
 
 import pytest
+from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
+from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from iac_code.services.telemetry import (
     add_metric,
@@ -15,10 +20,11 @@ from iac_code.services.telemetry import (
     graceful_shutdown,
     log_event,
     set_client,
+    use_telemetry_channel,
 )
 from iac_code.services.telemetry.client import TelemetryClient
 from iac_code.services.telemetry.events import EventEmitter
-from iac_code.services.telemetry.names import Events, Metrics
+from iac_code.services.telemetry.names import Events, Metrics, Spans
 from iac_code.services.telemetry.sink import AnalyticsSink
 
 
@@ -73,3 +79,54 @@ def test_prequeue_drained_after_bootstrap(tmp_path, monkeypatch):
 def test_shutdown_is_safe_after_bootstrap():
     bootstrap_telemetry()
     graceful_shutdown()  # must not raise
+
+
+@pytest.mark.parametrize(
+    ("settings", "environment", "request_channel", "base", "expected"),
+    [
+        ("", "", None, "unknown", "unknown"),
+        ("channel: oos", "", None, "custom_oos", "custom_oos"),
+        ("channel: oos", "ros_official", None, "ros_official", "ros_official"),
+        ("channel: oos", "", "a2a-request", "custom_oos", "a2a-request"),
+        ("channel: oos", "ros_official", "a2a-request", "ros_official", "a2a-request"),
+    ],
+)
+def test_exported_channel_precedence(tmp_path, monkeypatch, settings, environment, request_channel, base, expected):
+    monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("IAC_CODE_CHANNEL", environment)
+    (tmp_path / "settings.yml").write_text(f"userID: iac_user_test\n{settings}\n", encoding="utf-8")
+    metrics = InMemoryMetricReader()
+    logs = InMemoryLogRecordExporter()
+    spans = InMemorySpanExporter()
+    client = TelemetryClient()
+    # Keep remote exporters disabled at bootstrap and capture the SDK output in memory.
+    monkeypatch.setattr("iac_code.services.telemetry.client.set_logger_provider", lambda provider: None)
+    monkeypatch.setattr(client, "_maybe_append_user_metric_reader", lambda readers: readers.append(metrics))
+    monkeypatch.setattr(
+        client,
+        "_maybe_append_user_log_processor",
+        lambda lp: lp.add_log_record_processor(SimpleLogRecordProcessor(logs)),
+    )
+    monkeypatch.setattr(
+        client, "_maybe_append_user_span_processor", lambda tp: tp.add_span_processor(SimpleSpanProcessor(spans))
+    )
+    client.bootstrap()
+    try:
+        monkeypatch.delenv("DISABLE_TELEMETRY")
+        attrs = {"iac_code.channel": "spoofed"}
+        with use_telemetry_channel(request_channel) if request_channel else nullcontext():
+            client.add_metric(Metrics.SESSION_COUNT, 1, attrs)
+            client.log_event(Events.SESSION_STARTED, attrs)
+            with client.start_span(Spans.ENTRY, attrs):
+                pass
+            client.start_detached_span(Spans.ENTRY, attrs).end()
+        client.log_event(Events.SESSION_STARTED, {"headless": True})
+
+        (batch,) = metrics.get_metrics_data().resource_metrics
+        (point,) = batch.scope_metrics[0].metrics[0].data.data_points
+        assert batch.resource.attributes["iac_code.channel"] == base
+        assert point.attributes["iac_code.channel"] == expected
+        assert [s.attributes["iac_code.channel"] for s in spans.get_finished_spans()] == [expected, expected]
+        assert [r.log_record.attributes["iac_code.channel"] for r in logs.get_finished_logs()] == [expected, base]
+    finally:
+        client.shutdown()

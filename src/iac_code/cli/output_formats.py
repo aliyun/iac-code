@@ -202,6 +202,10 @@ class JsonWriter:
             entry = self._tool_uses.setdefault(event.tool_use_id, {})
             entry["result"] = _public_tool_result(event)
             entry["is_error"] = event.is_error
+            if event.tool_name in {"ros_validate_template", "aliyun_api"} and event.metadata:
+                receipt = event.metadata.get("ros_remote_validation")
+                if receipt is not None:
+                    entry["ros_remote_validation"] = receipt
         elif isinstance(event, MessageEndEvent):
             usage = {
                 "input_tokens": event.usage.input_tokens,

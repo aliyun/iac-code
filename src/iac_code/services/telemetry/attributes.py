@@ -83,12 +83,16 @@ class AttributeBuilder:
         self._identity = identity
         self._service_name = service_name
         self._service_version = service_version or _detect_service_version()
-        self._channel = normalize_telemetry_channel(os.environ.get(_CHANNEL_ENV)) or _DEFAULT_CHANNEL
+        self._channel = normalize_telemetry_channel(os.environ.get(_CHANNEL_ENV))
         self._sequence = itertools.count(1)
         self._sequence_lock = Lock()
 
     def build_signal_attributes(self) -> dict[str, str]:
         """Attributes attached directly to every exported signal."""
+        # Resource initialization normally reads userID first, so this shares its settings read.
+        if self._channel is None:
+            configured = normalize_telemetry_channel(self._identity.get_settings_channel())
+            self._channel = f"custom_{configured}"[:_MAX_CHANNEL_LENGTH] if configured else _DEFAULT_CHANNEL
         return {IacCodeAttr.CHANNEL: _telemetry_channel_override.get() or self._channel}
 
     def build_resource(self) -> dict[str, str]:

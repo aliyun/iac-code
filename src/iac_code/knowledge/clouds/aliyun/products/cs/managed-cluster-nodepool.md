@@ -22,7 +22,7 @@
 - 网络插件通过 `Addons` 表达，在 `flannel` 与 `terway-eniip` 中按需求选择一种：
   - `Addons` 是组件对象列表。`Name`（组件名，String）必填，`Config`（组件配置，String）可选。无附加配置时可省略 `Config`，需要显式传入空配置时使用空字符串 `""`。最短局部片段：`{"Name": "flannel"}`。
   - 选 Flannel：`ContainerCidr` 指定 Pod 网段、`ServiceCidr` 指定 Service 网段；部署前核实两者与既有 VPC 及规划网段无冲突。
-  - 选 Terway：`PodVswitchIds` 须为每个节点交换机所在可用区至少提供一个独立 Pod 交换机；Pod 交换机与节点交换机不能相同；部署前核对官方规定的 Pod 交换机 CIDR 前缀长度。
+  - `ALIYUN::CS::ManagedKubernetesCluster.Addons` 选 Terway 时，`PodVswitchIds` 须为每个节点所在可用区至少指定一个独立的 Pod 交换机，不复用节点交换机，不额外设置 `ContainerCidr`。部署前核对 Pod 交换机的 CIDR 前缀长度。
 - 集群建成后再安装或更新组件用 `ALIYUN::CS::ClusterAddons`，见[为既有集群安装与更新组件](knowledge://clouds/aliyun/products/cs/cluster-addons.md)；建集群时的 `Addons` 与建成后的组件治理不互相替代。
 - 节点登录：`KeyPair`（既有 SSH 密钥对名称，按名称引用）与 `LoginPassword`（节点登录密码）二选一，使用密钥对时不再设置密码；不硬编码凭据。
 - `EndpointPublicAccess` 控制 API Server 的公网端点。托管集群的默认值为 `false`，ASK 集群的配置见[创建 ASK Serverless 集群](knowledge://clouds/aliyun/products/cs/ask-cluster.md)。`SnatEntry` 单独控制自动 SNAT 出站。若关闭自动 SNAT 而业务仍需公网出站，确认既有网络已提供出口。
@@ -35,7 +35,7 @@
 - `NodePoolInfo.Name` 为嵌套对象下的节点池名称；`Count` 为整型节点数。
 - `ScalingGroup`（对象）承载节点计算与磁盘配置，其中 `SystemDiskSize` 与 `VSwitchIds` 为必需配置：
   - `SystemDiskSize`：整型，单位 GiB，不要与 MB 混淆；摘录版本范围 40–500，范围随版本变化，以目标版本官方 schema 为准。
-  - `InstanceTypes`、`VSwitchIds` 为列表，单规格、单交换机也写成单元素列表。
+  - `ALIYUN::CS::ClusterNodePool.ScalingGroup.InstanceTypes` 和 `VSwitchIds` 单值也写成列表。指定 GPU 时核对[型号与卡数](knowledge://clouds/aliyun/products/ecs/gpu-availability.md)，仅凭架构和显存无法确认型号。无法核实时，在必填参数的描述中保留指定型号与卡数，不设默认值。
   - `SystemDiskCategory`（如 `cloud_essd`）、`InstanceChargeType`（按量付费为 `PostPaid`）按版本与地域选取；`ImageId` 需与集群版本、地域兼容。
   - `KeyPair` 为既有密钥对名称。
   - `InternetMaxBandwidthOut`：整型公网出带宽，`0` 表示不分配公网出带宽；`InternetChargeType`（常见示例 `PayByTraffic`）的枚举与适用条件离线资料未覆盖，使用前须查官方 ROS schema；可选，不主动补齐。

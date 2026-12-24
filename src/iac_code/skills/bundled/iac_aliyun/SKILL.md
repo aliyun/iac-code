@@ -36,7 +36,8 @@ auto_trigger:
 
 ### 解释/完善模板
 - 分析用户提供的模板，解释结构和功能
-- 按用户需求在已有模板上迭代完善
+- 修改已有模板前须取得完整原文。无法取得时，仅说明原因并请求补充，不生成、写入或校验模板（含片段）。
+- 按用户需求完善已有模板，修改后按「模板生成流程」执行校验、需求复核和交付。
 
 ### 已有模板参数推荐
 - 用户提供已有 ROS 原生模板或 ROS Terraform 类型模板，并要求推荐、补全、预览创建或部署前选择参数时，按 [references/template-parameter-recommendation.md](references/template-parameter-recommendation.md) 执行。
@@ -70,7 +71,7 @@ auto_trigger:
 | GA | `IpSets.AccelerateRegion[].AccelerateRegionId`（标准型 EIP）/ `BasicIpSet.AccelerateRegionId`（基础型）, EndpointGroupRegion |
 
 以下属性**不需要**参数化，直接使用合理默认值：
-- 网络：VPC CIDR、VSwitch CIDR
+- 网络：新建 VPC、交换机的 CIDR。复用已有网络时引用或查询实际网段，部署时才确定的值优先用数据源获取，无法获取时设为必填参数。
 - 命名：实例名称、资源名称
 - 安全：安全组规则
 - 配置：备份策略、监控设置、标签
@@ -83,15 +84,20 @@ auto_trigger:
 
 ## 模板生成流程
 
-1. 分析需求，确定资源列表
-2. 读取 `knowledge://clouds/aliyun/products/<产品>/<产品>.md` 及相关专题（产品归属不明时查 [产品导航](knowledge://clouds/aliyun/products/index.md)），了解选型策略和库存相关属性
+1. 以用户明确的目标和约束为准。除非用户明确指定，示例中的名称、资源数量和引用写法不构成限制。单个资源无法满足分布等要求时，可拆为多个同类资源，同步调整下游引用和输出。无法核实指定规格时保留必填参数，不预填替代值。
+2. 读取 `knowledge://clouds/aliyun/products/<产品>/<产品>.md` 及相关专题（产品归属不明时查 [产品导航](knowledge://clouds/aliyun/products/index.md)），核对选型、库存和跨产品依赖。按身份授权时，查明目标产品的授权方式，引用实际客户端或其所属组，不用服务端的组或网段代替。
 3. **必须**阅读 [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)，了解 ROS 模板最佳实践（RunCommand、嵌套栈、条件部署、常用函数等），未阅读不得生成模板
 4. 生成模板（库存相关属性按「参数化规则」定义为 Parameters，所有 Parameters 必须添加 AssociationProperty）并写入文件
    - 生成的模板默认放在当前工作目录；仅当用户指定其他路径时才写入该路径，不要默认使用 `/tmp` 等工作目录外路径
    - **Terraform**：生成 `.tf` 等文件后，必须先用 `tf2ros.py` 打包为 ROS Terraform 类型模板（用法见 [terraform-template.md](knowledge://clouds/aliyun/products/ros/terraform-template.md) 的「与 ROS 集成」节），后续步骤校验/部署的都是这份打包后的 `.yml`
-5. 调用 aliyun_api(product="ros", action="ValidateTemplate", params={"TemplateURL": <模板文件路径>}) 校验
+5. 远端校验最终文件，修改后重新校验。优先使用专用 ROS 校验工具，其次使用 aliyun_api(product="ros", action="ValidateTemplate", params={"TemplateURL": <模板文件路径>})。若当前工具列表中两者都没有，直接进入需求复核，不用 Bash 或 CLI 代替，也不声称已校验。
 6. 校验失败 → 分析错误 → 修复 → 重试（最多 5 轮）
-7. 校验通过 → 展示模板 → 询问是否部署（**ROS 与 Terraform 一致**，禁止用 `terraform init/apply` 等本地 CLI 步骤替代部署确认）
+7. **独立需求复核**。即使远端校验通过，也要在当前上下文中完成复核，不单独调用模型或子代理。
+   - 重新对照用户原始需求和后续修订，逐项核实必需条件和禁止项。按需回读最终文件，定位实际生效的属性和引用，不能仅凭生成计划、资源名称或注释判定满足。
+   - 按用户指定值或默认值推演资源数量、分布、依赖关系和授权范围。检查相关条件分支及参数上下限，排查资源遗漏、引用越界或额外授权。
+   - 逐项处理高风险告警。仅在用户明确要求对该资源开放相应范围时保留全网访问，不能从示例或其他资源的授权推断。网段未知时禁止放宽访问范围。
+   - 有可行方案就修复，回到第 5 步重新校验并复核，不得只解释偏差就交付。只有缺少必要信息且无法查询或参数化，或用户明确要求确实互斥时，才标为待确认。仅要求校验时只报告结果和风险，不修改模板。
+8. **交付**。遵守用户指定的输出格式。允许附加说明时，分别报告远端校验结果和需求复核结论，列出未满足或待确认的要求。如需输出模板正文，逐字复制最终校验的文件。部署前须征得用户确认（**ROS 与 Terraform 一致**，禁止用 `terraform init/apply` 等本地 CLI 步骤替代部署确认）。
 
 > **TemplateURL 支持本地文件路径**：aliyun_api（product=ros）和 ros_stack 中，TemplateURL 可传当前工作目录内的本地文件路径（如 `./template.yml`），工具会自动读取文件内容。避免将大模板内容直接作为参数传递。
 

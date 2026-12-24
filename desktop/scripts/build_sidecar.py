@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -118,17 +119,22 @@ def _compile_translations(package: Path) -> None:
             write_mo(output, catalog)
 
 
-def _rewrite_tf2ros_instructions(package: Path) -> None:
+def _rewrite_tf2ros_instructions(package: Path) -> dict[str, str]:
+    originals = {}
+    wiki = package / "knowledge"
     for markdown in sorted(package.rglob("*.md")):
         content = markdown.read_text(encoding="utf-8")
         rewritten = content.replace("python <Skill目录>/scripts/tf2ros.py", "iac-code-tf2ros")
         rewritten = rewritten.replace("python ../scripts/tf2ros.py", "iac-code-tf2ros")
         rewritten = rewritten.replace("tf2ros.py", "iac-code-tf2ros")
         if rewritten != content:
+            if markdown.is_relative_to(wiki):
+                originals[markdown.relative_to(wiki).as_posix()] = content
             markdown.write_text(rewritten, encoding="utf-8")
     leftovers = [path for path in package.rglob("*.md") if "tf2ros.py" in path.read_text(encoding="utf-8")]
     if leftovers:
         raise RuntimeError("Desktop staging still contains tf2ros.py instructions")
+    return originals
 
 
 def _tree_manifest(root: Path) -> dict[str, bytes]:
@@ -210,7 +216,8 @@ def prepare_staging(
     if release_date is not None:
         stamp_release_date(package, release_date)
     _compile_translations(package)
-    _rewrite_tf2ros_instructions(package)
+    originals = _rewrite_tf2ros_instructions(package)
+    runpy.run_path(str(SOURCE_PACKAGE / "services/wiki_index.py"))["build_bundle"](package, originals=originals)
     _verify_and_remove_canonical_selling_references(package)
     if warm_tokenizers:
         _warm_tokenizer_cache(package)

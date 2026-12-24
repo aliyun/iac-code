@@ -680,8 +680,19 @@ class _ValidationState:
                 normalized_association = normalize_association_property(raw_association)
                 active = self.specs.association(normalized_association)
                 excluded = self.specs.excluded(normalized_association)
+                suggestion = None
+                if excluded is None and (active is None or active.deprecated):
+                    replacement = self.specs.suggested_association(normalized_association)
+                    if replacement:
+                        if raw_association.startswith("APSARA::") and replacement.startswith("ALIYUN::"):
+                            replacement = "APSARA::" + replacement.removeprefix("ALIYUN::")
+                        assignment = f"AssociationProperty: {replacement}"
+                        suggestion = (
+                            _("Use {} instead.").format(assignment)
+                            if active is not None
+                            else _("Check whether you meant {}.").format(assignment)
+                        )
                 if active is not None and active.deprecated:
-                    suggestion = _("Use {} instead.").format(active.replacement) if active.replacement else None
                     self._emit(
                         "ROS5301",
                         Severity.WARNING,
@@ -711,6 +722,7 @@ class _ValidationState:
                         subject=normalized_association,
                         stable_args=(normalized_association,),
                         actual=raw_association,
+                        suggestion=suggestion,
                     )
 
         resolution = self._resolve_components(parameter, normalized_association)

@@ -772,13 +772,13 @@ Resources:
     assert "generated JSON" not in render_validation_report(report, blocking=True)
 
 
-def test_renderer_condenses_high_volume_association_property_limitations() -> None:
+def test_renderer_hides_limitations_by_default_and_groups_each_code_in_full_mode() -> None:
     from iac_code.tools.cloud.aliyun.ros_validation.renderer import render_validation_report
 
     report = ValidationReport.build(
         [
             make_diagnostic(
-                code="ROS5305",
+                code=code,
                 severity=Severity.LIMITATION,
                 category=Category.LIMITATION,
                 summary="Runtime-dependent metadata cannot be checked locally.",
@@ -786,18 +786,59 @@ def test_renderer_condenses_high_volume_association_property_limitations() -> No
                 path=(mapping_segment("Parameters"), mapping_segment("P{}".format(index))),
                 subject="P{}".format(index),
             )
-            for index in range(11)
+            for code, count in (("ROS5304", 8), ("ROS5305", 7), ("ROS9101", 2))
+            for index in range(count)
         ]
     )
 
-    rendered = render_validation_report(report, blocking=False)
+    assert render_validation_report(report) == ""
+    rendered = render_validation_report(report, summary_only=False)
+    assert report.to_dict()["limitation_count"] == 17
+    for code in report.counts_by_code:
+        assert rendered.count(code) == 1
+    assert "8 occurrences; showing 3 examples." in rendered
+    assert "7 occurrences; showing 3 examples." in rendered
+    assert "0 additional occurrences" not in rendered
+    assert rendered.count("example path:") == 8
 
-    assert report.limitation_count == 11
-    assert report.to_dict()["limitation_count"] == 11
-    assert "11 local-analysis limitations; details condensed." in rendered
-    assert "11 occurrences; showing 3 examples." in rendered
-    assert "8 additional occurrences are available in structured diagnostics." in rendered
-    assert rendered.count("example path:") == 3
+
+def test_renderer_shows_each_diagnostic_once_and_keeps_error_details() -> None:
+    from iac_code.tools.cloud.aliyun.ros_validation.renderer import render_validation_report
+
+    report = ValidationReport.build(
+        [
+            make_diagnostic(
+                code=code,
+                severity=severity,
+                category=Category.COMPATIBILITY,
+                summary=f"Summary for {subject}",
+                detail=f"Details for {subject}",
+                suggestion=f"Repair {subject}",
+                path=(mapping_segment(subject),),
+            )
+            for code, severity, subject in (
+                ("ROS1305", Severity.ERROR, "Bad"),
+                ("ROS5301", Severity.WARNING, "Old"),
+                ("ROS5305", Severity.LIMITATION, "Unknown"),
+            )
+        ]
+    )
+    for summary_only in (True, False):
+        text = render_validation_report(report, summary_only=summary_only)
+        assert "Summary:" not in text and "Details:" not in text
+        assert text.count("ROS1305") == text.count("ROS5301") == 1
+        assert "Details for Bad" in text and "Repair Bad" in text
+        assert "$.Old" in text and "Summary for Old" in text and "Repair Old" in text
+        assert ("ROS5305" in text) is not summary_only
+        assert ("limitations" in text) is not summary_only
+
+
+def test_compact_report_does_not_hide_incomplete_analysis() -> None:
+    from iac_code.tools.cloud.aliyun.ros_validation.outcome import outcome_from_report
+
+    result = outcome_from_report(ValidationReport.build([], analysis_incomplete=True))
+    assert result.is_error
+    assert "Analysis did not complete" in result.content
 
 
 def test_json_parser_accepts_tab_whitespace_and_retains_positions() -> None:

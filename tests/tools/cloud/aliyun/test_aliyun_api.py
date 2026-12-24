@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -42,6 +43,8 @@ from iac_code.tools.cloud.aliyun.product_resolver import ProductResolver
 from iac_code.tools.cloud.aliyun.public_errors import public_aliyun_error
 from iac_code.tools.cloud.aliyun.result_contract import ALIYUN_BODY_CONTRACT_VERSION, ALIYUN_HTTP_METADATA_KEY
 from iac_code.tools.cloud.aliyun.retry_policy import RetryBudget, RetryExhausted, RetryReason, TransportFailure
+from iac_code.tools.cloud.aliyun.ros_template_tools import RosValidateTemplateTool
+from iac_code.tools.cloud.aliyun.runtime import AliyunDelegatedExecutor
 from iac_code.tools.cloud.resource_references import RESOURCE_REFERENCES_METADATA_KEY
 from iac_code.tools.tool_executor import ToolCallRequest, ToolExecutor
 from iac_code.types.permissions import InvocationBinding, PermissionMode, ToolPermissionContext
@@ -96,6 +99,22 @@ class TestAliyunApiProperties:
 
         assert "01234567" not in detail
         assert "<redacted>" in detail
+
+    @pytest.mark.parametrize(("is_ros_validation", "limit"), [(False, 1024), (True, 8192)])
+    def test_target_error_limits_each_field_after_redaction(self, is_ros_validation: bool, limit: int) -> None:
+        response = MagicMock()
+        prefix = "x" * (limit - len(" <redacted>"))
+        response.body = {
+            "Message": "错" * limit,
+            "Description": prefix + " Secret=private-value",
+        }
+        detail = aliyun_api_module._target_http_error_detail(response, is_ros_validation=is_ros_validation)
+        assert detail == f"Message: {'错' * limit}; Description: {prefix} <redacted>"
+
+        response.body = {"message": "x" * (limit + 1)}
+        assert aliyun_api_module._target_http_error_detail(response, is_ros_validation=is_ros_validation) == (
+            "Message: " + "x" * (limit - 1) + "…"
+        )
 
     def test_target_error_preserves_only_allowlisted_authorization_evidence(self) -> None:
         response = MagicMock()
@@ -1719,7 +1738,7 @@ async def test_reviewed_read_wait_precedes_wire_intent_and_transport_timeout(mon
 
 
 async def _production_execute(
-    tool: AliyunApi,
+    tool: AliyunApi | RosValidateTemplateTool,
     tool_input: dict[str, Any],
     *,
     cwd: str = "",
@@ -1733,7 +1752,7 @@ async def _production_execute(
         runtime_nonce="runtime",
         session_id="session",
         tool_use_id="production-call",
-        tool_name="aliyun_api",
+        tool_name=tool.name,
         canonical_input_sha256=canonical_input_sha256(tool_input),
     )
     permission_context = ToolPermissionContext(
@@ -2594,6 +2613,129 @@ async def test_openmeta_preserves_hook_error_result(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
+async def test_validate_template_reports_rds_clone_open_network_without_blocking(tmp_path) -> None:
+    services, _, _, transport = _production_services()
+    template = tmp_path / "template.yml"
+    template.write_text(
+        "ROSTemplateFormatVersion: '2015-09-01'\n"
+        "Resources:\n"
+        "  Clone:\n"
+        "    Type: ALIYUN::RDS::DBInstanceClone\n"
+        "    Properties:\n"
+        "      DBInstanceId: rds-example\n"
+        "      SecurityIPList: '0.0.0.0/0'\n",
+        encoding="utf-8",
+    )
+    tool = RosValidateTemplateTool(
+        delegated_executor=AliyunDelegatedExecutor(AliyunApi(services=services), action="ValidateTemplate")
+    )
+    result = await _production_execute(
+        tool, {"template_url": str(template), "region_id": "cn-hangzhou"}, cwd=str(tmp_path)
+    )
+
+    assert not result.is_error
+    assert len(transport.calls) == 1
+    assert "WARNING ROS5107" in result.content
+    (warning,) = result.metadata["ros_validation"]["diagnostics"]
+    assert warning["path"] == "$.Resources.Clone.Properties.SecurityIPList"
+    assert warning["line"] == 7
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("options", [{}, {"summary_only": False}])
+@pytest.mark.parametrize("blocked", [False, True])
+async def test_validate_template_limitation_visibility_does_not_change_preflight(tmp_path, options, blocked) -> None:
+    services, _, _, transport = _production_services()
+    template = tmp_path / "template.yml"
+    template.write_text(
+        "ROSTemplateFormatVersion: '2015-09-01'\n"
+        "Parameters:\n"
+        "  ZoneId: {Type: String}\n"
+        "  InstanceType:\n"
+        "    Type: String\n"
+        "    AssociationProperty: ALIYUN::ECS::Instance::InstanceType\n"
+        "    AssociationPropertyMetadata: {ZoneId: '${ZoneId}'}\n"
+        + ("Resources: {Invalid: {Properties: {}}}\n" if blocked else "Resources: {}\n"),
+        encoding="utf-8",
+    )
+    tool = RosValidateTemplateTool(
+        delegated_executor=AliyunDelegatedExecutor(AliyunApi(services=services), action="ValidateTemplate")
+    )
+    result = await _production_execute(
+        tool, {"template_url": str(template), "region_id": "cn-hangzhou", **options}, cwd=str(tmp_path)
+    )
+    assert result.is_error is blocked
+    assert len(transport.calls) == (0 if blocked else 1)
+    assert result.metadata["ros_validation"]["counts_by_code"]["ROS5305"] == 1
+    assert ("ROS5305" in result.content) is (options.get("summary_only") is False)
+    if blocked:
+        assert "Add Type" in result.content
+    elif not options:
+        assert json.loads(result.content) == {"RequestId": "request-1"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("options", [{}, {"summary_only": True}, {"summary_only": False}])
+@pytest.mark.parametrize("status", [200, 400, 500])
+async def test_ros_validate_template_summary_keeps_diagnostics_and_service_errors(tmp_path, options, status) -> None:
+    services, _, _, transport = _production_services()
+    template = tmp_path / "template.yml"
+    template.write_bytes(
+        b"ROSTemplateFormatVersion: '2015-09-01'\n"
+        b"Resources:\n"
+        b"  Wait:\n"
+        b"    Type: ALIYUN::ROS::Sleep\n"
+        b"    Properties:\n"
+        b"      Triggers: {Zones: {Fn::GetAZs: ''}}\n"
+    )
+    diagnostics = {
+        "Errors": [{"ErrorCode": "InvalidTemplate", "Message": "Missing property"}],
+        "Warnings": [{"Message": "Deprecated property"}],
+        "Tips": ["Check the property name"],
+    }
+    body = {
+        **diagnostics,
+        "Parameters": [{"DefaultValue": "x" * 21000}],
+        "Resources": [{"LogicalResourceId": "Wait"}],
+        "Outputs": [],
+        "Description": "Example template",
+        "ResourceTypes": ["ALIYUN::ROS::Sleep"],
+        "UpdateInfo": {},
+    }
+    if status != 200:
+        # One service message may contain many separate diagnostics.
+        errors = [f"Resource [Wait{i}]: Unknown property Foo at Resources.Wait{i}.Properties.Foo" for i in range(20)]
+        body = {"Code": "InvalidTemplate", "Message": "\n".join(errors), "Description": "Check Wait.Foo"}
+    transport.responses["ValidateTemplate"] = NormalizedApiResponse(
+        status=status,
+        headers=MappingProxyType({"x-acs-request-id": "req-id"}),
+        body=body,
+        content_type="application/json",
+        content_encoding=None,
+        size=len(json.dumps(body)),
+    )
+    delegated = AliyunDelegatedExecutor(AliyunApi(services=services), action="ValidateTemplate")
+    result = await _production_execute(
+        RosValidateTemplateTool(delegated_executor=delegated),
+        {"template_url": str(template), "region_id": "cn-hangzhou", **options},
+        cwd=str(tmp_path),
+    )
+    assert result.is_error is (status != 200)
+    assert result.metadata["ros_remote_validation"]["request_id"] == "req-id"
+    assert result.metadata["ros_remote_validation"]["sha256"] == hashlib.sha256(template.read_bytes()).hexdigest()
+    assert result.metadata["ros_validation"]["warning_count"] >= 1
+    assert result.content.count("ROS local preflight diagnostics") == 1
+    if status != 200:
+        assert f"HTTP {status}" in result.content
+        assert "InvalidTemplate" in result.content
+        assert " ".join(errors) in result.content
+        assert "Check Wait.Foo" in result.content
+    else:
+        payload, _ = json.JSONDecoder().raw_decode(result.content)
+        assert payload == ({"RequestId": "req-id", **diagnostics} if options.get("summary_only", True) else body)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["success", "service-error", "internal-error"])
 async def test_ros_adapter_preflights_once_and_attaches_outcome(mode: str) -> None:
     from iac_code.tools.cloud.aliyun.api_hooks import run_hooks
@@ -2603,7 +2745,7 @@ async def test_ros_adapter_preflights_once_and_attaches_outcome(mode: str) -> No
         transport.responses["ValidateTemplate"] = NormalizedApiResponse(
             status=500,
             headers=MappingProxyType({}),
-            body={"Code": "InvalidRequest", "Message": "service failed"},
+            body={"Code": "InvalidRequest", "Message": "error " * 200 + "Secret=private-value final error"},
             content_type="application/json",
             content_encoding=None,
             size=64,
@@ -2635,6 +2777,51 @@ async def test_ros_adapter_preflights_once_and_attaches_outcome(mode: str) -> No
     assert result.is_error is (mode != "success")
     assert result.metadata["ros_validation"]["warning_count"] >= 1
     assert "ROS local preflight diagnostics" in result.content
+    if result.is_error:
+        assert "0 errors" not in result.content
+        if mode == "service-error":
+            assert "<redacted> final error" in result.content
+            assert "private-value" not in result.content
+    else:
+        assert json.JSONDecoder().raw_decode(result.content)[0]["Action"] == "ValidateTemplate"
+    if mode == "internal-error":
+        assert "ros_remote_validation" not in result.metadata
+    else:
+        assert result.metadata["ros_remote_validation"] == {
+            "http_status": 200 if mode == "success" else 500,
+            "request_id": "request-1" if mode == "success" else None,
+            "sha256": hashlib.sha256(body.encode()).hexdigest(),
+            "size_bytes": len(body.encode()),
+        }
+
+
+@pytest.mark.asyncio
+async def test_validation_receipt_hashes_bytes_sent_even_if_file_changes_in_flight(tmp_path, monkeypatch):
+    services, _, _, transport = _production_services()
+    path = tmp_path / "app.yaml"
+    original = "ROSTemplateFormatVersion: '2015-09-01'\r\nDescription: 测试\r\nResources: {}\r\n".encode()
+    path.write_bytes(original)
+    execute = transport.execute
+
+    async def replace_after_submission(**kwargs):
+        path.write_bytes(b"replacement")
+        return await execute(**kwargs)
+
+    monkeypatch.setattr(transport, "execute", replace_after_submission)
+    result = await _production_execute(
+        AliyunApi(services=services),
+        {
+            "product": "ros",
+            "action": "ValidateTemplate",
+            "params": {"TemplateURL": "app.yaml"},
+            "region_id": "cn-hangzhou",
+        },
+        cwd=str(tmp_path),
+    )
+    assert not result.is_error
+    assert path.read_bytes() == b"replacement"
+    assert result.metadata["ros_remote_validation"]["sha256"] == hashlib.sha256(original).hexdigest()
+    assert result.metadata["ros_remote_validation"]["size_bytes"] == len(original)
 
 
 @pytest.mark.asyncio

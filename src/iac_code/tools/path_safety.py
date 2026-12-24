@@ -286,21 +286,21 @@ def get_iac_code_application_root() -> Path:
 
 
 def _path_is_under(path: str, root: str) -> bool:
+    def contains(candidate: str, base: str) -> bool:
+        return candidate == base or candidate.startswith(base.rstrip("/") + "/")
+
     root_real_raw = os.path.realpath(root)
-    case_insensitive = _should_casefold_for_under_check(root_real_raw)
-    path_r = _normalize_for_platform(os.path.realpath(path), case_insensitive=case_insensitive)
-    root_r = _normalize_for_platform(root_real_raw, case_insensitive=case_insensitive)
-    if path_r == root_r:
+    path_r = _normalize_for_platform(os.path.realpath(path))
+    root_r = _normalize_for_platform(root_real_raw)
+    if contains(path_r, root_r):
         return True
-    return path_r.startswith(root_r.rstrip("/") + "/")
-
-
-def _should_casefold_for_under_check(root: str) -> bool:
-    if sys.platform == "win32":
-        return True
-    if sys.platform == "darwin":
-        return not _path_case_sensitive(root)
-    return False
+    # The macOS probe creates a temporary file, invalidating concurrent directory cursors.
+    # Only probe if case folding would change the containment decision.
+    return (
+        sys.platform == "darwin"
+        and contains(path_r.casefold(), root_r.casefold())
+        and not _path_case_sensitive(root_real_raw)
+    )
 
 
 def _path_case_sensitive(root: str) -> bool:

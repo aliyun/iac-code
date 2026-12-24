@@ -5,7 +5,7 @@ Tool permissions are auto-approved. Output is written via format-specific writer
 
 Exit codes:
     0 — normal completion
-    1 — LLM / network error
+    1 — runtime error or unresolved ROS template validation failure
     2 — reached max-turns limit
 """
 
@@ -15,11 +15,14 @@ import asyncio
 import os
 import sys
 import time
+from pathlib import Path
 from typing import IO, Any
 
 from loguru import logger
 
+from iac_code.cli.output_file import OutputFileTool
 from iac_code.cli.output_formats import OutputFormat, create_writer
+from iac_code.cli.template_validation import TemplateValidation
 from iac_code.i18n import _
 from iac_code.mcp.progress import format_mcp_progress_text
 from iac_code.mcp.prompt_dispatch import mcp_prompt_command_stream
@@ -37,6 +40,7 @@ from iac_code.types.stream_events import (
     StackProgressEvent,
     SubAgentToolEvent,
     SubPipelineStreamEvent,
+    TextDeltaEvent,
     ToolResultEvent,
     ToolUseStartEvent,
 )
@@ -125,6 +129,7 @@ class HeadlessRunner:
         progress_stream: IO[str] | None = None,
         resume_session_id: str | bool | None = None,
         thinking_enabled: bool | None = True,
+        require_validated_template: Path | None = None,
     ) -> None:
         self._model = model
         self._output_format = output_format
@@ -137,6 +142,8 @@ class HeadlessRunner:
         self._progress_stream = progress_stream or sys.stderr
         self._resume_session_id = resume_session_id
         self._thinking_enabled = thinking_enabled
+        self._require_validated_template = require_validated_template
+        self._output_file = OutputFileTool(TemplateValidation(require_validated_template))
         self._mcp_config_warnings: list[Any] = []
         self._mcp_warnings_printed_count = 0
         self._runtime: Any | None = None
@@ -188,6 +195,7 @@ class HeadlessRunner:
                 resume_messages=resume_messages,
                 mcp_elicitation_handler=_headless_mcp_elicitation_handler,
                 source="headless",
+                headless_output_tool=self._output_file,
             )
         )
         self._runtime = runtime
@@ -278,6 +286,11 @@ class HeadlessRunner:
         start_background_housekeeping()
 
         writer = create_writer(self._output_format, self._output_stream)
+        validation = TemplateValidation(self._require_validated_template)
+        self._output_file = OutputFileTool(validation)
+        # A terminal file replaces earlier narration in single-result formats.
+        # stream-json subscribers continue to receive incremental events.
+        pending_text: list[str] = []
         progress_writer = _ProgressWriter(self._progress_stream) if self._verbose else None
 
         has_error = False
@@ -322,7 +335,19 @@ class HeadlessRunner:
                 if progress_writer is not None:
                     progress_writer.handle(event)
 
-                writer.handle(event)
+                validation.handle(event)
+                if isinstance(event, TextDeltaEvent) and self._output_format != OutputFormat.STREAM_JSON:
+                    pending_text.append(event.text)
+                else:
+                    writer.handle(event)
+            if not has_error and not hit_max_turns and (failure := validation.failure()):
+                has_error = True
+                writer.handle(ErrorEvent(error=failure, is_retryable=False))
+            if self._output_file.text is not None:
+                if not has_error and not hit_max_turns:
+                    writer.handle(TextDeltaEvent(text=self._output_file.text))
+            elif pending_text:
+                writer.handle(TextDeltaEvent(text="".join(pending_text)))
             if not has_error:
                 await self._backup_normal_turn_end(agent_loop)
         except ProviderNotConfiguredError as exc:

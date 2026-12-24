@@ -66,7 +66,11 @@ class ToolExecutor:
         """Validate input then execute. Returns error ToolResult on validation failure."""
         tool = self._registry.get(call.name)
         if not tool:
-            return ToolResult.error(_("Unknown tool: {tool_name}").format(tool_name=call.name))
+            return ToolResult(
+                content=_("Unknown tool: {tool_name}").format(tool_name=call.name),
+                is_error=True,
+                metadata={"tool_not_found": True},
+            )
 
         from iac_code.services.execution_policy import check
 
@@ -114,6 +118,8 @@ class ToolExecutor:
             security_digest=call.security_digest,
             execution_class=call.execution_class,
             ros_preflight_outcome=None,
+            ros_resource_attributes=context.ros_resource_attributes,
+            ros_template_fields=context.ros_template_fields,
             trusted_ros_account_context=context.trusted_ros_account_context,
         )
 

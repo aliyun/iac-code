@@ -3,6 +3,7 @@
 import os
 import platform
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -327,6 +328,9 @@ class InjectReleaseDateBuildPy(build_py):
         _compile_translations()
         super().run()
         _copy_selling_skill_references(self.build_lib)
+        if not self.editable_mode:
+            package = Path(self.build_lib) / "iac_code"
+            runpy.run_path(str(PROJECT_ROOT / "src/iac_code/services/wiki_index.py"))["build_bundle"](package)
 
 
 class CompileTranslationsSdist(sdist):
