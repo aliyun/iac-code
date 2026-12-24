@@ -1,4 +1,65 @@
 {
+  "dashvector-new": {
+    "question": "新建 DashVector 集群，用图文做向量检索，第一次入库要怎么创建集合？",
+    "weights": {
+      "DashVector": 1,
+      "向量检索": 0.9,
+      "第一次入库": 0.8,
+      "创建集合": 1
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "POST /v1/collections`，请求体包含",
+    "require_anchor": true
+  },
+  "dashvector-reuse": {
+    "question": "想复用 DashVector 的已有集合，向量维度不一致能直接写吗？",
+    "weights": {
+      "DashVector": 1,
+      "已有集合": 0.9,
+      "维度不一致": 1,
+      "复用集合": 0.8
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "超时或维度不符时停止",
+    "require_anchor": true
+  },
+  "dashvector-fields": {
+    "question": "DashVector 里想存文档属性，建集合时需要预先定义全部字段吗？",
+    "weights": {
+      "DashVector": 1,
+      "文档属性": 0.9,
+      "建集合": 0.7,
+      "预先定义": 1,
+      "字段": 0.8
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "字段名到类型字符串的映射",
+    "require_anchor": true
+  },
+  "dashvector-projection": {
+    "question": "DashVector 向量检索，怎么把文档的全部属性一起返回？",
+    "weights": {
+      "DashVector": 1,
+      "向量检索": 0.8,
+      "全部属性": 1,
+      "返回": 0.7
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "省略 `output_fields`",
+    "require_anchor": true
+  },
+  "dashvector-upsert": {
+    "question": "DashVector 批量写入返回成功，为什么少了几条数据？",
+    "weights": {
+      "DashVector": 1,
+      "批量写入": 0.9,
+      "返回成功": 0.7,
+      "少了几条": 0.9
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "核对 `output` 中每条结果",
+    "require_anchor": true
+  },
   "image-search": {
     "question": "ECS 怎么做镜像查询？",
     "weights": {

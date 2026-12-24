@@ -1,0 +1,43 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  VectorToken:
+    Type: String
+    NoEcho: true
+Resources:
+  Index:
+    Type: ALIYUN::DashVector::Cluster
+    Properties:
+      ClusterName: sample-library
+      ClusterType: Serverless
+      ReplicaCount: 1
+  Search:
+    Type: ALIYUN::FC3::Function
+    Properties:
+      FunctionName: search-example
+      Runtime: python3.10
+      Handler: index.handler
+      EnvironmentVariables:
+        ENDPOINT: !GetAtt Index.Endpoint
+        VECTOR_TOKEN: !Ref VectorToken
+      Code:
+        SourceCode: |
+          import json, os, time
+          from urllib.request import Request, urlopen
+
+          C = "library"
+
+          def call(method, path, body=None):
+              endpoint = os.environ["ENDPOINT"].removeprefix("https://").rstrip("/")
+              headers = {"dashvector-auth-token": os.environ["VECTOR_TOKEN"], "Content-Type": "application/json"}
+              data = None if body is None else json.dumps(body).encode()
+              req = Request("https://" + endpoint + path, data=data, headers=headers, method=method)
+              with urlopen(req, timeout=5) as response:
+                  return json.load(response)
+
+          def handler(event, context):
+              data = json.loads(event)
+              if "item" in data:
+                  return json.dumps(ingest(data["item"]))
+              return json.dumps(ask(data["vector"]))
+
+          # TODO

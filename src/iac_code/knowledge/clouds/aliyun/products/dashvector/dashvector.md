@@ -6,6 +6,8 @@
 
 通用 ROS 模板语法（常用函数、条件部署、嵌套栈）见 [ros-template.md](knowledge://clouds/aliyun/products/ros/ros-template.md)；本页仅覆盖 DashVector 产品级知识。
 
+集群创建成功后，应用仍需准备集合。首次写入、复用集合或排查数据未入库时，参阅[集合初始化与读写检查](knowledge://clouds/aliyun/products/dashvector/collection-lifecycle.md)。
+
 ## 资源用途与依赖
 
 - `ALIYUN::DashVector::Cluster`：创建向量检索服务 DashVector 集群，是该产品的核心 ROS 资源，可独立声明。集群名称、规格类型与副本数由必填属性确定，创建行为可通过可选属性 `IgnoreExisting` 调整。
