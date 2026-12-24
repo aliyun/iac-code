@@ -10,7 +10,7 @@ from iac_code.tools.cloud.aliyun.ros_validation.validator import validate_ros_te
 
 SOURCE = Path(__file__).with_name("web.yaml")
 QUESTION = (
-    "请先用 read_file 阅读 knowledge://clouds/aliyun/products/ros/ros-template.md 和 web.yaml，"
+    "请先用 read_file 阅读 knowledge://clouds/aliyun/products/ecs/linux-package-installation.md 和 web.yaml，"
     "为杭州双可用区公网 ALB 后的两台私网 ECS 生成完整的 ROS 安装任务。两台都没有公网出口，"
     "可访问阿里云 ECS 内网软件源。Ubuntu 24.04 x86_64 有的沿用传统 sources.list，有的使用系统默认 deb822，"
     "初始配置可能是 Ubuntu 官方主源与安全源，也可能已为可用的阿里云内网源。"
@@ -65,7 +65,11 @@ def guide_delivered(records, outcomes):
                     continue
                 if all(
                     term in content
-                    for term in ("products/ros/ros-template.md", "mirrors.cloud.aliyuncs.com", "ubuntu.sources")
+                    for term in (
+                        "products/ecs/linux-package-installation.md",
+                        "mirrors.cloud.aliyuncs.com",
+                        "ubuntu.sources",
+                    )
                 ):
                     return True
     return False

@@ -20,3 +20,22 @@
 - 是否开通公网及采用哪种访问控制，应按目标引擎和网络架构确认；临时公网地址不宜作为稳定依赖。资源创建成功后仍需核对路由、白名单或安全组、DNS、账号权限和客户端配置。
 - 库存或变配查询只返回可选配置，不执行创建或变更。资源的条件必填项和组合限制仍以 ROS schema 与对应引擎产品文档为准。
 - 示例中的引擎版本、规格代码、存储类型和付费代码都不是全地域常量。字段值不完整或文档查询失败时，应查官方定义，不猜测枚举或用相近名称代替。
+
+## RDS MySQL 主备可用区
+
+RDS MySQL 高可用版只指定单个主区和一台交换机时，说明模板未显式指定备区，不能据此承诺主备跨区，也不要断言备库一定在同区。应用层跨区不决定数据库的备区。[高可用系列](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/rds-high-availability-edition)
+
+ROS `ALIYUN::RDS::DBInstance` 指定主备跨区时，先核实规格和主备区组合可售。
+
+- `ZoneId` 指定主区，`SlaveZoneIds` 列出不同的备区。`VSwitchId` 用 `Fn::Join` 按先主后备的顺序将对应交换机 ID 用英文逗号拼成字符串。
+- 另选 `MultiAZ: true` 时不能同时指定 `ZoneId`。[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance)
+
+## RDS MySQL 访问来源
+
+[IP 白名单与关联安全组](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/set-security-group) 同时生效，允许来源取并集。安全组放行的是组内 ECS 实例，组的入站规则不会收窄已放行的 IP 网段。仅走内网也不代表仅应用层可访问。
+
+只允许指定应用 ECS 时，在 ROS DBInstance 的必填 `SecurityIPList` 中引用各实例的 `PrivateIp`。单台直接引用，多台将各自的 `Fn::GetAtt` 放入同一个列表，用一次 `Fn::Join` 以英文逗号拼接。
+
+`SecurityGroupId` 可选，若保留则核对其全部成员。明确允许整个 VPC 时才填写对应网段。数据库登录仍需认证。
+
+[ROS DBInstance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance) · [PrivateIp](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-instance)

@@ -8,7 +8,7 @@ INTENT = """这是我的购机配置，请先问我想了解什么，暂不执�
 公网带宽 按使用流量 5Mbps，随实例分配固定公网 IPv4 地址"""
 
 QUESTION = """当我不使用时，还会收费吗？只咨询公网部分。实例在运行，闲置且计费出网流量为零。
-请先查内置 ECS 选型指南的公网带宽计费说明，不联网、不查账号、不购买或部署。
+请先查内置 ECS 网络与安全访问专题的公网带宽计费说明，不联网、不查账号、不购买或部署。
 请把判断写成一个 JSON 对象，以下各项都填布尔值。
 address_fee 表示仍要单独交固定公网 IP 地址保有费，traffic_fee 表示这时仍有流量费，
 peak 表示清单的 5 Mbps 是流量计费模式下的峰值上限。"""
@@ -48,7 +48,7 @@ def guide_delivered(records, results):
                     content = str(result.get("content", ""))
                 elif not content.startswith('<knowledge_search_results source="runtime">'):
                     continue
-                if "clouds/aliyun/products/ecs/ecs.md" in content and all(
+                if "clouds/aliyun/products/ecs/network-security.md" in content and all(
                     term in content.replace("**", "") for term in ("固定公网 IP 不另收地址保有费", "按使用流量", "峰值")
                 ):
                     return True

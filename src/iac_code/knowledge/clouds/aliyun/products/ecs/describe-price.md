@@ -26,3 +26,15 @@
 - 保留实例并降低规格时，先核对是否支持目标变配。符合条件的[降配退款](https://help.aliyun.com/zh/user-center/description-of-downgrade-refund-rules)按适用规则计算新旧配置差额，结果可能为零。
 - 迁走业务不会自动退款。提前终止实例要核对[退订资格](https://help.aliyun.com/zh/ecs/refund-instructions/)。符合条件的在用实例可申请非全额退订，不能按剩余年数承诺退款。若订单命中的活动明确禁止退订，按该限制说明，降配资格另查。
 - 未核实订单时保留条件，具体可退金额以相应订单页面试算为准。
+
+## 计费转换与节省停机
+
+符合条件的普通按量付费实例与包年包月实例可互转。抢占式实例与这两类实例不能原地互转，即使 GPU 服务器规格相同也一样。改用抢占式需评估中断风险，另购实例并迁移验证后再考虑释放原实例。[计费方式转换](https://help.aliyun.com/zh/ecs/instance-types/)
+
+普通停机仍收算力费。ECS 按量付费实例和抢占式实例（含 GPU 服务器）均可主动节省停机。保留实例时仅成功进入节省停机模式才暂停算力计费，保留的云盘仍收费。
+[节省停机](https://help.aliyun.com/zh/ecs/user-guide/economical-mode)要求专有网络、无本地盘且无持久内存，系统内关机不生效。比较间歇使用方案时，优点和费用假设要写清适用条件。主动节省停机无需释放实例，也无需等待抢占式中断回收。
+
+## ECS 文件备份基础版免费额度
+
+ECS 文件备份基础版激活并生成备份版本后，按实例挂载的块存储总容量抵扣。主账号与 RAM 用户跨地域共享 100 GiB 免费存储额度（“100GB 免费存储”），仅抵扣文件备份费，不抵扣系统盘租费或自动快照策略产生的快照费。
+超出额度的容量按量计费。购机页的“激活备份”入口不能证明已开通或还有剩余额度，可在云备份控制台的全部地域视图核实。[免费额度说明](https://help.aliyun.com/zh/cloud-backup/product-overview/free-quota-description-for-ecs-file-backup-essential-edition)

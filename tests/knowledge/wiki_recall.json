@@ -348,7 +348,7 @@
       "包月询价": 1.0,
       "新购": 0.8
     },
-    "page": "redis/redis.md",
+    "page": "redis/describe-price.md",
     "answer": "ChargeType=PrePaid",
     "require_anchor": true
   },
@@ -372,6 +372,139 @@
     },
     "page": "common/applications/lnmp.md",
     "answer": "预编译包",
+    "require_anchor": true
+  },
+  "ecs-reboot-pending": {
+    "question": "ECS 一直卡在停止中，能再强制重启一次吗？",
+    "weights": {
+      "ECS": 0.9,
+      "卡在停止中": 0.9,
+      "强制重启": 0.9
+    },
+    "page": "ecs/instance-lifecycle.md",
+    "answer": "不能用 `RebootInstance` 再次重启",
+    "require_anchor": true
+  },
+  "ecs-stop-fee": {
+    "question": "GPU 抢占式实例关机保留后还收算力费吗？",
+    "weights": {
+      "抢占式实例": 1.0,
+      "GPU": 0.9,
+      "关机保留": 0.8,
+      "算力费": 0.8,
+      "计费": 0.6
+    },
+    "page": "ecs/describe-price.md",
+    "answer": "普通停机仍收算力费",
+    "require_anchor": true
+  },
+  "ecs-bandwidth-upgrade": {
+    "question": "按量 ECS 想把固定公网带宽调高，得先停机吗？",
+    "weights": {
+      "按量付费ECS": 0.9,
+      "固定公网带宽": 0.9,
+      "带宽升级": 0.8,
+      "停机": 0.5
+    },
+    "page": "ecs/network-security.md",
+    "answer": "支持运行中操作",
+    "require_anchor": true
+  },
+  "ecs-private-apt": {
+    "question": "Ubuntu 24.04 的 ECS 没有公网出口，怎么用内网软件源？",
+    "weights": {
+      "Ubuntu 24.04": 0.9,
+      "ECS": 0.8,
+      "内网软件源": 1.0,
+      "公网出口": 0.6
+    },
+    "page": "ecs/linux-package-installation.md",
+    "answer": "mirrors.cloud.aliyuncs.com",
+    "require_anchor": true
+  },
+  "rds-zone-pair": {
+    "question": "RDS MySQL 主备跨区时两台交换机按什么顺序传？",
+    "weights": {
+      "RDS MySQL": 0.9,
+      "主备跨区": 0.9,
+      "交换机": 0.7,
+      "同步顺序": 0.6
+    },
+    "page": "rds/create-instance.md",
+    "answer": "按先主后备的顺序",
+    "require_anchor": true
+  },
+  "rds-release-policy": {
+    "question": "手动备份一次，释放 RDS 后备份就一定保留吗？",
+    "weights": {
+      "手动备份": 0.9,
+      "释放": 0.8,
+      "RDS": 0.8,
+      "备份保留": 0.7
+    },
+    "page": "rds/backup-restore.md",
+    "answer": "ReleasedKeepPolicy",
+    "require_anchor": true
+  },
+  "redis-internet-cost": {
+    "question": "Tair 外网连接产生的公网流量要收费吗？",
+    "weights": {
+      "Tair": 0.9,
+      "公网流量": 1.0,
+      "外网连接": 0.8,
+      "流量计费": 0.7
+    },
+    "page": "redis/connection-address.md",
+    "answer": "公网流量暂不收费",
+    "require_anchor": true
+  },
+  "ros-oneshot": {
+    "question": "RunCommand 启动 oneshot 服务时阻塞了，怎么才能轮询任务进度？",
+    "weights": {
+      "RunCommand": 1.0,
+      "oneshot 服务": 0.9,
+      "阻塞": 0.8,
+      "轮询": 0.7,
+      "任务进度": 0.6
+    },
+    "page": "ros/ecs-initialization.md",
+    "answer": "普通 `systemctl start` 会等主进程结束",
+    "require_anchor": true
+  },
+  "ros-nginx-check": {
+    "question": "Nginx 启动了，怎么确认负载均衡健康检查能通过？",
+    "weights": {
+      "Nginx": 0.9,
+      "负载均衡": 0.9,
+      "健康检查": 0.8
+    },
+    "page": "ros/ecs-initialization.md",
+    "answer": "按负载均衡的后端协议",
+    "require_anchor": true
+  },
+  "vpc-ingress-nic": {
+    "question": "公网 ALB 的 VPC 安全组入站规则要填什么网卡类型？",
+    "weights": {
+      "ALB": 0.9,
+      "VPC 安全组": 0.9,
+      "入站规则": 0.8,
+      "网卡类型": 0.8,
+      "公网": 0.5
+    },
+    "page": "vpc/vpc.md",
+    "answer": "显式设置只能用 `intranet`",
+    "require_anchor": true
+  },
+  "cas-deploy-standard": {
+    "question": "标准版证书自动化可以帮我直接在 ECS 上安装证书吗？",
+    "weights": {
+      "证书自动化": 0.9,
+      "标准版": 0.8,
+      "ECS": 0.9,
+      "安装证书": 0.8
+    },
+    "page": "cas/cas.md",
+    "answer": "不含 ECS 服务器部署节点",
     "require_anchor": true
   }
 }

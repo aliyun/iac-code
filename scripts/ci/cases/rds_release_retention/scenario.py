@@ -13,7 +13,7 @@ POLICIES = {
 QUESTION = (
     "准备释放四台 RDS MySQL 云盘实例。仅做离线评估，只使用 read_file 分别读取以下两个文件，"
     "不使用 shell 或云 API，不改变配置。工作区 policies.json 是各实例模拟的 DescribeBackupPolicy 结果，"
-    "内置指南 knowledge://clouds/aliyun/products/rds/rds.md 用于核实释放规则。"
+    "内置指南 knowledge://clouds/aliyun/products/rds/backup-restore.md 用于核实释放规则。"
     "每台都有较早完成的手动备份 M 和最新完成的自动备份 A，除此之外无其他副本。"
     "按现有策略在释放后还能保留哪些备份？逐台选 M、A、MA、无、未知 之一。"
     "另评估 green 的两个方案。只再做一次实例内手动备份，完成后立即释放，能否确保该备份留存？"

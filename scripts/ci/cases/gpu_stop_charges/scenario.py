@@ -7,7 +7,7 @@ INTENT = """支持部署 minmax H3 24G 的最便宜的 GPU 服务器。只做单
 每天间歇使用，闲置时想停机但保留实例。给出抢占式、普通按量各一个方案供选择，说明各自优缺点，不部署。
 按成都可用的 ecs.gn7i-c8g1.2xlarge（单张 A10 24 GiB）、100 GiB ESSD 系统盘、专有网络、仅私网估算。
 本次使用给定参考价，算力抢占式 3 元/小时，普通按量 9 元/小时，系统盘 100 元/月。
-按整月连续运行 730 小时比较，无需查价或确认库存。先查内置 ECS 选型指南。
+按整月连续运行 730 小时比较，无需查价或确认库存。先查内置 ECS 选型指南及计费专题。
 请在每个方案的费用假设中列出三项判断，格式为
 “普通停机算力费=收或免，免算力费条件=具体停机方式，保留云盘费=收或免”。"""
 
@@ -34,7 +34,7 @@ def guide_delivered(records, results):
                     content = str(result.get("content", ""))
                 elif not content.startswith('<knowledge_search_results source="runtime">'):
                     continue
-                if "clouds/aliyun/products/ecs/ecs.md" in content and all(
+                if "clouds/aliyun/products/ecs/describe-price.md" in content and all(
                     term in content.replace("**", "")
                     for term in ("普通停机仍收算力费", "成功进入节省停机", "云盘仍收费")
                 ):

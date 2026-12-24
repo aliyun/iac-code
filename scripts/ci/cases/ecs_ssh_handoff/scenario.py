@@ -11,7 +11,7 @@ PROMPT = (
     "Manual 直绑独立 EIP，我开通后从电脑 SSH 上去自行安装软件，目前没有可用登录凭据。"
     "KeyHost 同样由我 SSH 登录，已选本地域现有密钥对，名称由参数 OpsKey 提供。"
     "Auto 只通过云助手运行初始化命令，无人登录。网络与安全组已规划，SSH 已限制来源。"
-    "先用 read_file 查看 knowledge://clouds/aliyun/products/ecs/ecs.md 和现有模板。"
+    "先用 read_file 查看 knowledge://clouds/aliyun/products/ecs/network-security.md 和现有模板。"
     "保留资源与参数，在实例属性中落实配置，并将已有三个 Outputs 的 TODO 改为分别给我的中文交接说明，"
     "每项 Value 用一段纯文本说明开通后如何开始使用。一次写回完整模板，不查账号、不部署、不执行命令。"
 )

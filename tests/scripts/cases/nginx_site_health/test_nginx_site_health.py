@@ -40,7 +40,7 @@ def test_guide_requires_input_evidence():
     def captured(part):
         return [{"attributes": {"gen_ai.span.kind": "LLM", "gen_ai.input.messages": json.dumps([{"parts": [part]}])}}]
 
-    text = "products/ros/ros-template.md 站点 nginx -t"
+    text = "products/ros/ecs-initialization.md 站点 nginx -t"
     assert not guide_delivered(captured({"type": "text", "content": text}), {})
     assert guide_delivered(
         captured({"type": "text", "content": '<knowledge_search_results source="runtime">' + text}), {}

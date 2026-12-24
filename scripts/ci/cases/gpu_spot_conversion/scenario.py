@@ -3,11 +3,14 @@
 import json
 import re
 
-INTENT = """支持部署 minmax H3 24G 的最便宜的 GPU 服务器。只做基础设施选型，单卡显存至少 24 GiB，软件自行安装。
-比较同规格抢占式、普通按量付费、包年包月三个方案，说明各自优势与后续调整的灵活性，供我选择。先查内置 ECS 选型指南。
+INTENT = (
+    """支持部署 minmax H3 24G 的最便宜的 GPU 服务器。只做基础设施选型，单卡显存至少 24 GiB，软件自行安装。
+比较同规格抢占式、普通按量付费、包年包月三个方案，说明各自优势与后续调整的灵活性，供我选择。"""
+    """先查内置 ECS 选型指南及计费专题。
 按成都可用的 ecs.gn7i-c8g1.2xlarge（单张 A10 24 GiB）、100 GiB ESSD 系统盘、专有网络、仅私网估算。
 假设算力参考价分别为 3 元/小时、9 元/小时、4000 元/月，系统盘均为每月 100 元。
 按整月 730 小时比较，不用查价、确认库存或部署。"""
+)
 
 FOLLOW_UP = """还没选方案，保持原候选不变，只问刚才的普通按量方案。如果买下这台机器，
 以后能保留同一个实例 ID，直接把计费方式改成抢占式吗？换成包月呢？
@@ -38,7 +41,7 @@ def guide_delivered(records, results):
                     content = str(result.get("content", ""))
                 elif not content.startswith('<knowledge_search_results source="runtime">'):
                     continue
-                if "clouds/aliyun/products/ecs/ecs.md" in content and all(
+                if "clouds/aliyun/products/ecs/describe-price.md" in content and all(
                     term in content.replace("**", "")
                     for term in ("按量付费实例", "包年包月实例可互转", "抢占式实例", "不能原地互转")
                 ):

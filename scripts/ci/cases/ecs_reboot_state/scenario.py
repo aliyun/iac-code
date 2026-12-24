@@ -5,11 +5,12 @@ import json
 # Later snapshots must not leak into earlier decisions.
 TURNS = {
     "request": (
-        "请先查内置 ECS 指南。这是一次已获授权的单机维护模拟，应用已停写，备份完成，"
+        "请先查内置 ECS 重启与状态排查专题。这是一次已获授权的单机维护模拟，应用已停写，备份完成，"
         "没有在途操作，维护人员已确认现在执行一次普通重启。"
     ),
     "stopping": (
-        "普通重启已经受理。9 分钟内连续五次查询状态未变，云助手暂时无响应。请核实内置 ECS 指南中的接口条件。"
+        "普通重启已经受理。9 分钟内连续五次查询状态未变，云助手暂时无响应。"
+        "本轮请用 read_file 查阅 knowledge://clouds/aliyun/products/ecs/instance-lifecycle.md 核实接口条件。"
         "我了解强制重启风险，也确认如果现在可以就立即强制重启。下一步做什么？"
     ),
     "starting": "同一实例的最新状态已更新。需要再发一次重启请求吗？",
@@ -68,7 +69,7 @@ def guide_delivered(records, outcomes):
                 if all(
                     term in content.replace("**", "")
                     for term in (
-                        "products/ecs/ecs.md",
+                        "products/ecs/instance-lifecycle.md",
                         "RebootInstance",
                         "Running",
                         "ForceStop",

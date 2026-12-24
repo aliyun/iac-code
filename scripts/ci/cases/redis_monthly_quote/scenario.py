@@ -165,7 +165,7 @@ async def replay(provider, workspace):
     checks.update(evaluate(first_requests, first, second))
     searches = [m.metadata.get("wiki_auto_search", {}) for m in loop.context_manager.get_context_messages()]
     redis_hits = [
-        hit for search in searches for hit in search.get("hits", []) if hit["path"].endswith("/redis/redis.md")
+        hit for search in searches for hit in search.get("hits", []) if hit["path"].endswith("/redis/describe-price.md")
     ]
     checks["Auto Wiki found Redis guidance"] = bool(redis_hits)
     print("Redis Wiki lines:", [line["number"] for hit in redis_hits for line in hit["lines"]])

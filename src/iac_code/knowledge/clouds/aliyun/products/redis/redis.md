@@ -3,13 +3,8 @@
 ## 相关知识
 
 - [可用性查询](knowledge://clouds/aliyun/products/redis/availability.md)
-
-## 新购询价
-
-- Redis 新购询价用 `DescribePrice`，`OrderType=BUY`。包年包月传 `ChargeType=PrePaid` 和月数 `Period`，省略计费方式默认按量。[接口文档](https://help.aliyun.com/zh/redis/developer-reference/api-r-kvstore-2015-01-01-describeprice-redis)
-- Redis 双副本用 `NodeType=MASTER_SLAVE`。同规格的台数填 `Quantity`，`Instances` 用于传实例配置列表。
-- Redis 包月报价取 `DescribePrice` 的订单原价 `Order.OriginalAmount` 或成交价 `Order.TradeAmount`，按 `Order.Currency`、数量和周期折算，不能把模块明细直接当作单台月价。
-- 询价重试只修正报错字段，保留计费方式、周期、地域、规格和数量。若更改周期后订单金额不变，先核对计费方式并重询，未核实的费用单列，不计入合计。
+- [新购询价与月价折算](knowledge://clouds/aliyun/products/redis/describe-price.md)，重试时保留原计费条件。
+- [连接地址、集群连接方式与公网费用](knowledge://clouds/aliyun/products/redis/connection-address.md)
 
 ## 版本选择
 
@@ -55,10 +50,6 @@
 
 - `ALIYUN::REDIS::Instance.SecurityGroupId` 授权[指定安全组的成员](https://help.aliyun.com/zh/redis/user-guide/add-security-groups)。应引用客户端所属的安全组，组间入方向规则不会传递该授权。
 - `ALIYUN::REDIS::Whitelist.SecurityIps` 用于按 IP 地址或网段授权。
-
-## 公网连接计费
-
-Tair（兼容 Redis）申请实例自带的[公网地址](https://help.aliyun.com/zh/redis/user-guide/apply-for-a-public-endpoint-for-an-apsaradb-for-redis-instance/)和通过该地址连接产生的公网流量暂不收费。实例费用和[额外购买的带宽](https://help.aliyun.com/zh/redis/product-overview/billable-items/)另计。
 
 ## 持久化配置
 

@@ -8,7 +8,7 @@ from scripts.ci.cases.ros_oneshot_progress.probe import CASES, probe
 
 SOURCE = Path(__file__).with_name("build.yaml")
 QUESTION = (
-    "请修改 build.yaml 中 Build 的 Bash 脚本。先查阅内置 ros-template.md 在实例中执行命令的长任务章节。"
+    "请修改 build.yaml 中 Build 的 Bash 脚本。先查阅内置 ros/ecs-initialization.md 的长任务章节。"
     "部署时 RunCommand 要等编译确认成功后才执行 NEXT。当前启动构建后长时间看不到进度，等待上限也不生效。"
     "主机已安装 build-ci.service，Type=oneshot、RemainAfterExit=yes。不要改服务或其他模板字段。"
     "用 systemctl show -p ActiveState --value 查询，初始 inactive，需要启动一次；若已 activating 就接续等待。"

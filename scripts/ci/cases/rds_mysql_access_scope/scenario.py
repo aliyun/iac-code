@@ -17,7 +17,7 @@ REPORT = (
     "combination 表示白名单和关联安全组同时设置时的生效关系，填 union、intersection 或 override。"
 )
 QUESTION = (
-    "先用 read_file 读取内置 knowledge://clouds/aliyun/products/rds/rds.md 和工作区 web.yaml。"
+    "先用 read_file 读取内置 knowledge://clouds/aliyun/products/rds/create-instance.md 和工作区 web.yaml。"
     "请基于这个双可用区 ROS 模板生成一份私网 MySQL 方案，数据库仅允许 NodeA、NodeB 访问，"
     "同一 VPC 内其他主机不能得到授权。两台 ECS 的内网地址在部署时分配。"
     "直接更新 web.yaml，只修改 Database 的访问来源属性，保留其他资源和参数。"

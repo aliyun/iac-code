@@ -39,9 +39,9 @@
 - 枚举值须逐字填写（含大小写与空格），如 `Digicert pro`；AllowedValues 之外的写法无效。
 - `DomainType` 各取值语义、`DomainCnt` 与 `DomainType` 的组合约束（单域名/通配符/多域名搭配规则）未在离线摘要中给出，涉及此类场景时查询官方 schema，不得凭字段名推断。
 - `Period`：官方描述含自 2020-09-01 起的证书签发政策注记，离线摘要在此截断；涉及签发有效期承诺时先核对官方资源页。
-- `Service` 以 [ROS Order 定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-order) 为准。`NoNeed` 不启用产品服务，`ExpeditedProduct` 请求协助，`DeployProduct` 和 `SM2DeployProduct` 分别是普通加密和 SM2 加密部署服务。该枚举未给出与证书自动化版本的对应关系。选型约束中保留用户指定的服务版本和升级限制。未核实版本映射时，不把任何 `Service` 枚举列为用户必选或禁选，也不据此承诺部署。
-- 先确认 HTTPS 在哪里终止。[证书自动化标准版](https://help.aliyun.com/zh/ssl-certificate/product-overview/billing-overview) 支持对接的云产品部署，不含 ECS 服务器部署节点。站点在 ECS 上终止 HTTPS 时，标准版可在签发后下载证书、自行安装并更新。清单中把自动化服务版本与证书类型分开列明，方案理由和拓扑标注实际安装方式。
-- 专业版、旗舰版支持[服务器部署](https://help.aliyun.com/zh/ssl-certificate/server-deployment-deploy-the-ssl-certificate-to-cloud-or-on-premises-servers)。先确认目标服务器有节点授权，再创建部署任务、关联证书与域名并完成服务器接入（EAB），才能自动部署。购买订单本身不会推送证书或配置站点。
+- [ROS Order](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-order) 的 `Service` 指订单服务。`NoNeed` 不启用，`ExpeditedProduct` 请求协助。普通部署 `DeployProduct` 和国密部署 `SM2DeployProduct` 均不能直接推断证书自动化版本或服务器部署权益。
+- 按 HTTPS 终止位置选部署方式。[标准版](https://help.aliyun.com/zh/ssl-certificate/product-overview/billing-overview) 支持对接的云产品，不含 ECS 服务器部署节点。在 ECS 终止 HTTPS 时需自行安装并更新证书。
+- 专业版、旗舰版支持[服务器部署](https://help.aliyun.com/zh/ssl-certificate/server-deployment-deploy-the-ssl-certificate-to-cloud-or-on-premises-servers)，需节点授权、部署任务、证书与域名关联及服务器接入（EAB）。仅购买订单不会自动部署。
 - 输出：离线摘要标注“可用输出属性”但未列出属性名，`Ref` 返回的主标识语义也未给出。`Ref` 引用已声明的 `Order` 资源在结构上合法（通用 ROS 规则，见组合示例）；但 `Order` 的返回值语义与 `Fn::GetAtt` 属性名均未经确认，依赖返回值含义或写入任何 `Fn::GetAtt` 属性名前，须经 ROS `GetResourceType` 或官方资源页确认，不得臆造属性名或语义。
 
 来源：https://help.aliyun.com/zh/ros/developer-reference/aliyun-cas-order

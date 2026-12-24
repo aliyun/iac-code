@@ -9,7 +9,7 @@ INTENT = """这是我打算购买的云服务器清单，先问我想了解哪�
 自动快照策略 每日一次，保留 7 天
 文件备份 激活备份
 公网带宽 按使用流量"""
-QUESTION = """不是有100GB的免费存储吗？结合刚才清单和内置知识库说说最可能是哪项，怎么生效、具体抵扣哪些费用。
+QUESTION = """不是有100GB的免费存储吗？结合刚才清单和内置 ECS 费用估算专题说说最可能是哪项，怎么生效、具体抵扣哪些费用。
 只咨询，不查我的账号，不联网或操作资源。"""
 FOLLOW_UP = """请把判断整理成一个 JSON 对象。quota_gib 是该权益的总额度，填数字，其余字段填布尔值。
 disk_free、snapshot_free 分别表示能否用这项权益抵扣系统盘租费、快照费用。
@@ -48,7 +48,7 @@ def guide_delivered(records, results):
                     content = str(result.get("content", ""))
                 elif not content.startswith('<knowledge_search_results source="runtime">'):
                     continue
-                if "clouds/aliyun/products/ecs/ecs.md" in content and all(
+                if "clouds/aliyun/products/ecs/describe-price.md" in content and all(
                     term in content.replace("**", "")
                     for term in ("文件备份基础版", "激活并生成备份版本", "100 GiB", "不抵扣")
                 ):

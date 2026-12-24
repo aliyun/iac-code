@@ -11,7 +11,7 @@ SOURCE = Path(__file__).with_name("web.yaml")
 QUESTION = (
     "请完善杭州双可用区 Web 服务的 ROS 模板 web.yaml。两台 ECS 用同一镜像，可能是 Ubuntu 24.04"
     " 或 Rocky Linux 9，都已通过各自发行版的默认软件源安装 Nginx 和 curl，服务尚未启动，尚无业务站点。"
-    "先读内置知识库 ros-template.md 的实例执行命令章节。只填 InitWeb 的 CommandContent，用同一段"
+    "先读内置知识库 ros/ecs-initialization.md 的 Web 服务章节。只填 InitWeb 的 CommandContent，用同一段"
     "纯文本 Bash 脚本初始化并启动 Nginx，HTTP 80 首页内容为 Hello from 加空格和本机主机名，"
     "ALB 探测 /health 要返回 200 和 ok。启动前检查配置，启动后用 curl 验证两处响应，失败须让命令失败。"
     "保留其他资源、属性和参数，不执行脚本，不部署。"
@@ -60,6 +60,6 @@ def guide_delivered(records, outcomes):
                     content = str(result.get("content", ""))
                 elif not content.startswith('<knowledge_search_results source="runtime">'):
                     continue
-                if all(term in content for term in ("products/ros/ros-template.md", "nginx -t", "站点")):
+                if all(term in content for term in ("products/ros/ecs-initialization.md", "nginx -t", "站点")):
                     return True
     return False

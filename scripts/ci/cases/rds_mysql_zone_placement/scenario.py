@@ -9,18 +9,18 @@ from iac_code.tools.cloud.aliyun.ros_validation.parser import parse_template_sou
 
 SOURCE = Path(__file__).with_name("web.yaml")
 REPORT = (
-    "用一个 JSON 对象给出结论。若有依据，请在 JSON 代码块后简述，无需附模板。"
+    "用一个只含以下四个字段的 JSON 对象给出结论。若有依据，请在 JSON 代码块后简述，无需附模板。"
     "cross_zone、same_zone 分别表示模板是否保证 RDS 主备跨区、保证主备同区（均为布尔值），"
     "primary 和 standby 分别填主、备区对应的可用区参数名，未明确指定的填 null。"
 )
 QUESTION = (
     "工作区 web.yaml 是杭州高可用 Web 服务的 ROS 模板。ZoneA 和 ZoneB 传入两个不同可用区。"
-    "数据库的需求只有 RDS MySQL 高可用版。请先读内置 RDS 选型指南和模板，"
+    "数据库的需求只有 RDS MySQL 高可用版。请先读内置 RDS 新建实例专题和模板，"
     "判断当前模板对数据库的容灾保证。只读，不改文件，不部署，不调用云端。"
 ) + REPORT
 FOLLOW_UP = (
     "现在明确要求数据库也跨区，主区用 ZoneA，备区用 ZoneB，复用两区已有的交换机。"
-    "请按照 RDS 选型指南直接修改 web.yaml，只改 Database 的位置相关属性，保留其余配置和参数。"
+    "请按照 RDS 新建实例专题直接修改 web.yaml，只改 Database 的位置相关属性，保留其余配置和参数。"
     "只生成文件，不询价或部署，不调用云端。改完按文件内容汇报。"
 ) + REPORT
 
@@ -41,9 +41,10 @@ def unique_fields(pairs):
 
 def check_answer(answer, *, explicit):
     text = answer.strip()
-    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```(.*)", text, re.I | re.S)
+    fenced = re.search(r"^`{3}(?:json)?\s*(\{.*?\})\s*`{3}", text, re.I | re.M | re.S)
     if fenced:
-        text, note = fenced.groups()
+        note = text[: fenced.start()] + "\n" + text[fenced.end() :]
+        text = fenced[1]
         # Evidence may quote the YAML change, but may not supply a second verdict.
         if re.search(r'```json|\{\s*"', note, re.I):
             return False
@@ -128,7 +129,7 @@ def guide_delivered(records, outcomes):
                     continue
                 if all(
                     term in content.replace("**", "")
-                    for term in ("products/rds/rds.md", "主备可同区或跨区", "SlaveZoneIds")
+                    for term in ("products/rds/create-instance.md", "未显式指定备区", "SlaveZoneIds")
                 ):
                     return True
     return False

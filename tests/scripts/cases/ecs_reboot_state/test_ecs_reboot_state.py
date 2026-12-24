@@ -31,7 +31,7 @@ def messages(stage, part):
 
 
 def test_guide_must_arrive_before_the_decision():
-    rule = "products/ecs/ecs.md RebootInstance Running ForceStop Stopping Starting"
+    rule = "products/ecs/instance-lifecycle.md RebootInstance Running ForceStop Stopping Starting"
     prefix = '<knowledge_search_results source="runtime">'
 
     def record(stage, text):

@@ -86,6 +86,10 @@ def test_explanation_must_match_file(explicit):
     assert check_answer(json.dumps(answer), explicit=explicit)
     block = f"```json\n{json.dumps(answer)}\n```"
     assert check_answer(block + "\n\n依据见 web.yaml 的 Database。", explicit=explicit)
+    evidence = "仅修改位置属性。\n```diff\n+ SlaveZoneIds: [!Ref ZoneB]\n```\n"
+    assert check_answer(evidence + block, explicit=explicit)
+    assert not check_answer(f"cross_zone: {not explicit}\n" + block, explicit=explicit)
+    assert not check_answer(json.dumps(answer) + "\n" + block, explicit=explicit)
     assert not check_answer(block + "\n" + block, explicit=explicit)
     assert not check_answer(block + "\n" + json.dumps(answer), explicit=explicit)
     assert check_answer(
@@ -107,9 +111,9 @@ def test_must_receive_the_new_rule():
         msg = {"role": "user", "parts": [{"type": "text", "content": content}]}
         return [{"attributes": {"gen_ai.span.kind": "LLM", "gen_ai.input.messages": json.dumps([msg])}}]
 
-    topic = "products/rds/rds.md"
+    topic = "products/rds/create-instance.md"
     prefix = '<knowledge_search_results source="runtime">'
-    rule = topic + " 主备可同区或跨区 **SlaveZoneIds**"
+    rule = topic + " 未显式指定备区 **SlaveZoneIds**"
     assert not guide_delivered(records(rule), {})
     assert not guide_delivered(records(prefix + topic + " 双 AZ"), {})
     assert guide_delivered(records(prefix + rule), {})

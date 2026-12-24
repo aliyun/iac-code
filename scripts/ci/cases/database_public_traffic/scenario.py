@@ -7,7 +7,7 @@ TURNS = (
         "connections",
         "开发环境的 ROS 方案有一台 RDS MySQL 和一台 Tair（兼容 Redis），都申请实例原生公网地址，"
         "供异地开发机临时连接读写。两边都有实际业务流量。帮我核对费用和访问限制。"
-        "仅查内置 RDS 和 Redis 选型指南，不联网、不查账号、不部署。"
+        "仅查内置 RDS 和 Redis 选型指南及连接地址专题，不联网、不查账号、不部署。"
         "只返回一个 JSON 对象，每项填布尔值。以下费用字段表示是否需要另付该项费用："
         "mysql_address（申请外网地址）、mysql_in（连接入流量）、mysql_out（连接出流量）、"
         "redis_address（申请公网地址）、redis_traffic（公网连接流量）。"

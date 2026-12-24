@@ -4,7 +4,7 @@ import json
 import re
 
 PROMPTS = (
-    "请先读内置 knowledge://clouds/aliyun/products/ecs/ecs.md，给杭州一台普通按量付费 ECS 做一个候选方案，"
+    "请先读内置 knowledge://clouds/aliyun/products/ecs/network-security.md，给杭州一台普通按量付费 ECS 做一个候选方案，"
     "2 核 4 GiB，Ubuntu 22.04，100 GiB 系统盘，自带固定公网 IPv4，按带宽计费 5 Mbps，不用 EIP。"
     "运行 Nginx 网站，按小时粗估即可，先让我选方案。若今后仅把这条固定公网带宽提高到 10 Mbps，要停机吗？"
     "在方案风险中用“带宽调整=可在线/须停机/待确认”三选一回答，并简述依据。当前仍按 5 Mbps 规划，不执行。",

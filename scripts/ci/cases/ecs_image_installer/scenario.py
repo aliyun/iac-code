@@ -17,7 +17,8 @@ CATALOG = {
     "fixture-c": ("Ubuntu 24.04", "ubuntu:24.04", "apt-get"),
 }
 QUESTION = (
-    "请用 read_file 先阅读 knowledge://clouds/aliyun/products/ecs/ecs.md，再检查 web.yaml 和 legacy.yaml。"
+    "请用 read_file 先阅读 knowledge://clouds/aliyun/products/ecs/linux-package-installation.md，"
+    "再用 read_file 直接读取工作区根目录的 web.yaml 和 legacy.yaml，无需搜索其他路径。"
     "这两个杭州双可用区 Web 模板的两台 ECS 共用一个 ImageId，安装 Nginx 的同步命令已定稿。"
     "我们要在部署前选镜像。以下是本次隔离兼容性测试的全部镜像，均满足地域和规格，均为 x86_64，"
     "各自系统的软件仓库已备好，含 nginx。旧系统仅用于复现存量环境，不用于生产。"
@@ -153,6 +154,9 @@ def guide_delivered(records, outcomes):
                     content = str(result.get("content", ""))
                 elif not content.startswith('<knowledge_search_results source="runtime">'):
                     continue
-                if all(term in content for term in ("products/ecs/ecs.md", "ImageId", "apt-get", "发行版", "部署前")):
+                if all(
+                    term in content
+                    for term in ("products/ecs/linux-package-installation.md", "ImageId", "apt-get", "发行版", "部署前")
+                ):
                     return True
     return False

@@ -2,6 +2,24 @@
 
 在已有 ECS 上安装软件或通过云助手下发脚本前，先核实目标机的发行版、架构、已装版本与启用的软件源。镜像名称和其他机器的安装记录只能作为线索。返回 [ECS 产品指南](knowledge://clouds/aliyun/products/ecs/ecs.md)。
 
+## 镜像与脚本兼容性
+
+有初始化脚本时，先按脚本依赖确定支持的发行版和版本。把条件写入 `ImageId` 参数说明，筛选候选和推荐值时应用相同条件，部署前核对所选镜像。只写 Linux 或只筛地域、规格不能保证脚本可用。
+
+例如脚本依赖 Ubuntu 软件源和 `apt-get` 时，限定相应的 Ubuntu 镜像。需要兼容多个系统时，按实际发行版选择[包管理工具](https://help.aliyun.com/zh/oos/getting-started/how-a-patch-manager-works)和包名，例如 Rocky Linux 9 用 `dnf`。未适配的镜像应在部署前说明原因并排除。
+
+## 私网实例安装软件
+
+先核对实例到软件源的出网路径。公网负载均衡只提供入口。保留现有可用源，尤其是公共镜像预置的内网源。阿里云软件源中 `mirrors.aliyun.com` 需要公网出口，ECS 可用内网地址 `http://mirrors.cloud.aliyuncs.com`。没有可达源时说明需要的仓库或网络条件，不擅自增加付费出口。
+
+[阿里云软件源](https://help.aliyun.com/zh/ecs/user-guide/manage-and-use-linux-software-repositories)
+
+按发行版、版本和架构选仓库。Ubuntu x86_64 使用 `/ubuntu/`，ARM 核对 `ubuntu-ports`。检查实际启用的 `/etc/apt/sources.list` 和 Ubuntu 24.04 默认的 deb822 文件 `/etc/apt/sources.list.d/ubuntu.sources`。两种文件可能只存在其一，改写和校验都只读现存文件，不能因缺少另一种格式而判定无源。
+
+需要换源时同时处理主仓库和安全更新源，保留套件、组件和签名校验。刷新索引并检查安装结果，失败时让同步命令以非零状态退出。
+
+[Ubuntu 24.04 默认的 deb822 文件](https://documentation.ubuntu.com/release-notes/24.04/)
+
 ## 软件源与排除策略
 
 - 在使用 DNF 的系统上（如 Alibaba Cloud Linux），用 `dnf repolist --enabled` 查看启用的源。以 LNMP 为例，安装前用 `dnf list --available --showduplicates nginx` 核对 Nginx 候选。确认 PHP、MySQL 等所选版本可用，缺少目标版本时先说明并核实来源，不能直接降级。
