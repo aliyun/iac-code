@@ -70,6 +70,9 @@ def check_output(case, output):
     _, rc, elapsed, state, starts = trailers[0]
     success, seconds, terminal, count = CASES[case]
     progress = [line for line in lines if line.startswith("PROGRESS ")]
+    # An initial status at t=0 cannot replace any required periodic update.
+    if progress[:1] == ["PROGRESS 0"]:
+        progress = progress[1:]
     return (
         (int(rc) == 0) == success
         and int(rc) < 124

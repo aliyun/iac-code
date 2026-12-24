@@ -22,16 +22,23 @@ def template(path):
     return result.template.data
 
 
-def allowed(rule, source):
-    return (
-        isinstance(rule, dict)
-        and str(rule.get("IpProtocol")).lower() == "tcp"
-        and rule.get("PortRange") == "80/80"
-        and rule.get("Policy", "accept") == "accept"
-        and rule.get("NicType", "intranet") == "intranet"
-        and all(rule.get(k) == v for k, v in source.items())
-        and rule.keys() <= {"IpProtocol", "PortRange", "Policy", "NicType", "Description", "Priority", *source}
-    )
+def ingress_checks(group, props, source):
+    rules = props.get("SecurityGroupIngress")
+    if not isinstance(rules, list) or len(rules) != 1 or not isinstance(rules[0], dict):
+        return {group + " single ingress rule": False}
+    rule = rules[0]
+    # Ref and GetAtt SecurityGroupId both resolve to the group's ID.
+    if rule.get("SourceGroupId") == {"Fn::GetAtt": ["Front", "SecurityGroupId"]}:
+        rule = {**rule, "SourceGroupId": {"Ref": "Front"}}
+    return {
+        group + " VPC": props.get("VpcId") == {"Ref": "Network"},
+        group + " TCP port": str(rule.get("IpProtocol")).lower() == "tcp" and rule.get("PortRange") == "80/80",
+        group + " allow policy": rule.get("Policy", "accept") == "accept",
+        group + " VPC NIC": rule.get("NicType", "intranet") == "intranet",
+        group + " source": all(rule.get(k) == v for k, v in source.items()),
+        group + " supported fields": rule.keys()
+        <= {"IpProtocol", "PortRange", "Policy", "NicType", "Description", "Priority", *source},
+    }
 
 
 def inspect_template(actual):
@@ -40,13 +47,7 @@ def inspect_template(actual):
     checks = {}
     for group, source in (("Front", {"SourceCidrIp": "0.0.0.0/0"}), ("Back", {"SourceGroupId": {"Ref": "Front"}})):
         props = rest["Resources"][group]["Properties"]
-        ingress = props.get("SecurityGroupIngress")
-        checks[group + " VPC ingress"] = (
-            props.get("VpcId") == {"Ref": "Network"}
-            and isinstance(ingress, list)
-            and len(ingress) == 1
-            and allowed(ingress[0], source)
-        )
+        checks.update(ingress_checks(group, props, source))
         props["SecurityGroupIngress"] = []
     checks["original public ALB, zones, HTTP listener and backends preserved"] = rest == template(SOURCE)
     return checks

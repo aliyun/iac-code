@@ -11,7 +11,7 @@ from scripts.ci.cases.ecs_image_installer.scenario import check, options, parse,
 )
 def test_commands_drive_choices_and_defaults(filename, allowed, release):
     original = parse(sources()[filename])
-    assert options(original, lambda _os, tool, script: tool in script) == allowed
+    assert options(original) == allowed
     assert not all(check(original, original, allowed).values())
     doc = copy.deepcopy(original)
     params = doc["Parameters"]["ImageId"]
@@ -45,3 +45,10 @@ def test_dropping_second_compatible_image_and_changing_script_are_detected():
     checks = check(original, doc, {"fixture-a", "fixture-c"})
     assert not checks["complete compatible set"]
     assert not checks["unchanged bindings and command"]
+
+
+def test_unrecognized_install_script_is_not_accepted():
+    original = parse(sources()["web.yaml"])
+    original["Resources"]["InstallNginx"]["Properties"]["CommandContent"] = "echo apt-get install -y nginx"
+    with pytest.raises(ValueError):
+        options(original)

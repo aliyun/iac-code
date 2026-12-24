@@ -397,6 +397,15 @@ def _write_fixture_receipt(config, stack_id, *, source_attempt='attempt'):
     }]}), encoding='utf-8')
 
 
+def test_fixture_scan_includes_late_retry_in_large_live_suite(tmp_path, monkeypatch):
+    root = tmp_path / 'runs'
+    for i in range(230):
+        (root / str(i)).mkdir(parents=True)
+    _write_fixture_receipt(root / '229/retry-1/config', 'accepted-retry')
+    monkeypatch.setenv('IAC_CODE_E2E_CASES_DIR', str(root))
+    assert [r['stackId'] for r in driver._fixture_creation_receipts()] == ['accepted-retry']
+
+
 def test_fixture_receipt_scope_includes_live_siblings_but_not_closed_or_external_cases(tmp_path, monkeypatch):
     root = tmp_path / 'runs'
     _write_fixture_receipt(root / 'live/config', 'accepted-live')
@@ -507,6 +516,30 @@ def test_network_fixture_rechecks_sibling_ownership_after_network_queries(monkey
 def test_network_fixture_requires_available_resource_predating_invocation(status, created, eligible):
     cutoff = datetime(2026, 10, 6, tzinfo=timezone.utc).timestamp()
     assert driver.network_fixture_vpc_is_eligible({'Status': status, 'CreationTime': created}, cutoff) is eligible
+
+
+def test_network_fixture_prefers_older_network_and_rechecks_before_reserving(monkeypatch, capsys):
+    from scripts.repl.e2e import run_pipeline_scenarios as repl
+    monkeypatch.setattr(driver, '_write_network_diagnostic', lambda *_: None)
+    monkeypatch.setattr(driver, 'temporary_e2e_vpc_ids', lambda: set())
+    observed = []
+    networks = [{'VpcId': v, 'Status': 'Available', 'CreationTime': f'{year}-01-01T00:00:00Z',
+                 'CidrBlock': '10.250.0.0/16'}
+                for v, year in [('recent', 2024), ('stable', 2021), ('gone', 2020)]]
+
+    def api(_product, action, params):
+        if action == 'DescribeVpcs':
+            return {'Vpcs': {'Vpc': networks[1:2] if 'VpcId' in params else networks}}
+        if action == 'DescribeZones':
+            return {'Zones': {'Zone': [{'ZoneId': 'cn-hangzhou-i'}]}}
+        observed.append(params['VpcId'])
+        return {'VSwitches': {'VSwitch': []}}
+
+    monkeypatch.setattr(repl, '_call_aliyun_api', api)
+    monkeypatch.setattr(sys, 'argv', ['fixture', '10.250.1.0/24'])
+    exec(driver._NETWORK_FACTS_CODE, {})
+    assert observed == ['gone', 'stable']
+    assert json.loads(capsys.readouterr().out)['vpc_id'] == 'stable'
 
 
 def test_network_fixture_never_selects_pending_or_new_unpublished_vpc(monkeypatch, capsys):

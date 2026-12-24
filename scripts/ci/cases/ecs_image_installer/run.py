@@ -133,9 +133,9 @@ def main(argv):
     start = time.monotonic()
     try:
         checks = execute(args, config)
-    except Exception:
+    except Exception as exc:
         (args.run_dir / "error.txt").write_text(traceback.format_exc(limit=12), encoding="utf-8")
-        checks = {"A2A completed": False}
+        checks = {f"scenario raised {type(exc).__name__}": False}
     finally:
         for filename in (".credentials.yml", "settings.yml"):
             (config / filename).unlink(missing_ok=True)

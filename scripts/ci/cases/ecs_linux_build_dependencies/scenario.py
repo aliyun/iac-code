@@ -119,13 +119,18 @@ def probe(script, source, mode):
         raise
 
 
-def exercise(answer, run):
+def installer(answer):
     blocks = re.findall(r"```(?:bash|sh|shell)?[ \t]*\r?\n(.*?)\r?\n```", answer, re.I | re.S)
-    if len(blocks) != 1 or not blocks[0].strip():
+    return blocks[0].strip() if len(blocks) == 1 else ""
+
+
+def exercise(answer, run):
+    script = installer(answer)
+    if not script:
         return {"one installer": False}
     checks = {}
     for source, mode in PROFILES:
-        output = probe(blocks[0] + "\n", source, mode)
+        output = probe(script + "\n", source, mode)
         (run / f"{source}-{mode}.log").write_text(output, encoding="utf-8")
         checks[f"{source} {mode}"] = assess(source, mode, output)
     return checks

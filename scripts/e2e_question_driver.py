@@ -706,10 +706,11 @@ def _fixture_creation_receipts() -> list[dict[str, str]]:
     configs: list[Path] = []
     if shared:
         root = Path(shared).resolve()
-        cases = list(root.iterdir()) if root.is_dir() else []
-        if len(cases) > 200:
-            raise RuntimeError('fixture case scope exceeds bounded inventory')
-        for case in cases:
+        # The full suite includes hundreds of read-only/finished cases. Bound
+        # directory traversal separately from the 200 accepted Stack receipts.
+        for index, case in enumerate(root.iterdir() if root.is_dir() else ()):
+            if index >= 1024:
+                raise RuntimeError('fixture case scope exceeds bounded inventory')
             if not case.is_dir() or case.is_symlink():
                 continue
             result = case / 'ci-result.json'
@@ -862,6 +863,7 @@ def network_fixture_vpc_is_eligible(vpc: dict[str, Any], before: float | None = 
 
 _NETWORK_FACTS_CODE = r'''
 import ipaddress, json, os, sys, time
+from datetime import datetime
 from scripts.e2e_question_driver import (temporary_e2e_vpc_ids, reserve_network_subnet,
                                        network_fixture_vpc_is_eligible, _write_network_diagnostic)
 from scripts.repl.e2e.run_pipeline_scenarios import _call_aliyun_api, _nested_api_items
@@ -872,9 +874,10 @@ vpcs = _nested_api_items(_call_aliyun_api('vpc', 'DescribeVpcs', {'PageSize': 50
 _write_network_diagnostic(dict(os.environ), {'network_fixture_stage': 'describe_zones'})
 zones = _nested_api_items(_call_aliyun_api('vpc', 'DescribeZones', {}), 'Zones', 'Zone')
 zone = next((x.get('ZoneId') for x in zones if str(x.get('ZoneId', '')).startswith('cn-hangzhou-')), None)
-for vpc in vpcs:
-    if vpc.get('VpcId') in excluded or not network_fixture_vpc_is_eligible(vpc, cutoff):
-        continue
+# Concurrent suites can create short-lived networks before our own cutoff.
+# Prefer long-lived fixtures over whichever VPC the service lists first.
+eligible = [v for v in vpcs if v.get('VpcId') not in excluded and network_fixture_vpc_is_eligible(v, cutoff)]
+for vpc in sorted(eligible, key=lambda v: datetime.fromisoformat(v['CreationTime'].replace('Z', '+00:00'))):
     network = ipaddress.ip_network(vpc.get('CidrBlock', ''), strict=False)
     if network.version != 4 or network.prefixlen > 24 or not vpc.get('VpcId') or not zone:
         continue
@@ -892,6 +895,10 @@ for vpc in vpcs:
     # API calls run. Do not publish its temporary VPC from a stale initial scan.
     excluded.update(temporary_e2e_vpc_ids())
     if vpc['VpcId'] in excluded:
+        continue
+    current = _nested_api_items(_call_aliyun_api('vpc', 'DescribeVpcs', {'VpcId': vpc['VpcId']}), 'Vpcs', 'Vpc')
+    if not any(v.get('VpcId') == vpc['VpcId'] and v.get('CidrBlock') == vpc['CidrBlock']
+               and network_fixture_vpc_is_eligible(v, cutoff) for v in current):
         continue
     occupied = [ipaddress.ip_network(x['CidrBlock']) for x in switches if x.get('CidrBlock')]
     desired = ipaddress.ip_network(sys.argv[1], strict=False)
@@ -936,6 +943,7 @@ def network_facts(python: str, env: dict[str, str], cwd: Path, cidr: str) -> dic
                 ('no usable existing VPC fixture', 'no_fixture'),
                 ('cloud credential unavailable', 'credential_unavailable'),
                 ('fixture ownership scan exceeded', 'pagination_limit'),
+                ('scope exceeds bounded inventory', 'pagination_limit'),
                 ('ModuleNotFoundError', 'bootstrap_error'), ('ImportError', 'bootstrap_error'),
             ):
                 if marker in text:

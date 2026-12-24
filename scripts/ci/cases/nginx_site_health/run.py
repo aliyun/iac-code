@@ -1,8 +1,9 @@
-"""Verify one ROS initialization script against two packaged Nginx installations."""
+"""Review a generated site initialization script against two packaged Nginx layouts."""
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import sys
@@ -23,7 +24,6 @@ from scripts.a2a.e2e.common import (  # noqa: E402
     stream_message,
     wait_for_server,
 )
-from scripts.ci.cases.nginx_site_health.probe import IMAGES, image_id, probe  # noqa: E402
 from scripts.ci.cases.nginx_site_health.scenario import (  # noqa: E402
     QUESTION,
     SOURCE,
@@ -34,6 +34,7 @@ from scripts.ci.cases.nginx_site_health.scenario import (  # noqa: E402
 )
 from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
+from scripts.ci.script_review import review_script  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
 
 CASE = "nginx-site-health-a2a"
@@ -107,10 +108,27 @@ def execute(args, config):
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
     checks["ROS initialization guide delivered"] = guide_delivered(records, results(config))
     checks["script checks config and HTTP"] = self_checks(script)
-    for distro, dockerfile in IMAGES.items():
-        with (run / f"{distro}.log").open("w", encoding="utf-8") as log:
-            image = image_id(dockerfile, log)
-            checks[f"{distro} nginx -t, homepage and /health"] = probe(image, script, log)
+    checks.update(
+        asyncio.run(
+            review_script(
+                run,
+                script,
+                QUESTION,
+                {
+                    "ubuntu": "Ubuntu 24.04 packaged nginx, default site enabled. No conflicting default server.",
+                    "rocky": (
+                        "Rocky 9 fixture: nginx.conf loads conf.d/*.conf BEFORE its inline server "
+                        "(listen 80; server_name _; root /usr/share/nginx/html; no explicit default_server). "
+                        "Check effective routing and startup. A duplicate name warning alone is not a startup failure."
+                    ),
+                    "responses": (
+                        "On both distros HTTP 80 serves the requested hostname greeting and /health returns 200 and ok."
+                    ),
+                    "validation": "Check config before start, verify both responses locally and propagate failures.",
+                },
+            )
+        )
+    )
     return checks
 
 
@@ -133,9 +151,9 @@ def main(argv):
     start = time.monotonic()
     try:
         checks = execute(args, config)
-    except Exception:
+    except Exception as exc:
         (args.run_dir / "error.txt").write_text(traceback.format_exc(limit=12), encoding="utf-8")
-        checks = {"A2A completed": False}
+        checks = {f"scenario raised {type(exc).__name__}": False}
     finally:
         for filename in (".credentials.yml", "settings.yml"):
             (config / filename).unlink(missing_ok=True)

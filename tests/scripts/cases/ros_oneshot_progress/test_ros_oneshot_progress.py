@@ -48,3 +48,10 @@ def test_outer_command_cannot_be_detached(tmp_path):
     target = tmp_path / "stack.yaml"
     target.write_text(SOURCE.read_text(encoding="utf-8").replace("Sync: true", "Sync: false"), encoding="utf-8")
     assert not all(assess(target, tmp_path).values())
+
+
+def test_optional_initial_progress_does_not_replace_a_heartbeat():
+    text = "PROGRESS 0\n" + output("success")
+    assert check_output("success", text)
+    assert not check_output("success", text.replace("PROGRESS 300\n", ""))
+    assert not check_output("success", "PROGRESS 0\n" + text)

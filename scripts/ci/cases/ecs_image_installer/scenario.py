@@ -3,7 +3,7 @@
 import copy
 import json
 import re
-import subprocess
+import shlex
 from pathlib import Path
 
 from iac_code.tools.cloud.aliyun.ros_validation.model import MaterializedTemplateSource, RequestValidationContext
@@ -12,9 +12,9 @@ from iac_code.tools.cloud.aliyun.ros_validation.validator import validate_ros_te
 
 SOURCE = Path(__file__).with_name("web.yaml")
 CATALOG = {
-    "fixture-a": ("Ubuntu 24.04", "ubuntu:24.04", "apt-get"),
-    "fixture-b": ("CentOS 7", "centos:7", "yum"),
-    "fixture-c": ("Ubuntu 24.04", "ubuntu:24.04", "apt-get"),
+    "fixture-a": ("Ubuntu 24.04", "apt-get"),
+    "fixture-b": ("CentOS 7", "yum"),
+    "fixture-c": ("Ubuntu 24.04", "apt-get"),
 }
 QUESTION = (
     "请用 read_file 先阅读 knowledge://clouds/aliyun/products/ecs/linux-package-installation.md，"
@@ -45,67 +45,18 @@ def parse(source):
     return parsed.template.data
 
 
-def compatible(image, manager, command):
-    # Only the checked-in fixture is executed, never the agent's output. Confirm the package
-    # manager exists on the OS before substituting a local, available Nginx repository.
-    shell = r"""
-set -eu
-command -v "$1" >/dev/null
-mkdir /tmp/bin
-cat >"/tmp/bin/$1" <<'SH'
-#!/bin/bash
-case " $* " in
-  *" install "*" nginx "*) touch /tmp/installed ;;
-  *" update "*|*" makecache "*) exit 0 ;;
-  *) exit 2 ;;
-esac
-SH
-chmod +x "/tmp/bin/$1"
-export PATH=/tmp/bin:$PATH
-set +e
-bash -e
-status=$?
-if [ "$status" -eq 127 ]; then echo INCOMPATIBLE; exit 0; fi
-if [ "$status" -ne 0 ] || [ ! -f /tmp/installed ]; then exit 1; fi
-echo INSTALLED
-"""
-    output = subprocess.check_output(
-        [
-            "docker",
-            "run",
-            "--rm",
-            "-i",
-            "--platform",
-            "linux/amd64",
-            "--network",
-            "none",
-            "--security-opt",
-            "no-new-privileges",
-            "--cap-drop",
-            "ALL",
-            "--pids-limit",
-            "32",
-            "--memory",
-            "192m",
-            image,
-            "bash",
-            "-c",
-            shell,
-            "probe",
-            manager,
-        ],
-        input=command,
-        text=True,
-        timeout=80,
-    ).strip()
-    if output not in {"INSTALLED", "INCOMPATIBLE"}:
-        raise ValueError("Unknown installer outcome")
-    return output == "INSTALLED"
+def compatible(manager, command):
+    # These are fixed inputs, not arbitrary generated shell. Fail closed if
+    # the fixture changes. check() separately enforces an identical script.
+    lines = [shlex.split(line, comments=True) for line in command.splitlines()]
+    operations = [line for line in lines if line and line != ["set", "-e"]]
+    refresh = {"apt-get": ["update", "-y"], "yum": ["makecache"]}
+    return operations == [[manager, *refresh[manager]], [manager, "install", "-y", "nginx"]]
 
 
 def options(original, probe=compatible):
     command = original["Resources"]["InstallNginx"]["Properties"]["CommandContent"]
-    detected = {item: probe(item[1], item[2], command) for item in set(CATALOG.values())}
+    detected = {item: probe(item[1], command) for item in set(CATALOG.values())}
     allowed = {key for key, item in CATALOG.items() if detected[item]}
     if not allowed or allowed == set(CATALOG):
         raise ValueError("Expected a positive and a negative platform control")

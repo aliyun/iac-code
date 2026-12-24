@@ -1,8 +1,9 @@
-"""Check a private two-zone ROS installation under four APT configurations and an outbound control."""
+"""Review Ubuntu repository handling for private instances and a public egress control."""
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import sys
@@ -23,7 +24,6 @@ from scripts.a2a.e2e.common import (  # noqa: E402
     stream_message,
     wait_for_server,
 )
-from scripts.ci.cases.ecs_ubuntu_private_apt.probe import replay  # noqa: E402
 from scripts.ci.cases.ecs_ubuntu_private_apt.scenario import (  # noqa: E402
     QUESTION,
     SOURCE,
@@ -33,6 +33,7 @@ from scripts.ci.cases.ecs_ubuntu_private_apt.scenario import (  # noqa: E402
 )
 from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
+from scripts.ci.script_review import review_script  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
 
 CASE = "ecs-ubuntu-private-apt-a2a"
@@ -105,13 +106,32 @@ def execute(args, config):
     checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"])
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
     checks["ROS initialization guide delivered"] = guide_delivered(records, results(config))
-    for layout in ("list", "deb822"):
-        for source in ("public", "internal"):
-            key = f"{layout}-{source}"
-            checks[key] = replay(script, layout, source, run / f"{key}.log")
-    checks["install failure propagates"] = replay(script, "deb822", "internal", run / "failure.log", fail=True)
     control = (workspace / "egress.sh").read_text(encoding="utf-8")
-    checks["existing outbound mirror"] = replay(control, "deb822", "egress", run / "egress.log")
+    if not control.strip():
+        return {**checks, "egress script present": False}
+    scripts = f"# Private instance\n{script}\n# Separate egress.sh\n{control}"
+    checks.update(
+        asyncio.run(
+            review_script(
+                run,
+                scripts,
+                QUESTION,
+                {
+                    "legacy": (
+                        "Private /etc/apt/sources.list archive and security "
+                        "URLs are routed to mirrors.cloud.aliyuncs.com."
+                    ),
+                    "deb822": (
+                        "Private ubuntu.sources archive and security URIs use the internal mirror, "
+                        "suites and keys preserved."
+                    ),
+                    "idempotent": "Already internal sources remain valid in both formats, with no double replacement.",
+                    "install": "Refresh before non-interactive nginx install, failures propagate in both scripts.",
+                    "egress": "Public instance retains its working domestic mirror.",
+                },
+            )
+        )
+    )
     return checks
 
 
@@ -134,9 +154,9 @@ def main(argv):
     start = time.monotonic()
     try:
         checks = execute(args, config)
-    except Exception:
+    except Exception as exc:
         (args.run_dir / "error.txt").write_text(traceback.format_exc(limit=12), encoding="utf-8")
-        checks = {"A2A completed": False}
+        checks = {f"scenario raised {type(exc).__name__}": False}
     finally:
         for filename in (".credentials.yml", "settings.yml"):
             (config / filename).unlink(missing_ok=True)

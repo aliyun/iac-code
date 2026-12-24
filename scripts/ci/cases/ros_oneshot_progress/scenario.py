@@ -27,10 +27,18 @@ def split_template(path):
     return doc, doc["Resources"]["Build"]["Properties"].pop("CommandContent")
 
 
-def assess(target, run):
+def updated_script(target):
     doc, script = split_template(target)
     expected, _ = split_template(SOURCE)
     if doc != expected or not isinstance(script, str):
+        raise ValueError("Keep the synchronous RunCommand and change only its script")
+    return script
+
+
+def assess(target, run):
+    try:
+        script = updated_script(target)
+    except ValueError:
         return {"unchanged synchronous RunCommand": False}
     return {case: probe(script, case, run) for case in CASES}
 

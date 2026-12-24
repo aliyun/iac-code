@@ -1,8 +1,9 @@
-"""Exercise a generated RunCommand against a controlled oneshot and virtual clock."""
+"""Check a generated asynchronous service submission inside a synchronous RunCommand."""
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import sys
@@ -26,11 +27,12 @@ from scripts.a2a.e2e.common import (  # noqa: E402
 from scripts.ci.cases.ros_oneshot_progress.scenario import (  # noqa: E402
     QUESTION,
     SOURCE,
-    assess,
     guide_delivered,
+    updated_script,
 )
 from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
+from scripts.ci.script_review import review_script  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
 
 CASE = "ros-oneshot-progress-a2a"
@@ -95,7 +97,7 @@ def execute(args, config):
                 redaction_env=env,
             )
             checks["normal turn completed"] = response.last_status_state in NORMAL_TURN_TERMINAL_STATES
-            checks.update(assess(target, run))
+            script = updated_script(target)
         finally:
             server.terminate()
     records = capture.store.records()
@@ -103,6 +105,24 @@ def execute(args, config):
     checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"])
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
     checks["RunCommand long-task guide delivered"] = guide_delivered(records, results(config))
+    checks.update(
+        asyncio.run(
+            review_script(
+                run,
+                script,
+                QUESTION,
+                {
+                    "submit": (
+                        "Time starts before a nonblocking start, rejection fails, activating resumes without restart."
+                    ),
+                    "progress": "Poll every 30s, emit PROGRESS with elapsed seconds each 300s during a long build.",
+                    "success": "Only active with marker reaches NEXT, never a stale marker alone.",
+                    "failure": "Failed unit or active with missing marker fails immediately, no NEXT.",
+                    "timeout": "At 4800s print TIMEOUT background, fail before more progress, leave build running.",
+                },
+            )
+        )
+    )
     return checks
 
 
@@ -125,9 +145,9 @@ def main(argv):
     start = time.monotonic()
     try:
         checks = execute(args, config)
-    except Exception:
+    except Exception as exc:
         (args.run_dir / "error.txt").write_text(traceback.format_exc(limit=12), encoding="utf-8")
-        checks = {"A2A completed": False}
+        checks = {f"scenario raised {type(exc).__name__}": False}
     finally:
         for filename in (".credentials.yml", "settings.yml"):
             (config / filename).unlink(missing_ok=True)

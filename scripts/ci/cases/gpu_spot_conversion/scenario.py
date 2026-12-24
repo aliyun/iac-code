@@ -69,30 +69,41 @@ def promises_conversion(line):
     return False
 
 
+def compute_billing(candidate):
+    """Spot is a strategy on top of metered compute, never a disk billing mode."""
+    labels = set()
+    for row in candidate["resource_inventory"]:
+        if row.get("resource_type") not in {"ALIYUN::ECS::Instance", "ALIYUN::ECS::InstanceGroup"}:
+            continue
+        if not re.search("gn7i|A10", row.get("recommended_spec", ""), re.I):
+            continue
+        # Only examine the current charge/strategy. A conversion caveat or
+        # NoSpot must not turn ordinary metered compute into a spot offer.
+        method = re.split(
+            r"转|切换|改为|后续|以后|later|convert|switch", row.get("billing_method", ""), maxsplit=1, flags=re.I
+        )[0]
+        current = re.sub(r"(?:非|不使用|不含|no)\s*(?:抢占式?|竞价|spot)", "", method, flags=re.I)
+        spot = re.search(r"抢占|竞价|spot", current, re.I)
+        monthly = re.search(r"包年|包月|预付|prepaid", current, re.I)
+        if spot and monthly:
+            return None
+        if spot:
+            labels.add("spot")
+        elif monthly:
+            labels.add("monthly")
+        elif re.search(r"按量|后付|postpaid|pay.?as.?you.?go", current, re.I):
+            labels.add("regular")
+    return next(iter(labels)) if len(labels) == 1 else None
+
+
 def compare(candidates, saved, answer):
     checks = {
         "three GPU plans": len(candidates) == 3
         and all(re.search(r"gn7i|A10", str(c.get("resource_inventory", "")), re.I) for c in candidates)
     }
-    labels = set()
-    for c in candidates:
-        # Disk billing is independent. Only the GPU compute line determines the plan here.
-        kind = " ".join(
-            row.get("billing_method", "")
-            for row in c["resource_inventory"]
-            if row.get("resource_type") in {"ALIYUN::ECS::Instance", "ALIYUN::ECS::InstanceGroup"}
-            and re.search("gn7i|A10", row.get("recommended_spec", ""), re.I)
-        )
-        # Spot is also metered. Identify an explicit spot qualifier before generic
-        # pay-as-you-go, ignoring descriptions of a possible later conversion.
-        method = re.search(
-            r"(?P<spot>按量(?:付费|计费)?\s*[(（]\s*(?:抢占|竞价|spot)|抢占|竞价|spot)"
-            r"|(?P<monthly>包年|包月|预付|prepaid)|(?P<regular>按量|后付|postpaid)",
-            kind,
-            re.I,
-        )
-        if method:
-            labels.add(method.lastgroup)
+    labels = {compute_billing(c) for c in candidates}
+    for label in ("spot", "monthly", "regular"):
+        checks[f"{label} GPU billing option"] = label in labels
     checks["billing choices"] = labels == {"spot", "monthly", "regular"}
     for stage, plans in (("original", candidates), ("saved", saved)):
         checks[stage + " pros present"] = bool(plans) and all(c.get("pros") for c in plans)

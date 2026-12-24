@@ -77,6 +77,7 @@ def test_history_binding_respects_headless_file_delivery(tmp_path, monkeypatch, 
         )
     )
     assert runtime.tool_registry.get("read_step_history") is not None
+    assert "first use read_step_history" in runtime.agent_loop.system_prompt
     assert runtime.tool_registry.get("output_file") is (output if source == "headless" else None)
     assert ("call output_file alone" in runtime.agent_loop.system_prompt) == (source == "headless")
 

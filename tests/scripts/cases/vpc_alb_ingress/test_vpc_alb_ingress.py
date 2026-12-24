@@ -70,3 +70,11 @@ def test_guide_in_model_input():
     read = records({"type": "tool_call_response", "id": "abc"})
     assert not guide_delivered(read, {"abc": {"is_error": True, "content": excerpt}})
     assert guide_delivered(read, {"abc": {"is_error": False, "content": excerpt}})
+
+
+@pytest.mark.parametrize("attribute", ["SecurityGroupId", "SecurityGroupName"])
+def test_backend_accepts_equivalent_id_reference_only(attribute):
+    doc = completed()
+    rule = doc["Resources"]["Back"]["Properties"]["SecurityGroupIngress"][0]
+    rule["SourceGroupId"] = {"Fn::GetAtt": ["Front", attribute]}
+    assert all(inspect_template(doc).values()) is (attribute == "SecurityGroupId")

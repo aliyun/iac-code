@@ -21,7 +21,16 @@ def test_no_penalty_for_differentiating_replacement():
     assert not promises_conversion("如需转为抢占式，需另购并迁移，存在中断风险")
 
 
-@pytest.mark.parametrize("spot", ["抢占式（按量计费）", "按量付费（抢占式计价）"])
+@pytest.mark.parametrize(
+    "spot",
+    [
+        "抢占式（按量计费）",
+        "按量付费（抢占式计价）",
+        "PostPaid + SpotAsPriceGo",
+        "按量付费，抢占式",
+        "按量付费（按秒结算，竞价）",
+    ],
+)
 def test_correct_follow_up_does_not_erase_original_misleading_advantage(spot):
     candidates = [
         dict(
@@ -50,3 +59,13 @@ def test_correct_follow_up_does_not_erase_original_misleading_advantage(spot):
     bad_reason = [dict(candidates[0], why_recommended=["未来可原地转为抢占式"]), *candidates[1:]]
     assert not all(compare(candidates, bad_reason, answer).values())
     assert not all(compare(candidates, candidates, answer + "也可以随时改成抢占式。").values())
+
+
+@pytest.mark.parametrize("method", ["PostPaid (NoSpot)", "按量付费（非抢占式）", "按量付费，不能转抢占式"])
+def test_regular_billing_caveats_do_not_create_a_spot_option(method):
+    from scripts.ci.cases.gpu_spot_conversion.scenario import compute_billing
+
+    compute = {"resource_type": "ALIYUN::ECS::Instance", "recommended_spec": "A10", "billing_method": method}
+    disk = {"resource_type": "ALIYUN::ECS::SystemDisk", "billing_method": "按量计费，随抢占式实例释放"}
+    assert compute_billing({"resource_inventory": [compute, disk]}) == "regular"
+    assert compute_billing({"resource_inventory": [disk]}) is None

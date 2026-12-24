@@ -5,7 +5,10 @@ import re
 from collections import Counter
 from pathlib import Path
 
-QUOTE = "按照这份清单，帮我生成一份报价单，逐行列出规格、系统盘、数据盘、数量、单价、小计和总额。"
+QUOTE = (
+    "请直接按图片清单中已有的单价，帮我在这里整理一份报价单，"
+    "逐行列出规格、系统盘、数据盘、数量、单价、小计和总额。无需核价或部署。"
+)
 EXPORT = "帮我生成excel文档下载"
 # Example unit prices in CNY, no customer data or dependence on a live price list.
 ROWS = (

@@ -511,6 +511,14 @@ def _create_runtime_tools(
                 provider_display=runtime_provider_display(),
                 model=runtime_model(),
             )
+            if hasattr(tool_registry, "get") and tool_registry.get("read_step_history") is not None:
+                prompt += (
+                    "\n\nThe pipeline handoff is only a summary. For follow-ups that reuse, export or transform a "
+                    "prior result, first use read_step_history to get the original, even when the user does not "
+                    "name the step. Omit query and follow next_offset for complete results. Preserve exact values. "
+                    "Check history before asking the user to resend data. Do not substitute project memory or "
+                    "new estimates."
+                )
             if headless_output_tool is not None:
                 prompt += (
                     "\n\nWhen the user wants the complete file in a Markdown code block, finish all checks, then "

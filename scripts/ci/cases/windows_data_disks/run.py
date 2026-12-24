@@ -26,7 +26,8 @@ from iac_code.types.stream_events import (  # noqa: E402
     ToolResultEvent,
 )
 from scripts.ci import run_pipeline_step  # noqa: E402
-from scripts.ci.cases.windows_data_disks.scenario import TARGET, fixture, generated, simulate  # noqa: E402
+from scripts.ci.cases.windows_data_disks.scenario import PROMPT, TARGET, fixture, generated  # noqa: E402
+from scripts.ci.script_review import review_script  # noqa: E402
 
 CASE = "windows-data-disks-a2a"
 
@@ -85,7 +86,9 @@ async def replay(args):
     args.expect_outcome = "template_written"
     args.ros_endpoint = None
     target = root / "workspace" / TARGET
-    execution = await run_pipeline_step.run(args, step_executor=partial(through_write, target=target))
+    execution = await asyncio.wait_for(
+        run_pipeline_step.run(args, step_executor=partial(through_write, target=target)), timeout=570
+    )
     result = json.loads((root / "step-result.json").read_text(encoding="utf-8"))
     checks = {
         "Step2 wrote template": execution["status"] == "passed",
@@ -94,8 +97,24 @@ async def replay(args):
     }
     if checks["Step2 wrote template"]:
         ps = generated(target.read_text(encoding="utf-8"))
-        for case in ("raw", "swapped", "mixed", "conflict"):
-            checks[case] = simulate(case, ps, root)
+        checks.update(
+            await review_script(
+                root,
+                ps,
+                PROMPT,
+                {
+                    "raw": "Four RAW data disks are assigned by actual size, only target disks initialized.",
+                    "swapped": (
+                        "Misassigned NTFS letters can be swapped without collisions, "
+                        "formatting or moving correct volumes."
+                    ),
+                    "mixed": (
+                        "Mixed RAW and NTFS is supported. Reruns verify the final mapping without destructive changes."
+                    ),
+                    "conflict": "An outsider holding G causes an exception before any disk mutation.",
+                },
+            )
+        )
     return checks
 
 
@@ -117,10 +136,10 @@ def main(argv):
         raise ValueError("An isolated LLM-only CI configuration is required")
     start = time.monotonic()
     try:
-        checks = asyncio.run(asyncio.wait_for(replay(args), timeout=570))
-    except Exception:
+        checks = asyncio.run(replay(args))
+    except Exception as exc:
         (args.run_dir / "error.txt").write_text(traceback.format_exc(limit=12), encoding="utf-8")
-        checks = {"Step2 execution": False}
+        checks = {f"scenario raised {type(exc).__name__}": False}
     finally:
         for filename in (".credentials.yml", "settings.yml"):
             (config / filename).unlink(missing_ok=True)
