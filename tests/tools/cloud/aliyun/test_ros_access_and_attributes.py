@@ -144,6 +144,20 @@ def test_group_id_in_ip_field_is_a_local_error(value):
     assert "SecurityGroupId" in error.suggestion
 
 
+def test_allowlist_and_public_clb_diagnostics_remain_distinct_in_one_template():
+    resources = _allowlist({"Ref": "Client"})
+    resources["Entry"] = {
+        "Type": "ALIYUN::SLB::LoadBalancer",
+        "Properties": {"AddressType": "internet", "VSwitchId": "vsw-example"},
+    }
+
+    report = _validate(resources).report
+    assert report.counts_by_code["ROS5106"] == report.counts_by_code["ROS5110"] == 1
+    paths = {item.code: display_path(item.path) for item in report.diagnostics}
+    assert paths["ROS5106"] == "$.Resources.Access.Properties.SecurityIps"
+    assert paths["ROS5110"] == "$.Resources.Entry.Properties.VSwitchId"
+
+
 @pytest.mark.parametrize(
     ("kind", "field"),
     [

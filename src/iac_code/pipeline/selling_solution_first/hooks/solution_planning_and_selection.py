@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import copy
-import os
 import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+from iac_code.config import ros_agent_awareness_enabled
 from iac_code.i18n import _
 from iac_code.pipeline.engine.complete_step_tool import CompletionEnrichmentError
 from iac_code.pipeline.selling_solution_first.tools.candidate_planning_records import (
@@ -24,8 +24,7 @@ __all__ = ["build_prompt_context", "build_completion_reply", "enrich_completion_
 
 
 def _assistant_destination() -> str | None:
-    enabled = os.environ.get("IAC_CODE_ROS_AGENT_AWARENESS", "").strip().casefold() in {"1", "true", "yes", "on"}
-    if not enabled:
+    if not ros_agent_awareness_enabled():
         return None
 
     from iac_code.services.providers.aliyun import DEFAULT_REGION, AliyunCredentials

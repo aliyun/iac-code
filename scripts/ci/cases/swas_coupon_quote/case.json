@@ -1,0 +1,5 @@
+{
+  "name": "ssf-step2-swas-coupon-quote",
+  "timeout": 930,
+  "live_runner": "pipeline_step"
+}

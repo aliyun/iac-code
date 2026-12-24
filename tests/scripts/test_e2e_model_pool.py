@@ -113,6 +113,9 @@ def test_catalog_classifies_images_from_scenario_contracts() -> None:
             assert spec.multimodal is (spec.args[1] in run_e2e.A2A_MULTIMODAL_SCENARIOS)
         elif spec.live_runner == "resource_plan_intent":
             assert spec.multimodal
+        elif spec in run_e2e.LOCAL_CASES:
+            manifest = (run_e2e.REPO_ROOT / spec.script).with_name("case.json")
+            assert spec.multimodal is json.loads(manifest.read_text(encoding="utf-8")).get("multimodal", False)
         else:
             assert not spec.multimodal
     assert run_e2e.parse_args(["--suite", "live", "--list"]).jobs == 12

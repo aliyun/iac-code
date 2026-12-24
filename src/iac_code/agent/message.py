@@ -43,7 +43,13 @@ class ToolResultBlock(BaseModel):
 
     @property
     def model_content(self) -> str:
-        return f"{self.content}\n\n{self._model_note}" if self._model_note else self.content
+        """Project the API body before appending ephemeral guidance. Keep stored results intact."""
+        content = self.content
+        if not self.is_error and "aliyun_http" in self.metadata:
+            from iac_code.tools.cloud.aliyun.api_hooks import project_model_content
+
+            content = project_model_content(self.metadata, content)
+        return f"{content}\n\n{self._model_note}" if self._model_note else content
 
 
 class ThinkingBlock(BaseModel):

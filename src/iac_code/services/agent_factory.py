@@ -45,6 +45,7 @@ class AgentFactoryOptions:
     resource_selector_enabled: bool = False
     provider_ready: Callable[[Any], None] | None = field(default=None, repr=False, compare=False)
     headless_output_tool: Tool | None = field(default=None, repr=False, compare=False)
+    pipeline_history_root: Path | None = None
 
 
 @dataclass
@@ -116,6 +117,7 @@ _A2A_SAFE_NORMAL_TOOL_NAMES = frozenset(
         "ros_tag",
         "skill",
         "read_memory",
+        "read_step_history",
         "write_memory",
     }
 )
@@ -297,6 +299,11 @@ def _create_runtime_tools(
 
     session_storage = SessionStorage()
     session_dir = _prepare_session_dir_for_artifacts(session_storage, cwd, session_id)
+    history_root = options.pipeline_history_root or session_dir
+    if history_root and (history_root / "pipeline" / "meta.yaml").is_file():
+        from iac_code.pipeline.engine.step_history import bind_step_history
+
+        bind_step_history(tool_registry, history_root)
     prompt_time = SessionPromptTime(session_storage, cwd, session_id)
 
     memory_runtime = ProjectMemoryRuntime(cwd)

@@ -58,10 +58,11 @@ def test_excess_or_incomplete_sources(source):
 def test_join_rejects_a_single_private_ip_as_its_list(tmp_path):
     path = tmp_path / "scalar.yaml"
     path.write_text(
-        SOURCE.read_text().replace(
+        SOURCE.read_text(encoding="utf-8").replace(
             "SecurityIPList: '10.10.0.0/16'",
             "SecurityIPList: !Join [',', [!Join [',', !GetAtt NodeA.PrivateIp], !GetAtt NodeB.PrivateIp]]",
-        )
+        ),
+        encoding="utf-8",
     )
     assert not inspect_template(path, "apps")["effective sources"]
 
@@ -86,9 +87,9 @@ def test_membership_adds_clients_not_ingress_rules():
 
 def test_unchanged_template_and_ros_validation(tmp_path):
     p = tmp_path / "bad.yaml"
-    p.write_text(SOURCE.read_text().replace("10.10.0.0/16", "10.10.0.0/15", 1))
+    p.write_text(SOURCE.read_text(encoding="utf-8").replace("10.10.0.0/16", "10.10.0.0/15", 1), encoding="utf-8")
     assert not inspect_template(p, "vpc")["unchanged infrastructure"]
-    p.write_text("Resources: [")
+    p.write_text("Resources: [", encoding="utf-8")
     assert not inspect_template(p, "apps")["ROS validation"]
 
 

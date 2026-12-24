@@ -23,7 +23,6 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import datetime
 from io import StringIO
 from pathlib import Path
 from types import ModuleType
@@ -37,7 +36,7 @@ from rich.text import Text
 
 from iac_code.agent.agent_loop import AgentLoop
 from iac_code.agent.message import ContentBlock, ImageBlock, Message
-from iac_code.agent.system_prompt import build_system_prompt
+from iac_code.agent.system_prompt import build_system_prompt, local_prompt_time
 from iac_code.commands import create_default_registry
 from iac_code.commands.registry import CommandResult, LocalCommand, PromptCommand
 from iac_code.config import get_active_provider_key, get_config_dir, get_history_path, load_credentials
@@ -633,7 +632,7 @@ class InlineREPL:
         self._aliyun_delegated_executor_factory = (
             aliyun_delegated_executor_factory or self._aliyun_services.delegated_executor_factory
         )
-        self._runtime_current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self._runtime_current_time = local_prompt_time()
         self.store = AppStateStore(initial_state=AppState(model=model))
         self.command_registry = create_default_registry()
         self.tool_registry = ToolRegistry()
@@ -707,6 +706,8 @@ class InlineREPL:
             )
         )
         self.tool_registry.register(ReadMemoryTool(self._memory_manager))
+        if resume_session_id:
+            self._refresh_step_history()
         self.tool_registry.register(WriteMemoryTool(self._memory_manager))
         self.tool_registry.register(TaskListTool(self._task_manager))
         self.tool_registry.register(TaskGetTool(self._task_manager))
@@ -2362,6 +2363,20 @@ class InlineREPL:
 
     def _set_runtime_mode(self, mode: RunMode) -> None:
         self._runtime_mode = mode
+        self._refresh_step_history()
+
+    def _refresh_step_history(self) -> None:
+        from iac_code.pipeline.config import RunMode
+
+        registry = getattr(self, "tool_registry", None)
+        if registry is None:
+            return
+        registry.unregister("read_step_history")
+        if self._runtime_mode == RunMode.NORMAL:
+            from iac_code.pipeline.engine.step_history import bind_step_history
+
+            root = Path(self._session_storage.session_dir(self._permission_audit_cwd(), self._session_id))
+            bind_step_history(registry, root)
 
     async def _backup_normal_turn_end(self) -> None:
         backup_service = getattr(self, "_backup_service", None)

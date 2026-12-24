@@ -5475,6 +5475,70 @@ msgid "{value}/month"
 msgstr "{value}/月"
 
 #: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "List price {original}/month"
+msgstr "目录价 {original}/月"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+msgid "Different billing periods, see itemized quotes"
+msgstr "计费周期不同，预计应付见各分项"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Coupon applied · quoted amount {trade}"
+msgstr "已用券，本次报价 {trade}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Quoted equivalent {trade}/month"
+msgstr "本次询价折合 {trade}/月"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} h"
+msgstr "{n} 小时"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} d"
+msgstr "{n} 天"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} wk"
+msgstr "{n} 周"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} mo"
+msgstr "{n} 个月"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} yr"
+msgstr "{n} 年"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Coupon deduction {amount} · estimated due {due}"
+msgstr "优惠券抵扣 {amount}，预计应付 {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Estimated due after coupon and other discounts {due}"
+msgstr "含优惠券等优惠，预计应付 {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Estimated due {due}"
+msgstr "预计应付 {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "This quote ({period})"
+msgstr "本期（{period}）"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
 msgid "Price unavailable"
 msgstr "价格不可用"
 
@@ -7717,6 +7781,14 @@ msgstr ""
 "ROS pipeline 调用 {action} 必须传入 params.TemplateURL。请将模板保存到文件，并传入 "
 "params.TemplateURL，例如本地文件路径或 OSS/HTTP URL。"
 
+#: src/iac_code/tools/cloud/aliyun/hooks/redis_price.py
+msgid ""
+"R-kvstore DescribePrice defaults to PostPaid. For a subscription, set "
+"ChargeType=PrePaid and keep Period. For pay-as-you-go, omit Period."
+msgstr ""
+"R-kvstore DescribePrice 默认为按量付费（PostPaid）。包年包月请指定 ChargeType=PrePaid 并保留 "
+"Period。按量付费请省略 Period。"
+
 #: src/iac_code/tools/cloud/aliyun/hooks/ros_validate.py
 msgid "The local ROS template file cannot be read."
 msgstr "本地 ROS 模板文件无法读取。"
@@ -8003,6 +8075,18 @@ msgstr "资源 {} 的 {} 必须是 Mapping 或 ROS Function。"
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "ROS does not accept root nodes such as String, List, or Null."
 msgstr "String、List、Null 等根节点不会被 ROS 接受。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "VSwitchId can cause a public IPv4 CLB to be created as a private instance."
+msgstr "指定 VSwitchId 可能导致公网 IPv4 CLB 被创建为私网实例。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "This CLB sets AddressType to internet and also supplies VSwitchId."
+msgstr "此 CLB 将 AddressType 设为 internet，同时指定了 VSwitchId。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Omit VSwitchId on the public CLB or use Fn::If with ALIYUN::NoValue for its public branch. Keep the backend ECS vSwitch settings."
+msgstr "移除公网 CLB 的 VSwitchId，或用 Fn::If 在公网分支返回 ALIYUN::NoValue。保留后端 ECS 的交换机配置。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "DependsOn members must be String, Null, or an empty string."

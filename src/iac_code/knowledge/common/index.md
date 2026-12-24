@@ -2,6 +2,7 @@
 
 - [机密计算 SGX/TDX](knowledge://common/hardware/confidential-computing.md)
 - [Intel Arc Pro B70](knowledge://common/hardware/intel-arc-pro-b70.md)
+- [LNMP 部署与 PHP-FPM 选型](knowledge://common/applications/lnmp.md)
 - [WordPress 部署与媒体存储](knowledge://common/applications/wordpress.md)
 - [BEpusdt 部署与数据持久化（SQLite / PostgreSQL）](knowledge://common/applications/bepusdt.md)
 - [New API 钱包充值与 BEpusdt 易支付对接](knowledge://common/applications/new-api.md)

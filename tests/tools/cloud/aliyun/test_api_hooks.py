@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
-from iac_code.tools.base import ToolContext
+from iac_code.tools.base import ToolContext, ToolResult
 from iac_code.tools.cloud.aliyun import api_hooks
 from iac_code.tools.cloud.aliyun.api_contract import CanonicalWireContract
 from iac_code.tools.cloud.aliyun.api_hooks import _ensure_loaded, _hooks, before_call, run_hooks
@@ -34,6 +34,20 @@ class TestBeforeCallList:
 
         assert ("ros", "ValidateTemplate") in _hooks
         assert hook in _hooks[("ros", "ValidateTemplate")]
+
+    def test_policy_can_precede_an_already_imported_validator(self) -> None:
+        validator = Mock(return_value=ToolResult.error("invalid request"))
+        before_call("ros", "CreateStack")(validator)
+
+        @before_call("ros", ["CreateStack", "UpdateStack"], prepend=True)
+        def policy(product, action, params):
+            return ToolResult.error("unsupported role") if "RamRoleName" in params else None
+
+        result = run_hooks("ros", "CreateStack", {"RamRoleName": "example"})
+        assert result is not None and result.content == "unsupported role"
+        validator.assert_not_called()
+        result = run_hooks("ros", "CreateStack", {})
+        assert result is not None and result.content == "invalid request"
 
     def test_action_list(self) -> None:
         @before_call("ros", ["CreateStack", "UpdateStack"])

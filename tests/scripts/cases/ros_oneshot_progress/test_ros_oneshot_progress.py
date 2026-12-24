@@ -46,5 +46,5 @@ def test_outer_command_cannot_be_detached(tmp_path):
     template, _ = split_template(SOURCE)
     assert template["Resources"]["Build"]["Properties"]["Sync"] is True
     target = tmp_path / "stack.yaml"
-    target.write_text(SOURCE.read_text().replace("Sync: true", "Sync: false"))
+    target.write_text(SOURCE.read_text(encoding="utf-8").replace("Sync: true", "Sync: false"), encoding="utf-8")
     assert not all(assess(target, tmp_path).values())

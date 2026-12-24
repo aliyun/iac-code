@@ -260,6 +260,7 @@ def agent_factory_options_for_session(
         session_id=session.session_id,
         cwd=session.cwd,
         resume_messages=manager.load_resume_messages(session.session_id, cwd=session.cwd),
+        pipeline_history_root=manager.pipeline_history_root(session) if session.context_id else None,
         provider_key_override=selection.provider,
         provider_api_key_override=selection.provider_api_key,
         provider_base_url_override=selection.provider_base_url,

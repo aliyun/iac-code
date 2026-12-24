@@ -3,6 +3,7 @@
 ## 相关知识
 
 - [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)
+- [RDS MySQL 备份查询与恢复](knowledge://clouds/aliyun/products/rds/backup-restore.md)（在用或已释放实例、备份集与时间点恢复）
 
 ## 引擎选择
 

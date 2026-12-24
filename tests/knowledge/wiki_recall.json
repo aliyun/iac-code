@@ -318,5 +318,60 @@
     "page": "common/applications/satisfactory.md",
     "answer": "8888/TCP",
     "require_anchor": true
+  },
+  "ecs-ssh-vpn": {
+    "question": "通过 VPN 登录 ECS，SSH 白名单要放行哪个网段？",
+    "weights": {
+      "SSH白名单": 0.9,
+      "VPN": 1.0,
+      "登录来源": 0.8
+    },
+    "page": "ecs/network-security.md",
+    "answer": "客户端地址池",
+    "require_anchor": true
+  },
+  "rds-deleted-backups": {
+    "question": "RDS MySQL 实例已经释放了，怎么查保留的备份？",
+    "weights": {
+      "RDS": 0.9,
+      "已释放实例备份查询": 1.0,
+      "MySQL": 0.8
+    },
+    "page": "rds/backup-restore.md",
+    "answer": "DescribeDetachedBackups",
+    "require_anchor": true
+  },
+  "redis-monthly-price": {
+    "question": "Redis 包月询价需要传哪些参数？",
+    "weights": {
+      "Redis": 0.9,
+      "包月询价": 1.0,
+      "新购": 0.8
+    },
+    "page": "redis/redis.md",
+    "answer": "ChargeType=PrePaid",
+    "require_anchor": true
+  },
+  "ros-clean-scan": {
+    "question": "ROS 批量释放资源时，怎么先扫描等我确认后再清理？",
+    "weights": {
+      "ROS资源清理": 0.9,
+      "批量释放": 1.0,
+      "确认后清理": 0.8
+    },
+    "page": "ros/resource-cleaner.md",
+    "answer": "不能直接用",
+    "require_anchor": true
+  },
+  "lnmp-php-package": {
+    "question": "LNMP 要装指定 PHP 版本，默认源缺包只能源码编译吗？",
+    "weights": {
+      "LNMP": 0.9,
+      "指定PHP版本": 1.0,
+      "默认源缺包": 0.8
+    },
+    "page": "common/applications/lnmp.md",
+    "answer": "预编译包",
+    "require_anchor": true
   }
 }

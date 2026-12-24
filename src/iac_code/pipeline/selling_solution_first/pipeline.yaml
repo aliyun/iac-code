@@ -678,8 +678,8 @@ steps:
                 monthly_estimate:
                   type: string
                   description: >-
-                    ROS 询价月度总价；同时有 OriginalAmount/TradeAmount 时使用“列表价，合同优惠后约...”双口径，
-                    询价失败时如实填“询价失败”。
+                    ROS 询价月度目录价与本期预计应付。仅明确的合同折扣可折算为合同月价。
+                    用券抵扣按原询价周期展示，询价失败时如实填“询价失败”。
                 currency:
                   type: string
                   enum: [CNY]
@@ -700,7 +700,7 @@ steps:
                         description: 实际询价使用的主要规格与数量。
                       cost:
                         type: string
-                        description: 该资源的月度价格；可保留列表价与合同优惠价双口径。
+                        description: 资源费用与总价采用相同口径，保留实际询价周期和抵扣类型。
                 deployment_parameters:
                   type: object
                   description: 实际用于最后一次 Preview 和 ROS 询价的完整参数字典。

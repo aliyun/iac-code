@@ -1460,6 +1460,24 @@ def test_from_entry_does_not_overwrite_live_title_with_empty_index(tmp_path) -> 
     assert rehydrated.title == "实时设置的流水线标题"
 
 
+def test_step_history_only_follows_same_project_web_handoff(tmp_path, monkeypatch):
+    from iac_code.a2a.persistence import A2AContextSnapshot, A2APersistenceStore
+    from iac_code.services.session_storage import SessionStorage
+
+    monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
+    manager = WebSessionManager(projects_dir=tmp_path / "projects")
+    cwd = str(tmp_path / "project")
+    session = manager.create_session(cwd=cwd, mode="pipeline", pipeline_name="selling", session_id="web-1")
+    session.context_id = "ctx-1"
+    store = A2APersistenceStore(tmp_path / "config" / "a2a")
+    store.save_context(A2AContextSnapshot(context_id="ctx-1", session_id="pipeline-1", cwd=cwd))
+    assert manager.pipeline_history_root(session) is None
+    assert manager.switch_session_to_normal_after_handoff(session)
+    assert manager.pipeline_history_root(session) == SessionStorage().session_dir(cwd, "pipeline-1")
+    store.save_context(A2AContextSnapshot(context_id="ctx-1", session_id="other", cwd=str(tmp_path / "other")))
+    assert manager.pipeline_history_root(session) is None
+
+
 def test_load_visible_transcript_rebuilds_pipeline_from_a2a_journal(tmp_path, monkeypatch) -> None:
     # A2A 持久化根位于 config_dir/a2a;隔离到 tmp 避免读到本机真实配置。
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))

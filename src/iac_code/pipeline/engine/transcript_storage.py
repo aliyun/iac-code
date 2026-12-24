@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import stat
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -118,10 +119,13 @@ class PipelineTranscriptStorage:
             ensure_private_file(path)
 
     def load(self, cwd: str, session_id: str) -> list[Message]:
+        return list(self.iter_messages(cwd, session_id))
+
+    def iter_messages(self, cwd: str, session_id: str) -> Iterator[Message]:
+        """Allow bounded readers to stop without materializing the rest of a transcript."""
         path = self.session_path(cwd, session_id)
         if not _is_regular_file_entry(path):
-            return []
-        messages: list[Message] = []
+            return
         try:
             with open_text_no_follow(path, "r", encoding="utf-8") as f:
                 for line in f:
@@ -135,14 +139,13 @@ class PipelineTranscriptStorage:
                     if not isinstance(value, dict) or "role" not in value:
                         continue
                     try:
-                        messages.append(Message.from_dict(value))
+                        message = Message.from_dict(value)
                     except Exception:
                         continue
+                    yield message
         except OSError:
             if _is_regular_file_entry(path):
                 raise
-            return []
-        return messages
 
     def first_model_request_digest(self, cwd: str, transcript_id: str) -> str | None:
         snapshot = self.first_model_request_snapshot(cwd, transcript_id)

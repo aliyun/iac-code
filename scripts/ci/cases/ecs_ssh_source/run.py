@@ -1,0 +1,76 @@
+"""Replay ECS SSH access through the real Step2 deployment confirmation without deploying."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[4]
+sys.path[:0] = [str(REPO), str(REPO / "src")]
+
+from iac_code.tools.cloud.aliyun.ros_yaml import ros_yaml_load  # noqa: E402
+from scripts.ci import run_pipeline_step  # noqa: E402
+from scripts.ci.cases.ecs_ssh_source.scenario import TEMPLATE, checks, fixture  # noqa: E402
+from scripts.ci.run_knowledge_wiki_a2a import auto_evidence  # noqa: E402
+
+CASE = "ssf-step2-ecs-ssh-source"
+STEP = "materialize_selected_candidate"
+
+
+async def execute(args):
+    run = args.run_dir
+    context = run / "fixture.json"
+    context.write_text(json.dumps(fixture(), ensure_ascii=False), encoding="utf-8")
+    args.pipeline, args.step, args.context_file = "selling_solution_first", STEP, context
+    args.surface, args.prompt, args.expect_outcome = "a2a", None, "waiting_input"
+    execution = await run_pipeline_step.run(args)
+    result = json.loads((run / "step-result.json").read_text(encoding="utf-8"))
+    path = run / "workspace" / TEMPLATE
+    template = ros_yaml_load(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    return {
+        "Auto Wiki enabled and queried": os.environ.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true"
+        and any(q["status"] in {"ready", "fallback_ready", "no_matches"} for q in auto_evidence(run)["queries"]),
+        "only Step2 executed": execution["status"] == "passed",
+        **checks(result, template),
+    }
+
+
+def main(argv):
+    if "--execute" not in argv:
+        from scripts.ci import run_e2e
+
+        return run_e2e.main(["--case", CASE, *argv])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--provider")
+    parser.add_argument("--model")
+    parser.add_argument("--allow-real-cloud", action="store_true", required=True)
+    args = parser.parse_args(argv)
+    args.run_dir = args.run_dir.resolve()
+    start = time.monotonic()
+    try:
+        verified = asyncio.run(asyncio.wait_for(execute(args), timeout=900))
+    except Exception:
+        (args.run_dir / "error.txt").write_text(traceback.format_exc(limit=12), encoding="utf-8")
+        verified = {"Step2 execution completed": False}
+    summary = {
+        "scenario": CASE,
+        "status": "passed" if all(verified.values()) else "failed",
+        "cleanup_status": "not-needed",
+        "checks": verified,
+        "duration_seconds": round(time.monotonic() - start, 2),
+    }
+    (args.run_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary))
+    return int(summary["status"] != "passed")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
