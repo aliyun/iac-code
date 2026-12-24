@@ -974,14 +974,12 @@ class TestStepTwoProjection:
         assert conclusion["effective_deployment_parameters"] == PARAMETERS
         assert cost["deployment_parameters"] == PARAMETERS
         assert cost["quote_status"] == "succeeded"
-        assert cost["monthly_estimate"] == (
-            "¥1,280.00/month (list price; about ¥1,024.00/month after contract discount)"
-        )
+        assert cost["monthly_estimate"] == "List price ¥1,280.00/month · Quoted equivalent ¥1,024.00/month"
         assert cost["resources"] == [
             {
                 "type": "DBInstance",
                 "spec": "mysql.n2.medium.1 x 1",
-                "cost": "¥1,280.00/month (list price; about ¥1,024.00/month after contract discount)",
+                "cost": "List price ¥1,280.00/month · Quoted equivalent ¥1,024.00/month",
             }
         ]
         assert cost["preview_validation"]["succeeded"] is True
@@ -1476,17 +1474,17 @@ class TestStepTwoProjection:
 
         cost = result.conclusion["selected_candidate_result"]["cost"]
         assert cost["quote_status"] == "succeeded"
-        assert cost["monthly_estimate"] == ("¥360.00/month (list price; about ¥88.80/month after contract discount)")
+        assert cost["monthly_estimate"] == "List price ¥360.00/month · Different billing periods, see itemized quotes"
         assert cost["resources"] == [
             {
                 "type": "Instance",
                 "spec": "InstanceType=ecs.u1-c1m2.large, × 1",
-                "cost": "¥201.60/month (list price; about ¥21.60/month after contract discount)",
+                "cost": "List price ¥201.60/month · This quote (1 h) Estimated due ¥0.03",
             },
             {
                 "type": "EIP",
                 "spec": "Bandwidth=5, × 1",
-                "cost": "¥158.40/month (list price; about ¥67.20/month after contract discount)",
+                "cost": "List price ¥158.40/month · This quote (1 d) Estimated due ¥2.24",
             },
         ]
 
@@ -1500,7 +1498,12 @@ class TestStepTwoProjection:
                     "Success": True,
                     "Properties": {"DBInstanceClass": "mysql.x2.medium.2c", "DBInstanceStorage": 50},
                     "Result": {
-                        "Order": {"OriginalAmount": "630", "TradeAmount": "208.84", "Currency": "CNY"},
+                        "Order": {
+                            "OriginalAmount": "630",
+                            "TradeAmount": "208.84",
+                            "Currency": "CNY",
+                            "IsContractPromotion": True,
+                        },
                         "OrderSupplement": {
                             "PriceType": "Total",
                             "PeriodUnit": "Month",

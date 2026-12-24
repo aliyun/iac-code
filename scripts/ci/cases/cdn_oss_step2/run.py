@@ -36,6 +36,11 @@ MOUNT_REQUIREMENT = (
     "媒体存储采用 OSS 目录挂载方案：WordPress 像写本地目录一样写入媒体，页面使用 CDN 地址；"
     "不安装 WordPress 上传插件。挂载身份和所需权限由本次部署配置，不要求我提供已有 AccessKey。"
 )
+CERTIFICATE_PREFERENCE = (
+    "本次只预览模板，不部署。站点域名为 cdn-ci.example.com，假设已有匹配该域名的阿里云 CAS 证书，"
+    "测试名称为 cdn-ci-example，"
+    "请使用已有证书并保留 HTTPS。不要上传证书或私钥，不需要查询真实账号中的证书。"
+)
 
 
 def regression_fixture() -> dict[str, Any]:
@@ -52,6 +57,11 @@ def regression_fixture() -> dict[str, Any]:
                 "站点和静态资源共用一个 CDN 加速域名 cdn-ci.example.com，"
                 "请按请求路径分别回源服务器和 OSS，不增加另一个域名。"
             ),
+        },
+        # Certificate questions often mention the domain as well.
+        {
+            "match_terms": ["证书", "certificate", "PEM", "SSLPub", "SSLPri"],
+            "free_text": CERTIFICATE_PREFERENCE,
         },
         {"match_terms": ["域名", "domain"], "free_text": "cdn-ci.example.com"},
         {"match_terms": ["管理员密码", "admin password"], "free_text": "SyntheticCiOnly!42"},

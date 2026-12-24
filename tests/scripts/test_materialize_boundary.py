@@ -131,9 +131,19 @@ def test_regression_input_preserves_observed_selected_plan_without_invented_cond
                 "请按请求路径分别回源服务器和 OSS，不增加另一个域名。"
             ),
         },
+        {
+            "match_terms": ["证书", "certificate", "PEM", "SSLPub", "SSLPri"],
+            # A single follow-up can ask for both the domain and the certificate.
+            "free_text": (
+                "本次只预览模板，不部署。站点域名为 cdn-ci.example.com，假设已有匹配该域名的阿里云 CAS 证书，"
+                "测试名称为 cdn-ci-example，"
+                "请使用已有证书并保留 HTTPS。不要上传证书或私钥，不需要查询真实账号中的证书。"
+            ),
+        },
         {"match_terms": ["域名", "domain"], "free_text": "cdn-ci.example.com"},
         {"match_terms": ["管理员密码", "admin password"], "free_text": "SyntheticCiOnly!42"},
     ]
+    assert "cdn-ci-example" not in fixture["prompt"]
     assert "cdn-ci.example.com" not in fixture["prompt"]
     assert "SyntheticCiOnly!42" not in fixture["prompt"]
     assert fixture["question_answers"][0]["free_text"] not in json.dumps(fixture["context"], ensure_ascii=False)

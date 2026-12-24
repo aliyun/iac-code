@@ -48,6 +48,18 @@ uv run --no-sync python scripts/ci/run_e2e.py --suite live --jobs 4 \
 
 CI 可改用 `--cloud-credential-helper /path/to/helper.py`，此时源目录只需 LLM 凭证和 `settings.yml`。Helper 接口为 `cloud --output <目标 .cloud-credentials.yml 路径>`；它在每个真实云用例开始前调用，长用例每 10 分钟调用一次，异常清理前也会再次调用。若 helper 需要独立 Python 环境，传 `--cloud-credential-python /path/to/python`。Helper 必须原子地写入私有权限文件，且不得在标准输出或错误输出打印凭证。模板 smoke 不调用 helper。本地原有的三文件运行方式继续支持。
 
+### 脚本验收和本地回放
+
+统一入口不依赖 Docker。镜像与安装命令按固定清单匹配。Windows 数据盘、Linux 编译依赖、
+Ubuntu 内网软件源、Nginx 站点和 ROS 长任务用例先检查真实对话和产物，再由只读 Agent
+逐项核对脚本行为。每项需要原文行号依据，缺项、未验证或评审不可用均判失败。
+评审明细在用例目录的 `script-review/verdict.json`，只供本地排查。
+
+需要实跑脚本时，在本地用 Docker 回放已保存的产物。可传入多个用例目录，回放结果单独记录，
+不会重新请求模型、使用云凭证或更改原报告。
+
+    uv run python -m scripts.ci.replay_script_probes <run-dir>/runs/nginx-site-health-a2a
+
 ## 多模态文字图片的字体
 
 动态文字图片需要能覆盖图片中文字的字体。runner 优先读取 `IAC_CODE_E2E_FONT_PATH`，否则查找已安装的系统字体；缺少中文字形时直接失败，避免把缺字方块发送给模型。Linux 本地或 CI 可安装中文字体，或将该环境变量指向 [Noto Sans CJK](https://github.com/notofonts/noto-cjk) 等字体文件。固定图片继续复用已渲染的资源。

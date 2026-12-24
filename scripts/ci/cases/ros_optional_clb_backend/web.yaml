@@ -1,0 +1,23 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  ExistingId: {Type: String, Default: ''}
+  LoadBalancerId: {Type: String}
+  ImageId: {Type: String}
+  Flavor: {Type: String}
+  Subnet: {Type: String}
+  WebGroup: {Type: String}
+Conditions: {}
+Resources:
+  WebServer:
+    Type: ALIYUN::ECS::Instance
+    Properties:
+      VSwitchId: !Ref Subnet
+      SecurityGroupId: !Ref WebGroup
+      InstanceType: !Ref Flavor
+      ImageId: !Ref ImageId
+      AllocatePublicIP: false
+  Attach:
+    Type: ALIYUN::SLB::BackendServerAttachment
+    Properties:
+      LoadBalancerId: !Ref LoadBalancerId
+      BackendServers: []

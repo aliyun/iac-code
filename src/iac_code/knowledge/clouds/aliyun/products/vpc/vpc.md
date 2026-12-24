@@ -40,6 +40,10 @@ VPC: 10.0.0.0/16
     └── 数据层 VSwitch:  10.0.13.0/24
 ```
 
+## VPC 安全组入站规则的网卡类型
+
+VPC 安全组入站规则的 [`NicType`](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-authorizesecuritygroup) 由安全组所属网络决定，建议省略，显式设置只能用 `intranet`，与关联服务是否面向公网无关。
+
 ## 安全组设计
 
 ### 分层安全组策略
@@ -49,6 +53,10 @@ VPC: 10.0.0.0/16
 - **公网层 SG**：仅允许 80/443，`SourceCidrIp: 0.0.0.0/0`
 - **应用层 SG**：仅允许来自公网层 SG 的流量，`SourceGroupId: !Ref PublicSG`
 - **数据层 SG**：仅允许来自应用层 SG 的流量，`SourceGroupId: !Ref AppSG`
+
+## 弹性公网 IP 的地址与分配 ID
+
+[`ALIYUN::VPC::EIP`](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eipassociation/) 用 `Fn::GetAtt` 读取公网地址 `EipAddress`，`Ref` 返回分配 ID（`AllocationId`），用于绑定资源。
 
 ## NAT 网关
 

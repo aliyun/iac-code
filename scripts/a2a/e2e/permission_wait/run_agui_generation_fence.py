@@ -434,7 +434,14 @@ def run_scenario(*, run_dir: Path, timeout: float) -> dict[str, Any]:
                 # terminate() would forcibly interrupt that capture on Windows.
                 deadline = time.monotonic() + timeout
                 while True:
-                    _control_path, control = _single_json("execution-control/*.json", persistence_dir)
+                    try:
+                        _control_path, control = _single_json("execution-control/*.json", persistence_dir)
+                    except PermissionError:
+                        # On Windows, replacing the control file can briefly deny a concurrent read.
+                        if sys.platform != "win32" or time.monotonic() >= deadline:
+                            raise
+                        time.sleep(0.02)
+                        continue
                     handoff = control.get("naturalHandoff") or {}
                     backup = control.get("backup") or {}
                     if (

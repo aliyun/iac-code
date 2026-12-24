@@ -629,7 +629,7 @@ def _quote_projection(anchor: dict[str, Any]) -> dict[str, Any]:
         warning = _("ROS estimate response contains only one price basis")
     projection: dict[str, Any] = {
         "quote_status": "succeeded",
-        "monthly_estimate": _format_monthly_amount(original, trade),
+        "monthly_estimate": _format_monthly_amount(original, trade, resources or [result]),
         "currency": "CNY",
         "resources": [_resource_cost(item) for item in resources if isinstance(item, dict)],
         "api_raw_summary": warning or _("ROS estimate response normalized from OriginalAmount/TradeAmount"),
@@ -653,11 +653,14 @@ def _normalize_quote_resources(raw_resources: Any) -> list[dict[str, Any]] | Non
         supplement = result.get("OrderSupplement")
         if not isinstance(order, dict) or not isinstance(supplement, dict):
             return None
-        factor = _monthly_price_factor(supplement)
-        if factor is None:
+        period = _quote_period(supplement)
+        if period is None:
             return None
+        factor = _PER_MONTH[period[0]] / period[1]
         item: dict[str, Any] = {
             "ResourceName": str(resource_name),
+            "_period": period,
+            "_discount": _discount_source(order),
             "ResourceType": raw_item.get("Type") or _("Cloud resource"),
         }
         for field in ("OriginalAmount", "TradeAmount"):
@@ -674,40 +677,54 @@ def _normalize_quote_resources(raw_resources: Any) -> list[dict[str, Any]] | Non
     return normalized
 
 
-def _monthly_price_factor(supplement: dict[str, Any]) -> Decimal | None:
-    normalized = str(supplement.get("PriceUnit") or "").strip().lower().replace(" ", "")
-    factors = {
-        "/hour": Decimal(24 * 30),
-        "hour": Decimal(24 * 30),
-        "/day": Decimal(30),
-        "day": Decimal(30),
-        "/week": Decimal(30) / Decimal(7),
-        "week": Decimal(30) / Decimal(7),
-        "/month": Decimal(1),
-        "month": Decimal(1),
-        "/year": Decimal(1) / Decimal(12),
-        "year": Decimal(1) / Decimal(12),
-    }
-    factor = factors.get(normalized)
-    if factor is not None:
-        return factor
+_PER_MONTH = {
+    "hour": Decimal(24 * 30),
+    "day": Decimal(30),
+    "week": Decimal(30) / Decimal(7),
+    "month": Decimal(1),
+    "year": Decimal(1) / Decimal(12),
+}
 
-    # GetTemplateEstimateCost commonly returns a total price for a subscription period using
-    # PeriodUnit/Period instead of PriceUnit (for example, one prepaid month). Normalize that
-    # total to a monthly amount without changing the legacy PriceUnit interpretation above.
-    period_unit = str(supplement.get("PeriodUnit") or "").strip().lower().replace(" ", "")
-    period = _decimal(supplement.get("Period")) or Decimal(1)
-    if period <= 0:
+
+def _quote_period(supplement: dict[str, Any]) -> tuple[str, Decimal] | None:
+    # A unit rate covers one unit. A subscription total covers the entire purchased period.
+    unit = str(supplement.get("PriceUnit") or "").lower().replace(" ", "").removeprefix("/")
+    if unit in _PER_MONTH:
+        return unit, Decimal(1)
+    unit = str(supplement.get("PeriodUnit") or "").lower().replace(" ", "")
+    count = _decimal(supplement.get("Period", 1))
+    if unit not in _PER_MONTH or count is None or not count.is_finite() or count <= 0:
         return None
-    total_price_factors = {
-        "hour": Decimal(24 * 30),
-        "day": Decimal(30),
-        "week": Decimal(30) / Decimal(7),
-        "month": Decimal(1),
-        "year": Decimal(1) / Decimal(12),
-    }
-    period_factor = total_price_factors.get(period_unit)
-    return period_factor / period if period_factor is not None else None
+    return unit, count
+
+
+def _discount_source(order: dict[str, Any]) -> str:
+    """A list of available promotions does not mean a coupon was applied."""
+
+    def yes(value: Any) -> bool:
+        return value is True or isinstance(value, str) and value.lower() == "true"
+
+    def active(entries: Any, selected: str) -> list[dict[str, Any]]:
+        if not isinstance(entries, list):
+            return []
+        return [p for p in entries if isinstance(p, dict) and yes(p.get(selected)) and yes(p.get("Effective"))]
+
+    coupon = bool(active(_dict_value(order.get("Coupons")).get("Coupon"), "IsSelected"))
+    contract = yes(order.get("IsContractPromotion"))
+    other = False
+    for promotion in active(order.get("OptionalPromotions"), "Selected"):
+        info = _dict_value(promotion.get("ActivityExtInfo"))
+        if promotion.get("ActivityCategory") == "youhui_quan" or info.get("CouponType"):
+            coupon = True
+        elif yes(info.get("IsContractActivity")):
+            contract = True
+        else:
+            other = True
+    if coupon:
+        # Do not attribute a combined discount entirely to a coupon.
+        extra = _dict_value(order.get("Promotions")).get("Promotion")
+        return "mixed" if contract or other or extra else "coupon"
+    return "contract" if contract and not other else "unknown"
 
 
 def _quote_resource_spec(properties: Any, supplement: dict[str, Any]) -> str:
@@ -761,16 +778,66 @@ def _format_money(value: Decimal) -> str:
     return f"¥{value:,.2f}"
 
 
-def _format_monthly_amount(original: Decimal | None, trade: Decimal | None) -> str:
+def _quote_money(value: Decimal) -> str:
+    # A small hourly charge must not round to zero.
+    whole, fraction = f"¥{value:,.8f}".split(".")
+    return whole + "." + fraction.rstrip("0").ljust(2, "0")
+
+
+def _format_monthly_amount(original: Decimal | None, trade: Decimal | None, items: list[dict[str, Any]]) -> str:
     if original == 0 and trade == 0:
         return _("¥0/month")
-    if original is not None and trade is not None:
+    if trade is None or original == trade:
+        if original is None:
+            return _("Price unavailable")
+        return _("{value}/month").format(value=_format_money(original))
+
+    sources = {
+        item.get("_discount") or _discount_source(item)
+        for item in items
+        if _decimal(item.get("OriginalAmount")) != _decimal(item.get("TradeAmount"))
+    }
+    if sources == {"contract"} and original is not None and original > trade:
         return _("{original}/month (list price; about {trade}/month after contract discount)").format(
             original=_format_money(original),
             trade=_format_money(trade),
         )
-    value = original if original is not None else trade
-    return _("{value}/month").format(value=_format_money(value or Decimal(0)))
+
+    # Keep the monthly list price comparable, but never extend a one-off voucher across the month.
+    periods = {item.get("_period") for item in items}
+    price = (
+        _("List price {original}/month").format(original=_format_money(original)) + " · "
+        if original is not None
+        else ""
+    )
+    if len(periods) != 1:
+        return price + _("Different billing periods, see itemized quotes")
+    period = next(iter(periods))
+    if period is None:
+        # Legacy flat responses contain monthly amounts only, without an order period.
+        if sources & {"coupon", "mixed"}:
+            return price + _("Coupon applied · quoted amount {trade}").format(trade=_format_money(trade))
+        return price + _("Quoted equivalent {trade}/month").format(trade=_format_money(trade))
+
+    unit, count = period
+    factor = _PER_MONTH[unit] / count
+    duration = {
+        "hour": _("{n} h"),
+        "day": _("{n} d"),
+        "week": _("{n} wk"),
+        "month": _("{n} mo"),
+        "year": _("{n} yr"),
+    }[unit].format(n=count)
+    payable = _quote_money(trade / factor)
+    if sources == {"coupon"} and original is not None and original > trade:
+        detail = _("Coupon deduction {amount} · estimated due {due}").format(
+            amount=_quote_money((original - trade) / factor), due=payable
+        )
+    elif sources & {"coupon", "mixed"}:
+        detail = _("Estimated due after coupon and other discounts {due}").format(due=payable)
+    else:
+        detail = _("Estimated due {due}").format(due=payable)
+    return price + _("This quote ({period})").format(period=duration) + " " + detail
 
 
 def _resource_cost(item: dict[str, Any]) -> dict[str, Any]:
@@ -778,7 +845,7 @@ def _resource_cost(item: dict[str, Any]) -> dict[str, Any]:
     readable_type = str(resource_type).split("::")[-1]
     original = _decimal(item.get("OriginalAmount"))
     trade = _decimal(item.get("TradeAmount"))
-    cost = _("Price unavailable") if original is None and trade is None else _format_monthly_amount(original, trade)
+    cost = _format_monthly_amount(original, trade, [item])
     result: dict[str, Any] = {"type": readable_type, "cost": cost}
     spec = item.get("Spec") or item.get("ResourceSpec") or item.get("Description")
     if spec:

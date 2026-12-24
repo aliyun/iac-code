@@ -3,6 +3,8 @@
 ## 相关知识
 
 - [可用性查询](knowledge://clouds/aliyun/products/redis/availability.md)
+- [新购询价与月价折算](knowledge://clouds/aliyun/products/redis/describe-price.md)，重试时保留原计费条件。
+- [连接地址、集群连接方式与公网费用](knowledge://clouds/aliyun/products/redis/connection-address.md)
 
 ## 版本选择
 

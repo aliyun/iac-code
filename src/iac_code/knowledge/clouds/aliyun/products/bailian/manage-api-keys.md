@@ -19,6 +19,13 @@
 - 已核实输出属性为 `ApiKeyId`、`Key`。取标识的局部写法：`{"Fn::GetAtt": ["<ApiKey逻辑ID>", "ApiKeyId"]}`；不使用凭记忆猜测的别名。
 - `Key` 为凭据明文：优先只输出 `ApiKeyId`，仅在下游确需时输出 `Key` 并以更安全的方式传递，避免在 `Outputs` 中不必要的明文暴露；确需承载敏感值的参数设置 `NoEcho: true`。
 
+## 百炼 API Key 取值与轮换
+
+- 只增删 ROS `Outputs` 中引用 `Key` 的 `Fn::GetAtt`，密钥值不变。临时输出或随后隐藏明文都不会使旧值失效，不能当作密钥轮换。
+- 新版 API Key 的明文未保存时，控制台列表无法找回，可重置或重新创建。重置会换发新值，旧值立即失效，调用方须同步更新。[获取 API Key](https://help.aliyun.com/zh/model-studio/get-api-key)
+- 百炼 API Key 轮换时，先创建新密钥，切换调用方并验证业务已用新值成功调用，再删除旧密钥。删除后才能验证旧值已失效。
+  为平滑过渡，先配置新密钥的权限与预算。切换前的预检不能代替业务验证，切换本身也不会撤销旧值。无需删除整个资源栈。[轮换步骤](https://help.aliyun.com/zh/model-studio/api-key-leak-prevention)
+
 ## 易错边界
 
 - 与 `ALIYUN::Bailian::Index` 无属性级依赖，不必为“先建密钥再建知识库”虚构引用关系；知识库配置见[创建知识库](knowledge://clouds/aliyun/products/bailian/create-knowledge-base.md)。

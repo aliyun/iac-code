@@ -3,6 +3,8 @@
 ## 相关知识
 
 - [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)
+- [新建实例、配置主备可用区与访问来源](knowledge://clouds/aliyun/products/rds/create-instance.md)
+- [MySQL 备份查询、释放留存与恢复](knowledge://clouds/aliyun/products/rds/backup-restore.md)
 
 ## 引擎选择
 
@@ -26,7 +28,7 @@
 | 系列 | 可用区 | 适用 | 说明 |
 |------|--------|------|------|
 | 基础版（Basic） | 单 AZ | 开发/测试 | 无主备，成本低，不建议生产用 |
-| 高可用版（HA） | 双 AZ | 生产 | 主备架构，自动切换，推荐 |
+| 高可用版（HA） | 视引擎和配置而定 | 生产 | RDS MySQL 主备可同区或跨区，自动切换不保证跨可用区容灾 |
 | 三节点企业版（Cluster） | 三 AZ | 金融/关键系统 | 一主两备，RPO=0 |
 
 ## 规格推荐
@@ -48,13 +50,20 @@
 
 - 生产环境：只开放内网访问，禁止公网直连
 - 开发/测试：可临时开放公网，IP 白名单严格限制
-- 使用安全组或 IP 白名单控制访问来源
+- RDS MySQL 的 IP 白名单与关联安全组取并集，授权范围要同时核对。
+
+## RDS MySQL 公网连接计费
+
+申请实例自带的外网地址和通过该地址连接数据库产生的公网流量（入站、出站）均不收费。实例费用另计，外网下载备份文件超出免费额度的部分按量计费。
+
+[外网地址](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/apply-for-or-release-a-public-endpoint-for-an-apsaradb-rds-for-mysql-instance)
 
 ## 备份策略
 
 - 自动备份：开启，保留 7 天以上
 - 备份时间：业务低峰期（如凌晨 2-4 点）
 - 跨地域备份：关键数据开启，防止地域级灾难
+- 释放实例前核对备份保留策略，手动备份不保证释放后仍可用。
 
 ## 账户类型与权限
 

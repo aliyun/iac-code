@@ -6,6 +6,8 @@
 
 按任务取页：新建或迁移读创建专题，只读复用读查询专题，字段确有缺口时才读 schema 专题。
 
+查“我的扩展程序”、公共扩展或 ECS 实例软件包安装状态，先读[扩展程序目录与实例状态](knowledge://clouds/aliyun/products/oos/extensions.md)。
+
 ## 核心选型
 
 - **模板随栈生命周期管理**（随栈创建、更新、删除，正文由调用方提供）：用 `ALIYUN::OOS::Template`，正文写入 `Properties.Content`、名称写入 `Properties.TemplateName`。字段长度、命名限制、同名冲突开关、可选分组标签与允许更新的字段见[在 ROS 栈中创建 OOS 运维模板](knowledge://clouds/aliyun/products/oos/create-template.md)。

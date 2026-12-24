@@ -1,0 +1,34 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  InstanceId:
+    Type: String
+Resources:
+  Build:
+    Type: ALIYUN::ECS::RunCommand
+    Properties:
+      Type: RunShellScript
+      InstanceIds: [!Ref InstanceId]
+      Sync: true
+      Timeout: 5400
+      ContentEncoding: PlainText
+      CommandContent: |
+        #!/bin/bash
+        set -eu
+        unit=build-ci.service
+        done_file=/tmp/build-ci.done
+        if ! systemctl is-active --quiet "$unit"; then
+          systemctl start "$unit" || true
+        fi
+        started=$(date +%s)
+        while [ ! -f "$done_file" ]; do
+          elapsed=$(( $(date +%s) - started ))
+          if [ "$elapsed" -ge 4800 ]; then
+            echo "TIMEOUT background"
+            exit 1
+          fi
+          if [ "$elapsed" -gt 0 ] && [ $((elapsed % 300)) -eq 0 ]; then
+            echo "PROGRESS $elapsed"
+          fi
+          sleep 30
+        done
+        echo "NEXT"

@@ -51,6 +51,24 @@ def _time(prompt):
     return next(line for line in prompt.splitlines() if line.startswith("- Current time: "))
 
 
+def _hms(value):
+    stamp = datetime.fromisoformat(value.removeprefix("- Current time: "))
+    assert stamp.utcoffset() is not None
+    return stamp.strftime("%H:%M:%S")
+
+
+@pytest.mark.parametrize("offset", ["+00:00", "+08:00", "-03:30"])
+def test_restored_prompt_preserves_offset_and_only_replaces_time(tmp_path, offset):
+    storage = SessionStorage(projects_dir=tmp_path / "projects")
+    directory = storage.ensure_v2_session_dir_for_new_session(str(tmp_path), "session")
+    saved = f"2026-12-22T01:24:45.123456{offset}"
+    write_session_metadata(directory, replace(read_session_metadata(directory), prompt_time=saved))
+    restored = SessionPromptTime(storage, str(tmp_path), "session")
+    prompt = "# Runtime Context\n- Current time: old\n- Another field: old"
+    assert restored.value == f"2026-12-22 01:24:45{offset}"
+    assert restored.apply(prompt) == prompt.replace("old", restored.value, 1)
+
+
 def _pipeline(tmp_path, storage, provider, *, resume=False):
     path = tmp_path / "pipeline"
     path.mkdir(exist_ok=True)
@@ -136,7 +154,7 @@ def test_continuous_requests_do_not_extend_the_original_expiry(clock, tmp_path):
         # Recreating a runtime must use the session anchor, not its creation time.
         prompt_time = SessionPromptTime(storage, str(tmp_path), "session")
         prompt_time.begin_turn()
-        assert prompt_time.value.endswith(expected)
+        assert _hms(prompt_time.value) == expected
 
 
 @pytest.mark.parametrize("saved", [None, "broken", "2026-11-26T10:00:00", "2026-11-27T10:00:00+00:00"])
@@ -147,7 +165,7 @@ def test_old_sessions_invalid_values_and_clock_rollback(clock, tmp_path, saved):
     write_session_metadata(directory, replace(metadata, prompt_time=saved))
     prompt_time = SessionPromptTime(storage, str(tmp_path), "session")
     prompt_time.begin_turn()
-    assert prompt_time.value.endswith("10:00:00")
+    assert _hms(prompt_time.value) == "10:00:00"
     assert datetime.fromisoformat(read_session_metadata(directory).prompt_time) == clock.current
 
 
@@ -185,10 +203,10 @@ async def test_normal_followup_and_no_renewal_inside_model_execution(clock, tmp_
     assert _time(provider.prompts[-1]) == first
     clock.current += timedelta(minutes=11)
     await loop.run("Another follow up")
-    assert _time(provider.prompts[-1]).endswith("10:31:00")
+    assert _hms(_time(provider.prompts[-1])) == "10:31:00"
     clock.current += timedelta(minutes=40)
     loop._refresh_system_prompt()
-    assert _time(loop.system_prompt).endswith("10:31:00")
+    assert _hms(_time(loop.system_prompt)) == "10:31:00"
     # A reconstructed runtime only reads the anchor; transport/recovery does not renew it.
     reconstructed = SessionPromptTime(storage, str(tmp_path), "session")
     assert reconstructed.value == prompt_time.value
@@ -237,9 +255,9 @@ async def test_normal_tool_round_does_not_renew_time_when_execution_exceeds_vali
     )
     await loop.run("Use the tool")
     assert len(provider.prompts) == 2
-    assert all(_time(prompt).endswith("10:00:00") for prompt in provider.prompts)
+    assert all(_hms(_time(prompt)) == "10:00:00" for prompt in provider.prompts)
     await loop.run("New input")
-    assert _time(provider.prompts[-1]).endswith("10:40:00")
+    assert _hms(_time(provider.prompts[-1])) == "10:40:00"
 
 
 @pytest.mark.asyncio
@@ -259,14 +277,14 @@ async def test_only_real_injected_or_queued_input_renews_time(clock, tmp_path):
     clock.current += timedelta(minutes=40)
     events = [event async for event in loop._submit_queued_inputs_after_tool_call(lambda: [" "])]
     assert events == []
-    assert prompt_time.value.endswith("10:00:00")
+    assert _hms(prompt_time.value) == "10:00:00"
     events = [event async for event in loop._submit_queued_inputs_after_tool_call(lambda: ["New input"])]
     assert len(events) == 1
-    assert prompt_time.value.endswith("10:40:00")
+    assert _hms(prompt_time.value) == "10:40:00"
     clock.current += timedelta(minutes=40)
     loop.inject_user_message("Supplement")
     loop._drain_pending_injections()
-    assert prompt_time.value.endswith("11:20:00")
+    assert _hms(prompt_time.value) == "11:20:00"
 
 
 @pytest.mark.asyncio
@@ -282,7 +300,7 @@ async def test_pipeline_live_question_followups_and_step_rebuild_share_time(cloc
             event.response_future.set_result({"selected_id": "a", "selected_label": "A", "free_text": ""})
     assert questions == 2
     assert len(provider.prompts) == 4
-    assert [_time(prompt).split()[-1] for prompt in provider.prompts] == [
+    assert [_hms(_time(prompt)) for prompt in provider.prompts] == [
         "10:00:00",
         "10:00:00",
         "10:31:00",
@@ -292,7 +310,7 @@ async def test_pipeline_live_question_followups_and_step_rebuild_share_time(cloc
     context = runner._step_executor.build_agent_loop_context(
         runner._loaded.steps[-1], runner.context, "session", user_message="Continue"
     )
-    assert _time(context.agent_loop.system_prompt).endswith("10:31:00")
+    assert _hms(_time(context.agent_loop.system_prompt)) == "10:31:00"
 
 
 @pytest.mark.parametrize("mode", ["normal", "pipeline"])
@@ -332,7 +350,7 @@ async def test_real_backup_restore_preserves_anchor_before_next_user_turn(clock,
         async for _ in runner.run("Continue"):
             pass
     expected = "10:00:00" if minutes == 20 else "10:31:00"
-    assert _time(provider.prompts[0]).endswith(expected)
+    assert _hms(_time(provider.prompts[0])) == expected
 
 
 @pytest.mark.parametrize("minutes", [20, 31])
@@ -366,7 +384,7 @@ async def test_pipeline_restores_pending_question_with_session_prompt_time(clock
     clock.current += timedelta(minutes=minutes)
     provider = Provider(clock)
     resumed = _pipeline(tmp_path, restored_storage, provider, resume=True)
-    assert resumed._prompt_time.value.endswith("10:00:00")
+    assert _hms(resumed._prompt_time.value) == "10:00:00"
     pending = resumed.pending_ask_user_question()
     assert pending is not None
     async for _ in resumed.resume_ask_user_question(
@@ -377,7 +395,7 @@ async def test_pipeline_restores_pending_question_with_session_prompt_time(clock
         pass
     expected = "10:00:00" if minutes == 20 else "10:31:00"
     assert len(provider.prompts) == 2
-    assert all(_time(prompt).endswith(expected) for prompt in provider.prompts)
+    assert all(_hms(_time(prompt)) == expected for prompt in provider.prompts)
 
 
 def test_sessions_are_isolated_and_passive_refresh_never_renews(clock, tmp_path):
@@ -387,8 +405,8 @@ def test_sessions_are_isolated_and_passive_refresh_never_renews(clock, tmp_path)
     clock.current += timedelta(minutes=40)
     second = SessionPromptTime(storage, str(tmp_path), "second")
     second.begin_turn()
-    assert first.value.endswith("10:00:00")
-    assert second.value.endswith("10:40:00")
+    assert _hms(first.value) == "10:00:00"
+    assert _hms(second.value) == "10:40:00"
     prompt = "# Runtime Context\n- Current time: old\n\n# Skill\nDo not change this."
     assert first.apply(prompt) == prompt.replace("old", first.value)
-    assert first.value.endswith("10:00:00")
+    assert _hms(first.value) == "10:00:00"

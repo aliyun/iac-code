@@ -16,13 +16,15 @@
     {
       "product": "ecs",
       "heading": "镜像选择",
-      "sha256": "e5e140ce4043280506e757888878b1a51fd6619a349a05bea661b5cdd44f9bda",
+      "source_sha256": "e5e140ce4043280506e757888878b1a51fd6619a349a05bea661b5cdd44f9bda",
+      "sha256": "3c790dc460b590136fa6397796141d272b885ee8dfca00f6630fb5d19e0cf1b7",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
       "product": "ecs",
       "heading": "网络带宽",
-      "sha256": "b8d80e1f4d80f79e9369cc6c5d38df5d6aeb0923e563bbbb9fe3d654855c778e",
+      "source_sha256": "b8d80e1f4d80f79e9369cc6c5d38df5d6aeb0923e563bbbb9fe3d654855c778e",
+      "sha256": "e9233f579e34e66326ee9446eb00640907282931ac20dc7c0b70f18346c0ab34",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
@@ -34,13 +36,14 @@
     {
       "product": "ecs",
       "heading": "安全组最佳实践",
-      "sha256": "e3b34a3e53170c313f69465cdf1b003f494005d47dfd620e349b062c3457ff0f",
+      "sha256": "013017ca49f1397769d9d5ffdd19779a3903d0768904b007d9ad7f6644e7a142",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
       "product": "ecs",
       "heading": "登录凭证",
-      "sha256": "1d74dc702a37515f5746408a32016857bc4dd93fed8f79819f1e1df2c35c4d99",
+      "source_sha256": "1d74dc702a37515f5746408a32016857bc4dd93fed8f79819f1e1df2c35c4d99",
+      "sha256": "e6589650fdca27229f7c749787ad6495facf93bed23cbada6a330de839e0490c",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
@@ -130,7 +133,8 @@
     {
       "product": "rds",
       "heading": "系列（Edition）",
-      "sha256": "2746c53d73861c42b9e259afe20c39b0dff10e4958422cf94161031caef927e9",
+      "source_sha256": "2746c53d73861c42b9e259afe20c39b0dff10e4958422cf94161031caef927e9",
+      "sha256": "2243822e46d42441a4b64338c689fffb9eb96f16a2b59210cade340c20f0a758",
       "target": "clouds/aliyun/products/rds/rds.md"
     },
     {
@@ -148,13 +152,15 @@
     {
       "product": "rds",
       "heading": "网络配置",
-      "sha256": "ab0f04845b34cb94fef8c3f0a1bb4c85d51291aaf2c8900875a8d106ddd08c8d",
+      "source_sha256": "ab0f04845b34cb94fef8c3f0a1bb4c85d51291aaf2c8900875a8d106ddd08c8d",
+      "sha256": "c4e3def874624f56b50c891e96d1d86abcf5952f14a9a36e76366e12afe790e1",
       "target": "clouds/aliyun/products/rds/rds.md"
     },
     {
       "product": "rds",
       "heading": "备份策略",
-      "sha256": "d98407306a073e3d09d2a32ccc53b1eaeb85e8098ea82e3bbb844b3e2289e8e6",
+      "source_sha256": "d98407306a073e3d09d2a32ccc53b1eaeb85e8098ea82e3bbb844b3e2289e8e6",
+      "sha256": "2a2931162a917b702f012b98d7a5148a1957349374c0d058404c371d9213d274",
       "target": "clouds/aliyun/products/rds/rds.md"
     },
     {
@@ -256,7 +262,8 @@
     {
       "product": "slb",
       "heading": "ALB 配置要点",
-      "sha256": "2c5930b90efa4e772a5f02d0d28f28b1a0415aae907fb68afa17800a5df194e4",
+      "source_sha256": "2c5930b90efa4e772a5f02d0d28f28b1a0415aae907fb68afa17800a5df194e4",
+      "sha256": "4f4aa474237e13ddbd208079c00bd5ed1dd7bc2f018d7baada41b6640434f8cf",
       "target": "clouds/aliyun/products/slb/slb.md"
     },
     {
@@ -454,6 +461,10 @@
       }
     ],
     "clouds/aliyun/products/ecs/network-security.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ecs/troubleshooting-guidelines-when-you-cannot-remotely-log-on-to-a-linux-instance-through-ssh",
+        "verified_at": "2026-12-23"
+      },
       {
         "url": "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625",
         "verified_at": "2026-12-15"
@@ -653,6 +664,56 @@
         "verified_at": "2026-12-03"
       }
     ],
+    "clouds/aliyun/products/rds/backup-restore.md": [
+      {
+        "url": "https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/api-rds-2014-08-15-describebackups-mysql",
+        "verified_at": "2026-12-23"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/api-rds-2014-08-15-describedetachedbackups-mysql",
+        "verified_at": "2026-12-23"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/release-or-unsubscribe-from-an-instance",
+        "verified_at": "2026-12-23"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstanceclone",
+        "verified_at": "2026-12-23"
+      }
+    ],
+    "clouds/aliyun/products/ros/resource-cleaner.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-ros-resourcecleaner",
+        "verified_at": "2026-12-22"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getfeaturedetails",
+        "verified_at": "2026-12-22"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/eip/developer-reference/api-vpc-2016-04-28-describeeipaddresses-eips",
+        "verified_at": "2026-12-22"
+      }
+    ],
+    "common/applications/lnmp.md": [
+      {
+        "url": "https://blog.remirepo.net/pages/English-FAQ",
+        "verified_at": "2026-12-21"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/alinux/product-overview/features-and-advantages/",
+        "verified_at": "2026-12-21"
+      },
+      {
+        "url": "https://www.php.net/manual/en/install.fpm.configuration.php",
+        "verified_at": "2026-12-21"
+      },
+      {
+        "url": "https://www.php.net/manual/en/install.unix.nginx.php",
+        "verified_at": "2026-12-21"
+      }
+    ],
     "common/applications/wordpress.md": [
       {
         "url": "https://make.wordpress.org/cli/handbook/guides/installing/",
@@ -805,7 +866,8 @@
     {
       "source": "src/iac_code/skills/bundled/iac_aliyun/references/ros-template.md",
       "revision": "eb2daf34e75508ab19678fe4daced603b995ce91",
-      "sha256": "b70e7bdb0cbcba25f787ef14afc501d525d5a8399d53978fc44a2f81a49a6b94",
+      "source_sha256": "c65fe8d04da9ce7c5ac286138e9bd21357caf88db737de9fa50c4860d6488a27",
+      "sha256": "5cbd66e79942af56c49832448824cea72c5548a67dd85186e5f32088eba6aa0a",
       "target": "clouds/aliyun/products/ros/ros-template.md"
     },
     {
@@ -817,7 +879,8 @@
     {
       "source": "src/iac_code/skills/bundled/iac_aliyun/references/template-parameters.md",
       "revision": "eb2daf34e75508ab19678fe4daced603b995ce91",
-      "sha256": "43dc1496590ceda3aa1542c5d3368ec51f401d3a7c7ce5215d1301af34fe8f86",
+      "source_sha256": "43dc1496590ceda3aa1542c5d3368ec51f401d3a7c7ce5215d1301af34fe8f86",
+      "sha256": "61873cb68a0a8b2f10bd3385379083133d20162c00c54c01bf748a998a1db9ce",
       "target": "clouds/aliyun/products/ros/template-parameters.md"
     }
   ]

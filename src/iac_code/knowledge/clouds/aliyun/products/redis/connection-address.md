@@ -31,3 +31,9 @@
 - 申请公网地址后实例状态会变为“网络变更中”，期间无法变配或重置密码；应安排在网络变更完成后再执行这些操作。来源：[管理公网连接地址](https://help.aliyun.com/zh/redis/user-guide/apply-for-a-public-endpoint-for-an-apsaradb-for-redis-instance/)。
 - 直连模式下使用 Hash tag 可以让相关 Key 落在同一 Slot，但会放大分片热点；需与业务访问分布一起评估。
 - 不要在同一实例上重复申请语义相同的地址；先核对已有连接地址、连接模式和端口，再申请新地址。
+
+## 公网连接计费
+
+Tair（兼容 Redis）申请实例自带的公网地址和通过该地址连接产生的公网流量暂不收费。实例费用和额外购买的带宽另计。
+
+[公网地址](https://help.aliyun.com/zh/redis/user-guide/apply-for-a-public-endpoint-for-an-apsaradb-for-redis-instance/) · [额外购买的带宽](https://help.aliyun.com/zh/redis/product-overview/billable-items/)

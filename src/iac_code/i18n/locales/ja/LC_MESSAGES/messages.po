@@ -5545,6 +5545,70 @@ msgid "{value}/month"
 msgstr "{value}/月"
 
 #: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "List price {original}/month"
+msgstr "定価 {original}/月"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+msgid "Different billing periods, see itemized quotes"
+msgstr "請求期間が異なるため、明細をご確認ください"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Coupon applied · quoted amount {trade}"
+msgstr "クーポン適用後の見積額 {trade}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Quoted equivalent {trade}/month"
+msgstr "今回の見積もりの月額換算 {trade}/月"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} h"
+msgstr "{n} 時間"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} d"
+msgstr "{n} 日"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} wk"
+msgstr "{n} 週間"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} mo"
+msgstr "{n} か月"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "{n} yr"
+msgstr "{n} 年"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Coupon deduction {amount} · estimated due {due}"
+msgstr "クーポン割引 {amount}、支払予定額 {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Estimated due after coupon and other discounts {due}"
+msgstr "クーポンなどの割引適用後の支払予定額 {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "Estimated due {due}"
+msgstr "支払予定額 {due}"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
+#, python-brace-format
+msgid "This quote ({period})"
+msgstr "今回の見積もり（{period}）"
+
+#: src/iac_code/pipeline/selling_solution_first/hooks/materialize_selected_candidate.py
 msgid "Price unavailable"
 msgstr "価格を取得できません"
 
@@ -7904,6 +7968,14 @@ msgstr ""
 "を渡す必要があります。テンプレートをファイルに保存し、ローカルファイルパスまたは OSS/HTTP URL などを "
 "params.TemplateURL として渡してください。"
 
+#: src/iac_code/tools/cloud/aliyun/hooks/redis_price.py
+msgid ""
+"R-kvstore DescribePrice defaults to PostPaid. For a subscription, set "
+"ChargeType=PrePaid and keep Period. For pay-as-you-go, omit Period."
+msgstr ""
+"R-kvstore DescribePrice のデフォルトは PostPaid です。サブスクリプションの場合は "
+"ChargeType=PrePaid を指定し、Period を維持してください。従量課金の場合は Period を省略してください。"
+
 #: src/iac_code/tools/cloud/aliyun/hooks/ros_validate.py
 msgid "The local ROS template file cannot be read."
 msgstr "ローカルROSテンプレートファイルは読みません。"
@@ -8194,6 +8266,18 @@ msgstr "Resource {} {}はMappingかROS機能でなければなりません。"
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "ROS does not accept root nodes such as String, List, or Null."
 msgstr "ROSは、String、List、Nullなどのルートノードは受け付けません。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "VSwitchId can cause a public IPv4 CLB to be created as a private instance."
+msgstr "VSwitchId を指定すると、パブリック IPv4 CLB がプライベートインスタンスとして作成される場合があります。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "This CLB sets AddressType to internet and also supplies VSwitchId."
+msgstr "この CLB では AddressType が internet に設定され、VSwitchId も指定されています。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Omit VSwitchId on the public CLB or use Fn::If with ALIYUN::NoValue for its public branch. Keep the backend ECS vSwitch settings."
+msgstr "パブリック CLB の VSwitchId を省略するか、Fn::If のパブリック側の分岐で ALIYUN::NoValue を返してください。バックエンド ECS の vSwitch 設定は維持してください。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "DependsOn members must be String, Null, or an empty string."

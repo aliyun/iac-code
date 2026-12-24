@@ -15,6 +15,12 @@
 - **自定义命令** → `ALIYUN::ECS::RunCommand` + `CommandContent`
 - **公共命令** → `ALIYUN::ECS::Invocation` + `CommandName`
 
+私网实例安装软件前，核对[镜像、架构及软件源可达性](knowledge://clouds/aliyun/products/ecs/linux-package-installation.md)。
+
+依赖执行结果时用 `Sync: true`，内层等待上限要小于命令的 `Timeout`，失败时非零退出。长任务轮询或 Web 健康检查见[ECS 初始化与服务验证](knowledge://clouds/aliyun/products/ros/ecs-initialization.md)。
+
+### 命令示例
+
 ```yaml
 # 自定义命令
 RunSetup:
@@ -56,6 +62,10 @@ Resources:
 ```
 
 ## 条件部署
+
+对布尔表达式取反时，[Fn::Not](https://help.aliyun.com/zh/ros/user-guide/function-not) 直接接表达式。例如判断可选参数非空可写 `HasValue: {Fn::Not: {Fn::Equals: [!Ref OptionalId, '']}}`。把比较结果再包一层列表（如 `!Not [!Equals [!Ref OptionalId, '']]`）会导致两个输入分支都得到假。
+
+也可先定义 `IsEmpty: !Equals [!Ref OptionalId, '']`，再写 `HasValue: {Fn::Not: IsEmpty}`。单元素条件名列表 `!Not [IsEmpty]` 也有效。对可选资源分别用空值和有效值核对 `Fn::If` 的实际结果，不能仅凭模板校验通过判断分支正确。
 
 通过 Conditions 实现环境差异化：
 

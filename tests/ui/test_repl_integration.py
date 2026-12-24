@@ -558,7 +558,6 @@ def test_repl_init_reuses_runtime_current_time_for_refresher(mock_mm, mock_ss, m
     from datetime import datetime as real_datetime
 
     from iac_code.agent import system_prompt
-    from iac_code.ui import repl as repl_module
     from iac_code.ui.repl import InlineREPL
 
     class FakeDateTime:
@@ -572,13 +571,13 @@ def test_repl_init_reuses_runtime_current_time_for_refresher(mock_mm, mock_ss, m
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
     monkeypatch.setattr(system_prompt, "datetime", FakeDateTime)
-    monkeypatch.setattr(repl_module, "datetime", FakeDateTime, raising=False)
 
     repl = InlineREPL(model="qwen3.7-max")
 
     initial_line = _current_time_line(repl._agent_loop.system_prompt)
     refreshed_line = _current_time_line(repl._build_current_system_prompt())
 
+    assert real_datetime.fromisoformat(initial_line.removeprefix("- Current time: ")).utcoffset() is not None
     assert refreshed_line == initial_line
 
 

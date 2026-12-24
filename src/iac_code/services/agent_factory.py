@@ -45,6 +45,7 @@ class AgentFactoryOptions:
     resource_selector_enabled: bool = False
     provider_ready: Callable[[Any], None] | None = field(default=None, repr=False, compare=False)
     headless_output_tool: Tool | None = field(default=None, repr=False, compare=False)
+    pipeline_history_root: Path | None = None
 
 
 @dataclass
@@ -116,6 +117,7 @@ _A2A_SAFE_NORMAL_TOOL_NAMES = frozenset(
         "ros_tag",
         "skill",
         "read_memory",
+        "read_step_history",
         "write_memory",
     }
 )
@@ -297,6 +299,11 @@ def _create_runtime_tools(
 
     session_storage = SessionStorage()
     session_dir = _prepare_session_dir_for_artifacts(session_storage, cwd, session_id)
+    history_root = options.pipeline_history_root or session_dir
+    if history_root and (history_root / "pipeline" / "meta.yaml").is_file():
+        from iac_code.pipeline.engine.step_history import bind_step_history
+
+        bind_step_history(tool_registry, history_root)
     prompt_time = SessionPromptTime(session_storage, cwd, session_id)
 
     memory_runtime = ProjectMemoryRuntime(cwd)
@@ -504,6 +511,14 @@ def _create_runtime_tools(
                 provider_display=runtime_provider_display(),
                 model=runtime_model(),
             )
+            if hasattr(tool_registry, "get") and tool_registry.get("read_step_history") is not None:
+                prompt += (
+                    "\n\nThe pipeline handoff is only a summary. For follow-ups that reuse, export or transform a "
+                    "prior result, first use read_step_history to get the original, even when the user does not "
+                    "name the step. Omit query and follow next_offset for complete results. Preserve exact values. "
+                    "Check history before asking the user to resend data. Do not substitute project memory or "
+                    "new estimates."
+                )
             if headless_output_tool is not None:
                 prompt += (
                     "\n\nWhen the user wants the complete file in a Markdown code block, finish all checks, then "

@@ -217,8 +217,9 @@ class TestBuildSystemPrompt:
         # static cache prefix even when build_system_prompt() is called directly.
         assert first_static == second_static
         assert "Current time:" not in first_static
-        assert "- Current time: 2026-06-05 10:01:00" in first_dynamic
-        assert "- Current time: 2026-06-05 10:02:00" in second_dynamic
+        for minute, dynamic in [(1, first_dynamic), (2, second_dynamic)]:
+            expected = real_datetime(2026, 6, 5, 10, minute).astimezone().isoformat(sep=" ")
+            assert f"- Current time: {expected}" in dynamic
 
     def test_current_time_override_keeps_full_prompt_stable_when_clock_changes(self, monkeypatch):
         from iac_code.agent import system_prompt

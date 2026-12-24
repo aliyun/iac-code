@@ -233,26 +233,27 @@ async def test_turn_bumps_session_updated_at(tmp_path, monkeypatch) -> None:
 
     class FakeAgentLoop:
         async def run_streaming(self, _user_input, queued_input_provider=None):
+            assert session.updated_at != "2000-01-01T00:00:00Z"
             yield MessageEndEvent(stop_reason="stop", usage=Usage())
 
     class FakeAgentRuntime:
         agent_loop = FakeAgentLoop()
 
-    monkeypatch.setattr("iac_code.web.runtime.create_agent_runtime", lambda _options: FakeAgentRuntime())
+    monkeypatch.setattr(
+        "iac_code.web.runtime.create_session_agent_runtime_in_thread", AsyncMock(return_value=FakeAgentRuntime())
+    )
+    monkeypatch.setattr("iac_code.web.runtime.flush_web_telemetry", AsyncMock())
     monkeypatch.setattr("iac_code.web.runtime.load_saved_model", lambda: "fake-model")
 
     manager = WebSessionManager(projects_dir=tmp_path / "projects", cwd=tmp_path / "project")
     session = manager.create_session(session_id="session-1")
+    session.pending_llm_title = False
     session.updated_at = "2000-01-01T00:00:00Z"
     runtime = WebSessionRuntime(session, manager=manager)
 
-    result = await asyncio.wait_for(
-        runtime.start_turn(WebTurnRequest(text="Deploy", image_ids=[], file_refs=[])),
-        timeout=1,
-    )
+    result = await runtime.start_turn(WebTurnRequest(text="Deploy", image_ids=[], file_refs=[]))
 
-    assert result["accepted"] is True
-    # 轮次开始即把「上一次操作」刷新为当前,侧边栏相对时间才不会永远显示距创建多久。
+    assert result["accepted"] is True, result
     assert session.updated_at != "2000-01-01T00:00:00Z"
 
 

@@ -512,6 +512,14 @@ class ExpressionAnalyzer:
                             # named Condition is therefore necessarily true.
                             self._condition_values[condition_name] = InferredValue.constant(True, ros_type=BOOLEAN)
                             condition_assumed = True
+                    check_clb = (
+                        resource_type == "ALIYUN::SLB::LoadBalancer"
+                        and "VSwitchId" in properties
+                        and (
+                            condition_name is None
+                            or (previous_condition_value is not None and previous_condition_value.value is True)
+                        )
+                    )
                     symbol = self.symbols.resources.get(name) if isinstance(name, str) else None
                     count_info = symbol.count_info if symbol is not None else CountInfo()
                     self._count_index_enabled = count_info.declared
@@ -523,12 +531,14 @@ class ExpressionAnalyzer:
                     try:
                         for instance_index in instance_indexes:
                             self._count_index_value = instance_index
+                            # Reuse the selected branch and parameter values from this instance's normal pass.
+                            clb_network: dict[str, Any] | None = {} if check_clb else None
                             for property_name, property_value in properties.items():
                                 if resource_type is not None and self.resource_specs.is_raw_content_property(
                                     resource_type, property_name
                                 ):
                                     continue
-                                self._walk_container(
+                                inferred = self._walk_container(
                                     property_value,
                                     _key(properties_path, property_name),
                                     expression_context,
@@ -536,6 +546,10 @@ class ExpressionAnalyzer:
                                     consumer_resource_type=resource_type,
                                     semantic_reachable=resource_reachable,
                                 )
+                                if clb_network is not None:
+                                    clb_network[property_name] = inferred.value
+                            if clb_network is not None:
+                                self._check_clb_network(clb_network, properties["VSwitchId"], properties_path)
                     finally:
                         self._count_index_enabled = previous_count_index
                         self._count_index_value = previous_count_value
@@ -561,6 +575,34 @@ class ExpressionAnalyzer:
                 )
 
         return self._stage_result(start)
+
+    def _check_clb_network(self, network: Mapping[str, Any], raw_switch: Any, path: RosPath) -> None:
+        if network.get("AddressType") != "internet" or network.get("AddressIPVersion", "ipv4") != "ipv4":
+            return
+        switch = network.get("VSwitchId")
+        if not (isinstance(switch, str) and switch.strip()):
+            # A newly created switch has no ID yet, but an unconditional Ref still binds the CLB to it.
+            ref = raw_switch.get("Ref") if isinstance(raw_switch, Mapping) and len(raw_switch) == 1 else None
+            if not isinstance(ref, str) or ref in self.symbols.parameters:
+                return
+            subnet = self.parsed.data["Resources"].get(ref)
+            if (
+                not isinstance(subnet, Mapping)
+                or subnet.get("Type") != "ALIYUN::ECS::VSwitch"
+                or "Condition" in subnet
+                or "Count" in subnet
+            ):
+                return
+        self.diagnostic(
+            "ROS5110",
+            _("VSwitchId can cause a public IPv4 CLB to be created as a private instance."),
+            _("This CLB sets AddressType to internet and also supplies VSwitchId."),
+            _key(path, "VSwitchId"),
+            suggestion=_(
+                "Omit VSwitchId on the public CLB or use Fn::If with ALIYUN::NoValue for its public branch. "
+                "Keep the backend ECS vSwitch settings."
+            ),
+        )
 
     def _validate_depends_on(self, value: Any, path: RosPath, owner_count: CountInfo) -> None:
         indexes: Iterable[int | None]

@@ -4,12 +4,16 @@
 
 新建 ECS 默认使用按量付费（`InstanceChargeType: PostPaid`），只有用户明确要求包年包月时才使用 `PrePaid`；按月预算或月度费用展示不代表预付费。
 
+抢占式实例不能与普通实例原地互转。普通停机仍收算力费，节省停机也要计入保留云盘的费用。
+
 ## 相关知识
 
 - [实例规格推荐策略](knowledge://clouds/aliyun/products/ecs/sizing.md)
 - [存储配置推荐](knowledge://clouds/aliyun/products/ecs/sizing.md)
-- [费用估算](knowledge://clouds/aliyun/products/ecs/describe-price.md)
+- [费用估算、计费转换、节省停机与文件备份额度](knowledge://clouds/aliyun/products/ecs/describe-price.md)
+- [重启条件、状态查询与异常排查](knowledge://clouds/aliyun/products/ecs/instance-lifecycle.md)
 - [可用性查询](knowledge://clouds/aliyun/products/ecs/availability.md)
+- [Linux 镜像兼容性、软件源与安装依赖](knowledge://clouds/aliyun/products/ecs/linux-package-installation.md)
 - [CPU 与实例规格事实](knowledge://clouds/aliyun/products/ecs/hardware.md)
 - [Windows 代码完整性与驱动加载诊断](knowledge://common/windows-code-integrity.md)
 - [SGX/TDX 阿里云支持范围](knowledge://clouds/aliyun/products/ecs/confidential-computing.md)
@@ -24,9 +28,13 @@
 - **CentOS Stream 9**：兼容 RHEL，适合企业场景
 - **Windows Server 2025**：Windows 工作负载
 
+涉及 Windows 数据盘时参阅[初始化与盘符冲突](knowledge://clouds/aliyun/products/ecs/windows-data-disks.md)，区分 RAW 空盘与已有 NTFS 卷。
+
 调用 DescribeImages 可指定 ImageName 进行模糊搜索。默认优先搜索 Ubuntu 24.04，
 例如 `ImageName="ubuntu_24_04_x64_*"`；不要直接复用过期的固定日期镜像 ID，
 应使用查询结果中当前地域和实例规格可用的镜像。
+
+有初始化脚本时，按脚本支持的发行版和版本筛选镜像，在 `ImageId` 参数中说明限制并在部署前核对。
 
 ## 网络带宽
 
@@ -34,6 +42,7 @@
 - 按带宽计费：适合流量持续稳定、高带宽场景
 - 公网 IP 可选按量购买 EIP，支持弹性绑定/解绑
 - ECS 公网能力按场景最小化：普通 ECS 无明确公网需求时不创建 EIP，并显式设置 `AllocatePublicIP: false`；网站、公开 API 等场景配置一种必要的公网入口；通过 EIP 或公网负载均衡提供入口时，后端 ECS 同样设置 `AllocatePublicIP: false`，避免重复公网入口。EIP 绑定约束由模板校验硬门禁强制执行。
+- 涉及固定公网 IP 计费、带宽变配或换机保留 IP 时，先核对[地址归属与操作条件](knowledge://clouds/aliyun/products/ecs/network-security.md)。
 - `ALIYUN::ECS::Instance` 和 `ALIYUN::ECS::InstanceGroup` 必须在 `Properties` 中显式设置 `VSwitchId`（引用新建或已有交换机），不得省略后回退到经典网络，此约束由模板校验硬门禁强制执行。
 
 ## 实例组与交换机
@@ -44,9 +53,7 @@
 
 **默认不开 22/3389**——用 RunCommand/Invocation 部署即可，业务只开必要端口（Web → 80/443，层间通信 → `SourceGroupId`）。
 
-**须开 22/3389 时**（用户明确要求 SSH 或含跳板机）：`SourceCidrIp` 必须限定来源，严禁 `0.0.0.0/0`：
-- 执行 `curl -s https://api.ipify.org` 取当前公网 IP，写成 `<ip>/32`
-- 获取失败 → 请用户提供白名单 IP，不得回退到 `0.0.0.0/0`
+**开放 SSH/RDP（22/3389）时必须限定来源**。按[实际登录路径](knowledge://clouds/aliyun/products/ecs/network-security.md)配置可信网段（`SourceCidrIp`）或跳板机安全组。不得把 Agent 工作区的出口 IP 当作用户 IP。来源未知时先向用户确认，禁止用 `0.0.0.0/0` 兜底。
 
 ## 批量配置安全组出方向规则
 
@@ -59,6 +66,8 @@
 ## 登录凭证
 
 **默认不写入 Password 和 KeyPairName**——模板中保持二者均不设置，应用部署通过 RunCommand/Invocation 执行命令，无需登录凭证。
+
+用户需自行 SSH 登录时，交付前确认[首次登录的认证方式](knowledge://clouds/aliyun/products/ecs/network-security.md)。不索取私钥或明文密码。
 
 用户要求为已有 Linux ECS [绑定 SSH 密钥对](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-attachkeypair)时，在绑定前的方案或变更说明中简短提示登录影响。
 

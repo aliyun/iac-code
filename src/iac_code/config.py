@@ -188,6 +188,11 @@ _MODEL_PREFIX_TO_PROVIDER: tuple[tuple[str, str], ...] = (
 # ---------------------------------------------------------------------------
 
 
+def ros_agent_awareness_enabled() -> bool:
+    """Apply ROS online service rules independently of the A2A permission policy."""
+    return os.environ.get("IAC_CODE_ROS_AGENT_AWARENESS", "").strip().casefold() in {"1", "true", "yes", "on"}
+
+
 def _get_env_overrides() -> dict[str, str | None]:
     """Read IAC_CODE_* env vars and return a normalized override dict.
 

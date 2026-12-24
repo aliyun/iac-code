@@ -1,0 +1,37 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Description: Web service initialization and ALB health check
+Parameters:
+  VpcId: {Type: String}
+  WebA: {Type: String}
+  WebB: {Type: String}
+Resources:
+  InitWeb:
+    Type: ALIYUN::ECS::RunCommand
+    Properties:
+      Type: RunShellScript
+      InstanceIds: [!Ref WebA, !Ref WebB]
+      Sync: true
+      Timeout: 600
+      ContentEncoding: PlainText
+      CommandContent: ''
+  Pool:
+    Type: ALIYUN::ALB::ServerGroup
+    Properties:
+      VpcId: !Ref VpcId
+      ServerGroupName: example-web-pool
+      ServerGroupType: Instance
+      Protocol: HTTP
+      HealthCheckConfig:
+        HealthCheckEnabled: true
+        HealthCheckProtocol: HTTP
+        HealthCheckPath: /health
+        HealthCheckConnectPort: 80
+        HealthCheckCodes: [http_2xx]
+  Targets:
+    Type: ALIYUN::ALB::BackendServerAttachment
+    DependsOn: InitWeb
+    Properties:
+      ServerGroupId: !GetAtt Pool.ServerGroupId
+      Servers:
+        - {ServerType: Ecs, ServerId: !Ref WebA, Port: 80, Weight: 100}
+        - {ServerType: Ecs, ServerId: !Ref WebB, Port: 80, Weight: 100}

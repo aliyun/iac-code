@@ -36,7 +36,7 @@ class SessionPromptTime:
 
     @property
     def value(self) -> str:
-        return self._anchor.strftime("%Y-%m-%d %H:%M:%S")
+        return self._anchor.isoformat(sep=" ", timespec="seconds")
 
     def begin_turn(self) -> None:
         """Renew from the last published time, never from the last request time."""

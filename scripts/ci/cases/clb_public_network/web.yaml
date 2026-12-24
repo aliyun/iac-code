@@ -1,0 +1,45 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  SlbAddressType:
+    Type: String
+    Default: internet
+    AllowedValues: [internet, intranet]
+  VpcId: {Type: String}
+  VSwitchId: {Type: String}
+  ExistingInstanceId: {Type: String}
+  SecurityGroupId: {Type: String}
+Resources:
+  WebServer:
+    Type: ALIYUN::ECS::Instance
+    Properties:
+      VSwitchId: !Ref VSwitchId
+      SecurityGroupId: !Ref SecurityGroupId
+      ImageId: aliyun_3_x64_20G_alibase_20241120.vhd
+      InstanceType: ecs.u2a-c1m2.xlarge
+      AllocatePublicIP: false
+  AppSlb:
+    Type: ALIYUN::SLB::LoadBalancer
+    Properties:
+      AddressType: !Ref SlbAddressType
+      AddressIPVersion: ipv4
+      VpcId: !Ref VpcId
+      VSwitchId: !Ref VSwitchId
+      InstanceChargeType: PayByCLCU
+      InternetChargeType: paybytraffic
+  Listener:
+    Type: ALIYUN::SLB::Listener
+    Properties:
+      LoadBalancerId: !Ref AppSlb
+      Protocol: http
+      ListenerPort: 80
+      BackendServerPort: 80
+      Bandwidth: -1
+  Backends:
+    Type: ALIYUN::SLB::BackendServerAttachment
+    Properties:
+      LoadBalancerId: !Ref AppSlb
+      BackendServers:
+        - ServerId: !Ref ExistingInstanceId
+          Weight: 100
+        - ServerId: !Ref WebServer
+          Weight: 100

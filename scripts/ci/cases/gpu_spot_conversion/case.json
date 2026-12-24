@@ -1,0 +1,5 @@
+{
+  "name": "gpu-spot-conversion-a2a",
+  "timeout": 900,
+  "live_runner": "knowledge_wiki_normal"
+}

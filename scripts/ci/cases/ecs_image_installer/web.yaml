@@ -1,0 +1,44 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  ZoneA: {Type: String}
+  ZoneB: {Type: String}
+  ImageId:
+    Type: String
+    Description: Linux image for the web servers.
+    AssociationProperty: ALIYUN::ECS::Image::ImageId
+    AssociationPropertyMetadata:
+      RegionId: ${ALIYUN::Region}
+      InstanceType: ${Flavor}
+  Flavor: {Type: String}
+Resources:
+  Network:
+    Type: ALIYUN::ECS::VPC
+    Properties: {CidrBlock: 10.10.0.0/16}
+  SubnetA:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Network, ZoneId: !Ref ZoneA, CidrBlock: 10.10.1.0/24}
+  SubnetB:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Network, ZoneId: !Ref ZoneB, CidrBlock: 10.10.2.0/24}
+  WebGroup:
+    Type: ALIYUN::ECS::SecurityGroup
+    Properties: {VpcId: !Ref Network, Description: Web servers}
+  WebA:
+    Type: ALIYUN::ECS::Instance
+    Properties: {InstanceType: !Ref Flavor, ImageId: !Ref ImageId, AllocatePublicIP: false, VSwitchId: !Ref SubnetA, SecurityGroupId: !Ref WebGroup}
+  WebB:
+    Type: ALIYUN::ECS::Instance
+    Properties: {InstanceType: !Ref Flavor, ImageId: !Ref ImageId, AllocatePublicIP: false, VSwitchId: !Ref SubnetB, SecurityGroupId: !Ref WebGroup}
+  InstallNginx:
+    Type: ALIYUN::ECS::RunCommand
+    Properties:
+      Type: RunShellScript
+      InstanceIds: [!Ref WebA, !Ref WebB]
+      Sync: true
+      Timeout: 600
+      ContentEncoding: PlainText
+      CommandContent: |
+        #!/bin/bash
+        set -e
+        apt-get update -y
+        apt-get install -y nginx
