@@ -1,5 +1,7 @@
 # 配置 CNAME 加速域名
 
+返回[阿里云全球加速 GA 选型指南](knowledge://clouds/aliyun/products/ga/ga.md)。
+
 ## 何时采用
 
 标准型 GA 支持 EIP、Anycast EIP 和 CNAME 接入，基础型仅支持 EIP。因此，只有选择标准型并希望通过自有域名接入时，才需要 `ALIYUN::GA::Domain`；直接使用加速 IP 的业务不要额外创建域名资源。[接入方式与实例类型](https://help.aliyun.com/zh/ga/product-overview/what-is-global-accelerator)

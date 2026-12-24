@@ -776,9 +776,12 @@
       "network-security.md": ["公网带宽计费", "SourceCidrIp", "SecurityGroupEgresses", "在实例中执行命令"]
     },
     "rds": {
-      "create-instance.md": ["VpcId", "DBInstanceClass", "DBInstanceStorageType", "自动备份", "跨地域备份", "连接池", "慢查询日志", "只读实例"],
-      "availability.md": ["DescribeAvailableZones", "DescribeAvailableClasses", "DBInstanceStorageRange"],
-      "database-accounts.md": ["MasterUserType", "AccountPrivilege", "ReadOnly"]
+      "rds.md": ["普通账号须逐库授权", "MasterUserType", "AccountType", "ALIYUN::RDS::AccountPrivilege", "库名与权限数量必须一致"],
+      "create-instance.md": ["VpcId", "DBInstanceClass", "DBInstanceStorageType", "自动备份", "跨地域备份", "连接池", "慢查询日志", "只读实例", "跨环境复用的模板", "Parameters", "ZoneId"],
+      "availability.md": ["DescribeAvailableZones", "DescribeAvailableClasses", "DBInstanceStorageRange", "Web 应用、电商、SaaS", "复杂查询、GIS、分析", "MySQL 8.0", "PostgreSQL 15/16", "2019 Enterprise/Standard", "单节点无主备", "主备架构，自动切换", "三节点强一致复制", "高并发/大数据", "不是可售白名单", "生产 ESSD PL1", "高并发写入评估 PL2/PL3", "开发/测试可用更低价 SSD"],
+      "network-backup-performance.md": ["生产只开放内网访问", "安全组或 IP 白名单", "保留 7 天以上", "业务低峰期", "跨地域备份", "HikariCP、pgBouncer", "慢查询日志", "innodb_buffer_pool_size", "只读实例"],
+      "database-accounts.md": ["MasterUserType", "AccountPrivilege", "ReadOnly", "库名与权限数量必须一致"],
+      "account-privilege.md": ["账号创建后新增的库不自动获得", "库名与权限数量必须一致"]
     },
     "redis": {
       "selection-and-architecture.md": ["复制延迟", "容量、带宽、连接数和 QPS", "TTL", "慢查询", "全量阻塞扫描"],
@@ -795,9 +798,11 @@
       "application-integration.md": ["分片上传（Multipart Upload）"]
     },
     "ga": {
-      "instance-routing.md": ["BandwidthBillingType", "Anycast", "智能路由", "自定义路由", "场景复核"],
-      "endpoint-operations.md": ["EndpointGroups", "AccelerateRegionId", "EndpointGroupRegion", "健康检查", "X-Forwarded-For", "ICP"],
-      "resource-schema.md": ["GetResourceType", "alicloud_ga_accelerator", "ALIYUN::GA::Accelerator"],
+      "ga.md": ["受限能力先确认地域、账号资格与产品约束", "标准型支持 EIP、Anycast EIP、CNAME 接入", "基础型用于三层点到点加速"],
+      "instance-routing.md": ["BandwidthBillingType", "Anycast", "智能路由", "自定义路由", "场景复核", "标准型按量付费", "三层点到点", "不得仅因成本静默改变实例类型", "InstanceChargeType: POSTPAY", "BandwidthBillingType: BandwidthPackage", "payment_type = \"PayAsYouGo\"", "Anycast 自动就近接入", "监听路由类型创建后不能变更", "VSwitch ID", "DSW", "Model Studio API", "SSL-VPN", "标准型按量付费 + 智能路由"],
+      "endpoint-operations.md": ["EndpointGroups", "AccelerateRegionId", "EndpointGroupRegion", "健康检查", "X-Forwarded-For", "ICP", "Proxy Protocol", "独立监控", "IpSets.AccelerateRegion[].AccelerateRegionId", "BasicIpSet", "AllowedValues", "EndpointGroupIds"],
+      "domain-access.md": ["标准型 GA 支持 EIP、Anycast EIP 和 CNAME 接入", "基础型仅支持 EIP"],
+      "resource-schema.md": ["GetResourceType", "alicloud_ga_accelerator", "ALIYUN::GA::Accelerator", "params.resourceType", "未确认不得默认启用"],
       "availability.md": ["ListAvailableAccelerateAreas", "ListAvailableBusiRegions", "ListIspTypes"]
     }
   },
