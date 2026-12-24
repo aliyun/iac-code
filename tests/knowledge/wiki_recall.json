@@ -241,5 +241,82 @@
     "page": "oss/data-protection-lifecycle.md",
     "answer": "`Transition` 列表",
     "require_anchor": true
+  },
+  "cas-cli-upload": {
+    "question": "已有的 SSL 证书用阿里云 CLI 上传，怎么指定私钥文件？",
+    "weights": {
+      "证书上传": 0.9,
+      "私钥文件": 1.0,
+      "CLI": 0.8
+    },
+    "page": "cas/certificate-upload.md",
+    "answer": "--Key-FILE",
+    "require_anchor": true
+  },
+  "ecs-linux-exclude": {
+    "question": "ECS 上装 Nginx 时提示软件包被过滤了，该查什么？",
+    "weights": {
+      "ECS": 0.9,
+      "软件包被过滤": 1.0,
+      "Nginx": 0.8
+    },
+    "page": "ecs/linux-package-installation.md",
+    "answer": "excludepkgs",
+    "require_anchor": true
+  },
+  "windows-existing-volume": {
+    "question": "Windows 数据盘已经格式化过了，想无损改盘符怎么做？",
+    "weights": {
+      "Windows数据盘": 0.9,
+      "无损改盘符": 1.0,
+      "已有卷": 0.8
+    },
+    "page": "ecs/windows-data-disks.md",
+    "answer": "Set-Partition",
+    "require_anchor": true
+  },
+  "oos-private-extensions": {
+    "question": "怎么查我自己建的 OOS 扩展程序？",
+    "weights": {
+      "OOS": 0.9,
+      "我的扩展程序": 1.0,
+      "私有扩展": 0.8
+    },
+    "page": "oos/extensions.md",
+    "answer": "ShareType=Private",
+    "require_anchor": true
+  },
+  "bepusdt-storage": {
+    "question": "BEpusdt 能和同机的 New API 共用一个 MySQL 吗？",
+    "weights": {
+      "BEpusdt": 0.9,
+      "MySQL": 1.0,
+      "同机部署": 0.8
+    },
+    "page": "common/applications/bepusdt.md",
+    "answer": "不支持 MySQL",
+    "require_anchor": true
+  },
+  "new-api-notify": {
+    "question": "New API 钱包充值回调地址填哪个域名？",
+    "weights": {
+      "New-API": 0.9,
+      "钱包充值回调": 1.0,
+      "域名": 0.8
+    },
+    "page": "common/applications/new-api.md",
+    "answer": "商户基址",
+    "require_anchor": true
+  },
+  "satisfactory-ports": {
+    "question": "幸福工厂开服要放行哪些联机端口？",
+    "weights": {
+      "幸福工厂": 0.9,
+      "联机端口": 1.0,
+      "开服": 0.8
+    },
+    "page": "common/applications/satisfactory.md",
+    "answer": "8888/TCP",
+    "require_anchor": true
   }
 }

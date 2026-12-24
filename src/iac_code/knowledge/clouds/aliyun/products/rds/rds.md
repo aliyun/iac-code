@@ -26,8 +26,15 @@
 | 系列 | 可用区 | 适用 | 说明 |
 |------|--------|------|------|
 | 基础版（Basic） | 单 AZ | 开发/测试 | 无主备，成本低，不建议生产用 |
-| 高可用版（HA） | 双 AZ | 生产 | 主备架构，自动切换，推荐 |
+| 高可用版（HA） | 视引擎和配置而定 | 生产 | RDS MySQL 主备可同区或跨区，自动切换不保证跨可用区容灾 |
 | 三节点企业版（Cluster） | 三 AZ | 金融/关键系统 | 一主两备，RPO=0 |
+
+RDS MySQL 高可用版只指定单个主区和一台交换机时，说明模板未显式指定备区，不能据此承诺主备跨区，也不要断言备库一定在同区。应用层跨区不决定数据库的备区。[高可用系列](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/rds-high-availability-edition)
+
+ROS `ALIYUN::RDS::DBInstance` 指定主备跨区时，先核实规格和主备区组合可售。
+
+- `ZoneId` 指定主区，`SlaveZoneIds` 列出不同的备区。`VSwitchId` 用 `Fn::Join` 按先主后备的顺序将对应交换机 ID 用英文逗号拼成字符串。
+- 另选 `MultiAZ: true` 时不能同时指定 `ZoneId`。[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance)
 
 ## 规格推荐
 
@@ -50,11 +57,27 @@
 - 开发/测试：可临时开放公网，IP 白名单严格限制
 - 使用安全组或 IP 白名单控制访问来源
 
+## RDS MySQL 公网连接计费
+
+申请实例自带的[外网地址](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/apply-for-or-release-a-public-endpoint-for-an-apsaradb-rds-for-mysql-instance)和通过该地址连接数据库产生的公网流量（入站、出站）均不收费。实例费用另计，外网下载备份文件超出免费额度的部分按量计费。
+
+## RDS MySQL 访问来源
+
+[IP 白名单与关联安全组](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/set-security-group) 同时生效，允许来源取并集。安全组放行的是组内 ECS 实例，组的入站规则不会收窄已放行的 IP 网段。仅走内网也不代表仅应用层可访问。
+
+核对 [ROS DBInstance](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance) 的必填 `SecurityIPList` 和可选 `SecurityGroupId`。只允许指定应用 ECS 时，每台实例的 [PrivateIp](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ecs-instance) 返回单个 IP 字符串。单台直接引用，多台将各自的 `Fn::GetAtt` 放入同一个列表，用一次 `Fn::Join` 以英文逗号拼接。不必再关联安全组，若保留则核对其全部成员。明确允许整个 VPC 时才填写对应网段，并如实说明范围。数据库登录仍需认证。
+
 ## 备份策略
 
 - 自动备份：开启，保留 7 天以上
 - 备份时间：业务低峰期（如凌晨 2-4 点）
 - 跨地域备份：关键数据开启，防止地域级灾难
+
+## RDS MySQL 释放后备份留存
+
+- 实例内手动备份只增加恢复点，不改变释放后的保留策略。查看目标实例的 `DescribeBackupPolicy.ReleasedKeepPolicy`，字段缺失时先核实，不能按默认值推断。
+- `None` 不保留任何实例备份，包括手动备份。`Lastest` 只保留最后一个已完成的备份，`All` 保留全部已完成的备份。后续备份可能替换需要的最后一个恢复点。
+- 需要留存时，释放前确认实例支持该策略、策略已生效且覆盖所需的已完成备份。否则先将数据逻辑导出至独立存储并验证可恢复。云盘快照备份不支持直接下载。
 
 ## 账户类型与权限
 

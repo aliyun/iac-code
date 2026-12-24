@@ -49,6 +49,10 @@
 - `ALIYUN::REDIS::Instance.SecurityGroupId` 授权[指定安全组的成员](https://help.aliyun.com/zh/redis/user-guide/add-security-groups)。应引用客户端所属的安全组，组间入方向规则不会传递该授权。
 - `ALIYUN::REDIS::Whitelist.SecurityIps` 用于按 IP 地址或网段授权。
 
+## 公网连接计费
+
+Tair（兼容 Redis）申请实例自带的[公网地址](https://help.aliyun.com/zh/redis/user-guide/apply-for-a-public-endpoint-for-an-apsaradb-for-redis-instance/)和通过该地址连接产生的公网流量暂不收费。实例费用和[额外购买的带宽](https://help.aliyun.com/zh/redis/product-overview/billable-items/)另计。
+
 ## 持久化配置
 
 - RDB（快照）：定期全量快照，恢复快，数据可能有少量丢失

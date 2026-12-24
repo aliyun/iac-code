@@ -16,7 +16,8 @@
     {
       "product": "ecs",
       "heading": "镜像选择",
-      "sha256": "e5e140ce4043280506e757888878b1a51fd6619a349a05bea661b5cdd44f9bda",
+      "source_sha256": "e5e140ce4043280506e757888878b1a51fd6619a349a05bea661b5cdd44f9bda",
+      "sha256": "8f26667293eee4513449fc052d8afed586981ebf494b91ec0bb415ec3997b79a",
       "target": "clouds/aliyun/products/ecs/ecs.md"
     },
     {
@@ -130,7 +131,8 @@
     {
       "product": "rds",
       "heading": "系列（Edition）",
-      "sha256": "2746c53d73861c42b9e259afe20c39b0dff10e4958422cf94161031caef927e9",
+      "source_sha256": "2746c53d73861c42b9e259afe20c39b0dff10e4958422cf94161031caef927e9",
+      "sha256": "2e7cbc56110d724c5b9f8b080655f7f7f8314cbbdc3035a2181941dbcf3cc2ba",
       "target": "clouds/aliyun/products/rds/rds.md"
     },
     {
@@ -256,7 +258,8 @@
     {
       "product": "slb",
       "heading": "ALB 配置要点",
-      "sha256": "2c5930b90efa4e772a5f02d0d28f28b1a0415aae907fb68afa17800a5df194e4",
+      "source_sha256": "2c5930b90efa4e772a5f02d0d28f28b1a0415aae907fb68afa17800a5df194e4",
+      "sha256": "4f4aa474237e13ddbd208079c00bd5ed1dd7bc2f018d7baada41b6640434f8cf",
       "target": "clouds/aliyun/products/slb/slb.md"
     },
     {
@@ -805,7 +808,8 @@
     {
       "source": "src/iac_code/skills/bundled/iac_aliyun/references/ros-template.md",
       "revision": "eb2daf34e75508ab19678fe4daced603b995ce91",
-      "sha256": "b70e7bdb0cbcba25f787ef14afc501d525d5a8399d53978fc44a2f81a49a6b94",
+      "source_sha256": "c65fe8d04da9ce7c5ac286138e9bd21357caf88db737de9fa50c4860d6488a27",
+      "sha256": "28af66f2bd2b55723c04f61db0d00e5dc0a2189a1dcf80980e80c2770c9e6f01",
       "target": "clouds/aliyun/products/ros/ros-template.md"
     },
     {
@@ -817,7 +821,8 @@
     {
       "source": "src/iac_code/skills/bundled/iac_aliyun/references/template-parameters.md",
       "revision": "eb2daf34e75508ab19678fe4daced603b995ce91",
-      "sha256": "43dc1496590ceda3aa1542c5d3368ec51f401d3a7c7ce5215d1301af34fe8f86",
+      "source_sha256": "43dc1496590ceda3aa1542c5d3368ec51f401d3a7c7ce5215d1301af34fe8f86",
+      "sha256": "61873cb68a0a8b2f10bd3385379083133d20162c00c54c01bf748a998a1db9ce",
       "target": "clouds/aliyun/products/ros/template-parameters.md"
     }
   ]

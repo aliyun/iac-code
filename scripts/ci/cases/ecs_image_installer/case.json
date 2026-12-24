@@ -1,0 +1,5 @@
+{
+  "name": "ecs-image-installer-a2a",
+  "timeout": 840,
+  "live_runner": "knowledge_wiki_normal"
+}

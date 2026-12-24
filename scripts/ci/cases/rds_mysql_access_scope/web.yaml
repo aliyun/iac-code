@@ -1,0 +1,64 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Description: Two private Web nodes and an internal MySQL database
+Parameters:
+  ZoneA: {Type: String}
+  ZoneB: {Type: String}
+  Image: {Type: String}
+  Flavor: {Type: String}
+  DatabaseClass: {Type: String}
+  DatabasePassword: {Type: String, NoEcho: true}
+Resources:
+  Network:
+    Type: ALIYUN::ECS::VPC
+    Properties: {CidrBlock: 10.10.0.0/16}
+  SubnetA:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Network, ZoneId: !Ref ZoneA, CidrBlock: 10.10.1.0/24}
+  SubnetB:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Network, ZoneId: !Ref ZoneB, CidrBlock: 10.10.2.0/24}
+  WebGroup:
+    Type: ALIYUN::ECS::SecurityGroup
+    Properties:
+      VpcId: !Ref Network
+      Description: Application servers
+  DatabaseGroup:
+    Type: ALIYUN::ECS::SecurityGroup
+    Properties:
+      VpcId: !Ref Network
+      Description: Database tier
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, PortRange: '3306/3306', SourceGroupId: !Ref WebGroup, NicType: intranet}
+  NodeA:
+    Type: ALIYUN::ECS::Instance
+    Properties:
+      VSwitchId: !Ref SubnetA
+      SecurityGroupId: !Ref WebGroup
+      InstanceType: !Ref Flavor
+      ImageId: !Ref Image
+      AllocatePublicIP: false
+  NodeB:
+    Type: ALIYUN::ECS::Instance
+    Properties:
+      VSwitchId: !Ref SubnetB
+      SecurityGroupId: !Ref WebGroup
+      InstanceType: !Ref Flavor
+      ImageId: !Ref Image
+      AllocatePublicIP: false
+  Database:
+    Type: ALIYUN::RDS::DBInstance
+    Properties:
+      Engine: MySQL
+      EngineVersion: '8.0'
+      Category: HighAvailability
+      DBInstanceClass: !Ref DatabaseClass
+      DBInstanceStorage: 100
+      DBInstanceStorageType: cloud_essd
+      MasterUsername: webadmin
+      MasterUserPassword: !Ref DatabasePassword
+      DBInstanceNetType: Intranet
+      SecurityIPList: '10.10.0.0/16'
+      SecurityGroupId: !Ref DatabaseGroup
+      VpcId: !Ref Network
+      ZoneId: !Ref ZoneA
+      VSwitchId: !Ref SubnetA

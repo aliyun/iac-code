@@ -40,6 +40,12 @@ VPC: 10.0.0.0/16
     └── 数据层 VSwitch:  10.0.13.0/24
 ```
 
+## VPC 安全组入站规则的网卡类型
+
+VPC 安全组入站规则优先省略 `NicType`，显式设置只能用 `intranet`，公网 ALB 也一样。
+
+判断依据是安全组所属网络。ROS `ALIYUN::ECS::SecurityGroup` 指定 `VpcId` 时，内联 `SecurityGroupIngress` 适用上述约束。经典网络按实际网卡类型选择。公网 ALB 保持 `AddressType: Internet`，保留监听和后端转发，按所需来源及端口放行流量。详见 [ECS 入站规则的 NicType 约束](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-authorizesecuritygroup)。
+
 ## 安全组设计
 
 ### 分层安全组策略
@@ -49,6 +55,12 @@ VPC: 10.0.0.0/16
 - **公网层 SG**：仅允许 80/443，`SourceCidrIp: 0.0.0.0/0`
 - **应用层 SG**：仅允许来自公网层 SG 的流量，`SourceGroupId: !Ref PublicSG`
 - **数据层 SG**：仅允许来自应用层 SG 的流量，`SourceGroupId: !Ref AppSG`
+
+## 弹性公网 IP 的地址与分配 ID
+
+独立 EIP（含精品线路 BGP_PRO）用 `EipAddress` 取公网地址，`Ref` 返回分配 ID（`AllocationId`）。
+
+对 `ALIYUN::VPC::EIP`，展示或连接公网 IP 时用 `!GetAtt MyEip.EipAddress`。绑定资源的 `AllocationId` 可用 `!Ref MyEip` 或 `!GetAtt MyEip.AllocationId`。输出键名不会改变返回值。参见 [ROS 绑定与地址输出示例](https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eipassociation/)。
 
 ## NAT 网关
 

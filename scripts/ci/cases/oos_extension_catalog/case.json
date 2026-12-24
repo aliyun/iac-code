@@ -1,0 +1,5 @@
+{
+  "name": "oos-extension-catalog-a2a",
+  "timeout": 1200,
+  "live_runner": "knowledge_wiki_normal"
+}

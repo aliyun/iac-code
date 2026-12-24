@@ -31,7 +31,9 @@ async def test_answer_reaches_model_context(case):
     block = await _render(root, case)
 
     # A page title, unrendered hit or a 'remaining lines' pointer is not an answer.
-    target = "clouds/aliyun/products/" + case["page"]
+    target = case["page"]
+    if not target.startswith("common/"):
+        target = "clouds/aliyun/products/" + target
     page = ""
     visible = []
     for line in block.splitlines():

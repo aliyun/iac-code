@@ -8,6 +8,27 @@
 - 按带宽计费：适合流量持续稳定、高带宽场景。
 - 公网 IP 可选按量购买 EIP，支持弹性绑定/解绑。
 
+## ECS 固定公网 IP 与精品线路
+
+中国香港（`cn-hongkong`）购买 ECS 固定公网 IP 时，在控制台勾选分配公网 IPv4 地址，按固定带宽计费，再选择 BGP（多线）精品线路。仅设置带宽和计费方式不能指定线路。
+
+- `RunInstances` 的 `Isp` 仍在邀测，不能凭参数摘要承诺可选精品线路。将 `InternetMaxBandwidthOut` 设为正值可分配固定公网 IP。[API 说明](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-runinstances)
+- ROS `ALIYUN::ECS::Instance` 和 Terraform `alicloud_instance` 当前均未提供 `Isp` 线路参数。中国香港固定公网 IP 精品线路可从[控制台](https://help.aliyun.com/zh/ecs/user-guide/public-ip-address)选购。生成模板前按目标资源和 Provider 版本核对属性。
+- 独立 EIP 可用 [`ALIYUN::VPC::EIP`][eip] 的 `Isp: BGP_PRO` 选择精品线路。先核对[地域及付费方式](https://help.aliyun.com/zh/eip/product-overview/what-is-eip/)。改为绑定 EIP 会改变公网接入方式，需先确认用户接受。
+
+[eip]: https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eip
+
+## 更换服务器时保留 IP
+
+先确认要保留的是公网 EIP 还是某块弹性网卡（ENI）上的私网 IP，再核对网卡类型和停机窗口。用户只要求保留 IP 时，保留源实例。
+
+- ECS 主网卡不能直接解绑。迁移主私网 IPv4 时，停源机并改用同网段空闲地址，确认原地址可用后停目标机，再将其主私网 IP 改为原地址。
+  换址前先确认原地址在目标交换机网段内，源网段有可用地址。换址会中断连接，原地址腾出后有被抢占的风险。[主私网 IP 换址步骤](https://help.aliyun.com/zh/ecs/ip-address-management-faqs)
+- ECS 辅助网卡限同一 VPC、同一可用区迁移。私网 IPv4 随网卡解绑重挂，两端主私网 IP 均不变。先核对目标网卡配额和两端的热插拔能力，不支持的一端须先停机。[弹性网卡管理](https://help.aliyun.com/zh/ecs/user-guide/manage-eni)
+- 仅保留直接绑定 ECS 的公网 EIP 时，解绑后把同一 EIP 绑定到同地域的目标 VPC 实例，不释放 EIP，也无需迁移网卡。目标须运行中或已停止，且无固定公网 IP 和其他直绑 EIP。[绑定条件](https://help.aliyun.com/zh/eip/bind-an-eip-to-a-cloud-resource/)
+
+仅当用户已计划释放源实例时，才考虑[释放时保留弹性网卡](https://help.aliyun.com/zh/ecs/user-guide/eni-retention-and-reuse)。先核对地域并设置网卡不随实例释放。仅部分地域支持保留主网卡，保留后转为辅助网卡。
+
 ## 安全组入方向规则
 
 业务只开必要端口：Web 放行 80/443；层间通信用 `SourceGroupId` 按安全组放行，而不是放开网段。应用部署用 RunCommand/Invocation，不必为部署开放 SSH/RDP。
