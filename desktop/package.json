@@ -1,7 +1,7 @@
 {
   "name": "iac-code-desktop",
   "private": true,
-  "version": "0.19.0",
+  "version": "0.20.0",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev --features updater",
