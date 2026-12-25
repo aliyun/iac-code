@@ -255,6 +255,14 @@ jobs:
       - name: Install dependencies
         run: uv sync --all-extras
 
+      - name: Run A2A model stop and reentry cases serially
+        # These cases can spawn two recovery processes and flush dozens of
+        # files. Give only this group extra time on slow Windows disks.
+        run: >-
+          uv run pytest
+          tests/a2a/test_pipeline_continuation.py::test_first_model_stop_reentry_continues_real_canceled_runner
+          -v --no-header --timeout=60
+
       - name: Run A2A lifecycle and execution-control tests serially
         # These async lifecycle tests can terminate an xdist worker without a
         # Python traceback on Windows. Execution-control tests also gate real
@@ -270,6 +278,7 @@ jobs:
           tests/a2a/test_permission_prompt_e2e.py
           tests/a2a/test_pipeline_continuation.py
           tests/a2a/test_transport_dispatcher.py
+          --deselect=tests/a2a/test_pipeline_continuation.py::test_first_model_stop_reentry_continues_real_canceled_runner
           -v --no-header
 
       - name: Run A2A execution-control process tests serially
