@@ -1,4 +1,37 @@
 {
+  "gateway-ambiguous-key": {
+    "question": "我要创建新的API密钥",
+    "weights": {
+      "API密钥": 1,
+      "创建": 0.6
+    },
+    "page": "apigateway/apigateway.md",
+    "answer": "先确认要调用的服务",
+    "require_anchor": true
+  },
+  "gateway-app-key": {
+    "question": "给传统 API 网关的调用方发 AppKey，ROS 建什么？",
+    "weights": {
+      "传统API网关": 1,
+      "API网关": 0.9,
+      "AppKey": 1,
+      "调用方": 0.7
+    },
+    "page": "apigateway/apigateway.md",
+    "answer": "ALIYUN::ApiGateway::App",
+    "require_anchor": true
+  },
+  "gateway-consumer-key": {
+    "question": "云原生 API 网关怎么给消费者配置 API Key？",
+    "weights": {
+      "云原生API网关": 1,
+      "消费者": 1,
+      "API Key": 0.9
+    },
+    "page": "apig/apig.md",
+    "answer": "Properties.ApikeyIdentityConfig",
+    "require_anchor": true
+  },
   "ecd-outbound": {
     "question": "美国的无影云电脑，想用浏览器看网站，自带的带宽够吗？",
     "weights": {

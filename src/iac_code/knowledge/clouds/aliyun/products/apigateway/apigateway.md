@@ -17,6 +17,7 @@
 
 ## 资源关系
 
+- **调用方凭据**：要创建 API 密钥时先确认要调用的服务。传统 API 网关用 `ALIYUN::ApiGateway::App` 创建应用，自带默认密钥对，无独立密钥资源。`AppKey` 和 `AppSecret` 是可选输入，可用 `Fn::GetAtt` 引用，勿明文输出。已有应用可在应用详情添加密钥对，调用受保护的 API 还需授权到目标环境。
 - `ALIYUN::ApiGateway::Instance`：创建 API 网关实例。必填属性 `HttpsPolicy`、`InstanceName`、`InstanceSpec`、`ZoneId` 均须显式提供；`ZoneId` 必须是受支持的可用区，官方要求调用 `DescribeZones` 查询支持的可用区列表（本页不验证实际可用区库存）。
 - `DATASOURCE::ApiGateway::Instance`：按必填属性 `InstanceId` 查询已有实例并返回只读属性，不创建或修改资源；输出属性集合与实例资源返回值不同（见[易错差异](#易错差异)）。
 - 引用同模板创建的实例：数据源 `Properties.InstanceId` 设为 `{"Fn::GetAtt": ["<实例逻辑ID>", "InstanceId"]}`，形成数据源对实例资源的隐式依赖，先创建实例、后查询数据源。
