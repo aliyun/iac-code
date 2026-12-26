@@ -9,6 +9,8 @@
 
 - **复用已有套餐还是同栈新建**：已有满足规格/镜像/磁盘要求的套餐时，由调用方把 `BundleId` 传给 Desktops，不必在栈内重建；需要沉淀新的规格/镜像/磁盘组合，或希望套餐与桌面同生命周期管理时，才同栈声明 Bundle。规格与镜像匹配、磁盘取值判断见[选择与创建桌面套餐](knowledge://clouds/aliyun/products/ecd/bundle-design.md)。
 - **工作区与策略组是外部前提**：Desktops 必填 `BundleId`、`OfficeSiteId`、`PolicyGroupId`，三者都指向已有对象；Bundle 与 Desktops 都不创建工作区或策略组。需要新建时先查官方 ROS 资源目录确认对应资源类型与必填字段，或由调用方提供已有 ID。批量数量、命名、用户分配与磁盘加密等创建期决策见[创建与分配云桌面](knowledge://clouds/aliyun/products/ecd/desktop-provisioning.md)。
+- **企业版云电脑上网**需区分地域。中国内地可使用基础带宽。海外及中国港澳台地域（含中国香港）默认不能上网，仅有基础带宽或打开互联网访问开关都不够。在这些地域访问公网须完成企业实名认证，开通公网精品带宽并绑定到目标办公网络，确认公网访问控制允许目标云电脑上网。仅用内网无需购买。
+- **估算公网费用**时先核实已有出口的绑定和权限，可复用时不重复购买。需要新购时，在候选方案中说清联网前提，将精品带宽列为必要费用，价格未核实就单列待询价，桌面价不能当作联网总价。[网络 FAQ](https://help.aliyun.com/zh/wuying-workspace/user-guide/network-faq) · [创建与计费](https://help.aliyun.com/zh/wuying-workspace/user-guide/create-a-cloud-computer-3)
 - **计费方式**：默认按量付费 `PostPaid`；包年包月 `PrePaid` 会引入购买时长、支付与续费决策，见[计费、购买时长与续费](knowledge://clouds/aliyun/products/ecd/desktop-billing.md)。
 
 ## 资源关系与关键约束

@@ -1,4 +1,79 @@
 {
+  "ecd-outbound": {
+    "question": "美国的无影云电脑，想用浏览器看网站，自带的带宽够吗？",
+    "weights": {
+      "美国": 1,
+      "无影云电脑": 1,
+      "浏览器": 0.9,
+      "看网站": 0.8,
+      "带宽": 0.7
+    },
+    "page": "ecd/ecd.md",
+    "answer": "访问公网须完成企业实名认证",
+    "require_anchor": true
+  },
+  "ecd-hk": {
+    "question": "香港开个无影云桌面，能直接上网吗？",
+    "weights": {
+      "香港": 1,
+      "无影": 1,
+      "云桌面": 0.9,
+      "上网": 1
+    },
+    "page": "ecd/ecd.md",
+    "answer": "确认公网访问控制允许目标云电脑上网",
+    "require_anchor": true
+  },
+  "ecd-office": {
+    "question": "杭州的无影企业版云电脑基础带宽能上网吗？",
+    "weights": {
+      "杭州": 1,
+      "云电脑": 1,
+      "基础带宽": 1,
+      "上网": 1
+    },
+    "page": "ecd/ecd.md",
+    "answer": "中国内地可使用基础带宽",
+    "require_anchor": true
+  },
+  "ecd-private": {
+    "question": "海外无影桌面只连内网，需要买带宽吗？",
+    "weights": {
+      "海外": 1,
+      "无影": 1,
+      "内网": 1,
+      "带宽": 0.8
+    },
+    "page": "ecd/ecd.md",
+    "answer": "仅用内网无需购买",
+    "require_anchor": true
+  },
+  "ecd-existing": {
+    "question": "无影办公网络已经绑定公网精品带宽，还要再买吗？",
+    "weights": {
+      "无影": 1,
+      "办公网络": 1,
+      "绑定": 0.7,
+      "公网精品带宽": 1,
+      "再买": 0.8
+    },
+    "page": "ecd/ecd.md",
+    "answer": "可复用时不重复购买",
+    "require_anchor": true
+  },
+  "ecd-budget": {
+    "question": "海外无影云电脑能上网的方案，桌面月费是全部费用吗？",
+    "weights": {
+      "海外": 1,
+      "无影云电脑": 1,
+      "上网": 1,
+      "桌面月费": 0.9,
+      "费用": 0.8
+    },
+    "page": "ecd/ecd.md",
+    "answer": "将精品带宽列为必要费用",
+    "require_anchor": true
+  },
   "dashvector-new": {
     "question": "新建 DashVector 集群，用图文做向量检索，第一次入库要怎么创建集合？",
     "weights": {
