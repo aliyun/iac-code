@@ -1,4 +1,31 @@
 {
+  "ecs-enterprise-sizing": {
+    "question": "初创企业需要一台 2 核 4G 的 ECS 跑 Java 后端，怎么选入门配置？",
+    "weights": {
+      "初创企业": 1,
+      "ECS": 1,
+      "2核4G": 0.85,
+      "Java": 0.85,
+      "后端": 0.8,
+      "入门配置": 0.8
+    },
+    "page": "ecs/ecs.md",
+    "answer": "非个人入门场景优先 u1/u2a/u2i",
+    "require_anchor": true
+  },
+  "ecs-personal-sizing": {
+    "question": "个人轻量网站想省钱，ECS 选哪种实例和系统盘？",
+    "weights": {
+      "个人网站": 1,
+      "ECS": 1,
+      "轻量": 0.8,
+      "省钱": 0.8,
+      "系统盘": 1
+    },
+    "page": "ecs/ecs.md",
+    "answer": "共享型 e，配 ESSD Entry",
+    "require_anchor": true
+  },
   "gateway-ambiguous-key": {
     "question": "我要创建新的API密钥",
     "weights": {
