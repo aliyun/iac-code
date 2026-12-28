@@ -130,6 +130,46 @@ async def test_local_ui_wiki_scope_is_nested_task_local_and_restored_after_failu
 
 
 @pytest.mark.asyncio
+async def test_keyword_guidance_is_request_scoped_and_part_of_cache_identity(tmp_path):
+    from unittest.mock import AsyncMock
+
+    from iac_code.services.wiki_auto_search import PROMPT, prefetch_wiki_keywords
+
+    extractor = Extractor('{"keywords":[]}')
+    extractor.complete = AsyncMock(wraps=extractor.complete)
+    searcher = WikiAutoSearch(extractor, root=tmp_path)
+    message = Message(role="user", content="ECS")
+    guidance = "Prioritize instance families."
+
+    def start(instructions):
+        return searcher.start(
+            message,
+            query_source="custom_step",
+            keyword_guidance=instructions,
+            scope_id="scope",
+            serial=True,
+            context=ToolContext(cwd=str(tmp_path)),
+            permission=None,
+            recent=[],
+            persist=lambda _: None,
+            record_usage=lambda *args: None,
+        )
+
+    async with prefetch_wiki_keywords(extractor, "ECS", lambda *_: None):
+        # User-input prefetch has no step guidance, even if the query text matches.
+        first = start(guidance)
+        await first.task
+    assert first.snapshot["status"] == "skipped"
+    assert guidance not in json.dumps(message.metadata)
+    assert start(guidance).task is None
+    plain = start("")
+    await plain.task
+    assert plain.snapshot["query_id"] != first.snapshot["query_id"]
+    prompts = [call.kwargs["system"] for call in extractor.complete.await_args_list]
+    assert prompts == [PROMPT, f"{PROMPT}\n{guidance}", PROMPT]
+
+
+@pytest.mark.asyncio
 async def test_overflow_ranks_distinct_keywords_before_search_without_falling_back(tmp_path):
     (tmp_path / "facts.md").write_text("lateWinner\nterm23\nfallback\n", encoding="utf-8")
     terms = [

@@ -1096,9 +1096,9 @@ class AgentLoop:
             recent=[input_text(m.content)[:400] for m in previous[-2:]],
             persist=persist,
             record_usage=record_usage,
-            query_source="user" if answer else self._wiki_context.get("query_source", "user"),
-            query_text=answer
-            or (self._wiki_context.get("seed") if not previous and not self._wiki_context.get("followup") else None),
+            query_source=self._wiki_context.get("query_source", "user") if serial else "user",
+            query_text=self._wiki_context.get("seed") if serial else answer or None,
+            keyword_guidance=self._wiki_context.get("keyword_guidance", "") if serial else "",
             restoring=restoring,
         )
 

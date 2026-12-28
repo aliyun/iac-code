@@ -506,6 +506,8 @@ def _bind_hooks(steps: list[StepSpec], pipeline_dir: Path) -> None:
             step.on_enter = module.on_enter
         if hasattr(module, "build_prompt_context"):
             step.prompt_context_builder = module.build_prompt_context
+        if hasattr(module, "build_wiki_seed"):
+            step.wiki_seed_builder = module.build_wiki_seed
         if hasattr(module, "on_exit"):
             step.on_exit = module.on_exit
         if hasattr(module, "enrich_completion_input"):

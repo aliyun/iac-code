@@ -15,12 +15,14 @@ from iac_code.i18n import _
 from iac_code.pipeline.engine.complete_step_tool import CompletionEnrichmentError
 from iac_code.pipeline.engine.context import PipelineContext
 from iac_code.pipeline.engine.ui_contract import parse_deployment_confirmation
+from iac_code.pipeline.selling_solution_first.hooks.wiki_seed import build_wiki_seed
 from iac_code.pipeline.selling_solution_first.tools.candidate_planning_records import (
     normalize_solution_selection_costs,
 )
 from iac_code.tools.cloud.aliyun.ros_yaml import ros_yaml_load
 
 __all__ = [
+    "build_wiki_seed",
     "enrich_completion_input",
     "on_enter",
     "on_exit",

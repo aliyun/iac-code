@@ -28,7 +28,7 @@ from iac_code.pipeline.engine.context import PipelineContext
 from iac_code.pipeline.engine.events import PipelineEvent
 from iac_code.pipeline.engine.observability import PipelineObservability
 from iac_code.pipeline.engine.recovery import last_successful_tool_input, reconstruct_completion_guard_state
-from iac_code.pipeline.engine.step_spec import IncludeExcludeConfig, LoadedPipeline, StepSpec, render_prompt
+from iac_code.pipeline.engine.step_spec import IncludeExcludeConfig, LoadedPipeline, StepSpec, WikiSeed, render_prompt
 from iac_code.pipeline.engine.types import StepConfig, StepResult, StepStatus
 from iac_code.services.first_token_timing import timed_phase
 from iac_code.services.session_layout import (
@@ -795,34 +795,22 @@ class StepExecutor:
             versions = {name: field.version for name, field in valid_upstream.items()}
             signature = hashlib.sha256(json.dumps(versions, sort_keys=True).encode()).hexdigest()[:16]
             scope_id = f"{session_id}:{self._pipeline.name}:{step.step_id}:{signature}"
-            seed_parts = [step.description]
-            for field in valid_upstream.values():
-                value = field.value
-                if isinstance(value, dict):
-                    selected = value.get("selected_candidate", value)
-                    if isinstance(selected, dict):
-                        seed_parts.append(
-                            json.dumps(
-                                {
-                                    key: selected[key]
-                                    for key in ("name", "summary", "products", "intent")
-                                    if key in selected
-                                },
-                                ensure_ascii=False,
-                            )[:2000]
-                        )
+            if user_message is not None:
+                seed = WikiSeed(_content_blocks_text(user_message), source="user")
+            elif step.wiki_seed_builder:
+                seed = step.wiki_seed_builder({name: field.value for name, field in valid_upstream.items()})
+            else:
+                seed = WikiSeed(step.description if any(field.value for field in valid_upstream.values()) else "")
             resuming_question = bool(precompleted_tools and "ask_user_question" in precompleted_tools)
-            has_source = (
-                resuming_question or user_message is not None or any(field.value for field in valid_upstream.values())
-            )
             current_field = context.get_field(step.conclusion_field)
             wiki_context = {
-                "enabled": has_source,
+                "enabled": resuming_question or user_message is not None or bool(seed.text),
                 "scope_id": scope_id,
                 "followup": bool(saved_step_conclusion) and not current_field.stale,
                 "resuming_question": resuming_question,
-                "query_source": "user" if user_message is not None else "step_seed",
-                "seed": _content_blocks_text(user_message) if user_message is not None else "\n".join(seed_parts),
+                "query_source": seed.source,
+                "seed": seed.text,
+                "keyword_guidance": seed.keyword_guidance,
             }
         agent_loop = AgentLoop(
             provider_manager=self._provider_manager,

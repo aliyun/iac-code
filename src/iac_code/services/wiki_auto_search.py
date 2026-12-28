@@ -631,6 +631,7 @@ class WikiWork:
     model_request_skipped: bool = False
     template_types: frozenset[str] = frozenset()
     template_hits: list[dict[str, Any]] = field(default_factory=list)
+    keyword_guidance: str = ""
 
     def reference_snapshot(self) -> dict[str, Any]:
         # The extra evidence belongs to this request, not persisted user history.
@@ -694,6 +695,7 @@ async def _extract_keywords(manager: Any, query: str, recent: list[str], work: W
     from iac_code.providers.manager import ProviderManager
     from iac_code.providers.thinking import get_thinking_spec
 
+    prompt = f"{PROMPT}\n{work.keyword_guidance}" if work.keyword_guidance else PROMPT
     lease = None
     adapter = None
     try:
@@ -708,7 +710,7 @@ async def _extract_keywords(manager: Any, query: str, recent: list[str], work: W
                     policy = ProviderRequestPolicy(thinking_enabled=True, effort=effort)
             side = manager.for_side_call(policy)
             if type(manager) is ProviderManager and type(side) is ProviderManager:
-                lease = side.begin_request(PROMPT)
+                lease = side.begin_request(prompt)
                 adapter = ProviderManager.model_only_request_adapter(side, lease)
             response = await side.complete(
                 messages=[
@@ -719,7 +721,7 @@ async def _extract_keywords(manager: Any, query: str, recent: list[str], work: W
                         )
                     )
                 ],
-                system=PROMPT,
+                system=prompt,
                 tools=None,
                 cache_policy="no_explicit_cache",
                 **({"lease": lease} if lease is not None else {}),
@@ -745,7 +747,7 @@ async def _prepare_keywords(manager, query, recent, work, record_usage):
     from iac_code.services.wiki_keyword_handoff import HandedKeywords, current_handoff, retain_background
 
     handoff = current_handoff()
-    if handoff is None or handoff.used or not handoff.matches(query, recent):
+    if work.keyword_guidance or handoff is None or handoff.used or not handoff.matches(query, recent):
         bind_timing(wiki_keyword_source="local")
         return await _extract_keywords(manager, query, recent, work)
     if handoff.ready(query, recent):
@@ -942,11 +944,14 @@ class WikiAutoSearch:
         record_usage: Callable[..., None],
         query_source: str = "user",
         query_text: str | None = None,
+        keyword_guidance: str = "",
         restoring: bool = False,
     ) -> WikiWork:
         prior = message.metadata.get(METADATA_KEY)
         query = query_text if query_text is not None else input_text(message.content)
-        fingerprint = hashlib.sha256(query.encode()).hexdigest()
+        # Default searches keep their existing fingerprints. Step instructions stay out of persisted metadata.
+        identity = json.dumps([query, keyword_guidance]) if keyword_guidance else query
+        fingerprint = hashlib.sha256(identity.encode()).hexdigest()
         valid = (
             isinstance(prior, dict)
             and prior.get("schema_version") == SCHEMA_VERSION
@@ -987,7 +992,7 @@ class WikiAutoSearch:
         existing = _TASKS.get(key)
         if existing is not None:
             return existing
-        work = WikiWork(snapshot)
+        work = WikiWork(snapshot, keyword_guidance=keyword_guidance)
         if snapshot["status"] in {"canceled", "failed"} or (
             snapshot["status"] == "skipped" and snapshot.get("extractor_version") == EXTRACTOR_VERSION
         ):
@@ -1025,7 +1030,8 @@ class WikiAutoSearch:
                     if isinstance(prefetch, KeywordPreparation):
                         prefetch = prefetch.prefetch
                     if (
-                        prefetch is not None
+                        not work.keyword_guidance
+                        and prefetch is not None
                         and not prefetch.used
                         and not prefetch.closed
                         and prefetch.manager is self.manager

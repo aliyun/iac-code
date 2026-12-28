@@ -218,7 +218,7 @@ async def test_invalid_push_does_not_win_or_break_local_fallback(change, monkeyp
 
 
 @pytest.mark.asyncio
-async def test_changed_input_and_history_cannot_consume_upstream_keywords(monkeypatch):
+async def test_changed_input_history_or_guidance_cannot_consume_upstream_keywords(monkeypatch):
     calls = []
 
     async def extract(manager, query, recent, work):
@@ -227,10 +227,13 @@ async def test_changed_input_and_history_cannot_consume_upstream_keywords(monkey
 
     monkeypatch.setattr(wiki, "_extract_keywords", extract)
     with keyword_handoff_scope(metadata(keywords=[]), "ctx"):
-        assert await wiki._prepare_keywords(None, "changed", [], None, None) == "local"
-        assert await wiki._prepare_keywords(None, "创建 nginx 网站", ["已有需求"], None, None) == "local"
+        work = wiki.WikiWork({})
+        assert await wiki._prepare_keywords(None, "changed", [], work, None) == "local"
+        assert await wiki._prepare_keywords(None, "创建 nginx 网站", ["已有需求"], work, None) == "local"
+        guided = wiki.WikiWork({}, keyword_guidance="Prioritize application deployment.")
+        assert await wiki._prepare_keywords(None, "创建 nginx 网站", [], guided, None) == "local"
         assert not current_handoff().used
-    assert len(calls) == 2
+    assert len(calls) == 3
 
 
 @pytest.mark.asyncio
