@@ -183,12 +183,12 @@ def test_restart_flow_keeps_original_config_and_cleans_up(monkeypatch, tmp_path,
 
         def stream(self, *, name, prompt, **_kwargs):
             if name == "next-turn" and mode == "pipeline":
-                summary = '[Pipeline Handoff Context]\nIncluded context:\n' + json.dumps(
+                summary = "[Pipeline Handoff Context]\nIncluded context:\n" + json.dumps(
                     {"original_user_request": "fake original demand"}
                 )
-                facts = _followup_request_facts({"messages": [
-                    {"role": "user", "content": summary}, {"role": "user", "content": prompt}
-                ]})
+                facts = _followup_request_facts(
+                    {"messages": [{"role": "user", "content": summary}, {"role": "user", "content": prompt}]}
+                )
                 restart.common._append_jsonl(self.run_dir / "model-request-facts.jsonl", facts)
             return restart.common.StreamSummary(
                 name=name,

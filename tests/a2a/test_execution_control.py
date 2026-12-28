@@ -367,9 +367,7 @@ async def test_permission_reply_preserves_parent_completion_generation(tmp_path:
         current, execution_status="input-required", natural_completion=True
     )
     assert completion_generation == parent_generation
-    settled = await control.finalize_natural_completion(
-        task_id="task-1", completion_generation=completion_generation
-    )
+    settled = await control.finalize_natural_completion(task_id="task-1", completion_generation=completion_generation)
     assert settled["phase"] == "terminated"
     assert settled["terminationReason"] == "natural_completion"
     await _wait_for_condition(lambda: control.release_ready)
@@ -4490,10 +4488,17 @@ async def test_dead_owner_replacement_with_recorded_ros_write_requires_same_task
     document = _persist_dead_owner_claim_remnant(tmp_path)
     document["subprocessToolTrackingVersion"] = 1
     document["activeSubprocessTools"] = 0
-    document["externalOperations"] = [{
-        "product": "ros", "action": "CreateStack", "outcome": "accepted",
-        "resourceType": "stack", "resourceId": "stack-1", "regionId": "cn-hangzhou",
-    } | operation_override]
+    document["externalOperations"] = [
+        {
+            "product": "ros",
+            "action": "CreateStack",
+            "outcome": "accepted",
+            "resourceType": "stack",
+            "resourceId": "stack-1",
+            "regionId": "cn-hangzhou",
+        }
+        | operation_override
+    ]
     control_path = tmp_path / "execution-control" / "ctx-1.json"
     execution_control_module.atomic_write_json(control_path, document)
     monkeypatch.setattr(execution_control_module, "_pid_alive", lambda pid: False)

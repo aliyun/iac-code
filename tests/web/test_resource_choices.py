@@ -464,9 +464,12 @@ def test_id_prose_period_proof_matches_frontend_without_shortening_literals(valu
     spec = resource_spec("ALIYUN::ECS::Instance")
     assert spec is not None
     for require_type in (True, False):
-        assert source_contains_locator(
-            VisibleResourceSource({}, value), "i-design0000000001", "id", spec, require_type=require_type
-        ) is expected
+        assert (
+            source_contains_locator(
+                VisibleResourceSource({}, value), "i-design0000000001", "id", spec, require_type=require_type
+            )
+            is expected
+        )
 
 
 def test_resolve_endpoint_rechecks_source_after_async_persistence(tmp_path, monkeypatch):

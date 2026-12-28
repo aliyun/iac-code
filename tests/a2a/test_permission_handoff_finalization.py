@@ -98,9 +98,7 @@ async def test_completed_permission_does_not_publish_a_stale_finalizer_error(tmp
         assert state["terminationReason"] == "natural_completion"
         assert state["commitError"] is None
         assert case.control.natural_handoff_admits_replacement(), state
-        next_control = await service.begin_execution(
-            context_id="ctx-1", task_id="task-2", owner="", cwd=str(tmp_path)
-        )
+        next_control = await service.begin_execution(context_id="ctx-1", task_id="task-2", owner="", cwd=str(tmp_path))
         assert next_control.execution_id != case.control.execution_id
         await next_control.detach_task(asyncio.current_task(), execution_status="completed")
     finally:
@@ -118,12 +116,15 @@ async def test_unfinished_permission_cas_failure_still_blocks_handoff(tmp_path, 
             await case.detach()
             snapshot = case.control.snapshot()
             advanced = {**snapshot, "revision": snapshot["revision"] + 1}
-            assert InputHandoffStore.write_snapshot(
-                case.control._persistence_path,
-                advanced,
-                snapshot["executionId"],
-                snapshot["revision"],
-            ) == HandoffCommitResult.APPLIED
+            assert (
+                InputHandoffStore.write_snapshot(
+                    case.control._persistence_path,
+                    advanced,
+                    snapshot["executionId"],
+                    snapshot["revision"],
+                )
+                == HandoffCommitResult.APPLIED
+            )
         await case.control._suspended_input_handoff_task
 
         assert case.checkpoints.load(case.boundary_id)["phase"] == "SUSPENDED"

@@ -950,7 +950,9 @@ async def test_resident_timer_retries_when_sleep_wakes_before_absolute_deadline(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("registration_delay", [0, 0.08])
 async def test_duplicate_live_registration_keeps_original_generation_fenced_timer(
-    tmp_path, monkeypatch, registration_delay,
+    tmp_path,
+    monkeypatch,
+    registration_delay,
 ) -> None:
     import iac_code.services.permission_wait as permission_wait
 

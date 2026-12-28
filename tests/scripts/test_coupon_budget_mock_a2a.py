@@ -5,15 +5,22 @@ import pytest
 from scripts.ci import run_coupon_budget_mock_a2a as runner
 
 
-@pytest.mark.parametrize("text, content_type, passed", [
-    ("", "text/event-stream", False),
-    ("   ", "text/event-stream", False),
-    ("|本次计算费可抵扣金额|0元|\n|计算部分需补现金|0元|", "text/event-stream", False),
-    ("|本次计算费可抵扣金额|待确认|\n|计算部分需补现金|待确认|", "application/json", False),
-    ("|本次计算费可抵扣金额|待确认|\n|计算部分需补现金|待确认|", "text/event-stream", True),
-])
+@pytest.mark.parametrize(
+    "text, content_type, passed",
+    [
+        ("", "text/event-stream", False),
+        ("   ", "text/event-stream", False),
+        ("|本次计算费可抵扣金额|0元|\n|计算部分需补现金|0元|", "text/event-stream", False),
+        ("|本次计算费可抵扣金额|待确认|\n|计算部分需补现金|待确认|", "application/json", False),
+        ("|本次计算费可抵扣金额|待确认|\n|计算部分需补现金|待确认|", "text/event-stream", True),
+    ],
+)
 def test_coupon_run_requires_the_original_answer_without_a_followup(
-    monkeypatch, tmp_path, text, content_type, passed,
+    monkeypatch,
+    tmp_path,
+    text,
+    content_type,
+    passed,
 ):
     config = tmp_path / "config"
     config.mkdir()
@@ -47,8 +54,11 @@ def test_coupon_run_requires_the_original_answer_without_a_followup(
         if options["prompt"] == runner.QUESTION:
             ledger.append({"case": "query_denied", "action": "DescribeCoupon", "mocked": True})
         return SimpleNamespace(
-            context_id="context-one", task_id="task-one", normal_handoff_ready=False,
-            last_status_state="TASK_STATE_INPUT_REQUIRED", response_content_type=content_type,
+            context_id="context-one",
+            task_id="task-one",
+            normal_handoff_ready=False,
+            last_status_state="TASK_STATE_INPUT_REQUIRED",
+            response_content_type=content_type,
         )
 
     monkeypatch.setattr(runner, "ManagedServer", Server)
@@ -58,16 +68,29 @@ def test_coupon_run_requires_the_original_answer_without_a_followup(
     monkeypatch.setattr(runner, "wait_for_server", lambda *args, **kwargs: None)
     monkeypatch.setattr(runner, "stream_message", stream)
     monkeypatch.setattr(runner, "recorded_calls", lambda _path: ledger.copy())
-    monkeypatch.setattr(runner, "tool_inputs", lambda _path: [
-        {"id": "guide-read", "name": "read_file", "input": {"path": "knowledge://clouds/aliyun/products/bss/coupons.md"}},
-    ])
+    monkeypatch.setattr(
+        runner,
+        "tool_inputs",
+        lambda _path: [
+            {
+                "id": "guide-read",
+                "name": "read_file",
+                "input": {"path": "knowledge://clouds/aliyun/products/bss/coupons.md"},
+            },
+        ],
+    )
     monkeypatch.setattr(runner, "visible_pipeline_text", lambda _path: text)
     monkeypatch.setattr(runner, "pipeline_facts", lambda _path: ({"status": "awaiting_selection"}, []))
 
-    result = runner.run(SimpleNamespace(
-        run_dir=tmp_path, provider="offline-test-provider", model="offline-test-model",
-        scenario=["query_denied"], timeout=10,
-    ))
+    result = runner.run(
+        SimpleNamespace(
+            run_dir=tmp_path,
+            provider="offline-test-provider",
+            model="offline-test-model",
+            scenario=["query_denied"],
+            timeout=10,
+        )
+    )
 
     assert [call["prompt"] for call in calls] == [runner.SETUP, runner.QUESTION]
     assert calls[1]["context_id"] == "context-one" and calls[1]["task_id"] == "task-one"

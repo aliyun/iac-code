@@ -45,8 +45,11 @@ def test_context_projection_never_refreshes_or_exposes_credential_fields(monkeyp
 @pytest.mark.parametrize("source", ["iac_code", "aliyun_cli"])
 def test_unmanaged_oauth_context_does_not_identify_an_account_by_path(monkeypatch, source):
     credential = AliyunCredential(
-        mode="OAuth", oauth_site_type="CN", oauth_refresh_token="fake-account-a",
-        credential_source=source, credential_source_path="/fake/private/config.json",
+        mode="OAuth",
+        oauth_site_type="CN",
+        oauth_refresh_token="fake-account-a",
+        credential_source=source,
+        credential_source_path="/fake/private/config.json",
     )
     monkeypatch.setattr("iac_code.services.cloud_credentials.CloudCredentials.get_provider", lambda *args: credential)
     refresh = Mock(side_effect=AssertionError("local context must not refresh or query the cloud"))

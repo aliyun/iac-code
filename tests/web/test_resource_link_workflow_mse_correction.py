@@ -359,7 +359,8 @@ def member_reconciliation_input(correction):
         "cleanup_request": request,
         "original_authority": execution_digest(
             json.loads((store.root / "inputs/proposal.json").read_text(encoding="utf-8"))
-        ) + ":TF",
+        )
+        + ":TF",
         "original_records": creations(store.root / "execution-gate.sqlite3", ["a" * 32]),
     }
     with store.transaction() as db:

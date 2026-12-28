@@ -12,11 +12,16 @@ from scripts.ci import run_e2e
 from scripts.ci.model_pool import ModelAssignment
 
 
-@pytest.mark.parametrize("mode,retries,count,passed", [
-    ("retry-pass", 1, 2, True), ("fail", 1, 2, False),
-    ("pass", 1, 1, True), ("retry-pass", 0, 1, False),
-    ("false-check", 1, 2, False),
-])
+@pytest.mark.parametrize(
+    "mode,retries,count,passed",
+    [
+        ("retry-pass", 1, 2, True),
+        ("fail", 1, 2, False),
+        ("pass", 1, 1, True),
+        ("retry-pass", 0, 1, False),
+        ("false-check", 1, 2, False),
+    ],
+)
 def test_real_subprocess_reruns_once_and_keeps_both_results(tmp_path, monkeypatch, mode, retries, count, passed):
     script = tmp_path / "scenario.py"
     script.write_text(
@@ -34,7 +39,7 @@ def test_real_subprocess_reruns_once_and_keeps_both_results(tmp_path, monkeypatc
     report = tmp_path / "report"
     assert run_e2e.main(["--run-dir", str(report), "--retries", str(retries)]) == int(not passed)
     summary = json.loads((report / "summary.json").read_text(encoding="utf-8"))
-    result, = summary["cases"]
+    (result,) = summary["cases"]
     assert summary["total"] == 1 and summary["passedCount"] == int(passed)
     assert summary["retriedCount"] == int(count == 2)
     assert result["attemptCount"] == count
@@ -82,7 +87,7 @@ def test_timed_out_process_is_stopped_before_isolated_retry(tmp_path, monkeypatc
     monkeypatch.setattr(run_e2e, "_stop_tree", stop)
     report = tmp_path / "report"
     assert run_e2e.main(["--run-dir", str(report), "--retries", "1"]) == 0
-    result, = json.loads((report / "summary.json").read_text(encoding="utf-8"))["cases"]
+    (result,) = json.loads((report / "summary.json").read_text(encoding="utf-8"))["cases"]
     first, second = result["attempts"]
     assert first["status"] == "timeout" and first["returnCode"] is not None
     assert stopped == [first["returnCode"]]
@@ -92,8 +97,13 @@ def test_timed_out_process_is_stopped_before_isolated_retry(tmp_path, monkeypatc
 
 def test_unconfirmed_timeout_does_not_launch_overlapping_retry(tmp_path, monkeypatch):
     case = run_e2e.Case("fixture", "unused", (), 1, "full")
-    args = argparse.Namespace(run_dir=tmp_path, retries=1, credential_source_dir=None,
-                              cloud_credential_helper=None, cloud_credential_python=None)
+    args = argparse.Namespace(
+        run_dir=tmp_path,
+        retries=1,
+        credential_source_dir=None,
+        cloud_credential_helper=None,
+        cloud_credential_python=None,
+    )
     calls = []
 
     def execute(*positional, **kwargs):
@@ -108,27 +118,47 @@ def test_unconfirmed_timeout_does_not_launch_overlapping_retry(tmp_path, monkeyp
     assert result["status"] == "timeout" and result["attemptCount"] == 1
 
 
-@pytest.mark.parametrize("first_cleanup,second_cleanup,passed", [
-    ("completed", "completed", True), ("completed", "not-needed", True),
-    ("failed", "completed", False), ("unverified", "completed", False),
-])
+@pytest.mark.parametrize(
+    "first_cleanup,second_cleanup,passed",
+    [
+        ("completed", "completed", True),
+        ("completed", "not-needed", True),
+        ("failed", "completed", False),
+        ("unverified", "completed", False),
+    ],
+)
 @pytest.mark.parametrize("model,multimodal", [("glm-5.3-prime", False), ("qwen3.8-flash", True)])
 def test_live_rerun_retains_model_and_cannot_hide_incomplete_cleanup(
-    tmp_path, monkeypatch, first_cleanup, second_cleanup, passed, model, multimodal,
+    tmp_path,
+    monkeypatch,
+    first_cleanup,
+    second_cleanup,
+    passed,
+    model,
+    multimodal,
 ):
     case = run_e2e.Case("fixture", "unused", (), 5, "live", multimodal=multimodal)
     assignment = ModelAssignment(model, multimodal)
-    args = argparse.Namespace(run_dir=tmp_path, retries=1, credential_source_dir=None,
-                              cloud_credential_helper=None, cloud_credential_python=None)
+    args = argparse.Namespace(
+        run_dir=tmp_path,
+        retries=1,
+        credential_source_dir=None,
+        cloud_credential_helper=None,
+        cloud_credential_python=None,
+    )
     calls = []
 
     def execute(*positional, **kwargs):
         calls.append((positional, kwargs))
         assert positional[5] is assignment
         result = run_e2e._runner_exception_result(case, assignment, RuntimeError("private-secret"))
-        result.update(error="", status="passed" if len(calls) == 2 else "failed", durationSeconds=2,
-                      cleanupStatus=second_cleanup if len(calls) == 2 else first_cleanup,
-                      failedChecks=[] if len(calls) == 2 else ["original acceptance"])
+        result.update(
+            error="",
+            status="passed" if len(calls) == 2 else "failed",
+            durationSeconds=2,
+            cleanupStatus=second_cleanup if len(calls) == 2 else first_cleanup,
+            failedChecks=[] if len(calls) == 2 else ["original acceptance"],
+        )
         return result
 
     monkeypatch.setattr(run_e2e, "run_case", execute)
@@ -150,8 +180,13 @@ def test_live_rerun_retains_model_and_cannot_hide_incomplete_cleanup(
 
 def test_exception_is_retried_but_live_payload_is_not_published(tmp_path, monkeypatch):
     case = run_e2e.Case("fixture", "unused", (), 5, "live")
-    args = argparse.Namespace(run_dir=tmp_path, retries=1, credential_source_dir=None,
-                              cloud_credential_helper=None, cloud_credential_python=None)
+    args = argparse.Namespace(
+        run_dir=tmp_path,
+        retries=1,
+        credential_source_dir=None,
+        cloud_credential_helper=None,
+        cloud_credential_python=None,
+    )
     calls = []
 
     def fail(*args, **kwargs):

@@ -76,10 +76,14 @@ def accepted_review(store):
 
 def test_first_wave_prepares_the_sixth_resource_when_the_ready_prefix_conflicts(store):
     locks = ["shared", "shared", "shared", "y", "z", "w"]
-    store.import_plan({
-        "schema_version": 1, "plan_id": "conflicting-prefix", "initial_wave": 4,
-        "resources": [resource(index + 1, locks=[lock]) for index, lock in enumerate(locks)],
-    })
+    store.import_plan(
+        {
+            "schema_version": 1,
+            "plan_id": "conflicting-prefix",
+            "initial_wave": 4,
+            "resources": [resource(index + 1, locks=[lock]) for index, lock in enumerate(locks)],
+        }
+    )
     store.pause(False)
     for _ in range(5):
         prepare(store)
@@ -94,7 +98,10 @@ def test_first_wave_prepares_the_sixth_resource_when_the_ready_prefix_conflicts(
         bound(store, worker)
     worker_ids = {worker["job_id"] for worker in workers}
     assert {job["task_id"] for job in store.status()["jobs"] if job["id"] in worker_ids} == {
-        "conflicting-prefix:R0001", "conflicting-prefix:R0004", "conflicting-prefix:R0005", "conflicting-prefix:R0006"
+        "conflicting-prefix:R0001",
+        "conflicting-prefix:R0004",
+        "conflicting-prefix:R0005",
+        "conflicting-prefix:R0006",
     }
     assert store.status()["running"] == 4
 
@@ -104,9 +111,14 @@ def test_dependencies_use_the_current_run_instead_of_a_completed_historical_run(
     def finish_empty_preparation():
         job = reserve(store, "prepare")
         key, thread, turn = bound(store, job)
-        json_write(store.root / "inputs/coverage.json", {
-            "resources_found": 0, "coverage": ["bounded offline empty fixture"], "failure_blind_spots": [],
-        })
+        json_write(
+            store.root / "inputs/coverage.json",
+            {
+                "resources_found": 0,
+                "coverage": ["bounded offline empty fixture"],
+                "failure_blind_spots": [],
+            },
+        )
         store.classify_preparation(job["job_id"], key, "inputs/coverage.json")
         store.finish_job(job["job_id"], thread, turn, "completed")
 
@@ -126,7 +138,8 @@ def test_dependencies_use_the_current_run_instead_of_a_completed_historical_run(
         bound(store, worker)
         assert store.next_action().get("type") == "wait", "a historical completion must not open the new dependency"
         assert [(task["id"], task["state"]) for task in store.status()["tasks"] if task["run_id"] == "new"] == [
-            ("new:R0001", "running"), ("new:R0002", "pending")
+            ("new:R0001", "running"),
+            ("new:R0002", "pending"),
         ]
 
 

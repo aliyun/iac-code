@@ -110,19 +110,27 @@ async def test_normal_selector_answer_starts_new_execution_after_released_input_
     task_store = A2ATaskStore(metrics=NoOpA2AMetrics())
     owner = task_store.owner_for_context(None)
     old_control = SimpleNamespace(
-        owner=owner, phase="terminated", release_ready=True,
-        has_managed_work=Mock(return_value=False), attach_task=AsyncMock(),
+        owner=owner,
+        phase="terminated",
+        release_ready=True,
+        has_managed_work=Mock(return_value=False),
+        attach_task=AsyncMock(),
     )
     new_control = SimpleNamespace(
-        task_id="task-1", mark_execution_started=AsyncMock(), detach_task=AsyncMock(return_value=None),
+        task_id="task-1",
+        mark_execution_started=AsyncMock(),
+        detach_task=AsyncMock(return_value=None),
     )
     execution_control = SimpleNamespace(
         get_for_context=Mock(return_value=old_control),
         begin_execution=AsyncMock(return_value=new_control),
-        set_termination_cleanup=Mock(), set_resume_callback=Mock(),
+        set_termination_cleanup=Mock(),
+        set_resume_callback=Mock(),
     )
     executor = IacCodeA2AExecutor(
-        task_store=task_store, model="test-model", execution_control_service=execution_control,
+        task_store=task_store,
+        model="test-model",
+        execution_control_service=execution_control,
     )
     executor._execute = AsyncMock()
     handoff_probe = AsyncMock(return_value=proven_handoff)

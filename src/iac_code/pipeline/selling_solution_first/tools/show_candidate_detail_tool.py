@@ -198,8 +198,10 @@ class ShowCandidateDetailTool(Tool):
         first_missing = first_missing_candidate_detail_index(records, batch)
         actual_index = tool_input.get("candidate_index")
         actual_name = str(tool_input.get("candidate_name") or "").strip()
-        valid_index = isinstance(actual_index, int) and not isinstance(actual_index, bool) and (
-            0 <= actual_index < len(batch.candidates)
+        valid_index = (
+            isinstance(actual_index, int)
+            and not isinstance(actual_index, bool)
+            and (0 <= actual_index < len(batch.candidates))
         )
         if first_missing is None and not valid_index:
             return ToolResult(

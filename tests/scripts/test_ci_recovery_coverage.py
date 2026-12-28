@@ -161,7 +161,7 @@ def test_model_wire_probe_exports_only_facts_and_detects_message_order(latest_ha
 @pytest.mark.parametrize("standalone", [False, True])
 def test_model_wire_probe_verifies_original_request_is_only_in_handoff(standalone):
     original = "private original request"
-    summary = '[Pipeline Handoff Context]\nIncluded context:\n' + json.dumps({"original_user_request": original})
+    summary = "[Pipeline Handoff Context]\nIncluded context:\n" + json.dumps({"original_user_request": original})
     messages = [{"role": "user", "content": summary}]
     if standalone:
         messages.insert(0, {"role": "user", "content": original})

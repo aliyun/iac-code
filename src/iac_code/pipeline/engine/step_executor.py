@@ -24,6 +24,7 @@ from iac_code.pipeline.engine.completion_guard_state import (
     record_completion_guard_tool_result,
     record_ros_deploy_observed_stack,
 )
+from iac_code.pipeline.engine.completion_nudge import COMPLETION_REMINDER, recover_completion_call
 from iac_code.pipeline.engine.context import PipelineContext
 from iac_code.pipeline.engine.events import PipelineEvent
 from iac_code.pipeline.engine.observability import PipelineObservability
@@ -510,9 +511,11 @@ class StepExecutor:
                 reuse_wiki = getattr(agent_loop, "reuse_wiki_query", None)
                 if callable(reuse_wiki):
                     reuse_wiki()
-                async with contextlib.aclosing(
-                    consume_complete_step_events(agent_loop.run_streaming(nudge_msg))
-                ) as events:
+                nudge_stream = agent_loop.run_streaming(
+                    nudge_msg,
+                    first_response_filter=recover_completion_call if last_complete_step_error is None else None,
+                )
+                async with contextlib.aclosing(consume_complete_step_events(nudge_stream)) as events:
                     async for event in events:
                         yield event
             if (
@@ -1130,10 +1133,7 @@ class StepExecutor:
             f"参数外层示例：{example}"
         )
         if not error:
-            return (
-                "你还没有成功调用 complete_step 工具提交结论。请立即调用 complete_step 完成当前步骤。\n"
-                f"{wrapper_instruction}"
-            )
+            return f"{COMPLETION_REMINDER}\n{wrapper_instruction}"
 
         invalid_json = StepExecutor._completion_invalid_input_hint(invalid_input, compact=compact_feedback)
         if "ask_user_question" in error:

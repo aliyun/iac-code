@@ -26,24 +26,37 @@ from scripts.a2a.e2e.resource_selector.run_live_resource_selector import (
 )
 
 
-@pytest.mark.parametrize("text,state,context,selection_wait,passed", [
-    ("EXACT_REPLY_MARKER", "TASK_STATE_INPUT_REQUIRED", "ctx-1", False, True),
-    ("EXACT_REPLY_MARKER", "TASK_STATE_COMPLETED", "ctx-1", False, True),
-    ("wrong response", "TASK_STATE_INPUT_REQUIRED", "ctx-1", False, False),
-    ("EXACT REPLY MARKER", "TASK_STATE_INPUT_REQUIRED", "ctx-1", False, False),
-    ("EXACT_REPLY_MARKER", "TASK_STATE_INPUT_REQUIRED", "ctx-other", False, False),
-    ("EXACT_REPLY_MARKER", "TASK_STATE_INPUT_REQUIRED", "ctx-1", True, False),
-])
+@pytest.mark.parametrize(
+    "text,state,context,selection_wait,passed",
+    [
+        ("EXACT_REPLY_MARKER", "TASK_STATE_INPUT_REQUIRED", "ctx-1", False, True),
+        ("EXACT_REPLY_MARKER", "TASK_STATE_COMPLETED", "ctx-1", False, True),
+        ("wrong response", "TASK_STATE_INPUT_REQUIRED", "ctx-1", False, False),
+        ("EXACT REPLY MARKER", "TASK_STATE_INPUT_REQUIRED", "ctx-1", False, False),
+        ("EXACT_REPLY_MARKER", "TASK_STATE_INPUT_REQUIRED", "ctx-other", False, False),
+        ("EXACT_REPLY_MARKER", "TASK_STATE_INPUT_REQUIRED", "ctx-1", True, False),
+    ],
+)
 def test_next_turn_requires_original_exact_marker_same_context_and_no_new_selector(
-    tmp_path, text, state, context, selection_wait, passed,
+    tmp_path,
+    text,
+    state,
+    context,
+    selection_wait,
+    passed,
 ):
     events = {"result": {"metadata": {"iac_code": {"inputRequired": {"kind": "cloud_resource_selection"}}}}}
     (tmp_path / "next-turn.events.jsonl").write_text(
-        json.dumps(events if selection_wait else {}) + "\n", encoding="utf-8",
+        json.dumps(events if selection_wait else {}) + "\n",
+        encoding="utf-8",
     )
     summary = StreamSummary(name="next-turn", prompt="", context_id=context, status_states=[state], text=text)
-    arguments = {"context_id": "ctx-1", "token": "EXACT_REPLY_MARKER", "run_dir": tmp_path,
-                 "config_dir": tmp_path / "config"}
+    arguments = {
+        "context_id": "ctx-1",
+        "token": "EXACT_REPLY_MARKER",
+        "run_dir": tmp_path,
+        "config_dir": tmp_path / "config",
+    }
     if passed:
         assert all(_assert_next_turn_reply(summary, **arguments).values())
     else:
@@ -52,10 +65,13 @@ def test_next_turn_requires_original_exact_marker_same_context_and_no_new_select
         assert not all(error.value.checks.values())
 
 
-@pytest.mark.parametrize("reply,public,expected_native", [
-    ("TEST_NEXT_REPLY", "unrelated", True),
-    ("wrong reply", "wrong reply", False),
-])
+@pytest.mark.parametrize(
+    "reply,public,expected_native",
+    [
+        ("TEST_NEXT_REPLY", "unrelated", True),
+        ("wrong reply", "wrong reply", False),
+    ],
+)
 def test_followup_diagnostics_distinguish_transport_loss_from_model_reply(tmp_path, reply, public, expected_native):
     native = tmp_path / "config/projects/p/s/session.jsonl"
     native.parent.mkdir(parents=True)
@@ -65,8 +81,9 @@ def test_followup_diagnostics_distinguish_transport_loss_from_model_reply(tmp_pa
         {"role": "assistant", "content": [{"type": "text", "text": reply}]},
     ]
     native.write_text("\n".join(json.dumps(row) for row in messages), encoding="utf-8")
-    evidence = _next_turn_evidence(tmp_path, tmp_path / "config", "TEST_NEXT_REPLY",
-                                   StreamSummary(name="next-turn", prompt="", text=public))
+    evidence = _next_turn_evidence(
+        tmp_path, tmp_path / "config", "TEST_NEXT_REPLY", StreamSummary(name="next-turn", prompt="", text=public)
+    )
     assert evidence["selector_next_turn_native_prompt_present"] is True
     assert evidence["selector_next_turn_native_reply_present"] is True
     assert evidence["selector_next_turn_native_token_present"] is expected_native
@@ -76,23 +93,27 @@ def test_followup_diagnostics_distinguish_transport_loss_from_model_reply(tmp_pa
     assert "TEST_NEXT_REPLY" not in json.dumps(evidence)
 
 
-@pytest.mark.parametrize('value,present,shape', [(None, False, False), ('private-label', True, False),
-                                                ('vpc-private', True, True)])
+@pytest.mark.parametrize(
+    "value,present,shape", [(None, False, False), ("private-label", True, False), ("vpc-private", True, True)]
+)
 def test_selector_mismatch_diagnostics_never_export_the_value(value, present, shape):
-    error = _SelectorAssociationMismatchError({'VpcId': value})
-    assert error.diagnostics == {'selector_vpc_present': present, 'selector_vpc_matches_selected': False,
-                                 'selector_vpc_has_resource_id_shape': shape,
-                                 'selector_vpc_legacy_alias_present': False,
-                                 'selector_vpc_legacy_alias_matches_selected': False}
-    assert 'private' not in json.dumps(error.diagnostics)
+    error = _SelectorAssociationMismatchError({"VpcId": value})
+    assert error.diagnostics == {
+        "selector_vpc_present": present,
+        "selector_vpc_matches_selected": False,
+        "selector_vpc_has_resource_id_shape": shape,
+        "selector_vpc_legacy_alias_present": False,
+        "selector_vpc_legacy_alias_matches_selected": False,
+    }
+    assert "private" not in json.dumps(error.diagnostics)
 
 
 def test_selector_diagnostic_distinguishes_supported_alias_without_accepting_it():
-    error = _SelectorAssociationMismatchError({'VPCId': 'vpc-private'}, expected_vpc_id='vpc-private')
-    assert error.diagnostics['selector_vpc_present'] is False
-    assert error.diagnostics['selector_vpc_legacy_alias_present'] is True
-    assert error.diagnostics['selector_vpc_legacy_alias_matches_selected'] is True
-    assert 'private' not in json.dumps(error.diagnostics)
+    error = _SelectorAssociationMismatchError({"VPCId": "vpc-private"}, expected_vpc_id="vpc-private")
+    assert error.diagnostics["selector_vpc_present"] is False
+    assert error.diagnostics["selector_vpc_legacy_alias_present"] is True
+    assert error.diagnostics["selector_vpc_legacy_alias_matches_selected"] is True
+    assert "private" not in json.dumps(error.diagnostics)
 
 
 def _live_enabled() -> bool:
@@ -208,7 +229,9 @@ def test_restart_waits_for_durable_execution_release(tmp_path: Path) -> None:
     control_path.parent.mkdir(parents=True)
     summary = StreamSummary(name="initial", prompt="", task_id="task-1", context_id="ctx-1")
     control = {
-        "taskId": "task-1", "phase": "terminated", "releaseReady": False,
+        "taskId": "task-1",
+        "phase": "terminated",
+        "releaseReady": False,
         "inputHandoffReady": False,
     }
     control_path.write_text(json.dumps(control), encoding="utf-8")
@@ -223,14 +246,7 @@ def test_restart_waits_for_durable_execution_release(tmp_path: Path) -> None:
 
 
 def test_live_pipeline_fixtures_load_with_production_pipeline_loader() -> None:
-    root = (
-        Path(__file__).resolve().parents[2]
-        / "scripts"
-        / "a2a"
-        / "e2e"
-        / "resource_selector"
-        / "live_pipelines"
-    )
+    root = Path(__file__).resolve().parents[2] / "scripts" / "a2a" / "e2e" / "resource_selector" / "live_pipelines"
 
     assert {path.name for path in root.iterdir() if path.is_dir()} == {
         "immediate_handoff",
@@ -295,41 +311,60 @@ def test_real_llm_and_cloud_resource_selector_a2a_flow(tmp_path: Path, scenario:
 
 
 def test_selected_result_diagnostics_correlate_tool_and_value_without_exporting_them(tmp_path):
-    config = tmp_path / 'config'
-    native = config / 'projects' / 'test-project' / 'test-session' / 'session.jsonl'
+    config = tmp_path / "config"
+    native = config / "projects" / "test-project" / "test-session" / "session.jsonl"
     native.parent.mkdir(parents=True)
-    result = {'selector_id': 'vpc.vpc', 'value': 'vpc-private-selected'}
-    tool = {'type': 'tool_result', 'tool_use_id': 'tool-private', 'content': json.dumps(result), 'is_error': False}
-    native.write_text(json.dumps({'role': 'user', 'content': [tool]})+'\n', encoding="utf-8")
-    public = {'toolUseId': 'tool-private', 'name': 'select_cloud_resource', 'result': result}
-    (tmp_path / 'answer.events.jsonl').write_text(json.dumps(public)+'\n', encoding="utf-8")
-    diagnostics = _selected_result_evidence(tmp_path, config, tool_use_id='tool-private',
-                                            selected_value='vpc-private-selected')
-    assert diagnostics['selector_selected_tool_result_public_matches'] is True
-    assert diagnostics['selector_selected_tool_result_native_matches'] is True
-    assert diagnostics['selector_selected_tool_result_native_is_error'] is False
-    assert 'private' not in json.dumps(diagnostics)
-    public['toolUseId'] = 'different-tool'
-    (tmp_path / 'answer.events.jsonl').write_text(json.dumps(public)+'\n', encoding="utf-8")
-    diagnostics = _selected_result_evidence(tmp_path, config, tool_use_id='tool-private',
-                                            selected_value='vpc-other')
-    assert diagnostics['selector_selected_tool_result_public_seen'] is False
-    assert diagnostics['selector_selected_tool_result_native_seen'] is True
-    assert diagnostics['selector_selected_tool_result_native_matches'] is False
+    result = {"selector_id": "vpc.vpc", "value": "vpc-private-selected"}
+    tool = {"type": "tool_result", "tool_use_id": "tool-private", "content": json.dumps(result), "is_error": False}
+    native.write_text(json.dumps({"role": "user", "content": [tool]}) + "\n", encoding="utf-8")
+    public = {"toolUseId": "tool-private", "name": "select_cloud_resource", "result": result}
+    (tmp_path / "answer.events.jsonl").write_text(json.dumps(public) + "\n", encoding="utf-8")
+    diagnostics = _selected_result_evidence(
+        tmp_path, config, tool_use_id="tool-private", selected_value="vpc-private-selected"
+    )
+    assert diagnostics["selector_selected_tool_result_public_matches"] is True
+    assert diagnostics["selector_selected_tool_result_native_matches"] is True
+    assert diagnostics["selector_selected_tool_result_native_is_error"] is False
+    assert "private" not in json.dumps(diagnostics)
+    public["toolUseId"] = "different-tool"
+    (tmp_path / "answer.events.jsonl").write_text(json.dumps(public) + "\n", encoding="utf-8")
+    diagnostics = _selected_result_evidence(tmp_path, config, tool_use_id="tool-private", selected_value="vpc-other")
+    assert diagnostics["selector_selected_tool_result_public_seen"] is False
+    assert diagnostics["selector_selected_tool_result_native_seen"] is True
+    assert diagnostics["selector_selected_tool_result_native_matches"] is False
 
 
-@pytest.mark.parametrize('metadata', [{}, {'VpcId': 'vpc-private-selected'}])
+@pytest.mark.parametrize("metadata", [{}, {"VpcId": "vpc-private-selected"}])
 def test_selector_diagnostic_compares_model_second_call_to_native_pending_without_export(tmp_path, metadata):
-    config = tmp_path / 'config'
-    native = config / 'projects/p/s/session.jsonl'
+    config = tmp_path / "config"
+    native = config / "projects/p/s/session.jsonl"
     native.parent.mkdir(parents=True)
-    native.write_text(json.dumps({'role': 'assistant', 'content': [{'type': 'tool_use',
-        'id': 'second-private-tool', 'name': 'select_cloud_resource', 'input': {
-            'selector_id': 'vpc.vswitch', 'association_property_metadata': metadata}}]})+'\n', encoding='utf-8')
-    (tmp_path / 'answer.events.jsonl').write_text('', encoding='utf-8')
-    result = _selected_result_evidence(tmp_path, config, tool_use_id='first-private-tool',
-        selected_value='vpc-private-selected', second_tool_use_id='second-private-tool')
-    assert result['selector_second_native_input_seen'] is True
-    assert result['selector_second_native_vpc_present'] is bool(metadata)
-    assert result['selector_second_native_vpc_matches_selected'] is bool(metadata)
-    assert 'private' not in json.dumps(result)
+    native.write_text(
+        json.dumps(
+            {
+                "role": "assistant",
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": "second-private-tool",
+                        "name": "select_cloud_resource",
+                        "input": {"selector_id": "vpc.vswitch", "association_property_metadata": metadata},
+                    }
+                ],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "answer.events.jsonl").write_text("", encoding="utf-8")
+    result = _selected_result_evidence(
+        tmp_path,
+        config,
+        tool_use_id="first-private-tool",
+        selected_value="vpc-private-selected",
+        second_tool_use_id="second-private-tool",
+    )
+    assert result["selector_second_native_input_seen"] is True
+    assert result["selector_second_native_vpc_present"] is bool(metadata)
+    assert result["selector_second_native_vpc_matches_selected"] is bool(metadata)
+    assert "private" not in json.dumps(result)

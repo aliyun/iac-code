@@ -135,20 +135,36 @@ def test_runner_reports_unexercised_continuation_without_hiding_observed_candida
     def stream(**kwargs):
         state["turn"] += 1
         return SimpleNamespace(
-            context_id="context", task_id="task", last_status_state="TASK_STATE_INPUT_REQUIRED",
-            normal_handoff_ready=False, response_content_type="text/event-stream",
+            context_id="context",
+            task_id="task",
+            last_status_state="TASK_STATE_INPUT_REQUIRED",
+            normal_handoff_ready=False,
+            response_content_type="text/event-stream",
         )
 
     def asking():
         return clarifies and state["turn"] == 1
 
     monkeypatch.setattr(runner, "_free_port", lambda _: 12345)
-    monkeypatch.setattr(runner, "ManagedServer", lambda **kwargs: SimpleNamespace(
-        start=lambda: None, terminate=lambda: None, process=SimpleNamespace(poll=lambda: 0),
-    ))
-    monkeypatch.setattr(runner, "ObserveCapture", lambda _: SimpleNamespace(start=lambda: SimpleNamespace(
-        env={}, stop=lambda: [{"attributes": {"gen_ai.request.model": "fixture"}}],
-    )))
+    monkeypatch.setattr(
+        runner,
+        "ManagedServer",
+        lambda **kwargs: SimpleNamespace(
+            start=lambda: None,
+            terminate=lambda: None,
+            process=SimpleNamespace(poll=lambda: 0),
+        ),
+    )
+    monkeypatch.setattr(
+        runner,
+        "ObserveCapture",
+        lambda _: SimpleNamespace(
+            start=lambda: SimpleNamespace(
+                env={},
+                stop=lambda: [{"attributes": {"gen_ai.request.model": "fixture"}}],
+            )
+        ),
+    )
     monkeypatch.setattr(runner, "wait_for_server", lambda *args, **kwargs: None)
     monkeypatch.setattr(runner, "stream_message", stream)
     monkeypatch.setattr(runner, "finish_permissions", lambda response, **kwargs: response)
@@ -157,9 +173,16 @@ def test_runner_reports_unexercised_continuation_without_hiding_observed_candida
     monkeypatch.setattr(runner, "visible_pipeline_text", lambda _: "图片包含 ECS 和数据库。" if asking() else "")
     monkeypatch.setattr(runner, "tool_inputs", lambda _: [])
 
-    report = runner.run(SimpleNamespace(
-        run_dir=tmp_path, model="fixture", provider="openai", image=None, branches=["clarify-deploy"], timeout=1,
-    ))
+    report = runner.run(
+        SimpleNamespace(
+            run_dir=tmp_path,
+            model="fixture",
+            provider="openai",
+            image=None,
+            branches=["clarify-deploy"],
+            timeout=1,
+        )
+    )
 
     branch = report["branches"]["clarify-deploy"]
     assert branch["status"] == ("passed" if clarifies else "failed")

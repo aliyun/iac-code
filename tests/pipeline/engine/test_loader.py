@@ -91,7 +91,8 @@ class TestLoadPipelineDir:
         skill_dir = tmp_path / "skills" / "iac-aliyun-cost"
         skill_dir.mkdir(parents=True)
         (skill_dir / "SKILL.md").write_text(
-            "Read references/template-parameter-recommendation.md", encoding="utf-8",
+            "Read references/template-parameter-recommendation.md",
+            encoding="utf-8",
         )
         (skill_dir / "references").write_text("../broken-on-windows-checkout", encoding="utf-8")
 

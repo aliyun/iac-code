@@ -34,31 +34,47 @@ def _serve(root: str, port: int, *, model_url: str):
 
     root = Path(root)
     os.environ.update(
-        IAC_CODE_CONFIG_DIR=str(root / "config"), IAC_CODE_CONFIG_BACKUP_DIR=str(root / "backup"),
-        IAC_CODE_MODE="pipeline", IAC_CODE_PIPELINE_NAME="selling_solution_first",
-        IACCODE_A2A_ALLOWED_CWDS=str(root), IAC_CODE_ROS_AGENT_AWARENESS="true",
-        IAC_CODE_WIKI_AUTO_SEARCH="false", IAC_CODE_AUTO_MEMORY="false",
-        IAC_CODE_PROVIDER="openai", IAC_CODE_API_KEY="fixture-key",
-        IAC_CODE_BASE_URL=model_url, IAC_CODE_MODEL="gpt-4o-mini",
+        IAC_CODE_CONFIG_DIR=str(root / "config"),
+        IAC_CODE_CONFIG_BACKUP_DIR=str(root / "backup"),
+        IAC_CODE_MODE="pipeline",
+        IAC_CODE_PIPELINE_NAME="selling_solution_first",
+        IACCODE_A2A_ALLOWED_CWDS=str(root),
+        IAC_CODE_ROS_AGENT_AWARENESS="true",
+        IAC_CODE_WIKI_AUTO_SEARCH="false",
+        IAC_CODE_AUTO_MEMORY="false",
+        IAC_CODE_PROVIDER="openai",
+        IAC_CODE_API_KEY="fixture-key",
+        IAC_CODE_BASE_URL=model_url,
+        IAC_CODE_MODEL="gpt-4o-mini",
     )
 
     def runtime(options):
         registry = ToolRegistry()
         manager = ProviderManager(
-            model="gpt-4o-mini", credentials={"openai": "fixture-key"},
-            provider_key_override="openai", base_url_override=model_url, ignore_llm_source=True,
+            model="gpt-4o-mini",
+            credentials={"openai": "fixture-key"},
+            provider_key_override="openai",
+            base_url_override=model_url,
+            ignore_llm_source=True,
         )
 
         async def close():
             pass
 
         return SimpleNamespace(
-            session_id=options.session_id, provider_manager=manager, tool_registry=registry,
-            aliyun_services=None, aclose=close,
+            session_id=options.session_id,
+            provider_manager=manager,
+            tool_registry=registry,
+            aliyun_services=None,
+            aclose=close,
             agent_loop=AgentLoop(
-                provider_manager=manager, system_prompt="Answer briefly.", tool_registry=registry,
-                session_storage=SessionStorage(), session_id=options.session_id,
-                cwd=options.cwd, resume_messages=options.resume_messages,
+                provider_manager=manager,
+                system_prompt="Answer briefly.",
+                tool_registry=registry,
+                session_storage=SessionStorage(),
+                session_id=options.session_id,
+                cwd=options.cwd,
+                resume_messages=options.resume_messages,
             ),
         )
 
@@ -73,18 +89,28 @@ def _serve(root: str, port: int, *, model_url: str):
         patch.object(socket.socket, "connect", loopback_only),
         patch("iac_code.a2a.executor.create_agent_runtime", runtime),
         patch("iac_code.a2a.pipeline_executor.create_agent_runtime", runtime),
-        patch("iac_code.services.providers.aliyun.AliyunCredentials.load",
-              return_value=AliyunCredential(region_id="cn-beijing")),
+        patch(
+            "iac_code.services.providers.aliyun.AliyunCredentials.load",
+            return_value=AliyunCredential(region_id="cn-beijing"),
+        ),
     ):
-        app = create_app(host="127.0.0.1", port=port, token=None, model="gpt-4o-mini",
-                         auto_approve_permissions=False, persistence_dir=root / "a2a")
+        app = create_app(
+            host="127.0.0.1",
+            port=port,
+            token=None,
+            model="gpt-4o-mini",
+            auto_approve_permissions=False,
+            persistence_dir=root / "a2a",
+        )
         uvicorn.run(app, host="127.0.0.1", port=port, log_level="error")
 
 
 class HandoffServer(Server):
     def start(self):
         self.process = multiprocessing.get_context("spawn").Process(
-            target=_serve, args=(str(self.root), self.port), kwargs=self.options,
+            target=_serve,
+            args=(str(self.root), self.port),
+            kwargs=self.options,
         )
         self.process.start()
         deadline = time.monotonic() + 15
@@ -120,9 +146,22 @@ def test_handoff_reply_visible_once_and_survives_restart(tmp_path, monkeypatch, 
     guidance = f"请前往 [AI 助手]({link}) 咨询账单。"
     text = {"tool-only": "", "intro": "我来帮你生成一个 AI 助手链接。", "visible": guidance}[mode]
     with WikiModel() as model:
-        model.main_scripts.append({"text": text, "calls": [("complete_step", {"conclusion": {
-            "status": "rejected", "rejection_reason": guidance,
-        }})]})
+        model.main_scripts.append(
+            {
+                "text": text,
+                "calls": [
+                    (
+                        "complete_step",
+                        {
+                            "conclusion": {
+                                "status": "rejected",
+                                "rejection_reason": guidance,
+                            }
+                        },
+                    )
+                ],
+            }
+        )
         server = HandoffServer(tmp_path, model_url=model.url)
         try:
             server.start()
@@ -134,12 +173,14 @@ def test_handoff_reply_visible_once_and_survives_restart(tmp_path, monkeypatch, 
             assert any(e["eventType"] == "pipeline_handoff_ready" for e in events)
             assert not any(e["eventType"] in {"step_failed", "pipeline_failed"} for e in events)
             assert [r["kind"] for r in model.requests] == ["main"], "display fallback must not call another model"
-            before = {p: p.read_text(encoding="utf-8")
-                      for p in (tmp_path / "config/projects").rglob("session.jsonl")}
+            before = {p: p.read_text(encoding="utf-8") for p in (tmp_path / "config/projects").rglob("session.jsonl")}
             matching = []
             for content in before.values():
-                messages = [Message(**json.loads(line)) for line in content.splitlines()
-                            if json.loads(line).get("role") == "assistant"]
+                messages = [
+                    Message(**json.loads(line))
+                    for line in content.splitlines()
+                    if json.loads(line).get("role") == "assistant"
+                ]
                 saved_text = "".join(m.get_text() for m in messages)
                 if link in saved_text:
                     matching.append(saved_text)

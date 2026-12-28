@@ -234,8 +234,12 @@ async def test_ots_adapter_enforces_utf8_response_limit_and_closes_client(monkey
 
     client = Client()
     call = OtsDataAdapter(client_factory=lambda **_: client).execute(
-        contract=contract(), request=limited, endpoint=endpoint(), credential=credential(),
-        context=ToolContext(), budget=budget(),
+        contract=contract(),
+        request=limited,
+        endpoint=endpoint(),
+        credential=credential(),
+        context=ToolContext(),
+        budget=budget(),
     )
     if margin < 0:
         with pytest.raises(ResponseTooLarge, match="^response_too_large$"):
@@ -277,8 +281,12 @@ async def test_ots_service_errors_keep_separate_error_response_limit(monkeypatch
 
     client = Client()
     call = OtsDataAdapter(client_factory=lambda **_: client).execute(
-        contract=contract(), request=replace(request(), response_policy=ResponseBodyPolicy("json", 1, ())),
-        endpoint=endpoint(), credential=credential(), context=ToolContext(), budget=budget(),
+        contract=contract(),
+        request=replace(request(), response_policy=ResponseBodyPolicy("json", 1, ())),
+        endpoint=endpoint(),
+        credential=credential(),
+        context=ToolContext(),
+        budget=budget(),
     )
     if oversized:
         with pytest.raises(ResponseTooLarge, match="^error_response_too_large$"):

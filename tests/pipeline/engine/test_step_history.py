@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from iac_code.agent.message import Message, TextBlock, ThinkingBlock, ToolResultBlock, ToolUseBlock
+from iac_code.pipeline.engine.completion_nudge import COMPLETION_REMINDER
 from iac_code.pipeline.engine.context import PipelineContext
 from iac_code.pipeline.engine.step_executor import StepExecutor
 from iac_code.pipeline.engine.step_history import bind_step_history
@@ -142,6 +143,8 @@ async def test_prior_turns_are_data_not_raw_internal_messages(tmp_path):
         tmp_path,
         Message(role="user", content="请完成当前步骤：plan。"),
         Message(role="user", content="private summary", metadata={"type": "compaction_summary"}),
+        Message(role="user", content="你还没有成功调用 complete_step 工具提交结论。"),
+        Message(role="user", content=COMPLETION_REMINDER),
         Message(role="user", content="upload a list"),
         Message(
             role="assistant",
@@ -167,7 +170,7 @@ async def test_prior_turns_are_data_not_raw_internal_messages(tmp_path):
     assert not result.is_error
     text = json.loads(result.content)["text"]
     assert all(t in text for t in ["upload a list", "previous quote", "Region?", "Hangzhou Zone B"])
-    assert "private" not in text and "当前步骤" not in text
+    assert "private" not in text and "当前步骤" not in text and "complete_step" not in text
 
 
 def test_retries_and_rollback_do_not_leak_old_attempts(tmp_path):

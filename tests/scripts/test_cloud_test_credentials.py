@@ -62,8 +62,11 @@ def test_export_to_separate_file_keeps_the_source_symlink(tmp_path, monkeypatch)
     monkeypatch.setenv("IAC_CODE_E2E_CLOUD_SOURCE", str(source))
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "initial-config"))
     credential = AliyunCredential(
-        mode="OAuth", access_key_id="fixture-ak", access_key_secret="fixture-secret",
-        sts_token="fixture-sts", oauth_refresh_token="fixture-rotating-token",
+        mode="OAuth",
+        access_key_id="fixture-ak",
+        access_key_secret="fixture-secret",
+        sts_token="fixture-sts",
+        oauth_refresh_token="fixture-rotating-token",
     )
     monkeypatch.setattr(AliyunCredentials, "load", staticmethod(lambda: credential))
     monkeypatch.setattr(AliyunCredentials, "refresh_oauth_if_needed", staticmethod(lambda value: value))

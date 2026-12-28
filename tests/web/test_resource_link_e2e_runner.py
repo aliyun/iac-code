@@ -523,7 +523,13 @@ def _historical_runner(tmp_path: Path):
         contract_id = next(q["contractId"] for q in entry["queryApis"] if q["action"] == source["action"])
         for navigation in ("normal", "shift"):
             receipt = _receipt(
-                runner, matrix, preflight, entry, contract_id, navigation, task,
+                runner,
+                matrix,
+                preflight,
+                entry,
+                contract_id,
+                navigation,
+                task,
                 resource_identifier=sample["identifier"],
             )
             artifact = Path(receipt["artifacts"][0]["path"])
@@ -579,11 +585,15 @@ def test_incomplete_cen_bandwidth_package_is_not_promoted(tmp_path: Path) -> Non
     batch_path = next((tmp_path / "evidence/formal/task-batches").glob("*/browser-batch.json"))
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
     batch["items"] = [item for item in batch["items"] if "CenBandwidthPackage" not in item["sourceType"]]
-    batch["items"].append({
-        **batch["items"][0], "sourceType": "ALIYUN::CEN::CenBandwidthPackage",
-        "contractId": "route_catalog:ALIYUN::CEN::CenBandwidthPackage:aliyun", "navigation": "shift",
-        "source": "route_catalog",
-    })
+    batch["items"].append(
+        {
+            **batch["items"][0],
+            "sourceType": "ALIYUN::CEN::CenBandwidthPackage",
+            "contractId": "route_catalog:ALIYUN::CEN::CenBandwidthPackage:aliyun",
+            "navigation": "shift",
+            "source": "route_catalog",
+        }
+    )
     batch_path.write_text(json.dumps(batch), encoding="utf-8")
     ledger, _ = runner.audit_historical_compatibility(runner.build_matrix(), tmp_path)
     assert not any("CenBandwidthPackage" in contract for contract in ledger["acceptedContracts"])
@@ -1962,8 +1972,9 @@ def test_old_query_executions_are_not_counted_for_another_registered_sample(tmp_
     contract = entry["queryApis"][0]["contractId"]
     for navigation in ("normal", "shift"):
         receipt = _receipt(runner, matrix, preflight, entry, contract, navigation, tmp_path)
-        runner.record_execution_receipt(matrix, receipt, resume=False, browser_preflight=preflight,
-                                        evidence_root=tmp_path / "archive")
+        runner.record_execution_receipt(
+            matrix, receipt, resume=False, browser_preflight=preflight, evidence_root=tmp_path / "archive"
+        )
     assert contract in runner._completed_contracts(matrix)["query_api"]
     for execution in entry["executions"]:
         execution["regionId"] = "cn-beijing"
@@ -2017,8 +2028,11 @@ def test_batch_import_derives_receipts_and_archives_evidence(tmp_path: Path) -> 
     plan = runner.build_batch_plan(matrix, source="query_api", batch_size=1, resume=True)
     planned = plan["items"][0]
     catalog = json.loads((tmp_path / "query-catalog.json").read_text(encoding="utf-8"))
-    identifier = next(sample["identifier"] for sample in catalog["samples"]
-                      if sample["resourceType"] == planned["sourceType"] and sample["action"] == planned["action"])
+    identifier = next(
+        sample["identifier"]
+        for sample in catalog["samples"]
+        if sample["resourceType"] == planned["sourceType"] and sample["action"] == planned["action"]
+    )
     observation_path = tmp_path / "batch-observation.json"
     observed_at = _iso(datetime.now(timezone.utc))
     observation = {
@@ -3630,12 +3644,18 @@ def test_web_source_registry_never_overrides_passed_or_other_failure_classes(tmp
     # the test reaches (and verifies) the intended pre-binding refusal.
     catalog = runner._direct_catalog_data()
     for contract_id, resource_type, product, action, _reason in controls:
-        if not any(item["resourceType"] == resource_type and item["action"] == action
-                   for item in catalog["responseContracts"]):
-            catalog["responseContracts"].append({
-                "product": product, "action": action, "resourceType": resource_type,
-                "path": contract_id.split("/")[-1].split("."), "identifierField": "fixture-unused",
-            })
+        if not any(
+            item["resourceType"] == resource_type and item["action"] == action for item in catalog["responseContracts"]
+        ):
+            catalog["responseContracts"].append(
+                {
+                    "product": product,
+                    "action": action,
+                    "resourceType": resource_type,
+                    "path": contract_id.split("/")[-1].split("."),
+                    "identifierField": "fixture-unused",
+                }
+            )
     for contract_id, resource_type, product, action, expected_reason in controls:
         evidence, plan_bundle = _web_source_bundles(tmp_path, f"override-{action}")
         plan = _web_source_load(plan_bundle, "next-batch-query.json")

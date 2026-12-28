@@ -471,11 +471,14 @@ async def test_handoff_normal_resource_selection_is_restored_from_pipeline_snaps
     assert requested_snapshot["pendingInput"]["inputId"] == input_id
     assert requested_snapshot["pendingInput"]["scope"] == "normal"
     assert requested_snapshot["status"] == "completed"
-    assert recoverable_task_id_from_sidecar(
-        cwd=str(cwd),
-        session_id=session_id,
-        context_id=context_id,
-    ) is None
+    assert (
+        recoverable_task_id_from_sidecar(
+            cwd=str(cwd),
+            session_id=session_id,
+            context_id=context_id,
+        )
+        is None
+    )
 
     response = ResourceSelectionResponse(
         task_id="task-normal",
@@ -500,11 +503,14 @@ async def test_handoff_normal_resource_selection_is_restored_from_pipeline_snaps
     assert resolved_history[1]["data"] == response.to_dict()
     assert resolved_snapshot["pendingInput"] is None
     assert resolved_snapshot["status"] == "completed"
-    assert recoverable_task_id_from_sidecar(
-        cwd=str(cwd),
-        session_id=session_id,
-        context_id=context_id,
-    ) is None
+    assert (
+        recoverable_task_id_from_sidecar(
+            cwd=str(cwd),
+            session_id=session_id,
+            context_id=context_id,
+        )
+        is None
+    )
     normal_events = [event for event in journal.read_all() if event.get("scope") == "normal"]
     assert [event["eventType"] for event in normal_events] == ["input_required", "input_received"]
 
@@ -4329,9 +4335,10 @@ async def test_legacy_pipeline_handoff_backfills_full_request_and_preserves_publ
     handoff = history[1]
     included, _ = json.JSONDecoder().raw_decode(handoff.content.split("Included context:\n", 1)[1])
     assert included["original_user_request"] == original.content
-    assert summary.split("Safety requirements for normal chat:", 1)[1] == handoff.content.split(
-        "Safety requirements for normal chat:", 1
-    )[1]
+    assert (
+        summary.split("Safety requirements for normal chat:", 1)[1]
+        == handoff.content.split("Safety requirements for normal chat:", 1)[1]
+    )
     manager = ContextManager("test")
     manager.load_messages(history)
     assert manager.get_context_messages() == [handoff]

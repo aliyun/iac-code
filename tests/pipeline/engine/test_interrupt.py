@@ -46,29 +46,33 @@ class TestInterruptVerdict:
 
 class TestInterruptController:
     @pytest.mark.asyncio
-    @pytest.mark.parametrize('malformed', ['not JSON', '{"action":"rollback"}', '[]'])
+    @pytest.mark.parametrize("malformed", ["not JSON", '{"action":"rollback"}', "[]"])
     async def test_judge_retries_invalid_verdict_without_resending_user_execution(self, malformed):
         from iac_code.pipeline.engine.interrupt import InterruptController
 
         pm = MagicMock()
-        valid = json.dumps({
-            'action': 'hard_interrupt', 'reason': 'new goal',
-            'rollback_target': 'architecture_planning', 'rollback_context': 'create a different resource',
-        })
+        valid = json.dumps(
+            {
+                "action": "hard_interrupt",
+                "reason": "new goal",
+                "rollback_target": "architecture_planning",
+                "rollback_context": "create a different resource",
+            }
+        )
         pm.complete = AsyncMock(side_effect=[MagicMock(text=malformed), MagicMock(text=valid)])
-        controller = InterruptController(pm, lambda: {'steps': [], 'conclusions': {}})
+        controller = InterruptController(pm, lambda: {"steps": [], "conclusions": {}})
 
-        verdict = await controller.judge('Replace the current deployment goal')
+        verdict = await controller.judge("Replace the current deployment goal")
 
-        assert verdict.action == 'hard_interrupt'
-        assert verdict.rollback_target == 'architecture_planning'
-        assert verdict.rollback_context == 'create a different resource'
+        assert verdict.action == "hard_interrupt"
+        assert verdict.rollback_target == "architecture_planning"
+        assert verdict.rollback_context == "create a different resource"
         assert pm.complete.call_count == 2
         # Only classification is retried, with the same original user input.
         assert pm.complete.call_args_list[0] == pm.complete.call_args_list[1]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize('malformed', ['not JSON', '{"action":"rollback"}', '[]'])
+    @pytest.mark.parametrize("malformed", ["not JSON", '{"action":"rollback"}', "[]"])
     async def test_judge_invalid_verdict_retry_exhaustion_never_invents_rollback(self, malformed):
         from iac_code.pipeline.engine.interrupt import InterruptController
 
@@ -76,10 +80,10 @@ class TestInterruptController:
         pm.complete = AsyncMock(return_value=MagicMock(text=malformed))
         controller = InterruptController(pm, lambda: {})
 
-        verdict = await controller.judge('Replace the current deployment goal')
+        verdict = await controller.judge("Replace the current deployment goal")
 
-        assert verdict.action == 'continue'
-        assert verdict.reason.startswith('parse failed:')
+        assert verdict.action == "continue"
+        assert verdict.reason.startswith("parse failed:")
         assert verdict.rollback_target is None
         assert pm.complete.call_count == 2
 
@@ -686,11 +690,19 @@ async def test_image_interrupt_judge_receives_actual_conclusion_producers():
     from iac_code.pipeline.engine.interrupt import InterruptController
 
     provider = MagicMock()
-    provider.complete = AsyncMock(return_value=MagicMock(text=json.dumps({
-        "action": "hard_interrupt", "rollback_target": "requirements",
-        "rollback_context": "Replace the old requested resource with the new target in the image.",
-        "reason": "upstream requirements changed", "candidate_scope": None,
-    })))
+    provider.complete = AsyncMock(
+        return_value=MagicMock(
+            text=json.dumps(
+                {
+                    "action": "hard_interrupt",
+                    "rollback_target": "requirements",
+                    "rollback_context": "Replace the old requested resource with the new target in the image.",
+                    "reason": "upstream requirements changed",
+                    "candidate_scope": None,
+                }
+            )
+        )
+    )
     state = {
         "steps": [
             {"step_id": "requirements", "description": "Parse requirements", "conclusion_field": "request"},

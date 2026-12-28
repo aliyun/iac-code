@@ -134,8 +134,10 @@ def user_message_already_in_resume(
         start_index = 0
         for index, message in enumerate(resume_messages):
             if isinstance(message.content, list) and any(
-                isinstance(block, ToolResultBlock) and block.tool_use_id == start_after_tool_id
-                or isinstance(block, ToolUseBlock) and block.id == start_after_tool_id
+                isinstance(block, ToolResultBlock)
+                and block.tool_use_id == start_after_tool_id
+                or isinstance(block, ToolUseBlock)
+                and block.id == start_after_tool_id
                 for block in message.content
             ):
                 start_index = index + 1

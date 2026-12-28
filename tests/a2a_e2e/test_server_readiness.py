@@ -93,21 +93,39 @@ def test_selector_pipeline_server_keeps_owned_bind_receipt_visible(tmp_path, mon
     from iac_code import config
     from iac_code.a2a import app, pipeline_executor
 
-    root = tmp_path / 'pipelines'
-    pipeline = root / 'fixture'
+    root = tmp_path / "pipelines"
+    pipeline = root / "fixture"
     pipeline.mkdir(parents=True)
-    (pipeline / 'pipeline.yaml').write_text('name: fixture\n', encoding='utf-8')
-    monkeypatch.setattr(sys, 'argv', ['server', '--port', '12345', '--config-dir', str(tmp_path / 'config'),
-        '--persistence-dir', str(tmp_path / 'persistence'), '--artifact-dir', str(tmp_path / 'artifacts'),
-        '--workspace', str(tmp_path / 'workspace'), '--pipeline-root', str(root), '--pipeline-name', 'fixture'])
-    monkeypatch.setattr(app, 'create_app', lambda **kwargs: object())
-    monkeypatch.setattr(config, 'load_saved_model', lambda: 'fake-model')
-    for name in ('IAC_CODE_CONFIG_DIR', 'IAC_CODE_MODE', 'IAC_CODE_PIPELINE_NAME', 'IACCODE_A2A_ALLOWED_CWDS'):
-        monkeypatch.setenv(name, '')
+    (pipeline / "pipeline.yaml").write_text("name: fixture\n", encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "server",
+            "--port",
+            "12345",
+            "--config-dir",
+            str(tmp_path / "config"),
+            "--persistence-dir",
+            str(tmp_path / "persistence"),
+            "--artifact-dir",
+            str(tmp_path / "artifacts"),
+            "--workspace",
+            str(tmp_path / "workspace"),
+            "--pipeline-root",
+            str(root),
+            "--pipeline-name",
+            "fixture",
+        ],
+    )
+    monkeypatch.setattr(app, "create_app", lambda **kwargs: object())
+    monkeypatch.setattr(config, "load_saved_model", lambda: "fake-model")
+    for name in ("IAC_CODE_CONFIG_DIR", "IAC_CODE_MODE", "IAC_CODE_PIPELINE_NAME", "IACCODE_A2A_ALLOWED_CWDS"):
+        monkeypatch.setenv(name, "")
     # main replaces these production functions; restore them after this test.
-    monkeypatch.setattr(pipeline_executor, 'discover_pipelines', pipeline_executor.discover_pipelines)
-    monkeypatch.setattr(pipeline_executor, 'create_pipeline', pipeline_executor.create_pipeline)
+    monkeypatch.setattr(pipeline_executor, "discover_pipelines", pipeline_executor.discover_pipelines)
+    monkeypatch.setattr(pipeline_executor, "create_pipeline", pipeline_executor.create_pipeline)
     calls = []
-    monkeypatch.setattr(uvicorn, 'run', lambda *args, **kwargs: calls.append(kwargs))
+    monkeypatch.setattr(uvicorn, "run", lambda *args, **kwargs: calls.append(kwargs))
     assert live_pipeline_server.main() == 0
-    assert calls[0]['log_level'] == 'info', 'warning suppresses the owned socket-bind receipt'
+    assert calls[0]["log_level"] == "info", "warning suppresses the owned socket-bind receipt"

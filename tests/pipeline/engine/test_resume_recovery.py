@@ -157,8 +157,14 @@ def test_restored_input_deduplication_survives_compacted_history(boundary_retain
     if boundary_retained:
         messages += [current, Message(role="user", content=[ToolResultBlock(tool_use_id="prior", content="done")])]
         assert not user_message_already_in_resume(
-            current.content, messages, start_index=50, start_after_tool_id="prior",
+            current.content,
+            messages,
+            start_index=50,
+            start_after_tool_id="prior",
         )
     assert user_message_already_in_resume(
-        current.content, [*messages, current], start_index=50, start_after_tool_id="prior",
+        current.content,
+        [*messages, current],
+        start_index=50,
+        start_after_tool_id="prior",
     )

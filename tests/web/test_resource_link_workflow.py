@@ -32,9 +32,11 @@ def test_official_resolution_cannot_skip_unverified_creation(tmp_path, purpose, 
     store = Store.initialize(tmp_path / "state")
     spec = resource()
     spec["dimensions"]["ROS"] = {
-        "support": "supported", "creation_verified": created_before,
-        "contracts": [{"id": "R0001-ROS-1", "source_type": spec["key"],
-                       "historical": {"iframe": "pass", "open": "pass"}}],
+        "support": "supported",
+        "creation_verified": created_before,
+        "contracts": [
+            {"id": "R0001-ROS-1", "source_type": spec["key"], "historical": {"iframe": "pass", "open": "pass"}}
+        ],
     }
     store.import_plan({"schema_version": 1, "plan_id": "offline-checkpoint", "resources": [spec]})
     store.pause(False)
@@ -102,13 +104,20 @@ def test_machine_acceptance_data_is_not_part_of_the_committed_tree():
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=REPO, encoding="utf-8").split("\0")
     tracked = set(paths)
     private = {
-        "resource_link_backfill_gate.json", "resource_link_e2e_matrix.json",
-        "resource_link_e2e_applicability.json", "resource_link_e2e_create_fixtures.json",
-        "resource_link_e2e_history.json", "resource_link_e2e_query_replay.json",
-        "resource_link_e2e_route_cloud_sources.json", "resource_link_e2e_status.json",
-        "resource_link_e2e_targeted_query_sources.json", "resource_link_e2e_web_source_registry.json",
-        "resource_link_workflow/catalog.json", "resource_link_workflow/historical-results.json",
-        "resource_link_workflow/resource-link-results.html", "resource_link_workflow/resource-link-test-matrix.html",
+        "resource_link_backfill_gate.json",
+        "resource_link_e2e_matrix.json",
+        "resource_link_e2e_applicability.json",
+        "resource_link_e2e_create_fixtures.json",
+        "resource_link_e2e_history.json",
+        "resource_link_e2e_query_replay.json",
+        "resource_link_e2e_route_cloud_sources.json",
+        "resource_link_e2e_status.json",
+        "resource_link_e2e_targeted_query_sources.json",
+        "resource_link_e2e_web_source_registry.json",
+        "resource_link_workflow/catalog.json",
+        "resource_link_workflow/historical-results.json",
+        "resource_link_workflow/resource-link-results.html",
+        "resource_link_workflow/resource-link-test-matrix.html",
     }
     assert not {"scripts/web/e2e/" + path for path in private} & tracked
 
@@ -4999,7 +5008,8 @@ def test_offline_pytest_rechecks_product_barrier_and_controls_addopts(store, tmp
         elif changed == "glm":
             connection.execute(
                 "INSERT INTO jobs SELECT 'other-glm','other-task','glm','dispatch','running',"
-                "'other-thread','other-turn',capability,'confirmed',created FROM jobs WHERE id=?", (job["job_id"],),
+                "'other-thread','other-turn',capability,'confirmed',created FROM jobs WHERE id=?",
+                (job["job_id"],),
             )
         elif changed == "turn":
             connection.execute("UPDATE jobs SET turn_id=NULL WHERE id=?", (job["job_id"],))
@@ -5011,7 +5021,15 @@ def test_offline_pytest_rechecks_product_barrier_and_controls_addopts(store, tmp
     def offline(argv, **options):
         calls.append(argv)
         assert argv == [
-            "uv", "run", "pytest", "-o", "addopts=", "tests/example.py::test_example", "-q", "-k", "example",
+            "uv",
+            "run",
+            "pytest",
+            "-o",
+            "addopts=",
+            "tests/example.py::test_example",
+            "-q",
+            "-k",
+            "example",
         ]
         assert options["env"]["PYTEST_ADDOPTS"] == ""
         # The write barrier cannot change while pytest runs.
@@ -5126,7 +5144,8 @@ def test_initial_query_repair_cannot_refill_cumulative_authority(store, monkeypa
         gate.reserve(original["execution_grants"]["QUERY"][0]["call"], "ws~new", credential, read_only=True)
     with gate.database(wire) as connection:
         assert [(row["authority"], row["used"]) for row in connection.execute("SELECT * FROM authority_limits")] == [
-            (authority, 2), (authority, 2),
+            (authority, 2),
+            (authority, 2),
         ]
 
 
@@ -5925,7 +5944,8 @@ def test_http_restart_does_not_reset_actions(store):
         # The Windows venv executable is a redirector. Multiprocessing launches
         # the actual interpreter so Process.pid identifies the serving process.
         process = multiprocessing.get_context("spawn").Process(
-            target=_serve_http_restart_fixture, args=(str(store.root),),
+            target=_serve_http_restart_fixture,
+            args=(str(store.root),),
         )
         process.start()
         deadline = time.monotonic() + 10
