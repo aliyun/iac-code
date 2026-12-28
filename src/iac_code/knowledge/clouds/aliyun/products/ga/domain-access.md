@@ -25,7 +25,7 @@
 - **域名已在 GA 中存在**：先通过 GA 域名查询 API 核对实际实例关联，再决定复用、导入或调整方案。`CreateDomain` 明确同一个加速域名不能重复关联同一个实例；不要盲目重复声明，也不要为绕过冲突擅改域名。
 - **配置 DNS**：从实际 GA 查询结果取得 CNAME，在域名所在的权威 DNS 服务商处配置记录。使用阿里云 DNS 时可参考[添加 CNAME 记录](https://help.aliyun.com/zh/dns/add-a-cname-record-for-domain-name-resolution)；记录值不能猜测。
 
-## 创建前后的易错边界
+## 域名冲突与解析排查
 
 1. **域名查询不能替代链路校验**：GA 实例、监听和源站仍须分别通过[运行时可用性查询](knowledge://clouds/aliyun/products/ga/availability.md)及资源校验；域名可查不代表底层加速链路可用。
 2. **中国内地 Web 业务**：按[域名管理说明](https://help.aliyun.com/zh/ga/user-guide/add-and-manage-accelerated-domain-names)检查 ICP 备案及线路要求；TCP、UDP 与 HTTP、HTTPS 的要求不同，不统一套用。
