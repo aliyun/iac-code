@@ -9,6 +9,7 @@ from iac_code.agent.message import Message
 from iac_code.services import wiki_auto_search as wiki
 from iac_code.services.wiki_keyword_handoff import (
     HISTORY_EXTRACTOR_VERSION,
+    QUERY_EXTRACTOR_VERSION,
     HandedKeywords,
     current_handoff,
     input_fingerprint,
@@ -22,7 +23,7 @@ def metadata(query="创建 nginx 网站", **changes):
     value = {
         "id": "a" * 32,
         "inputFingerprint": input_fingerprint(query, []),
-        "extractorVersion": HISTORY_EXTRACTOR_VERSION if changes.get("historyAware") else wiki.EXTRACTOR_VERSION,
+        "extractorVersion": HISTORY_EXTRACTOR_VERSION if changes.get("historyAware") else QUERY_EXTRACTOR_VERSION,
         **changes,
     }
     return {"iac_code": {"wikiKeywordPreparation": value}}
@@ -194,7 +195,7 @@ async def test_stopped_upstream_winner_drains_only_its_losing_inference(monkeypa
         {"keywords": "bad"},
         {"keywords": [{"text": "nginx", "relevance": float("nan")}]},
         {"keywords": [{"text": "nginx", "relevance": True}]},
-        {"keywords": ["x"] * 9},
+        {"keywords": ["x"] * 25},
     ],
 )
 async def test_invalid_push_does_not_win_or_break_local_fallback(change, monkeypatch):
@@ -432,3 +433,40 @@ async def test_followup_handoff_is_adopted_by_real_agent_loop_history(tmp_path, 
     assert any(getattr(event, "text", None) == "fixture answer" for event in events)
     assert calls == []
     assert loop._wiki_work.snapshot["keyword_source"] == "upstream_inline"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("version,limit", [(4, 8), (5, 8), (6, 24), (7, 24)])
+@pytest.mark.parametrize("inline", [False, True])
+async def test_versioned_limits_and_history_proofs(version, limit, inline):
+    query = "改成按量付费"
+    history = version in (5, 7)
+    recent = ["创建 nginx 网站"] if history else []
+    fields = {"extractorVersion": version}
+    if history:
+        fields["historyAware"] = True
+    response = {"keywords": [f"term{i}" for i in range(limit)]}
+    if history:
+        response["contextFingerprint"] = input_fingerprint(query, recent)
+    value = metadata(query, **fields, **(response if inline else {}))
+    with keyword_handoff_scope(value, "ctx"):
+        slot = current_handoff()
+        assert slot.matches(query, recent)
+        if not inline:
+            assert not offer_keywords(push(value, **{**response, "keywords": response["keywords"] + ["extra"]}))
+            assert not offer_keywords(push(value, **response, extractorVersion=version + (2 if version < 6 else -2)))
+            if history:
+                assert not offer_keywords(push(value, keywords=[]))
+                assert not offer_keywords(
+                    push(value, keywords=[], contextFingerprint=input_fingerprint(query, ["wrong"]))
+                )
+            assert offer_keywords(push(value, **response))
+        assert slot.ready(query, recent)
+        assert list(slot.result.result().weights) == response["keywords"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("version,history", [(6, True), (7, False), (8, False), ([], True), (6, "true")])
+async def test_unknown_or_mismatched_handoff_keeps_local_extraction(version, history):
+    with keyword_handoff_scope(metadata(extractorVersion=version, historyAware=history, keywords=[]), "ctx"):
+        assert current_handoff() is None

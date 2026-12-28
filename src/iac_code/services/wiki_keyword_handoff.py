@@ -12,7 +12,11 @@ from dataclasses import dataclass
 from typing import Any
 
 METADATA_KEY = "wikiKeywordPreparation"
-HISTORY_EXTRACTOR_VERSION = 5
+# Wire versions are independent of the persisted Wiki snapshot version.
+LEGACY_QUERY_VERSION = 4
+LEGACY_HISTORY_VERSION = 5
+QUERY_EXTRACTOR_VERSION = 6
+HISTORY_EXTRACTOR_VERSION = 7
 _CURRENT: ContextVar[KeywordHandoff | None] = ContextVar("wiki_keyword_handoff", default=None)
 _PENDING: dict[tuple[str, str], KeywordHandoff] = {}
 _BACKGROUND: set[asyncio.Task] = set()
@@ -23,19 +27,25 @@ def input_fingerprint(query: str, recent: list[str]) -> str:
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 
-def _identity(value: Any) -> tuple[str, str] | None:
-    from iac_code.services.wiki_auto_search import EXTRACTOR_VERSION
-
+def _identity(value: Any) -> tuple[str, str, int] | None:
+    if not isinstance(value, dict) or not isinstance(value.get("historyAware", False), bool):
+        return None
+    versions = (
+        (LEGACY_HISTORY_VERSION, HISTORY_EXTRACTOR_VERSION)
+        if value.get("historyAware") is True
+        else (LEGACY_QUERY_VERSION, QUERY_EXTRACTOR_VERSION)
+    )
+    # Include the version in the slot identity. A push must match the original
+    # request's history requirements and keyword limit, even during upgrades.
+    version = value.get("extractorVersion")
     if (
-        isinstance(value, dict)
-        and value.get("extractorVersion")
-        == (HISTORY_EXTRACTOR_VERSION if value.get("historyAware") is True else EXTRACTOR_VERSION)
+        version in versions
         and isinstance(value.get("id"), str)
         and re.fullmatch(r"[a-f0-9]{32}", value["id"])
         and isinstance(value.get("inputFingerprint"), str)
         and re.fullmatch(r"[a-f0-9]{64}", value["inputFingerprint"])
     ):
-        return value["id"], value["inputFingerprint"]
+        return value["id"], value["inputFingerprint"], int(version)
     return None
 
 
@@ -92,10 +102,10 @@ class KeywordHandoff:
             )
         ):
             return False
-        from iac_code.services.wiki_auto_search import _group_keywords
+        from iac_code.services.wiki_auto_search import MAX_KEYWORDS, _group_keywords
 
-        # The trusted v4/v5 wire protocol still accepts at most eight terms.
-        if not isinstance(value["keywords"], list) or len(value["keywords"]) > 8:
+        limit = 8 if self.identity[2] in (LEGACY_QUERY_VERSION, LEGACY_HISTORY_VERSION) else MAX_KEYWORDS
+        if not isinstance(value["keywords"], list) or len(value["keywords"]) > limit:
             return False
         try:
             weights = _group_keywords(value["keywords"])

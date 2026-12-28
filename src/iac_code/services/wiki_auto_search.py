@@ -110,6 +110,42 @@ async def async_local_ui_auto_search():
         yield
 
 
+# Console and user envelopes evolve independently. Only unwrap a complete pair
+# produced by the console, never a marker quoted inside ordinary user text.
+_CONSOLE_INPUT = re.compile(
+    r"<<<ROS_CONSOLE_CONTEXT_V([1-9][0-9]*)>>>\r?\n(.+)\r?\n<<<END_ROS_CONSOLE_CONTEXT_V\1>>>\r?\n"
+    r"<<<USER_QUERY_V([1-9][0-9]*)>>>\r?\n(.+)\r?\n<<<END_USER_QUERY_V\3>>>"
+)
+
+
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Ambiguous console input")
+    return fields
+
+
+def wiki_user_query(text: str) -> str:
+    """Project one console message onto the user question for Wiki only."""
+    if not text.startswith("<<<ROS_CONSOLE_CONTEXT_V"):
+        return text
+    match = _CONSOLE_INPUT.fullmatch(text.rstrip())
+    if not match:
+        return text
+    try:
+        context = json.loads(match[2], object_pairs_hook=_unique_fields)
+        payload = json.loads(match[4], object_pairs_hook=_unique_fields)
+        if not isinstance(context, dict) or not isinstance(payload, dict) or payload.keys() != {"query"}:
+            return text
+        query = payload["query"]
+        if not isinstance(query, str) or not query.strip():
+            return text
+        query.encode("utf-8")  # A JSON escape may decode to an unpaired surrogate.
+        return query
+    except (ValueError, RecursionError):
+        return text
+
+
 def input_text(content: Any) -> str:
     if isinstance(content, str):
         return content
@@ -203,8 +239,8 @@ def _group_keywords(terms: Any, *, allow_overflow: bool = False) -> dict[str, fl
         if (
             isinstance(weight, bool)
             or not isinstance(weight, (int, float))
-            or not math.isfinite(weight)
             or not 0 <= weight <= 1
+            or not math.isfinite(weight)
         ):
             raise ValueError("invalid Wiki relevance")
         term, key = term.strip(), _keyword_key(term)
@@ -801,15 +837,16 @@ class KeywordPreparation:
     ) -> None:
         # An early request precedes the owner's late header activation. Scope its validated
         # snapshot inside the child task, never enter the owner's ExitStack from another context.
+        wiki_input = wiki_user_query(query)
         request_headers = dict(headers) if headers is not None else None
 
         async def extract(work: WikiWork):
             if request_headers is None:
-                return await _prepare_keywords(manager, query, [], work, record_usage)
+                return await _prepare_keywords(manager, wiki_input, [], work, record_usage)
             from iac_code.providers.request_headers import use_provider_request_headers
 
             with use_provider_request_headers(request_headers):
-                return await _prepare_keywords(manager, query, [], work, record_usage)
+                return await _prepare_keywords(manager, wiki_input, [], work, record_usage)
 
         def start() -> None:
             if self.closed or self.prefetch is not None:
@@ -881,9 +918,10 @@ async def prefetch_wiki_keywords(manager: Any, query: str, record_usage: Callabl
     Exact input/provider matching prevents reuse across users, follow-ups and step seeds.
     The owner drains cancellation before publishing a recoverable execution boundary.
     """
+    wiki_input = wiki_user_query(query)
     work = WikiWork({})
     prefetch = _KeywordPrefetch(
-        manager, query, asyncio.create_task(_prepare_keywords(manager, query, [], work, record_usage)), work
+        manager, query, asyncio.create_task(_prepare_keywords(manager, wiki_input, [], work, record_usage)), work
     )
     token = _KEYWORD_PREFETCH.set(prefetch)
     try:
@@ -946,6 +984,7 @@ class WikiAutoSearch:
     ) -> WikiWork:
         prior = message.metadata.get(METADATA_KEY)
         query = query_text if query_text is not None else input_text(message.content)
+        # Persist the original message identity so both old and new sessions can resume.
         fingerprint = hashlib.sha256(query.encode()).hexdigest()
         valid = (
             isinstance(prior, dict)
@@ -1002,6 +1041,8 @@ class WikiAutoSearch:
                 and snapshot.get("extractor_version") == EXTRACTOR_VERSION
             ):
                 return work
+        # Project before truncation: even a detached console header exceeds 400 characters.
+        recent = [wiki_user_query(text)[:400] for text in recent[-2:]]
         work.task = asyncio.create_task(
             self._run(work, query, recent, fingerprint, context, permission, persist, record_usage)
         )
@@ -1011,6 +1052,9 @@ class WikiAutoSearch:
 
     async def _run(self, work, query, recent, fingerprint, context, permission, persist, record_usage):
         snapshot = work.snapshot
+        # Prefetch ownership still requires the exact original message.
+        raw_query = query
+        query = wiki_user_query(query)
         started = time.monotonic()
         try:
             if fingerprint is None:
@@ -1029,7 +1073,7 @@ class WikiAutoSearch:
                         and not prefetch.used
                         and not prefetch.closed
                         and prefetch.manager is self.manager
-                        and prefetch.query == query
+                        and prefetch.query == raw_query
                         and not recent
                     ):
                         prefetch.used = True
