@@ -1,4 +1,31 @@
 {
+  "ecs-systemd-environment": {
+    "question": "Ubuntu ECS 用 systemd 管理普通用户的服务，root 的 600 环境文件能注入变量吗？",
+    "weights": {
+      "600": 1,
+      "Ubuntu": 0.8,
+      "ECS": 0.7,
+      "systemd": 1,
+      "普通用户": 0.9,
+      "环境文件": 1,
+      "注入变量": 0.9
+    },
+    "page": "ecs/ecs.md",
+    "answer": "无需改变 root 所有的",
+    "require_anchor": true
+  },
+  "ecs-systemd-user-manager": {
+    "question": "用户级服务通过 EnvironmentFile 加载配置失败，应该查谁的权限？",
+    "weights": {
+      "用户级服务": 1,
+      "EnvironmentFile": 1,
+      "权限": 0.8,
+      "加载失败": 0.7
+    },
+    "page": "ecs/ecs.md",
+    "answer": "检查目录搜索和文件读权限",
+    "require_anchor": true
+  },
   "ecs-linux-disk-identity": {
     "question": "Linux ECS 挂载新数据盘，系统里找不到 /dev/xvdb 怎么办？",
     "weights": {

@@ -10,6 +10,7 @@
 - [费用估算](knowledge://clouds/aliyun/products/ecs/describe-price.md)
 - [可用性查询](knowledge://clouds/aliyun/products/ecs/availability.md)
 - Linux ECS 随实例创建数据盘或执行初始化、挂载前，先读[Linux 数据盘识别与初始化](knowledge://clouds/aliyun/products/ecs/linux-data-disks.md)，按云盘 ID 确认实际设备。
+- ECS 初始化时，系统级 systemd 服务由系统管理器读取 `EnvironmentFile=`，`User=` 为普通用户也无需改变 root 所有的 `0600` 环境文件。用户级服务或应用直接读取时须检查目录搜索和文件读权限。`0640` 允许组读。
 - [CPU 与实例规格事实](knowledge://clouds/aliyun/products/ecs/hardware.md)
 - [Windows 代码完整性与驱动加载诊断](knowledge://common/windows-code-integrity.md)
 - [SGX/TDX 阿里云支持范围](knowledge://clouds/aliyun/products/ecs/confidential-computing.md)
