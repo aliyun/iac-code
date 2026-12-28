@@ -11,7 +11,10 @@ conclusion_schema:
   properties:
     stack_id:
       type: string
-      description: ros_deploy 达到 CREATE_COMPLETE 后返回的真实 ROS Stack ID；status=success 时必填
+      description: ros_deploy 返回的真实资源栈 ID，成功时必填，创建被取消时保留
+    region_id:
+      type: string
+      description: 创建被取消的资源栈所在地域
     status:
       type: string
       enum: [success, failed, cancelled]
@@ -141,6 +144,8 @@ conclusion_schema:
 ## 错误处理
 
 ### 部署失败
+若栈状态为 `CREATE_FAILED`，且栈级 `status_reason` 为 `Operation cancelled`（可带 `Resource CREATE failed: ` 或 `Resource CREATE(continued) failed: ` 前缀），立即以 `status: cancelled` 结束部署，不重试、不回滚、不删除。告知用户已停止部署，已创建的资源可能继续计费，取消部署不会自动退款。单个资源的错误信息不能作为栈取消的依据。
+
 分析错误原因：
 - 工具调用超时但已有 `stack_id`，且 Stack 仍在创建 → 调用 `ros_deploy` 的 `wait`
 - 权限/配额 → 告知用户处理

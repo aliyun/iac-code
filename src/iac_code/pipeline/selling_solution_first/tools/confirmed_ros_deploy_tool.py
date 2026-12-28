@@ -22,7 +22,7 @@ from typing import Any
 
 from iac_code.i18n import _
 from iac_code.pipeline.selling.tools import ros_deploy_tool as _selling_ros_deploy
-from iac_code.pipeline.selling_solution_first.hooks.deploying import evaluate_deployment_gate
+from iac_code.pipeline.selling_solution_first.hooks.deploying import cancelled_deployment, evaluate_deployment_gate
 from iac_code.tools.base import ToolContext, ToolResult
 from iac_code.tools.cloud.aliyun.template_source import is_remote_template_url
 from iac_code.tools.path_safety import resolve_read_path
@@ -91,7 +91,17 @@ class ConfirmedRosDeployTool(_selling_ros_deploy.RosDeployTool):
             return False
         return False
 
-    def _delete_and_create_permission_error(self, input: dict) -> PermissionResult | None:
+    def _recovery_permission_error(self, input: dict) -> PermissionResult | None:
+        if cancelled_deployment(self._completion_guard_state.get("tool_result_records", [])):
+            reason = PermissionDecisionReason(type="ros_creation_cancelled", detail="ROS creation was cancelled")
+            return PermissionResult(
+                behavior="deny",
+                message=_(
+                    "Stack creation was cancelled. Do not retry or delete. Complete the step with status cancelled."
+                ),
+                reason=reason,
+                audit=self._audit(input, scope="once", reason=reason),
+            )
         if input.get("action") != "delete_and_create":
             return None
         if unowned := self._unowned_stack_permission_error(input):
@@ -123,8 +133,8 @@ class ConfirmedRosDeployTool(_selling_ros_deploy.RosDeployTool):
                 reason=reason,
                 audit=self._audit(input if isinstance(input, dict) else {}, scope="once", reason=reason),
             )
-        if deletion_error := self._delete_and_create_permission_error(input):
-            return deletion_error
+        if recovery_error := self._recovery_permission_error(input):
+            return recovery_error
         result = await super().check_permissions(input, context)
         if (
             input.get("action") in {"create", "continue_create", "delete_and_create"}
@@ -151,6 +161,6 @@ class ConfirmedRosDeployTool(_selling_ros_deploy.RosDeployTool):
         error = self._deployment_gate_error()
         if error:
             return ToolResult.error(self._gate_message(error))
-        if deletion_error := self._delete_and_create_permission_error(tool_input):
-            return ToolResult.error(deletion_error.message)
+        if recovery_error := self._recovery_permission_error(tool_input):
+            return ToolResult.error(recovery_error.message)
         return await super().execute(tool_input=tool_input, context=context)

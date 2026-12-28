@@ -452,6 +452,80 @@ class TestConfirmedDeploymentPermissions:
         assert decision.reason.type == "unowned_ros_stack"
 
 
+class TestStoppedStackCreation:
+    @pytest.mark.parametrize(
+        "action,reason",
+        [
+            ("create", "Resource CREATE failed: Operation cancelled"),
+            ("continue_create", "Resource CREATE(continued) failed: Operation cancelled"),
+            ("wait", "Operation cancelled"),
+        ],
+    )
+    def test_cancel_overrides_failure_and_rollback(self, action, reason):
+        tool = _tool(_plan())
+        _record_failed_create(tool)
+        result = {
+            "status": "CREATE_FAILED",
+            "status_reason": reason,
+            "stack_id": "stack-failed",
+            "region_id": "cn-hangzhou",
+        }
+        _record_result(tool, _deployment_input(action), result, is_error=True)
+        assert deploying_hook.enrich_completion_input(
+            tool_input={"conclusion": {"status": "failed"}, "rollback_request": {"target_step": "previous"}},
+            tool_result_records=tool._completion_guard_state["tool_result_records"],
+        ) == {"conclusion": {"status": "cancelled", "stack_id": "stack-failed", "region_id": "cn-hangzhou"}}
+
+    @pytest.mark.asyncio
+    async def test_cancelled_continue_create_blocks_recovery_after_restore(self, tmp_path):
+        stack = {
+            "stack_id": "stack-failed",
+            "status": "CREATE_FAILED",
+            "status_reason": "Resource CREATE(continued) failed: Operation cancelled",
+        }
+        messages = [
+            Message(
+                role="assistant",
+                content=[ToolUseBlock(id="deploy", name="ros_deploy", input=_deployment_input("continue_create"))],
+            ),
+            Message(
+                role="user",
+                content=[
+                    ToolResultBlock(
+                        tool_use_id="deploy",
+                        content="failed",
+                        is_error=True,
+                        metadata={STACK_RESULT_METADATA_KEY: stack},
+                    )
+                ],
+            ),
+        ]
+        state = reconstruct_completion_guard_state(messages, completion_record_contract="v2")
+        state["context_snapshot"] = {"selected_plan": _plan()}
+        tool = ConfirmedRosDeployTool(completion_guard_state=state)
+        for action in ("create", "continue_create", "delete_and_create"):
+            payload = _deployment_input(action)
+            decision = await check_tool_permission(tool, payload, ToolPermissionContext(cwd=str(tmp_path)))
+            assert decision.behavior == "deny"
+            assert decision.reason.type == "ros_creation_cancelled"
+            result = await tool.execute(tool_input=payload, context=ToolContext(cwd=str(tmp_path)))
+            assert result.is_error and result.content == decision.message
+
+    def test_child_resource_cancellation_is_not_a_stack_stop(self):
+        stack = {
+            "stack_id": "stack-failed",
+            "status": "CREATE_FAILED",
+            "status_reason": "Resource CREATE failed: instance: Operation cancelled",
+            "resources": [{"status_reason": "Operation cancelled"}],
+        }
+        records = [{"tool_name": "ros_deploy", "result": stack, "is_error": True}]
+        result = deploying_hook.enrich_completion_input(
+            tool_input={"conclusion": {"status": "failed"}},
+            tool_result_records=records,
+        )
+        assert result["conclusion"]["status"] == "failed"
+
+
 class TestFailedStackDeletion:
     @pytest.mark.asyncio
     async def test_failed_stack_authorization_survives_transcript_recovery(self, tmp_path):
