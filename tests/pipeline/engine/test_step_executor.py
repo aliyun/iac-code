@@ -235,7 +235,7 @@ def _make_fake_agent_loop_class(events_to_yield):
             self.system_prompt = kwargs.get("system_prompt", "")
             self.tool_registry = kwargs.get("tool_registry")
 
-        async def run_streaming(self, user_input):
+        async def run_streaming(self, user_input, *, first_response_filter=None):
             for event in events_to_yield:
                 yield event
 
@@ -819,7 +819,7 @@ class TestStepExecutor:
                     ),
                 )
 
-            async def run_streaming(self, user_input):
+            async def run_streaming(self, user_input, *, first_response_filter=None):
                 del user_input
                 complete_input = {"conclusion": {"status": "success"}}
                 yield ToolUseStartEvent(tool_use_id="done_1", name="complete_step")
@@ -1079,7 +1079,7 @@ class TestStepExecutor:
                 self.system_prompt = kwargs.get("system_prompt", "")
                 self.tool_registry = kwargs.get("tool_registry")
 
-            async def run_streaming(self, user_input):
+            async def run_streaming(self, user_input, *, first_response_filter=None):
                 call_count[0] += 1
                 events = first_events if call_count[0] == 1 else second_events
                 for event in events:
@@ -1127,7 +1127,7 @@ class TestStepExecutor:
                 self.system_prompt = kwargs.get("system_prompt", "")
                 self.tool_registry = kwargs.get("tool_registry")
 
-            async def run_streaming(self, user_input):
+            async def run_streaming(self, user_input, *, first_response_filter=None):
                 call_inputs.append(user_input)
                 if len(call_inputs) == 1:
                     yield ToolUseStartEvent(tool_use_id="tu_bad", name="complete_step")
@@ -1185,7 +1185,7 @@ class TestStepExecutor:
                 self.system_prompt = kwargs.get("system_prompt", "")
                 self.tool_registry = kwargs.get("tool_registry")
 
-            async def run_streaming(self, user_input):
+            async def run_streaming(self, user_input, *, first_response_filter=None):
                 call_inputs.append(user_input)
                 if len(call_inputs) == 1:
                     yield ToolUseStartEvent(tool_use_id="tu_bad", name="complete_step")
@@ -1237,7 +1237,7 @@ class TestStepExecutor:
                 self.index = len(instances)
                 instances.append(self)
 
-            async def run_streaming(self, user_input):
+            async def run_streaming(self, user_input, *, first_response_filter=None):
                 call_inputs.append((self.index, user_input))
                 if self.index == 0:
                     yield ToolUseStartEvent(tool_use_id=f"tu_bad_{len(call_inputs)}", name="complete_step")
@@ -1294,7 +1294,7 @@ class TestStepExecutor:
                 self.tool_registry = kwargs.get("tool_registry")
                 instances.append(self)
 
-            async def run_streaming(self, user_input):
+            async def run_streaming(self, user_input, *, first_response_filter=None):
                 if self.index == 0:
                     yield ToolUseStartEvent(tool_use_id="tu_bad", name="complete_step")
                     yield ToolUseEndEvent(tool_use_id="tu_bad", name="complete_step", input={})
@@ -1484,7 +1484,7 @@ class TestStepExecutor:
                 self.system_prompt = kwargs.get("system_prompt", "")
                 self.tool_registry = kwargs.get("tool_registry")
 
-            async def run_streaming(self, user_input):
+            async def run_streaming(self, user_input, *, first_response_filter=None):
                 call_count[0] += 1
                 yield TextDeltaEvent(text=f"attempt {call_count[0]}")
 

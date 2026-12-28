@@ -2456,7 +2456,7 @@ async def test_parent_step_transcript_lands_under_pipeline_transcripts(tmp_path,
             self._cwd = kwargs["cwd"]
             self.current_turn_text = ""
 
-        async def run_streaming(self, message):
+        async def run_streaming(self, message, *, first_response_filter=None):
             self._session_storage.append(self._cwd, self._session_id, Message(role="user", content=message))
             if False:
                 yield

@@ -8,7 +8,7 @@ import os
 import time
 import uuid
 from collections import deque
-from collections.abc import AsyncGenerator, Callable, Mapping
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping
 from contextlib import aclosing, suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -325,6 +325,9 @@ def _user_denied_tool_result() -> str:
         "The user explicitly denied this tool operation. This is not a cloud API or IAM permission error. "
         "Do not retry this operation or perform the same action with another tool unless the user asks again."
     )
+
+
+_ResponseFilter = Callable[[AsyncIterator[StreamEvent]], AsyncIterator[StreamEvent]]
 
 
 class AgentLoop:
@@ -1234,6 +1237,8 @@ class AgentLoop:
         self,
         user_input: str | list[ContentBlock],
         queued_input_provider: Callable[[], list[str]] | None = None,
+        *,
+        first_response_filter: _ResponseFilter | None = None,
     ) -> AsyncGenerator[StreamEvent, None]:
         """Streaming execution yielding fine-grained StreamEvents.
 
@@ -1325,6 +1330,7 @@ class AgentLoop:
                             user_input,
                             queued_input_provider=queued_input_provider,
                             memory_prefetch=memory_prefetch,
+                            first_response_filter=first_response_filter,
                         )
                     ) as inner_stream:
                         async for event in inner_stream:
@@ -2426,6 +2432,7 @@ class AgentLoop:
         *,
         queued_input_provider: Callable[[], list[str]] | None = None,
         memory_prefetch: Any = None,
+        first_response_filter: _ResponseFilter | None = None,
     ) -> AsyncGenerator[StreamEvent, None]:
         """Inner streaming loop (called from run_streaming inside the ENTRY span)."""
         from iac_code.services.telemetry import start_span
@@ -2447,6 +2454,8 @@ class AgentLoop:
                 async with execution_non_advancing_wait():
                     await self._pause_event.wait()
                 await execution_checkpoint()
+            if self._pending_injections:
+                first_response_filter = None
             self._drain_pending_injections()
             if self._wiki_search is not None and self._wiki_work is None:
                 from iac_code.services.wiki_auto_search import METADATA_KEY, input_text, question_answer_text
@@ -2540,7 +2549,13 @@ class AgentLoop:
                         telemetry_messages=telemetry_messages,
                     )
                 ) as controlled_stream:
-                    async for event in controlled_stream:
+                    # Normalize only the immediate reply, before display, persistence and tool execution.
+                    response = (
+                        first_response_filter(controlled_stream)
+                        if _turn == 0 and first_response_filter is not None
+                        else controlled_stream
+                    )
+                    async for event in response:
                         if self._wiki_work is not None:
                             while not self._wiki_work.events.empty():
                                 yield self._wiki_work.events.get_nowait()
