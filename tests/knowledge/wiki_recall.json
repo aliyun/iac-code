@@ -1,4 +1,29 @@
 {
+  "ros-sdk-target": {
+    "question": "Python SDK 在新加坡建 ROS 资源栈，RegionId 和域名怎么填？",
+    "weights": {
+      "SDK": 1,
+      "新加坡": 1,
+      "ROS": 0.8,
+      "RegionId": 1,
+      "域名": 0.9
+    },
+    "page": "ros/stack-api.md",
+    "answer": "RegionId=ap-southeast-1",
+    "require_anchor": true
+  },
+  "ros-sdk-vpc": {
+    "question": "中国部署地走专有网络调用 ROS，Endpoint 是什么？",
+    "weights": {
+      "中国部署地": 1,
+      "专有网络": 1,
+      "ROS": 0.9,
+      "Endpoint": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "ros.vpc-proxy.aliyuncs.com",
+    "require_anchor": true
+  },
   "ros-delegated-deploy": {
     "question": "外部平台用 AK 调 ROS 建栈，要给调用方所有云资源权限吗？",
     "weights": {
