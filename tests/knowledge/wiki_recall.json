@@ -1,4 +1,31 @@
 {
+  "ros-stack-by-name": {
+    "question": "只知道栈名怎么用 CLI 查询 ROS 资源栈？重名怎么办？",
+    "weights": {
+      "栈名": 1,
+      "CLI": 1,
+      "查询": 1,
+      "ROS": 1,
+      "资源栈": 1,
+      "重名": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "按名称精确匹配",
+    "require_anchor": true
+  },
+  "ros-stack-outputs": {
+    "question": "GetStack 返回的 JSON 怎么提取 Outputs，回滚完成也算成功吗？",
+    "weights": {
+      "GetStack": 1,
+      "JSON": 1,
+      "提取": 1,
+      "Outputs": 1,
+      "回滚": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "读取顶层 `Outputs`",
+    "require_anchor": true
+  },
   "ros-stack-callback": {
     "question": "新建资源栈时在哪填接收通知的回调地址？",
     "weights": {
