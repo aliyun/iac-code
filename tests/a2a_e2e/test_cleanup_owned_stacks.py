@@ -63,22 +63,38 @@ def _manifest(run_dir: Path, name: str = "model-chosen-network") -> None:
     directory = SessionStorage(projects_dir=config / "projects").session_dir(cwd, "session-1") / "pipeline"
     directory.mkdir(parents=True)
     resource = {
-        "provider": "ros", "resource_type": "stack", "resource_id": "owned-id",
-        "resource_name": name, "region_id": "cn-hangzhou", "source_step_id": "deploying",
-        "source_attempt_id": "att_001", "observed_action": "CreateStack",
+        "provider": "ros",
+        "resource_type": "stack",
+        "resource_id": "owned-id",
+        "resource_name": name,
+        "region_id": "cn-hangzhou",
+        "source_step_id": "deploying",
+        "source_attempt_id": "att_001",
+        "observed_action": "CreateStack",
         "metadata": {"tool_name": "ros_stack", "tool_use_id": "create-1"},
     }
     (directory / "cleanup.yaml").write_text(yaml.safe_dump({"observed_resources": [resource]}), encoding="utf-8")
-    (directory / "meta.yaml").write_text(yaml.safe_dump({
-        "attempts": {"items": {"att_001": {"step_id": "deploying"}}},
-    }), encoding="utf-8")
+    (directory / "meta.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "attempts": {"items": {"att_001": {"step_id": "deploying"}}},
+            }
+        ),
+        encoding="utf-8",
+    )
     (run_dir / "owned-stacks.json").write_text(json.dumps({"configDir": str(config), "cwd": cwd}), encoding="utf-8")
 
 
 def test_name_only_manifest_cannot_authorize_deletion(tmp_path):
-    (tmp_path / "owned-stacks.json").write_text(json.dumps({
-        "runId": "123456789abc", "stackNames": ["iac-e2e-123456789abc-main"],
-    }), encoding="utf-8")
+    (tmp_path / "owned-stacks.json").write_text(
+        json.dumps(
+            {
+                "runId": "123456789abc",
+                "stackNames": ["iac-e2e-123456789abc-main"],
+            }
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError, match="ownership"):
         cleanup_owned_stacks(tmp_path)
 
@@ -97,9 +113,14 @@ def test_cleanup_uses_accepted_id_and_actual_name_not_test_prefix(tmp_path, monk
 
         def get_stack(self, request):
             assert request.stack_id == "owned-id"
-            return SimpleNamespace(body=SimpleNamespace(to_map=lambda: {
-                "StackName": actual_name, "Status": "DELETE_COMPLETE" if deleted else "CREATE_COMPLETE",
-            }))
+            return SimpleNamespace(
+                body=SimpleNamespace(
+                    to_map=lambda: {
+                        "StackName": actual_name,
+                        "Status": "DELETE_COMPLETE" if deleted else "CREATE_COMPLETE",
+                    }
+                )
+            )
 
         def delete_stack(self, request):
             deleted.append(request.stack_id)
@@ -126,10 +147,14 @@ def test_observed_foreign_stack_is_audited_but_never_deleted(tmp_path, monkeypat
 
     class Client:
         def get_stack(self, request):
-            return SimpleNamespace(body=SimpleNamespace(to_map=lambda: {
-                "StackName": "model-chosen-network" if request.stack_id == "owned-id" else "foreign-name",
-                "Status": "DELETE_COMPLETE" if request.stack_id == "owned-id" else "CREATE_COMPLETE",
-            }))
+            return SimpleNamespace(
+                body=SimpleNamespace(
+                    to_map=lambda: {
+                        "StackName": "model-chosen-network" if request.stack_id == "owned-id" else "foreign-name",
+                        "Status": "DELETE_COMPLETE" if request.stack_id == "owned-id" else "CREATE_COMPLETE",
+                    }
+                )
+            )
 
         def delete_stack(self, _request):
             pytest.fail("observing an ID does not authorize deletion")

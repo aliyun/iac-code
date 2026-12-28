@@ -38,9 +38,7 @@ def test_export_contract_records_exact_facts_and_complete_source_contract(tmp_pa
     source = by_id["ess.eci_container"]["source"]
     assert source["selectorId"] == "ess.eci_scaling_configuration"
     assert source["sourceSchema"]["additionalProperties"] is False
-    assert source["sourceSchema"]["properties"]["selector_id"] == {
-        "const": "ess.eci_scaling_configuration"
-    }
+    assert source["sourceSchema"]["properties"]["selector_id"] == {"const": "ess.eci_scaling_configuration"}
     assert source["sourceSchema"]["required"] == ["selector_id", "value"]
     assert by_id["redis.connection_url"]["source"]["sourceSchema"]["required"] == [
         "selector_id",
@@ -50,9 +48,7 @@ def test_export_contract_records_exact_facts_and_complete_source_contract(tmp_pa
     assert source["metadataConflictPolicy"] == "equal_if_repeated"
     eci_container = get_profile("ess.eci_container")
     assert eci_container is not None
-    assert set(source["operationParameters"]) == {
-        operation.key for operation in eci_container.operations
-    }
+    assert set(source["operationParameters"]) == {operation.key for operation in eci_container.operations}
     assert all(value == "ScalingConfigurationId" for value in source["operationParameters"].values())
     assert json.loads(output_path.read_text(encoding="utf-8")) == contract
 
@@ -62,8 +58,7 @@ def test_export_contract_records_exact_facts_and_complete_source_contract(tmp_pa
         profile = get_profile(selector["selectorId"])
         assert profile is not None
         assert selector["source"]["operationParameters"] == {
-            operation.key: profile.source_parameter_for(operation.key)
-            for operation in profile.operations
+            operation.key: profile.source_parameter_for(operation.key) for operation in profile.operations
         }
 
 
@@ -120,10 +115,5 @@ def test_export_contract_rejects_boolean_schema_version(tmp_path: Path) -> None:
 
 
 def test_profile_hash_json_golden_matches_python_byte_contract() -> None:
-    golden = json.loads(
-        (Path(__file__).parent / "profile-hash-golden.json").read_text(encoding="utf-8")
-    )
-    assert (
-        json.dumps(golden["input"], ensure_ascii=True, sort_keys=True, separators=(",", ":"))
-        == golden["canonical"]
-    )
+    golden = json.loads((Path(__file__).parent / "profile-hash-golden.json").read_text(encoding="utf-8"))
+    assert json.dumps(golden["input"], ensure_ascii=True, sort_keys=True, separators=(",", ":")) == golden["canonical"]

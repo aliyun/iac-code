@@ -1851,8 +1851,13 @@ async def test_ots_public_response_limit_rejects_oversized_results_without_publi
     )
     result = await _production_execute(
         AliyunApi(services=services),
-        {"product": "ots", "action": "ListTable", "region_id": "cn-hangzhou",
-         "params": {"InstanceName": "orders-instance"}, "max_response_bytes": 128},
+        {
+            "product": "ots",
+            "action": "ListTable",
+            "region_id": "cn-hangzhou",
+            "params": {"InstanceName": "orders-instance"},
+            "max_response_bytes": 128,
+        },
         expected_permission="allow",
     )
     assert result.is_error and "exceeded max_response_bytes" in result.content

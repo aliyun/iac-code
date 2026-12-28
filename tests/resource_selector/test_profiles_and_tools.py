@@ -407,12 +407,16 @@ async def test_cen_and_oss_object_profiles_enforce_single_resource_metadata() ->
         ).content
     )
     assert resolved["status"] == "resolved"
-    assert resolved["normalized_metadata"] | {
-        "Mode": "select",
-        "Multiple": False,
-        "MaxNumber": 1,
-        "ShowUpload": False,
-    } == resolved["normalized_metadata"]
+    assert (
+        resolved["normalized_metadata"]
+        | {
+            "Mode": "select",
+            "Multiple": False,
+            "MaxNumber": 1,
+            "ShowUpload": False,
+        }
+        == resolved["normalized_metadata"]
+    )
 
     for invalid_metadata in (
         {"Mode": "upload"},

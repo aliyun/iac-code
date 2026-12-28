@@ -21,17 +21,36 @@ def clear_diagnostics():
     smoke.TEXT_DIAGNOSTICS.clear()
 
 
-@pytest.mark.parametrize(("stdout", "exit_code", "stderr", "expected"), [
-    (json.dumps({"text": "private-template", "usage": {"input_tokens": 5}}), 0, "",
-     {"json_valid": True, "text_length": 16, "input_tokens_integer": True, "error_category": "none"}),
-    (json.dumps({"text": "", "usage": {"input_tokens": 5}}), 0, "",
-     {"json_valid": True, "text_length": 0, "input_tokens_integer": True}),
-    (json.dumps({"text": "private-template", "usage": None}), 0, "",
-     {"json_valid": True, "usage_object": False, "input_tokens_integer": False}),
-    ("private-invalid-output", 0, "", {"json_valid": False, "parse_error_line": 1}),
-    (json.dumps({"error": "RateLimitError: private-secret"}), 1, "",
-     {"error_present": True, "error_category": "rate_limit"}),
-])
+@pytest.mark.parametrize(
+    ("stdout", "exit_code", "stderr", "expected"),
+    [
+        (
+            json.dumps({"text": "private-template", "usage": {"input_tokens": 5}}),
+            0,
+            "",
+            {"json_valid": True, "text_length": 16, "input_tokens_integer": True, "error_category": "none"},
+        ),
+        (
+            json.dumps({"text": "", "usage": {"input_tokens": 5}}),
+            0,
+            "",
+            {"json_valid": True, "text_length": 0, "input_tokens_integer": True},
+        ),
+        (
+            json.dumps({"text": "private-template", "usage": None}),
+            0,
+            "",
+            {"json_valid": True, "usage_object": False, "input_tokens_integer": False},
+        ),
+        ("private-invalid-output", 0, "", {"json_valid": False, "parse_error_line": 1}),
+        (
+            json.dumps({"error": "RateLimitError: private-secret"}),
+            1,
+            "",
+            {"error_present": True, "error_category": "rate_limit"},
+        ),
+    ],
+)
 def test_json_failure_diagnostics_preserve_acceptance(monkeypatch, stdout, exit_code, stderr, expected):
     monkeypatch.setattr(smoke, "run_headless", lambda _: subprocess.CompletedProcess([], exit_code, stdout, stderr))
     passed = smoke.test_json_output()
@@ -45,19 +64,43 @@ def test_json_failure_diagnostics_preserve_acceptance(monkeypatch, stdout, exit_
     assert "private" not in json.dumps(exported)
 
 
-@pytest.mark.parametrize(("events", "expected_pass", "failed_check"), [
-    ([{"type": "thinking_delta", "text": "private-thought"},
-      {"type": "text_delta", "text": "private-template"},
-      {"type": "message_end", "stop_reason": "end_turn"}], True, None),
-    ([{"type": "thinking_delta", "text": "private-thought"},
-      {"type": "tool_result", "result": "private-result"},
-      {"type": "message_end", "stop_reason": "end_turn"}], False, "contains text_delta events"),
-    ([{"type": "text_delta", "text": "private-template"},
-      {"type": "text_delta", "text": "private-template"},
-      {"type": "text_delta", "text": "private-template"}], False, "contains message_end event"),
-])
+@pytest.mark.parametrize(
+    ("events", "expected_pass", "failed_check"),
+    [
+        (
+            [
+                {"type": "thinking_delta", "text": "private-thought"},
+                {"type": "text_delta", "text": "private-template"},
+                {"type": "message_end", "stop_reason": "end_turn"},
+            ],
+            True,
+            None,
+        ),
+        (
+            [
+                {"type": "thinking_delta", "text": "private-thought"},
+                {"type": "tool_result", "result": "private-result"},
+                {"type": "message_end", "stop_reason": "end_turn"},
+            ],
+            False,
+            "contains text_delta events",
+        ),
+        (
+            [
+                {"type": "text_delta", "text": "private-template"},
+                {"type": "text_delta", "text": "private-template"},
+                {"type": "text_delta", "text": "private-template"},
+            ],
+            False,
+            "contains message_end event",
+        ),
+    ],
+)
 def test_stream_diagnostics_identify_missing_event_without_relaxing_acceptance(
-    monkeypatch, events, expected_pass, failed_check,
+    monkeypatch,
+    events,
+    expected_pass,
+    failed_check,
 ):
     output = "\n".join(json.dumps(event) for event in events)
     monkeypatch.setattr(smoke, "run_headless", lambda _: subprocess.CompletedProcess([], 0, output, ""))
@@ -72,16 +115,31 @@ def test_stream_diagnostics_identify_missing_event_without_relaxing_acceptance(
 
 
 def test_public_output_diagnostics_reject_unstructured_content():
-    public = run_e2e._public_live_summary({"diagnostics": {"headless_output": {
-        "json": {"exit_code": -9, "stderr": "private-secret", "error_category": "private-error",
-                 "text_length": "private-text", "json_valid": True,
-                 "checks": {"text is non-empty": False, "private-check": True},
-                 "event_counts": {"error": 1, "private-event": 1}},
-        "private-format": {"private-data": "private-secret"},
-    }}})
+    public = run_e2e._public_live_summary(
+        {
+            "diagnostics": {
+                "headless_output": {
+                    "json": {
+                        "exit_code": -9,
+                        "stderr": "private-secret",
+                        "error_category": "private-error",
+                        "text_length": "private-text",
+                        "json_valid": True,
+                        "checks": {"text is non-empty": False, "private-check": True},
+                        "event_counts": {"error": 1, "private-event": 1},
+                    },
+                    "private-format": {"private-data": "private-secret"},
+                }
+            }
+        }
+    )
     assert public["diagnostics"]["headless_output"] == {
-        "json": {"exit_code": -9, "json_valid": True,
-                 "checks": {"text is non-empty": False}, "event_counts": {"error": 1}},
+        "json": {
+            "exit_code": -9,
+            "json_valid": True,
+            "checks": {"text is non-empty": False},
+            "event_counts": {"error": 1},
+        },
     }
     assert "private" not in json.dumps(public)
 
@@ -110,16 +168,18 @@ async def test_smoke_permission_flow_allows_local_work_and_rejects_cloud_writes(
     mode = parse_cli_permission_mode(command[command.index("--permission-mode") + 1])
     context = ToolPermissionContext(mode=mode, cwd=str(tmp_path), allow_rules={}, deny_rules={}, ask_rules={})
     generated_file = {"file_path": str(tmp_path / "template.json"), "content": "{}"}
-    old_context = ToolPermissionContext(mode=PermissionMode.DONT_ASK, cwd=str(tmp_path),
-                                       allow_rules={}, deny_rules={}, ask_rules={})
+    old_context = ToolPermissionContext(
+        mode=PermissionMode.DONT_ASK, cwd=str(tmp_path), allow_rules={}, deny_rules={}, ask_rules={}
+    )
     assert (await check_tool_permission(WriteFileTool(), generated_file, old_context)).behavior == "deny"
     local_file = await check_tool_permission(WriteFileTool(), generated_file, context)
     assert local_file.behavior == "ask"
     local_command = {"command": "mkdir generated"}
     assert (await check_tool_permission(BashTool(), local_command, old_context)).behavior == "deny"
     assert (await check_tool_permission(BashTool(), local_command, context)).behavior == "allow"
-    cloud = await check_tool_permission(AliyunApi(), {"product": "ros", "action": "CreateStack",
-                                                    "params": {"StackName": "test"}}, context)
+    cloud = await check_tool_permission(
+        AliyunApi(), {"product": "ros", "action": "CreateStack", "params": {"StackName": "test"}}, context
+    )
     assert cloud.behavior == "ask" and cloud.audit.is_read_only is False
     answers = {}
 
@@ -130,14 +190,21 @@ async def test_smoke_permission_flow_allows_local_work_and_rejects_cloud_writes(
         ):
             future = asyncio.get_running_loop().create_future()
             yield PermissionRequestEvent(
-                tool_name=name, tool_input=tool_input, tool_use_id="offline-" + name, response_future=future,
+                tool_name=name,
+                tool_input=tool_input,
+                tool_use_id="offline-" + name,
+                response_future=future,
                 audit_context={"session_id": "offline-e2e", "metadata": decision.audit},
             )
             answers[name] = future.result()
         yield MessageEndEvent(stop_reason="end_turn", usage=Usage())
 
-    runner = HeadlessRunner(model="offline-model", output_format=OutputFormat.JSON,
-                            output_stream=io.StringIO(), cli_permission_mode=mode.value)
+    runner = HeadlessRunner(
+        model="offline-model",
+        output_format=OutputFormat.JSON,
+        output_stream=io.StringIO(),
+        cli_permission_mode=mode.value,
+    )
     monkeypatch.setattr(runner, "_create_agent_loop", lambda: SimpleNamespace(run_streaming=events))
     monkeypatch.setattr("iac_code.cli.headless.start_background_housekeeping", lambda: None)
     monkeypatch.setattr("iac_code.cli.headless.emit_auto_permission_audit", lambda *args, **kwargs: True)
@@ -148,9 +215,13 @@ async def test_smoke_permission_flow_allows_local_work_and_rejects_cloud_writes(
 
 
 def test_tool_denials_are_counted_without_exporting_result_content():
-    payload = {"text": "", "usage": {"input_tokens": 1}, "tool_uses": [
-        {"is_error": True, "result": "Permission denied: private-path"},
-    ]}
+    payload = {
+        "text": "",
+        "usage": {"input_tokens": 1},
+        "tool_uses": [
+            {"is_error": True, "result": "Permission denied: private-path"},
+        ],
+    }
     smoke._record_output_diagnostics("json", subprocess.CompletedProcess([], 2, json.dumps(payload), ""))
     detail = smoke.OUTPUT_DIAGNOSTICS["json"]
     assert detail["tool_error_count"] == detail["permission_denial_count"] == 1
@@ -206,16 +277,22 @@ async def test_generation_skill_file_step_reproduces_old_smoke_failure(monkeypat
             else:
                 call_id = "write-" + str(self.calls)
                 yield ToolUseStartEvent(tool_use_id=call_id, name="write_file")
-                yield ToolUseEndEvent(tool_use_id=call_id, name="write_file",
-                                      input={"path": str(target), "content": template})
+                yield ToolUseEndEvent(
+                    tool_use_id=call_id, name="write_file", input={"path": str(target), "content": template}
+                )
                 yield MessageEndEvent(stop_reason="tool_use", usage=Usage(input_tokens=1))
 
     provider = GenerationProvider()
     registry = ToolRegistry()
     registry.register(WriteFileTool())
-    loop = AgentLoop(provider_manager=provider, system_prompt="Save the generated template before returning it.",
-                     tool_registry=registry, cwd=str(tmp_path), max_turns=20,
-                     permission_context=ToolPermissionContext(mode=PermissionMode(mode), cwd=str(tmp_path)))
+    loop = AgentLoop(
+        provider_manager=provider,
+        system_prompt="Save the generated template before returning it.",
+        tool_registry=registry,
+        cwd=str(tmp_path),
+        max_turns=20,
+        permission_context=ToolPermissionContext(mode=PermissionMode(mode), cwd=str(tmp_path)),
+    )
     output = io.StringIO()
     runner = HeadlessRunner(model="offline-model", output_format=OutputFormat(output_format), output_stream=output)
     monkeypatch.setattr(runner, "_create_agent_loop", lambda: loop)

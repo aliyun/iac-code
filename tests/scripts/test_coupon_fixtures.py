@@ -6,16 +6,19 @@ from scripts.ci.coupon_fixtures import coupon, response
 from scripts.ci.run_coupon_budget_mock_a2a import amount_matches, cash_cell, evaluate_answer, has_assistant_reference
 
 
-@pytest.mark.parametrize(("text", "expected"), [
-    ("[AI Assistant](https://ros.console.aliyun.com/cn-beijing/chat)", True),
-    ("https://ROS.CONSOLE.ALIYUN.COM/cn-hangzhou/chat", True),
-    ("https://example.com/ros.console.aliyun.com/cn-beijing/chat", False),
-    ("https://ros.console.aliyun.com.example.com/cn-beijing/chat", False),
-    ("https://ros.console.aliyun.com@example.com/cn-beijing/chat", False),
-    ("https://example.com/?next=https%3A%2F%2Fros.console.aliyun.com%2Fchat", False),
-    ("https://[invalid/path", False),
-    ("No link", False),
-])
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("[AI Assistant](https://ros.console.aliyun.com/cn-beijing/chat)", True),
+        ("https://ROS.CONSOLE.ALIYUN.COM/cn-hangzhou/chat", True),
+        ("https://example.com/ros.console.aliyun.com/cn-beijing/chat", False),
+        ("https://ros.console.aliyun.com.example.com/cn-beijing/chat", False),
+        ("https://ros.console.aliyun.com@example.com/cn-beijing/chat", False),
+        ("https://example.com/?next=https%3A%2F%2Fros.console.aliyun.com%2Fchat", False),
+        ("https://[invalid/path", False),
+        ("No link", False),
+    ],
+)
 def test_assistant_reference_uses_the_exact_url_host(text, expected):
     assert has_assistant_reference(text) is expected
 
@@ -65,16 +68,19 @@ def test_a_known_zero_deduction_is_distinct_from_uncertain_coupon_eligibility():
     assert not all(evaluate_answer("expired", uncertain).values())
 
 
-@pytest.mark.parametrize(("cell", "expected", "matches"), [
-    ("¥0.00（仅计算费用，实际结算为准）", 0, True),
-    ("180 元", 180, True),
-    ("0 元（待确认项：无，判定明确）", 0, True),
-    ("0 元（待确认项：无，判定明确）", None, False),
-    ("0 元（待确认金额）", 0, False),
-    ("待确认（如果可用则 0 元）", 0, False),
-    ("待确认（如果可用则 0 元）", None, True),
-    ("¥0.00", None, False),
-    ("", None, False),
-])
+@pytest.mark.parametrize(
+    ("cell", "expected", "matches"),
+    [
+        ("¥0.00（仅计算费用，实际结算为准）", 0, True),
+        ("180 元", 180, True),
+        ("0 元（待确认项：无，判定明确）", 0, True),
+        ("0 元（待确认项：无，判定明确）", None, False),
+        ("0 元（待确认金额）", 0, False),
+        ("待确认（如果可用则 0 元）", 0, False),
+        ("待确认（如果可用则 0 元）", None, True),
+        ("¥0.00", None, False),
+        ("", None, False),
+    ],
+)
 def test_cash_acceptance_preserves_unknowns(cell, expected, matches):
     assert amount_matches(cell, expected) is matches

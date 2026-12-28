@@ -601,7 +601,8 @@ def resource_locator_text(value: Any, spec: ResourceSpec | None, field: str) -> 
     if (
         spec is not None
         and (
-            spec.resource_type in {"ALIYUN::SAE::Namespace", "alicloud_sae_namespace"} and field == "NamespaceName"
+            spec.resource_type in {"ALIYUN::SAE::Namespace", "alicloud_sae_namespace"}
+            and field == "NamespaceName"
             or spec.resource_type in {"ALIYUN::CMS::ContactGroup", "alicloud_cms_alarm_contact_group"}
             and field in {"Name", "PhysicalResourceId"}
         )

@@ -40,7 +40,9 @@ async def test_oss_bucket_serializer_reaches_the_selector_through_the_runtime(mo
 
     async def execute(_self, tool_input, _context):
         assert (tool_input["product"], tool_input["action"], tool_input["version"]) == (
-            "oss", "ListBuckets", "2019-05-17"
+            "oss",
+            "ListBuckets",
+            "2019-05-17",
         )
         return ToolResult.success(content)
 

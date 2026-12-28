@@ -130,7 +130,8 @@ class TestAnthropicModelCapacity:
     ):
         transport = AnthropicSDKTransport()
         async with anthropic.AsyncAnthropic(
-            api_key="fake", auth_token="fake",
+            api_key="fake",
+            auth_token="fake",
             base_url="https://custom.example/api",
             http_client=httpx.AsyncClient(transport=httpx.MockTransport(transport)),
         ) as client:
@@ -149,7 +150,8 @@ class TestAnthropicModelCapacity:
     async def test_model_metadata_and_messages_forward_request_headers(self, operation):
         transport = AnthropicSDKTransport()
         async with anthropic.AsyncAnthropic(
-            api_key="fake", auth_token="fake",
+            api_key="fake",
+            auth_token="fake",
             base_url="https://custom.example/api",
             http_client=httpx.AsyncClient(transport=httpx.MockTransport(transport)),
         ) as client:
@@ -662,7 +664,6 @@ class TestAnthropicBuildThinkingKwargs:
             effort="high",
             thinking_enabled=False,
         )._build_thinking_kwargs() == {"output_config": {"effort": "high"}}
-
 
 
 @pytest.mark.asyncio

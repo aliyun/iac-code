@@ -30,26 +30,54 @@ async def test_cms_spaced_ros_locator_can_save_missing_site_context(tmp_path):
     name = "ack_Default Contact Group"
     row = {"ResourceType": "ALIYUN::CMS::ContactGroup", "PhysicalResourceId": name}
     fact = stack_resource_reference(
-        row, stack_id="offline-stack", region_id="cn-hangzhou", tool_use_id="offline-tool",
-        source_path="/Resources/0", account_scope="fake-account",
+        row,
+        stack_id="offline-stack",
+        region_id="cn-hangzhou",
+        tool_use_id="offline-tool",
+        source_path="/Resources/0",
+        account_scope="fake-account",
     )
-    history = {"messages": [], "tools": {"offline-tool": {
-        "toolName": "aliyun_api", "toolUseId": "offline-tool",
-        "input": {"product": "ros", "action": "ListStackResources", "params": {"StackId": "offline-stack"}},
-        "results": [{"content": json.dumps({"Resources": [row]}), "resourceReferences": [resource_fact_to_web(fact)]}],
-    }}}
+    history = {
+        "messages": [],
+        "tools": {
+            "offline-tool": {
+                "toolName": "aliyun_api",
+                "toolUseId": "offline-tool",
+                "input": {"product": "ros", "action": "ListStackResources", "params": {"StackId": "offline-stack"}},
+                "results": [
+                    {"content": json.dumps({"Resources": [row]}), "resourceReferences": [resource_fact_to_web(fact)]}
+                ],
+            }
+        },
+    }
     controller = ResourceReferenceController(tmp_path / "references.json", lambda *_: None)
     snapshot = controller.hydrate(history)
     reference = next(item for item in snapshot["items"] if item["resourceType"] == "ALIYUN::CMS::ContactGroup")
     source = {"tool_use_id": "offline-tool", "source_path": "/tool"}
-    result = await controller.resolve_choice(history, {
-        "expectedRevision": snapshot["revision"], "source": resource_fact_to_web(source),
-        "sourceDigest": read_visible_source(history, source).digest,
-        "group": ["id", name, "PhysicalResourceId", "ALIYUN::CMS::ContactGroup", None, None, None, [],
-                  {"kind": "field", "field": "PhysicalResourceId", "typed": True}, None],
-        "identifier": name, "identifierKind": "id", "referenceId": reference["referenceId"],
-        "context": {"accountScope": "fake-account", "consolePartition": "aliyun", "attributes": {}},
-    })
+    result = await controller.resolve_choice(
+        history,
+        {
+            "expectedRevision": snapshot["revision"],
+            "source": resource_fact_to_web(source),
+            "sourceDigest": read_visible_source(history, source).digest,
+            "group": [
+                "id",
+                name,
+                "PhysicalResourceId",
+                "ALIYUN::CMS::ContactGroup",
+                None,
+                None,
+                None,
+                [],
+                {"kind": "field", "field": "PhysicalResourceId", "typed": True},
+                None,
+            ],
+            "identifier": name,
+            "identifierKind": "id",
+            "referenceId": reference["referenceId"],
+            "context": {"accountScope": "fake-account", "consolePartition": "aliyun", "attributes": {}},
+        },
+    )
     assert result["status"] == "saved"
     assert result["snapshot"]["bindings"][0]["context"]["consolePartition"] == "aliyun"
     await controller.close()

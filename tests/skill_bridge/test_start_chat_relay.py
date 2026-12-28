@@ -1416,8 +1416,10 @@ def test_sub_pipeline_permissions_round_trip_through_real_aliyun_cli_and_a2a(
                                 ],
                             },
                             audit_context={
-                                "session_id": candidate_id, "transcript_id": candidate_id,
-                                "root_session_id": session_id, "cwd": cwd,
+                                "session_id": candidate_id,
+                                "transcript_id": candidate_id,
+                                "root_session_id": session_id,
+                                "cwd": cwd,
                             },
                         ),
                     )
@@ -1432,10 +1434,18 @@ def test_sub_pipeline_permissions_round_trip_through_real_aliyun_cli_and_a2a(
             for index, approved in enumerate(decisions):
                 candidate_id, tool_id = "candidate-{}".format(index), "tool-sideband-{}".format(index)
                 transcripts.append(
-                    cwd, candidate_id,
-                    Message(role="user", content=[ToolResultBlock(
-                        tool_use_id=tool_id, content="allowed" if approved else "denied", is_error=not approved,
-                    )]),
+                    cwd,
+                    candidate_id,
+                    Message(
+                        role="user",
+                        content=[
+                            ToolResultBlock(
+                                tool_use_id=tool_id,
+                                content="allowed" if approved else "denied",
+                                is_error=not approved,
+                            )
+                        ],
+                    ),
                 )
                 completed.append(SubPipelineStreamEvent(candidate_id, index, MessageStartEvent("after-" + tool_id)))
             yield SidebandSetup(completed)
@@ -1577,7 +1587,10 @@ def test_sub_pipeline_permissions_round_trip_through_real_aliyun_cli_and_a2a(
             mode="pipeline",
         )
         first_ack = _summarize_sse(
-            stdout, stderr, session_id=session.session_id, mode="pipeline",
+            stdout,
+            stderr,
+            session_id=session.session_id,
+            mode="pipeline",
             permission_response=dict(first_permission, decision="allow_once"),
         )
         assert first_ack["state"] == "permission-responded"
@@ -1610,7 +1623,10 @@ def test_sub_pipeline_permissions_round_trip_through_real_aliyun_cli_and_a2a(
             mode="pipeline",
         )
         second_ack = _summarize_sse(
-            stdout, stderr, session_id=session.session_id, mode="pipeline",
+            stdout,
+            stderr,
+            session_id=session.session_id,
+            mode="pipeline",
             permission_response=dict(second_permission, decision="deny"),
         )
         assert second_ack["state"] == "permission-responded"

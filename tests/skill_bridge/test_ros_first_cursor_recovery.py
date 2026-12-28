@@ -11,25 +11,38 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location(
-    "ros_first_cursor_bridge", ROOT / "skills/alicloud-ros-agent/scripts/ros_agent.py",
+    "ros_first_cursor_bridge",
+    ROOT / "skills/alicloud-ros-agent/scripts/ros_agent.py",
 )
 assert spec is not None and spec.loader is not None
 bridge = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bridge)
 
 SSE_LOST = "Aliyun CLI call failed: failed to call tool: SSE connection lost"
-MCP_POLL_TIMEOUT = "MCP Returned Error Result " + json.dumps({
-    "summary": "Failed to call tool", "popRequestId": "fake-request-id",
-    "detail": "Async task polling timeout after 600 seconds",
-})
+MCP_POLL_TIMEOUT = "MCP Returned Error Result " + json.dumps(
+    {
+        "summary": "Failed to call tool",
+        "popRequestId": "fake-request-id",
+        "detail": "Async task polling timeout after 600 seconds",
+    }
+)
 
 
 def args(**overrides):
     values = dict(
-        transport="aliyun_cli", aliyun_cli_execution_mode="remote", aliyun_path="aliyun",
-        endpoint="ros.aliyuncs.com", connect_timeout=10, read_timeout=1800,
-        profile=None, region_id="cn-hangzhou", no_thinking=False, mode="normal",
-        session_id=None, client_reference_id="reference-1", debug=False,
+        transport="aliyun_cli",
+        aliyun_cli_execution_mode="remote",
+        aliyun_path="aliyun",
+        endpoint="ros.aliyuncs.com",
+        connect_timeout=10,
+        read_timeout=1800,
+        profile=None,
+        region_id="cn-hangzhou",
+        no_thinking=False,
+        mode="normal",
+        session_id=None,
+        client_reference_id="reference-1",
+        debug=False,
     )
     values.update(overrides)
     return argparse.Namespace(**values)
@@ -59,10 +72,21 @@ def event(sequence, terminal=False):
     status = {"state": "TASK_STATE_COMPLETED" if terminal else "TASK_STATE_WORKING"}
     if terminal:
         status["message"] = {"role": "ROLE_AGENT", "parts": [{"text": "final answer"}]}
-    return json.dumps({"id": "v1.recovered." + str(sequence), "data": {"result": {"statusUpdate": {
-        "contextId": "session-1", "taskId": "task-1", "status": status,
-        "metadata": {"iac_code": {"assistantFinal": {"complete": terminal}}},
-    }}}})
+    return json.dumps(
+        {
+            "id": "v1.recovered." + str(sequence),
+            "data": {
+                "result": {
+                    "statusUpdate": {
+                        "contextId": "session-1",
+                        "taskId": "task-1",
+                        "status": status,
+                        "metadata": {"iac_code": {"assistantFinal": {"complete": terminal}}},
+                    }
+                }
+            },
+        }
+    )
 
 
 @pytest.fixture
@@ -91,7 +115,11 @@ def test_first_event_loss_recovers_without_resending_query(executor, tmp_path, f
     applied = []
     configured = args(session_id="session-1" if known_session else None)
     result = bridge._consume_start_chat(
-        configured, tmp_path, "original answer", None, [],
+        configured,
+        tmp_path,
+        "original answer",
+        None,
+        [],
         on_payload=lambda event_id, *_: applied.append(event_id) or True,
     )
     assert result["state"] == "turn-completed"
@@ -105,17 +133,20 @@ def test_first_event_loss_recovers_without_resending_query(executor, tmp_path, f
     else:
         assert json.loads(commands[0][commands[0].index("--body") + 1]) == {"ClientReferenceId": "reference-1"}
     assert json.loads(commands[2][commands[2].index("--body") + 1]) == {
-        "StreamOptions.Action": "Reconnect", "StreamOptions.Cursor": "v1.recovered.0",
+        "StreamOptions.Action": "Reconnect",
+        "StreamOptions.Cursor": "v1.recovered.0",
     }
     assert commands[2][commands[2].index("--session-id") + 1] == "session-1"
 
 
 def test_reference_lookup_finishes_pagination_and_preserves_next_token(executor, tmp_path):
     commands, outputs = executor
-    outputs.extend([
-        (page(session(), NextToken="opaque / token=="), 0, ""),
-        (page({"SessionId": "other", "ClientReferenceId": "other"}), 0, ""),
-    ])
+    outputs.extend(
+        [
+            (page(session(), NextToken="opaque / token=="), 0, ""),
+            (page({"SessionId": "other", "ClientReferenceId": "other"}), 0, ""),
+        ]
+    )
     assert bridge._lookup_first_cursor(args(), tmp_path, None, "primary", None) == ("session-1", "v1.recovered.0")
     assert len(commands) == 2
     parameters = json.loads(commands[1][commands[1].index("--body") + 1])
@@ -135,7 +166,8 @@ def test_known_session_uses_latest_cursor_without_round_matching(executor, tmp_p
     item.update(ClientReferenceId="different-reference", FirstCursor="v1.previous.0")
     outputs.append((page(item, NextToken="more-sessions"), 0, ""))
     assert bridge._lookup_first_cursor(args(mode=mode), tmp_path, "session-1", "primary", None) == (
-        "session-1", "v1.previous.0",
+        "session-1",
+        "v1.previous.0",
     )
     assert len(commands) == 1
     assert commands[0][commands[0].index("--biz-mode") + 1] == (
@@ -161,10 +193,13 @@ def test_oversized_session_list_is_not_used(executor, monkeypatch, tmp_path):
 
 def test_expired_first_cursor_does_not_create_another_session(executor, tmp_path):
     commands, outputs = executor
-    outputs.extend([
-        ("", 1, SSE_LOST), (page(session()), 0, ""),
-        ('{"Code":"StreamExpired","Message":"expired","statusCode":410}', 1, ""),
-    ])
+    outputs.extend(
+        [
+            ("", 1, SSE_LOST),
+            (page(session()), 0, ""),
+            ('{"Code":"StreamExpired","Message":"expired","statusCode":410}', 1, ""),
+        ]
+    )
     result = bridge._consume_start_chat(args(), tmp_path, "hello", None, [])
     assert result["state"] == "failed"
     assert sum("--query" in command for command in commands) == 1
@@ -200,7 +235,8 @@ def test_first_cursor_can_appear_on_a_later_scan(executor, tmp_path, missing):
     pending["FirstCursor"] = missing
     outputs.extend([(page(pending), 0, ""), (page(session()), 0, "")])
     assert bridge._lookup_first_cursor(args(), tmp_path, "session-1", "primary", None) == (
-        "session-1", "v1.recovered.0",
+        "session-1",
+        "v1.recovered.0",
     )
     assert len(commands) == 2
 
@@ -224,7 +260,11 @@ def test_recovered_session_is_published_even_when_first_cursor_is_not_ready(exec
     identities = []
     with pytest.raises(bridge.BridgeError) as failure:
         bridge._consume_start_chat(
-            args(), tmp_path, "hello", None, [],
+            args(),
+            tmp_path,
+            "hello",
+            None,
+            [],
             on_payload=lambda event_id, payload, *_: identities.append((event_id, payload)) or True,
         )
     assert failure.value.code == "missing_recovery_anchor"
@@ -254,10 +294,14 @@ def test_first_cursor_empty_replay_is_bounded(executor, tmp_path):
 
 def test_replay_uses_committed_event_cursor_and_deduplicates(executor, tmp_path):
     commands, outputs = executor
-    outputs.extend([
-        ("", 1, SSE_LOST), (page(session()), 0, ""),
-        (event(1), 1, SSE_LOST), (event(1) + "\n" + event(2, True), 0, ""),
-    ])
+    outputs.extend(
+        [
+            ("", 1, SSE_LOST),
+            (page(session()), 0, ""),
+            (event(1), 1, SSE_LOST),
+            (event(1) + "\n" + event(2, True), 0, ""),
+        ]
+    )
     result = bridge._consume_start_chat(args(), tmp_path, "hello", None, [])
     assert result["eventCount"] == 2
     assert result["state"] == "turn-completed"
@@ -324,7 +368,10 @@ def test_agenthub_lookup_allows_independent_telemetry_ids_but_not_other_argument
     modified[modified.index("--biz-mode") + 1] = "IaCCodePipeline"
     assert not bridge._valid_foreground_command(modified, job)
     for value in (
-        "arbitrary-header", template, command[index] + "\nInjected: value", command[index][:-1],
+        "arbitrary-header",
+        template,
+        command[index] + "\nInjected: value",
+        command[index][:-1],
         command[index].replace("b" * 32, "b" * 31),
         command[index].split(" skill-version/")[0],
         command[index].replace(" skill-version/" + bridge.SKILL_VERSION, " skill-version/99.0.0"),
@@ -345,8 +392,16 @@ def test_remote_spool_works_when_mounted_filesystem_rejects_append(monkeypatch, 
     monkeypatch.setenv(bridge.STATE_DIR_ENV, str(tmp_path / "state"))
     job_id = "a" * 32
     _root, job_path, spool = bridge._job_paths(job_id)
-    job = dict(activeRequestSeq=1, transport="aliyun_cli", aliyunCLIExecutionMode="remote", mode="normal",
-               state="working", workspace=str(tmp_path), preferredLanguage="en", turn=1)
+    job = dict(
+        activeRequestSeq=1,
+        transport="aliyun_cli",
+        aliyunCLIExecutionMode="remote",
+        mode="normal",
+        state="working",
+        workspace=str(tmp_path),
+        preferredLanguage="en",
+        turn=1,
+    )
     bridge._atomic_json(job_path, job)
     original = b'{"type":"status","requestSeq":1}\n'
     bridge._atomic_bytes(spool, original)
@@ -359,14 +414,22 @@ def test_remote_spool_works_when_mounted_filesystem_rejects_append(monkeypatch, 
 
     monkeypatch.setattr(Path, "open", reject_append)
     if operation == "finish":
-        assert bridge._finish_job(job_id, 1, {"ok": True, "state": "turn-completed", "finalText": "done",
-                                            "finalTextComplete": True}, 123)
+        assert bridge._finish_job(
+            job_id, 1, {"ok": True, "state": "turn-completed", "finalText": "done", "finalTextComplete": True}, 123
+        )
         assert bridge._load_state_json(job_path)["state"] == "turn-completed"
     elif operation == "projection":
-        assert bridge._append_projection(job_id, {
-            "type": "assistant-final", "requestSeq": 1, "sessionId": "session-1",
-            "finalText": "done", "finalTextComplete": True,
-        }, "v1.test.1")
+        assert bridge._append_projection(
+            job_id,
+            {
+                "type": "assistant-final",
+                "requestSeq": 1,
+                "sessionId": "session-1",
+                "finalText": "done",
+                "finalTextComplete": True,
+            },
+            "v1.test.1",
+        )
         assert bridge._load_state_json(job_path)["streamCursor"] == "v1.test.1"
     else:
         result = bridge._follow_timeout_result(job_id, 0)
@@ -392,9 +455,16 @@ def test_remote_spool_replace_failure_preserves_previous_spool_and_checkpoint(mo
 
     monkeypatch.setattr(bridge.os, "replace", fail_spool_replace)
     with pytest.raises(OSError):
-        bridge._append_projection(job_id, {
-            "type": "assistant-final", "requestSeq": 1, "sessionId": "session-1", "finalText": "done",
-        }, "v1.test.1")
+        bridge._append_projection(
+            job_id,
+            {
+                "type": "assistant-final",
+                "requestSeq": 1,
+                "sessionId": "session-1",
+                "finalText": "done",
+            },
+            "v1.test.1",
+        )
     assert spool.read_bytes() == original
     assert bridge._load_state_json(job_path) == job
     assert not list(root.glob("*.tmp"))

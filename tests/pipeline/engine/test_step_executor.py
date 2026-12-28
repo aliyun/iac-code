@@ -75,10 +75,19 @@ async def test_fresh_recovery_keeps_clarification_results_paired_when_reusing_wi
                 yield TextDeltaEvent(text="Please complete the step.")
                 yield MessageEndEvent(stop_reason="end_turn", usage=Usage())
                 return
-            name, arguments = ("ask_user_question", {
-                "question": "Which model?", "options": [{"id": "b70", "label": "B70"}],
-            }) if number == 1 else (
-                "complete_step", {"conclusion": {"result": "ok"}} if number == 8 else {},
+            name, arguments = (
+                (
+                    "ask_user_question",
+                    {
+                        "question": "Which model?",
+                        "options": [{"id": "b70", "label": "B70"}],
+                    },
+                )
+                if number == 1
+                else (
+                    "complete_step",
+                    {"conclusion": {"result": "ok"}} if number == 8 else {},
+                )
             )
             yield ToolUseStartEvent(tool_use_id=f"call-{number}", name=name)
             yield ToolUseEndEvent(tool_use_id=f"call-{number}", name=name, input=arguments)
@@ -86,17 +95,30 @@ async def test_fresh_recovery_keeps_clarification_results_paired_when_reusing_wi
 
     provider = Provider()
     step = StepSpec(
-        step_id="probe", conclusion_field="answer", forward=None, prompt_file="",
-        inject_tools=["ask_user_question"], config={"wiki_search_on_enter": True},
+        step_id="probe",
+        conclusion_field="answer",
+        forward=None,
+        prompt_file="",
+        inject_tools=["ask_user_question"],
+        config={"wiki_search_on_enter": True},
         conclusion_schema={"type": "object", "required": ["result"], "properties": {"result": {"type": "string"}}},
     )
     pipeline = LoadedPipeline(
-        name="probe", steps=[step], context_dependencies={"answer": []}, max_rollbacks=1, skills={},
+        name="probe",
+        steps=[step],
+        context_dependencies={"answer": []},
+        max_rollbacks=1,
+        skills={},
     )
     executor = StepExecutor(
-        provider, ToolRegistry(), pipeline, tmp_path, cwd=str(tmp_path),
+        provider,
+        ToolRegistry(),
+        pipeline,
+        tmp_path,
+        cwd=str(tmp_path),
         permission_context_getter=lambda: ToolPermissionContext(
-            cwd=str(tmp_path), mode=PermissionMode.BYPASS_PERMISSIONS,
+            cwd=str(tmp_path),
+            mode=PermissionMode.BYPASS_PERMISSIONS,
         ),
     )
     results = []
@@ -1016,8 +1038,9 @@ class TestStepExecutor:
         events = [MessageEndEvent(stop_reason=reason, usage=Usage())]
         executor = _make_executor(tmp_path)
         with patch("iac_code.agent.agent_loop.AgentLoop", _make_fake_agent_loop_class(events)):
-            collected = [event async for event in executor.execute(
-                _make_step(), PipelineContext(SIMPLE_DEPS), "test_session")]
+            collected = [
+                event async for event in executor.execute(_make_step(), PipelineContext(SIMPLE_DEPS), "test_session")
+            ]
         results = [event for event in collected if isinstance(event, StepResult)]
         assert len(results) == 1
         assert results[0].status == StepStatus.FAILED
@@ -1033,8 +1056,9 @@ class TestStepExecutor:
         ]
         executor = _make_executor(tmp_path)
         with patch("iac_code.agent.agent_loop.AgentLoop", _make_fake_agent_loop_class(events)):
-            collected = [event async for event in executor.execute(
-                _make_step(), PipelineContext(SIMPLE_DEPS), "test_session")]
+            collected = [
+                event async for event in executor.execute(_make_step(), PipelineContext(SIMPLE_DEPS), "test_session")
+            ]
         results = [event for event in collected if isinstance(event, StepResult)]
         assert results[0].status == StepStatus.COMPLETED
         assert results[0].conclusion == {"business": "website"}
@@ -3684,9 +3708,16 @@ def test_consultation_recovery_does_not_restore_an_earlier_turn(tmp_path, latest
     step.config["allow_empty_conclusion_on_resume"] = True
     messages = [
         Message(role="user", content="Plan"),
-        Message(role="assistant", content=[ToolUseBlock(
-            id="old", name="complete_step", input={"conclusion": {"result": "old"}},
-        )]),
+        Message(
+            role="assistant",
+            content=[
+                ToolUseBlock(
+                    id="old",
+                    name="complete_step",
+                    input={"conclusion": {"result": "old"}},
+                )
+            ],
+        ),
         Message(role="user", content=[ToolResultBlock(tool_use_id="old", content="ok", is_error=False)]),
         Message(role="user", content=latest_content),
         Message(role="assistant", content="I will explain the plan."),
@@ -3940,15 +3971,19 @@ async def test_resumed_step_rebuilds_ask_user_question_guard_state(monkeypatch, 
     assert captured_guard_state["tool_results"]["ask_user_question"]["free_text"] == "budget 500"
 
 
-@pytest.mark.parametrize('resuming', [False, True])
+@pytest.mark.parametrize("resuming", [False, True])
 def test_candidate_resume_guard_is_native_execution_state_independent_of_conclusion(tmp_path, resuming):
     executor = _make_executor(tmp_path)
     context = PipelineContext(SIMPLE_DEPS)
     # A stale prior value must not by itself turn an initial presentation into a resume.
-    context.set_conclusion('intent', {'options': [], 'user_input': 'old choice'})
-    context.mark_stale('intent')
+    context.set_conclusion("intent", {"options": [], "user_input": "old choice"})
+    context.mark_stale("intent")
     agent_context = executor.build_agent_loop_context(
-        _make_step(), context, 'test_session', resume_candidate_selection=resuming,
-        completion_guard_state_seed={'successful_tools': {'read_file'}})
-    assert agent_context.completion_guard_state['resuming_candidate_selection'] is resuming
-    assert 'read_file' in agent_context.completion_guard_state['successful_tools']
+        _make_step(),
+        context,
+        "test_session",
+        resume_candidate_selection=resuming,
+        completion_guard_state_seed={"successful_tools": {"read_file"}},
+    )
+    assert agent_context.completion_guard_state["resuming_candidate_selection"] is resuming
+    assert "read_file" in agent_context.completion_guard_state["successful_tools"]

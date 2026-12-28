@@ -58,9 +58,9 @@ def test_overflow_keeps_first_24_legacy_keywords_on_equal_scores():
 async def test_literal_search_boundaries_and_no_body_in_hits(tmp_path):
     root = tmp_path / "knowledge"
     root.mkdir()
-    (root / "gpu.md").write_text('# GPU facts\n\n中文B70显卡\nSECRET BODY\n', encoding="utf-8")
-    (root / "other.md").write_text('# Other\n\nB700, not that model\n', encoding="utf-8")
-    (root / "api.md").write_text('# Parameters\n\nSystemDisk.Size\n', encoding="utf-8")
+    (root / "gpu.md").write_text("# GPU facts\n\n中文B70显卡\nSECRET BODY\n", encoding="utf-8")
+    (root / "other.md").write_text("# Other\n\nB700, not that model\n", encoding="utf-8")
+    (root / "api.md").write_text("# Parameters\n\nSystemDisk.Size\n", encoding="utf-8")
     context = ToolContext(cwd=str(tmp_path))
     hits = await search(root, ["B70"], context, None)
     assert [hit["path"] for hit in hits] == ["gpu.md"]
@@ -93,7 +93,14 @@ class Extractor:
         return self
 
     async def complete(
-        self, messages, system, tools=None, cache_policy="default", telemetry_messages=None, *, lease=None,
+        self,
+        messages,
+        system,
+        tools=None,
+        cache_policy="default",
+        telemetry_messages=None,
+        *,
+        lease=None,
     ):
         self.calls += 1
         return SimpleNamespace(text=self.text, usage=Usage(input_tokens=3), usage_attribution=None)
@@ -187,8 +194,13 @@ async def test_chinese_keyword_extraction_uses_current_provider_complete_signatu
     service = WikiAutoSearch(extractor, root=root)
     work = service.start(
         Message(role="user", content="经济型实例适合什么场景？"),
-        scope_id="current-provider-signature", serial=True, context=ToolContext(cwd=str(tmp_path)),
-        permission=None, recent=[], persist=lambda _: None, record_usage=lambda *args: None,
+        scope_id="current-provider-signature",
+        serial=True,
+        context=ToolContext(cwd=str(tmp_path)),
+        permission=None,
+        recent=[],
+        persist=lambda _: None,
+        record_usage=lambda *args: None,
     )
     await work.task
     assert extractor.calls == 1
@@ -375,7 +387,11 @@ async def test_restoration_discards_unfinished_work_without_rewriting_history(tm
     service = WikiAutoSearch(extractor, root=tmp_path)
     message = Message(role="user", content="Explain B70", metadata={"messageId": "old-input"})
     kwargs = dict(
-        scope_id="normal", serial=True, context=ToolContext(cwd=str(tmp_path)), permission=None, recent=[],
+        scope_id="normal",
+        serial=True,
+        context=ToolContext(cwd=str(tmp_path)),
+        permission=None,
+        recent=[],
         persist=lambda value: pytest.fail("restoration must not persist Wiki metadata"),
         record_usage=lambda *args: None,
     )
@@ -412,8 +428,12 @@ def test_cached_sources_still_obey_current_permissions_and_reject_corruption(tmp
         "status": "ready",
         "keywords": ["B70"],
         "hits": [
-            {"path": "gpu.md", "title": "GPU facts", "matched_terms": ["B70"],
-             "lines": [{"number": 4, "score": 0.9, "text": "B70 facts"}]},
+            {
+                "path": "gpu.md",
+                "title": "GPU facts",
+                "matched_terms": ["B70"],
+                "lines": [{"number": 4, "score": 0.9, "text": "B70 facts"}],
+            },
             {"path": "../outside.md", "title": "Outside", "matched_terms": ["B70"]},
         ],
     }
@@ -431,8 +451,13 @@ def test_cached_sources_still_obey_current_permissions_and_reject_corruption(tmp
         **snapshot,
         "hits": [
             {"path": "invalid\x00.md", "title": "Invalid", "matched_terms": ["B70"]},
-            {"path": "gpu.md", "title": "GPU facts", "matched_terms": ["B70"], "hit_lines": "NOT NAVIGATION",
-             "lines": [{"number": 4, "score": 0.9, "text": "B70 facts"}]},
+            {
+                "path": "gpu.md",
+                "title": "GPU facts",
+                "matched_terms": ["B70"],
+                "hit_lines": "NOT NAVIGATION",
+                "lines": [{"number": 4, "score": 0.9, "text": "B70 facts"}],
+            },
         ],
     }
     block = reference(damaged, root, counter=TokenCounter(), max_tokens=1200)
@@ -651,8 +676,12 @@ async def test_replaying_old_clarification_does_not_extract_but_new_input_does(t
     manager = LoopProvider()
     manager.release.set()
     loop = AgentLoop(
-        provider_manager=manager, system_prompt="test", tool_registry=ToolRegistry(),
-        session_id="old-clarification", cwd=str(tmp_path), pipeline_mode=True,
+        provider_manager=manager,
+        system_prompt="test",
+        tool_registry=ToolRegistry(),
+        session_id="old-clarification",
+        cwd=str(tmp_path),
+        pipeline_mode=True,
         wiki_search_context={"enabled": True, "scope_id": "step1"},
         resume_messages=[
             Message(role="user", content="Explain this model"),
@@ -663,7 +692,7 @@ async def test_replaying_old_clarification_does_not_extract_but_new_input_does(t
     historical = [copy.deepcopy(message.metadata) for message in loop.context_manager.get_messages()]
     _events = [event async for event in loop.continue_streaming()]
     assert manager.calls == 0
-    assert [message.metadata for message in loop.context_manager.get_messages()[:len(historical)]] == historical
+    assert [message.metadata for message in loop.context_manager.get_messages()[: len(historical)]] == historical
     _events = [event async for event in loop.run_streaming("Explain ECS billing")]
     await loop._wiki_work.task
     assert manager.calls == 1 and manager.main_calls == 2
@@ -672,13 +701,20 @@ async def test_replaying_old_clarification_does_not_extract_but_new_input_does(t
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("replay_seed", [False, True])
-@pytest.mark.parametrize("answer, expected", [
-    ({"free_text": "B70是一款intel显卡", "selected_label": ""}, "B70是一款intel显卡"),
-    ({"free_text": "", "selected_label": "Intel B70 显卡"}, "Intel B70 显卡"),
-    ({"free_text": "32GB 显存", "selected_label": "Intel B70 显卡"}, "Intel B70 显卡\n32GB 显存"),
-])
+@pytest.mark.parametrize(
+    "answer, expected",
+    [
+        ({"free_text": "B70是一款intel显卡", "selected_label": ""}, "B70是一款intel显卡"),
+        ({"free_text": "", "selected_label": "Intel B70 显卡"}, "Intel B70 显卡"),
+        ({"free_text": "32GB 显存", "selected_label": "Intel B70 显卡"}, "Intel B70 显卡\n32GB 显存"),
+    ],
+)
 async def test_resumed_clarification_extracts_the_latest_answer_without_duplicating_input(
-    tmp_path, monkeypatch, answer, expected, replay_seed,
+    tmp_path,
+    monkeypatch,
+    answer,
+    expected,
+    replay_seed,
 ):
     import asyncio
 
@@ -699,10 +735,17 @@ async def test_resumed_clarification_extracts_the_latest_answer_without_duplicat
     manager = RecordingProvider()
     manager.text = '{"keywords":["B70"]}'
     loop = AgentLoop(
-        provider_manager=manager, system_prompt="test", tool_registry=ToolRegistry(),
-        session_id="clarification", cwd=str(tmp_path), pipeline_mode=True,
+        provider_manager=manager,
+        system_prompt="test",
+        tool_registry=ToolRegistry(),
+        session_id="clarification",
+        cwd=str(tmp_path),
+        pipeline_mode=True,
         wiki_search_context={
-            "enabled": True, "scope_id": "step1", "seed": original, "resuming_question": True,
+            "enabled": True,
+            "scope_id": "step1",
+            "seed": original,
+            "resuming_question": True,
         },
         resume_messages=[
             Message(role="user", content=original),
@@ -774,9 +817,14 @@ async def test_live_question_result_starts_one_async_query_on_the_existing_tool_
             if self.main_calls == 0:
                 self.main_calls += 1
                 yield ToolUseStartEvent(tool_use_id="question", name="ask_user_question")
-                yield ToolUseEndEvent(tool_use_id="question", name="ask_user_question", input={
-                    "question": "Which hardware?", "options": [{"id": "gpu", "label": "Intel B70 显卡"}],
-                })
+                yield ToolUseEndEvent(
+                    tool_use_id="question",
+                    name="ask_user_question",
+                    input={
+                        "question": "Which hardware?",
+                        "options": [{"id": "gpu", "label": "Intel B70 显卡"}],
+                    },
+                )
                 yield MessageEndEvent(stop_reason="tool_use", usage=Usage())
             else:
                 async for event in super().stream(messages, system, tools=tools, max_tokens=max_tokens):
@@ -786,8 +834,12 @@ async def test_live_question_result_starts_one_async_query_on_the_existing_tool_
     registry = ToolRegistry()
     registry.register(AskUserQuestionTool())
     loop = AgentLoop(
-        provider_manager=manager, system_prompt="test", tool_registry=registry,
-        session_id="live-question", cwd=str(tmp_path), pipeline_mode=True,
+        provider_manager=manager,
+        system_prompt="test",
+        tool_registry=registry,
+        session_id="live-question",
+        cwd=str(tmp_path),
+        pipeline_mode=True,
         wiki_search_context={"enabled": True, "scope_id": "step1"},
     )
     original = "我要购买按量付费的tdx，可信计算服务器"
@@ -798,30 +850,39 @@ async def test_live_question_result_starts_one_async_query_on_the_existing_tool_
     await loop._wiki_work.task
     assert manager.inputs == [original, reply]
     assert loop._wiki_work.snapshot["dispatch_mode"] == "async"
-    owners = [m for m in loop.context_manager.get_messages()
-              if m.metadata.get(METADATA_KEY, {}).get("query_id") == loop._wiki_work.snapshot["query_id"]]
+    owners = [
+        m
+        for m in loop.context_manager.get_messages()
+        if m.metadata.get(METADATA_KEY, {}).get("query_id") == loop._wiki_work.snapshot["query_id"]
+    ]
     assert len(owners) == 1
     assert isinstance(owners[0].content[0], ToolResultBlock)
     assert json.loads(owners[0].content[0].content)["free_text"] == reply
     assert not any(m.content == reply for m in loop.context_manager.get_messages())
 
 
-@pytest.mark.parametrize("tool, result_id, is_error, payload", [
-    ("aliyun_api", "question", False, '{"free_text":"B70"}'),
-    ("ask_user_question", "different", False, '{"free_text":"B70"}'),
-    ("ask_user_question", "question", True, '{"free_text":"B70"}'),
-    ("ask_user_question", "question", False, 'not JSON'),
-    ("ask_user_question", "question", False, '["B70"]'),
-    ("ask_user_question", "question", False, '{"free_text":123,"selected_label":false}'),
-])
+@pytest.mark.parametrize(
+    "tool, result_id, is_error, payload",
+    [
+        ("aliyun_api", "question", False, '{"free_text":"B70"}'),
+        ("ask_user_question", "different", False, '{"free_text":"B70"}'),
+        ("ask_user_question", "question", True, '{"free_text":"B70"}'),
+        ("ask_user_question", "question", False, "not JSON"),
+        ("ask_user_question", "question", False, '["B70"]'),
+        ("ask_user_question", "question", False, '{"free_text":123,"selected_label":false}'),
+    ],
+)
 def test_only_successful_matching_question_answers_become_wiki_input(tool, result_id, is_error, payload):
     from iac_code.agent.message import ToolResultBlock, ToolUseBlock
     from iac_code.services.wiki_auto_search import question_answer_text
 
     history = [Message(role="assistant", content=[ToolUseBlock(id="question", name=tool)])]
-    reply = Message(role="user", content=[
-        ToolResultBlock(tool_use_id=result_id, content=payload, is_error=is_error),
-    ])
+    reply = Message(
+        role="user",
+        content=[
+            ToolResultBlock(tool_use_id=result_id, content=payload, is_error=is_error),
+        ],
+    )
     assert question_answer_text(reply, [*history, reply]) == ""
 
 
@@ -933,11 +994,15 @@ async def test_wiki_cleanup_is_scoped_to_the_session_storage(tmp_path, monkeypat
     try:
         for index, manager in enumerate(managers):
             loop = AgentLoop(
-                provider_manager=manager, system_prompt="test", tool_registry=ToolRegistry(),
-                session_id="same-session", cwd=str(tmp_path),
+                provider_manager=manager,
+                system_prompt="test",
+                tool_registry=ToolRegistry(),
+                session_id="same-session",
+                cwd=str(tmp_path),
                 session_storage=storage_class(tmp_path / ("a" if same_storage or index == 0 else "b")),
                 resume_messages=[Message(role="user", content="Earlier question")],
-                pipeline_mode=pipeline, wiki_search_context={"enabled": True, "scope_id": "shared-step"},
+                pipeline_mode=pipeline,
+                wiki_search_context={"enabled": True, "scope_id": "shared-step"},
             )
             loop._start_wiki_work(loop.context_manager.add_user_message(f"Explain API {index}"))
             loops.append(loop)

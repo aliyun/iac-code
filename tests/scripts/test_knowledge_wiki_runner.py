@@ -84,10 +84,15 @@ def test_injected_excerpts_need_matching_source_text_in_an_actual_main_request(t
 
 @pytest.mark.parametrize(
     "blocks,system,helper,boundaries,passed",
-    [(0, False, True, True, True), (1, False, True, True, False),
-     (0, True, True, True, False), (0, False, False, True, False),
-     (0, False, True, False, False), (1, False, True, False, True),
-     (2, False, True, False, False)],
+    [
+        (0, False, True, True, True),
+        (1, False, True, True, False),
+        (0, True, True, True, False),
+        (0, False, False, True, False),
+        (0, False, True, False, False),
+        (1, False, True, False, True),
+        (2, False, True, False, False),
+    ],
 )
 def test_auto_navigation_checks_respect_wiki_boundary(blocks, system, helper, boundaries, passed):
     requests = [{"kind": "main", "reference_blocks": blocks, "system_has_results": system}]
@@ -1081,13 +1086,16 @@ def test_wiki_miss_allows_general_knowledge_but_requires_actual_miss_and_answer(
 
 @pytest.mark.parametrize(
     "status,keywords,hits,old,passed",
-    [("no_matches", ["RVV"], [], False, True),
-     ("no_matches", ["RVV"], [], True, False),
-     ("no_matches", [], [], False, False),
-     ("no_matches", ["RVV"], [{"path": "unexpected.md"}], False, False),
-     ("skipped", [], [], False, False), ("failed", ["RVV"], [], False, False),
-     ("pending", ["RVV"], [], False, False),
-     ("ready", ["RVV"], [{"path": "unexpected.md"}], False, False)],
+    [
+        ("no_matches", ["RVV"], [], False, True),
+        ("no_matches", ["RVV"], [], True, False),
+        ("no_matches", [], [], False, False),
+        ("no_matches", ["RVV"], [{"path": "unexpected.md"}], False, False),
+        ("skipped", [], [], False, False),
+        ("failed", ["RVV"], [], False, False),
+        ("pending", ["RVV"], [], False, False),
+        ("ready", ["RVV"], [{"path": "unexpected.md"}], False, False),
+    ],
 )
 def test_boundary_accepts_only_new_automatic_search_miss(scripted_runner, status, keywords, hits, old, passed):
     query = {"query_id": "rvv-query", "status": status, "keywords": keywords, "hits": hits}
@@ -1100,7 +1108,9 @@ def test_boundary_accepts_only_new_automatic_search_miss(scripted_runner, status
         ],
     }
     report, _ = scripted_runner(
-        [first, {"answer": "Happy birthday!"}], scenario="boundaries", automatic=True,
+        [first, {"answer": "Happy birthday!"}],
+        scenario="boundaries",
+        automatic=True,
         prior_queries=[query] if old else [],
     )
     assert report["status"] == ("passed" if passed else "failed")

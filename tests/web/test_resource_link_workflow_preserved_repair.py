@@ -245,7 +245,8 @@ def test_real_adapter_terminal_cannot_be_supplied_from_desktop_cache(preserved):
                 },
             }
         )
-        + "\n", encoding="utf-8"
+        + "\n",
+        encoding="utf-8",
     )
     store.finish_job("glm", "glm-thread", "glm-turn", "completed")
 
@@ -274,7 +275,8 @@ def test_active_restore_attaches_same_turn_without_new_model_or_cloud(preserved,
                 },
             }
         )
-        + "\n", encoding="utf-8"
+        + "\n",
+        encoding="utf-8",
     )
     raw = {
         "method": "thread/read",
@@ -310,6 +312,7 @@ def test_active_restore_attaches_same_turn_without_new_model_or_cloud(preserved,
         Mock(side_effect=None if damage == "live_adapter" else subprocess.CalledProcessError(1, "ps", output="")),
     )
     monkeypatch.setattr(runtime, "process_identity", lambda pid: "offline restored bridge")
+
     def launch_bridge(*args, **kwargs):
         with pytest.raises(WorkflowError, match="already owned"):
             with exclusive(directory / "launch.lock"):

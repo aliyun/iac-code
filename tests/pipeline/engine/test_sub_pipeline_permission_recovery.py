@@ -77,6 +77,7 @@ steps:
 
     consumer = asyncio.create_task(consume())
     try:
+
         async def suspended_state():
             while True:
                 restored = runner.session.restore_sync(runner._pipeline_identity)
@@ -98,8 +99,7 @@ steps:
             await asyncio.wait_for(consumer, 5)
         assert finished_work.is_set()
         assert any(
-            isinstance(event, SubPipelineStreamEvent) and isinstance(event.inner, TextDeltaEvent)
-            for event in events
+            isinstance(event, SubPipelineStreamEvent) and isinstance(event.inner, TextDeltaEvent) for event in events
         )
         assert not any(
             isinstance(event, PipelineEvent)

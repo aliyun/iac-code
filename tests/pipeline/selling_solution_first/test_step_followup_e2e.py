@@ -91,7 +91,10 @@ def request_text(messages):
 @pytest.mark.parametrize("after_completion", [False, True])
 @pytest.mark.parametrize("repeat_input", [False, True])
 async def test_step1_cold_recovery_distinguishes_pending_input_from_completed_turn(
-    tmp_path, monkeypatch, after_completion, repeat_input,
+    tmp_path,
+    monkeypatch,
+    after_completion,
+    repeat_input,
 ):
     flow, model, _ = make_flow(tmp_path, monkeypatch)
     plan_calls(model)
@@ -214,7 +217,13 @@ def assert_wait(events, *, unchanged=False):
 
 
 async def consult(
-    flow, model, field, prompt="Explain the current cost, without changes", *, nested=False, repeat_status=False,
+    flow,
+    model,
+    field,
+    prompt="Explain the current cost, without changes",
+    *,
+    nested=False,
+    repeat_status=False,
 ):
     saved = copy.deepcopy(flow.context.get_conclusion(field))
     evidence = copy.deepcopy(
@@ -282,8 +291,9 @@ async def test_followup_answer_evidence_ignores_retracted_messages(tmp_path, mon
     assert [result.is_error for result in results] == ([True, False] if visible_answer == "none" else [False])
     if visible_answer == "none":
         assert "visibly before" in results[0].result
-    completed = [event for event in events
-                 if isinstance(event, PipelineEvent) and event.type == PipelineEventType.STEP_COMPLETED]
+    completed = [
+        event for event in events if isinstance(event, PipelineEvent) and event.type == PipelineEventType.STEP_COMPLETED
+    ]
     assert completed[-1].data["conclusion_unchanged"] is True
     actual = copy.deepcopy(flow.context.get_conclusion("solution_selection"))
     saved.pop("user_input", None)
@@ -450,8 +460,7 @@ async def test_step2_followup_comparison_update_and_confirmation(tmp_path, monke
     assert model.calls == count
     if control == "confirm-overrides":
         assert (
-            flow.context.get_conclusion("selected_plan")["effective_deployment_parameters"]["DBInstanceStorage"]
-            == 220
+            flow.context.get_conclusion("selected_plan")["effective_deployment_parameters"]["DBInstanceStorage"] == 220
         )
 
 

@@ -423,8 +423,10 @@ class AguiA2AAdapter:
                     # A resumed pipeline can publish its previous task status
                     # after clearing the consumed input. Keep observing until
                     # the next actual input projection or terminal state.
-                    if state == "input-required" and not pending_values and not (
-                        resume_accepted and props.iac_code.run_mode == "pipeline"
+                    if (
+                        state == "input-required"
+                        and not pending_values
+                        and not (resume_accepted and props.iac_code.run_mode == "pipeline")
                     ):
                         break
             finally:
@@ -835,12 +837,14 @@ class AguiA2AAdapter:
         """Close the send/subscribe race with one authoritative task snapshot."""
 
         assert binding.task_id is not None
+
         def at_boundary(task: Any) -> bool:
             state = a2a_state(task)
             if state in _FAILED_STATES | {"completed", "canceled"}:
                 return True
             return state == "input-required" and (
-                not require_input_projection or any(
+                not require_input_projection
+                or any(
                     (binding.execution_id, str(value.get("inputId") or "")) not in binding.applied_resume_digests
                     for value in a2a_inputs(task)
                 )

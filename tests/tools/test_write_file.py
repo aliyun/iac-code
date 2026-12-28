@@ -26,7 +26,8 @@ class TestWriteFileTool:
 
         monkeypatch.setattr("iac_code.tools.write_file.open", windows_open, raising=False)
         result = await WriteFileTool().execute(
-            tool_input={"path": "literal.txt", "content": content}, context=ToolContext(cwd=str(tmp_path)),
+            tool_input={"path": "literal.txt", "content": content},
+            context=ToolContext(cwd=str(tmp_path)),
         )
         assert not result.is_error
         assert (tmp_path / "literal.txt").read_bytes() == content.encode("utf-8")

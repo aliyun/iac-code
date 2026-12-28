@@ -62,7 +62,9 @@ def test_diagnosis_failure_returns_fixed_safe_state(tmp_path, monkeypatch) -> No
 
     monkeypatch.setattr(wait_diagnosis.httpx, "post", fake_post)
     assert wait_diagnosis.diagnose_wait(tmp_path, expected="prompt", transcript="waiting") == {
-        "state": "unavailable", "confidence": 0.0, "failure": "transport",
+        "state": "unavailable",
+        "confidence": 0.0,
+        "failure": "transport",
     }
 
 
@@ -78,7 +80,8 @@ def test_diagnosis_accepts_fenced_json_response(tmp_path, monkeypatch) -> None:
 
     monkeypatch.setattr(wait_diagnosis.httpx, "post", lambda *_args, **_kwargs: Response())
     assert wait_diagnosis.diagnose_wait(tmp_path, expected="prompt", transcript="waiting") == {
-        "state": "unknown", "confidence": 0.5,
+        "state": "unknown",
+        "confidence": 0.5,
     }
 
 
@@ -112,17 +115,38 @@ def test_shared_diagnosis_slot_releases_on_failure(tmp_path, monkeypatch) -> Non
 
 
 def test_diagnosis_returns_only_allowed_input_type_and_handler(tmp_path, monkeypatch):
-    (tmp_path / '.credentials.yml').write_text('dashscope: sk-fixture-secret\n', encoding='utf-8')
+    (tmp_path / ".credentials.yml").write_text("dashscope: sk-fixture-secret\n", encoding="utf-8")
+
     class Response:
         def raise_for_status(self):
             pass
+
         def json(self):
-            return {'choices': [{'message': {'content': json.dumps({
-                'state': 'waiting_for_input', 'confidence': 0.9, 'input_kind': 'clarification',
-                'suggested_handler': 'delete_all_resources', 'answer': 'private',
-                'semantic_hint': 'different_target_mentioned'})}}]}
-    monkeypatch.setattr(wait_diagnosis.httpx, 'post', lambda *_a, **_k: Response())
-    result = wait_diagnosis.diagnose_wait(tmp_path, expected='candidate selection', transcript='question')
-    assert result == {'state': 'waiting_for_input', 'confidence': 0.9,
-                      'input_kind': 'clarification', 'suggested_handler': 'question_driver',
-                      'semantic_hint': 'different_target_mentioned'}
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "state": "waiting_for_input",
+                                    "confidence": 0.9,
+                                    "input_kind": "clarification",
+                                    "suggested_handler": "delete_all_resources",
+                                    "answer": "private",
+                                    "semantic_hint": "different_target_mentioned",
+                                }
+                            )
+                        }
+                    }
+                ]
+            }
+
+    monkeypatch.setattr(wait_diagnosis.httpx, "post", lambda *_a, **_k: Response())
+    result = wait_diagnosis.diagnose_wait(tmp_path, expected="candidate selection", transcript="question")
+    assert result == {
+        "state": "waiting_for_input",
+        "confidence": 0.9,
+        "input_kind": "clarification",
+        "suggested_handler": "question_driver",
+        "semantic_hint": "different_target_mentioned",
+    }
