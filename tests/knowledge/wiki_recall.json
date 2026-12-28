@@ -1,4 +1,29 @@
 {
+  "ros-stack-webhook-filter": {
+    "question": "ROS 自动回滚时，HTTP 回调会发每个资源的每次状态变化吗？",
+    "weights": {
+      "ros": 1,
+      "HTTP": 1,
+      "回调": 1,
+      "自动回滚": 1,
+      "每次状态变化": 1
+    },
+    "page": "ros/stack-notifications.md",
+    "answer": "失败通知可能被过滤",
+    "require_anchor": true
+  },
+  "ros-stack-rollback-outcome": {
+    "question": "ROS 资源栈更新回滚完成算发布成功吗？",
+    "weights": {
+      "ros": 1,
+      "资源栈": 1,
+      "更新回滚": 1,
+      "发布成功": 1
+    },
+    "page": "ros/stack-notifications.md",
+    "answer": "本次更新未成功",
+    "require_anchor": true
+  },
   "ros-cli-parameters-file": {
     "question": "用 CLI 预览 ROS 资源栈，为什么参数文件有值却报缺少必填参数？",
     "weights": {
