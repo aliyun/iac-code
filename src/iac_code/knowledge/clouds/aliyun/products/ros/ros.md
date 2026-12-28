@@ -7,4 +7,4 @@
 - [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)
 - [阿里云 ROS 产品目录](knowledge://clouds/aliyun/products/ros/product-catalog.md)
 - [外部平台建栈的角色分工与模板来源限制](knowledge://clouds/aliyun/products/ros/stack-roles.md)
-- [SDK 接入点、部署地与资源地域](knowledge://clouds/aliyun/products/ros/stack-api.md)
+- [SDK 接入点、请求重试与资源栈并发控制](knowledge://clouds/aliyun/products/ros/stack-api.md)

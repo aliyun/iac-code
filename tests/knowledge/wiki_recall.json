@@ -1,4 +1,30 @@
 {
+  "ros-clienttoken-retry": {
+    "question": "调用 CreateStack 超时了，重试应该换个 ClientToken 吗？",
+    "weights": {
+      "CreateStack": 1,
+      "超时": 1,
+      "重试": 1,
+      "ClientToken": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "复用原令牌",
+    "require_anchor": true
+  },
+  "ros-stack-pipeline-lock": {
+    "question": "两个流水线并发更新同一个 ROS 栈，设置不同构建号就能避免冲突吗？",
+    "weights": {
+      "ROS": 1,
+      "流水线": 1,
+      "并发": 1,
+      "更新": 1,
+      "资源栈": 1,
+      "构建号": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "进入终态再放行",
+    "require_anchor": true
+  },
   "ros-sdk-target": {
     "question": "Python SDK 在新加坡建 ROS 资源栈，RegionId 和域名怎么填？",
     "weights": {
