@@ -1012,6 +1012,7 @@ class AgentLoop:
             return
         self._wiki_extra_tokens = 0
         from iac_code.agent.message import is_compaction_summary_message, is_hidden_context_message
+        from iac_code.services.session_index import _is_internal_skill_context_text
         from iac_code.services.session_storage import PIPELINE_USER_HISTORY_KEY
         from iac_code.services.wiki_auto_search import METADATA_KEY, WikiWork, input_text, question_answer_text
 
@@ -1046,13 +1047,17 @@ class AgentLoop:
         answer = question_answer_text(message, messages)
         if not answer and not input_text(message.content):
             return
+        # Automatic skills are inserted before the prompt with role "user".
+        # A prior Wiki query can belong to a user quoting the same skill tag.
         previous = [
-            m
+            text
             for m in messages
             if m is not message
             and m.role == "user"
             and not is_hidden_context_message(m)
-            and input_text(m.content)
+            and m.metadata.get("type") != "internal-skill-context"
+            and (text := input_text(m.content))
+            and (METADATA_KEY in m.metadata or not _is_internal_skill_context_text(text))
             and (
                 self._pipeline_mode
                 or (
@@ -1093,7 +1098,7 @@ class AgentLoop:
             serial=serial,
             context=context,
             permission=permission,
-            recent=[input_text(m.content)[:400] for m in previous[-2:]],
+            recent=[text[:400] for text in previous[-2:]],
             persist=persist,
             record_usage=record_usage,
             query_source="user" if answer else self._wiki_context.get("query_source", "user"),

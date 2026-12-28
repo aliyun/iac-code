@@ -481,6 +481,99 @@ class LoopProvider(Extractor):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("pipeline", [False, True])
+async def test_auto_triggered_skill_does_not_count_as_a_wiki_turn(tmp_path, monkeypatch, pipeline):
+    from iac_code.agent.agent_loop import AgentLoop
+    from iac_code.services.session_storage import SessionStorage
+    from iac_code.skills import bundled
+    from iac_code.skills.bundled.iac_aliyun import register_iac_aliyun_skill
+    from iac_code.skills.discovery import skill_to_command
+    from iac_code.tools.base import ToolRegistry
+    from iac_code.types.stream_events import MessageEndEvent, TextDeltaEvent
+
+    monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "true")
+    monkeypatch.setattr(bundled, "_bundled_skills", [])
+    register_iac_aliyun_skill()
+    root = tmp_path / "knowledge"
+    root.mkdir()
+    (root / "fc3.md").write_text("# FC3\nVpcConfig uses VSwitchIds.\n", encoding="utf-8")
+    extractions, requests = [], []
+
+    class Provider(Extractor):
+        async def complete(self, **kwargs):
+            extractions.append(json.loads(kwargs["messages"][0].content))
+            return await super().complete(**kwargs)
+
+        async def stream(self, messages, **kwargs):
+            requests.append(messages)
+            yield TextDeltaEvent(text="answer")
+            yield MessageEndEvent(stop_reason="end_turn", usage=Usage())
+
+    storage = SessionStorage()
+    options = dict(
+        provider_manager=Provider('{"keywords":["VpcConfig"]}'),
+        system_prompt="test",
+        tool_registry=ToolRegistry(),
+        cwd=str(tmp_path),
+        session_id="wiki-skill",
+        session_storage=storage,
+        pipeline_mode=pipeline,
+        wiki_search_context={"enabled": True, "scope_id": "step1"} if pipeline else None,
+        auto_trigger_skills=[skill_to_command(skill) for skill in bundled.get_bundled_skills()],
+    )
+    first = "ROS 模板中，ALIYUN::FC3::Function 的 VpcConfig 中交换机字段名是什么？"
+    loop = AgentLoop(**options)
+    loop._wiki_search.root = root
+    await loop.run(first)
+    await loop._wiki_work.task
+    assert loop._wiki_work.snapshot["dispatch_mode"] == "serial"
+    assert extractions == [{"input": first, "recent_user_inputs": []}]
+    assert requests[0][0].content.startswith("<skill-name>iac-aliyun</skill-name>")
+    assert "VSwitchIds" in str(requests[0][-1].content)
+
+    history = storage.load(str(tmp_path), "wiki-skill")
+    resumed = AgentLoop(**options, resume_messages=history)
+    resumed._wiki_search.root = root
+    followup = "那安全组呢？"
+    await resumed.run(followup)
+    await resumed._wiki_work.task
+    assert resumed._wiki_work.snapshot["dispatch_mode"] == "async"
+    assert extractions[1] == {"input": followup, "recent_user_inputs": [first]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "text, metadata, expected",
+    [
+        ("<skill-name>demo</skill-name>\n\nInstructions", {}, "serial"),
+        ("Injected skill", {"type": "internal-skill-context"}, "serial"),
+        ("<skill-name>demo</skill-name>\n\nExplain this tag", {METADATA_KEY: {"query_source": "user"}}, "async"),
+    ],
+)
+async def test_wiki_first_turn_with_legacy_skill_history(tmp_path, monkeypatch, text, metadata, expected):
+    from iac_code.agent.agent_loop import AgentLoop
+    from iac_code.tools.base import ToolRegistry
+
+    monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "true")
+    prior = Message(role="user", content=text, metadata=metadata)
+    provider = LoopProvider()
+    provider.release.set()
+    loop = AgentLoop(
+        provider_manager=provider,
+        system_prompt="test",
+        tool_registry=ToolRegistry(),
+        cwd=str(tmp_path),
+        resume_messages=[prior],
+    )
+    await loop.run("What is B70?")
+    await loop._wiki_work.task
+    assert loop._wiki_work.snapshot["dispatch_mode"] == expected
+    assert prior.metadata == metadata
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pipeline", [False, True])
 @pytest.mark.parametrize("continuation", [False, True])
 async def test_web_wiki_search_streams_progress_and_enriches_context_without_environment_flag(
     tmp_path, monkeypatch, pipeline, continuation
