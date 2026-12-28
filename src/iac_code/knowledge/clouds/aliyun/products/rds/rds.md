@@ -1,56 +1,20 @@
-# 阿里云 RDS 选型指南
+# 阿里云 RDS 产品指南
 
-## 相关知识
+ROS 支持管理 RDS 实例、账号、数据库、权限和 AD 域配置。复用已有实例时，可用数据源只读查询。
 
-- [可用性查询](knowledge://clouds/aliyun/products/rds/availability.md)
-- [新建实例、配置主备可用区与访问来源](knowledge://clouds/aliyun/products/rds/create-instance.md)
-- [MySQL 备份查询、释放留存与恢复](knowledge://clouds/aliyun/products/rds/backup-restore.md)
+## 迁移前查询分流
 
-## 引擎选择
+1. 核对源实例的释放保护、计费、灾备、状态或锁定信息时，查 `DATASOURCE::RDS::DBInstance`。
+2. 仅盘点数据库时，查 `DATASOURCE::RDS::Databases`。其中 `Accounts` 只用于核对权限。
+3. 两类都需要时，绑定同一源实例 ID，先查实例再查数据库。见[迁移前查询顺序](knowledge://clouds/aliyun/products/rds/migration-query-routing.md)。
 
-| 引擎 | 推荐场景 | 说明 |
-|------|----------|------|
-| MySQL | Web 应用、电商、SaaS | 生态最广，开源友好 |
-| PostgreSQL | 复杂查询、GIS、分析 | 功能最全，支持 JSON、扩展 |
-| SQL Server | .NET 应用、企业系统 | Windows 生态，需授权费 |
-| MariaDB | MySQL 替代 | 兼容 MySQL，开源 |
+## 新建实例与规格、存储、IO 选型
 
-**推荐选择**：优先 MySQL 8.0 或 PostgreSQL 15，除非有特殊需求。
+`ALIYUN::RDS::DBInstance` 创建实例，生命周期由资源栈管理；复用既有实例改用下方只读数据源。必填 `Engine`、`EngineVersion`、`DBInstanceClass`、`DBInstanceStorage`（GB）、`SecurityIPList`（IP 白名单）；MariaDB 须 `VSwitchId`。同栈网络和库存参数绑定见[新建实例与同栈依赖](knowledge://clouds/aliyun/products/rds/create-instance.md)。完整属性见[官方定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstance)。
 
-## 版本推荐
-
-- MySQL：**8.0**（长期支持，性能优于 5.7）
-- PostgreSQL：**15** 或 **16**
-- SQL Server：2019 Enterprise/Standard
-
-## 系列（Edition）
-
-| 系列 | 可用区 | 适用 | 说明 |
-|------|--------|------|------|
-| 基础版（Basic） | 单 AZ | 开发/测试 | 无主备，成本低，不建议生产用 |
-| 高可用版（HA） | 视引擎和配置而定 | 生产 | RDS MySQL 主备可同区或跨区，自动切换不保证跨可用区容灾 |
-| 三节点企业版（Cluster） | 三 AZ | 金融/关键系统 | 一主两备，RPO=0 |
-
-## 规格推荐
-
-| 场景 | 推荐规格 | 存储 |
-|------|----------|------|
-| 开发/测试 | rds.mysql.s1.small (1c2g) | 20 GB |
-| 小型应用 | mysql.n2.medium.1 (2c4g) | 100 GB |
-| 中型应用 | mysql.n4.large.1 (4c8g) | 200 GB |
-| 高并发/大数据 | mysql.n8.xlarge.1 (8c32g) | 500+ GB |
-
-## 存储类型
-
-- **ESSD PL1**：推荐，高 IO，适合大多数生产场景
-- **SSD**：性能略低，成本低，适合测试环境
-- **ESSD PL2/PL3**：极高 IO，适合高并发写入场景
-
-## 网络配置
-
-- 生产环境：只开放内网访问，禁止公网直连
-- 开发/测试：可临时开放公网，IP 白名单严格限制
-- RDS MySQL 的 IP 白名单与关联安全组取并集，授权范围要同时核对。
+- 容量不足时按[可售规格和变配步长](knowledge://clouds/aliyun/products/rds/availability.md)扩容。仅 IOPS 触顶时先核实弹性 IO 支持情况，再评估存储类型或规格升级。波动负载见[实例形态与计费](knowledge://clouds/aliyun/products/rds/instance-form-selection.md)。
+- RDS MySQL 高可用版支持同区或跨区主备。IP 白名单与关联安全组取并集。见[主备可用区与访问来源](knowledge://clouds/aliyun/products/rds/create-instance.md)、[网络、备份与性能](knowledge://clouds/aliyun/products/rds/network-backup-performance.md)。
+- 释放前核对[备份保留与恢复](knowledge://clouds/aliyun/products/rds/backup-restore.md)，手动备份未必在释放后保留。
 
 ## RDS MySQL 公网连接计费
 
@@ -58,37 +22,34 @@
 
 [外网地址](https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/apply-for-or-release-a-public-endpoint-for-an-apsaradb-rds-for-mysql-instance)
 
-## 备份策略
+## 引用既有 RDS 实例
 
-- 自动备份：开启，保留 7 天以上
-- 备份时间：业务低峰期（如凌晨 2-4 点）
-- 跨地域备份：关键数据开启，防止地域级灾难
-- 释放实例前核对备份保留策略，手动备份不保证释放后仍可用。
+在 `Resources` 中声明 `DATASOURCE::RDS::DBInstance`。按目标传入 `DBInstanceId`，用 `Fn::GetAtt` 读取实例 ID 和[其他返回属性](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-dbinstance)。更新栈时默认不刷新，需重查时设 `RefreshOptions: Always`。
 
-## 账户类型与权限
+见[复用条件](knowledge://clouds/aliyun/products/rds/existing-instance.md)、[状态与输出绑定](knowledge://clouds/aliyun/products/rds/existing-instance-query.md)和[迁移后的源实例处置](knowledge://clouds/aliyun/products/rds/migration-disposal.md)。
 
-- `MasterUserType: Super`：超级账户，自动拥有所有数据库的全部权限，**不需要**创建 `ALIYUN::RDS::AccountPrivilege` 资源
-- `MasterUserType: Normal`：普通账户，需通过 `ALIYUN::RDS::AccountPrivilege` 单独授权数据库访问权限
+## 盘点既有实例的数据库清单
 
-## 最佳实践
+在 `Resources` 中声明 `DATASOURCE::RDS::Databases`，必填 `DBInstanceId`。可用 `DBName`、`DBStatus` 筛选，`RefreshOptions` 默认为 `Never`。输出 `DBNames` 为库名列表，`Databases` 含状态、字符集、描述和账号权限。以下分别为资源和输出片段。
 
-- 连接池：应用层使用连接池（如 HikariCP、pgBouncer），避免连接数暴涨
-- 慢查询：开启慢查询日志，阈值 1 秒
-- 参数调优：生产环境根据业务调整 `innodb_buffer_pool_size` 等核心参数
-- 只读实例：读多写少场景添加只读实例分担压力
+```json
+{"SourceDatabases": {"Type": "DATASOURCE::RDS::Databases", "Properties": {"DBInstanceId": {"Ref": "SourceInstanceId"}}}}
+```
+
+```json
+{"SourceDatabaseNames": {"Value": {"Fn::GetAtt": ["SourceDatabases", "DBNames"]}}}
+```
+
+筛选语义、返回条目核对、既有库保护与排查见 [只读盘点既有实例的数据库清单](knowledge://clouds/aliyun/products/rds/database-inventory.md)。 [Databases 数据源](https://help.aliyun.com/zh/ros/developer-reference/datasource-rds-databases)
+
+## 账号、数据库与授权
+
+[账号](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-account)和[数据库](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-database)均需实例 ID。密码用敏感参数传入，建库时按引擎选择 `CharacterSetName`。普通账号须逐库授权。见[账号类型与权限](knowledge://clouds/aliyun/products/rds/database-accounts.md)，区分 `AccountType` 与主账号的 `MasterUserType`。
+
+`ALIYUN::RDS::AccountPrivilege` 必填 `DBInstanceId`、`AccountName`、`DBName`、`AccountPrivilege`，仅权限可更新。批量授权时，库名与权限数量必须一致，两列各用英文逗号分隔，按顺序配对。见[按引擎授权](knowledge://clouds/aliyun/products/rds/account-privilege.md)和[资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)。
 
 ## 既有 RDS SQL Server 实例接入 AD 域
 
-`ALIYUN::RDS::ADInfo` 为 RDS 实例配置 Active Directory 域信息。必填属性 `DBInstanceId`（实例 ID）、`ADAccountName`（域账号）、`ADDNS`（域名）、`ADPassword`（域账号密码）和 `ADServerIpAddress`（域控服务器 IP）均为字符串。按 ROS 资源文档要求，将域控和实例放在同一 VPC，并按 SQL Server 产品文档核对实例类型及网络连通性。使用无默认值的 `String` 参数传递密码，为该参数设置 `NoEcho: true`，输出只读取所需的信息。该资源可用 `Fn::GetAtt` 读取 `DBInstanceId` 和 `ADDNS`。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo) · [RDS SQL Server 实例接入自建域](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/connect-an-apsaradb-rds-for-sql-server-instance-to-a-self-managed-domain)
+`ALIYUN::RDS::ADInfo` 必填 `DBInstanceId`、`ADAccountName`、`ADDNS`、`ADPassword`、`ADServerIpAddress`。域控与实例需同 VPC，密码参数设 `NoEcho: true`。五项均不可更新，变更前先核对官方域变更流程。用 `Fn::GetAtt` 读取 `ADDNS` 和 `DBInstanceId`。
 
-## 通过 ROS 为数据库账号授权
-
-`ALIYUN::RDS::AccountPrivilege` 为数据库账号授予访问权限。必填的 `DBInstanceId`、`AccountName`、`DBName` 和 `AccountPrivilege` 均为字符串。一次指定多个数据库时，`DBName` 和 `AccountPrivilege` 各用半角逗号分隔，名称与权限按位置一一对应。权限可选 `ReadWrite`、`ReadOnly`、`DDLOnly` 和 `DMLOnly`，按目标引擎支持情况选择。同一栈创建 `ALIYUN::RDS::Database` 和 `ALIYUN::RDS::Account` 时，按官方资源约定让数据库通过 `DependsOn` 依赖账号，并在授权资源中引用所需数据库和账号。 [AccountPrivilege](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-accountprivilege)
-
-## 库存相关属性（模板中须参数化为 Parameters）
-
-| 属性 | 说明 |
-|------|------|
-| ZoneId | 可用区 |
-| DBInstanceClass | 数据库实例规格 |
-| DBInstanceStorageType | 存储类型 |
+接入前先核对[域控、DNS、权限和端口要求](knowledge://clouds/aliyun/products/rds/ad-domain.md)。首次配置、既有配置变更与故障排查见 [AD 域配置与变更排查](knowledge://clouds/aliyun/products/rds/ad-domain-config.md)。 [ADInfo](https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-adinfo) · [RDS SQL Server 实例接入自建域](https://help.aliyun.com/zh/rds/apsaradb-rds-for-sql-server/connect-an-apsaradb-rds-for-sql-server-instance-to-a-self-managed-domain)
