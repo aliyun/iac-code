@@ -21,3 +21,13 @@
 检查响应顶层 `Status`。仅在本次操作成功（如新建栈达到 `CREATE_COMPLETE`）后读取顶层 `Outputs`，例如用 `jq '.Outputs'` 解析 JSON。不要用 `--query` 或嵌套的 `Stack.Outputs`。失败、回滚完成或等待超时都不能标记发布成功。
 
 参考 [GetStack](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getstack) 和 [ListStacks](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-liststacks)。
+
+## CLI 与 Python SDK 传模板参数
+
+用阿里云 CLI 调用 PreviewStack 或 CreateStack 时，把参数文件按项展开。不要把整个 JSON 数组交给 `--Parameters`，服务端可能报缺少必填参数。第一项用 `--Parameters.1.ParameterKey Name --Parameters.1.ParameterValue "$name"`，从 1 起连续编号，同一项的键和值用相同编号。
+
+Python SDK 的 `parameters` 传请求模型列表。直接从 `alibabacloud_ros20190910.models` 导入独立的参数类。建栈用 `CreateStackRequestParameters(parameter_key="Name", parameter_value=name)`，预览用 `PreviewStackRequestParameters`。两者都不是请求类的嵌套属性。内置工具的参数转换不会作用于外部脚本。
+
+`ParameterValue` 是字符串。若某个模板参数约定接收 JSON 文本，只把该值序列化一次，CLI 中整体引用为一个实参。用 `jq '.Stack.Parameters'` 核对 PreviewStack 回显的参数。预览和查询已有栈的返回结构不同，提取列表时不要直接取整个响应。
+
+参考 [PreviewStack](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-previewstack) 和 [CreateStack](https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-createstack)。

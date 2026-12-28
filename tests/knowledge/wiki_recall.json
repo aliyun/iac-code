@@ -1,4 +1,30 @@
 {
+  "ros-cli-parameters-file": {
+    "question": "用 CLI 预览 ROS 资源栈，为什么参数文件有值却报缺少必填参数？",
+    "weights": {
+      "ros": 1,
+      "cli": 1,
+      "参数文件": 1,
+      "缺少必填参数": 1,
+      "PreviewStack": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "按项展开",
+    "require_anchor": true
+  },
+  "ros-sdk-parameters-list": {
+    "question": "Python SDK 调用 ROS 的 CreateStack 怎么传多个模板参数？",
+    "weights": {
+      "ros": 1,
+      "python": 1,
+      "sdk": 1,
+      "createstack": 1,
+      "模板参数": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "请求模型列表",
+    "require_anchor": true
+  },
   "ros-stack-by-name": {
     "question": "只知道栈名怎么用 CLI 查询 ROS 资源栈？重名怎么办？",
     "weights": {
