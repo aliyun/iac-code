@@ -1,4 +1,31 @@
 {
+  "ecs-linux-disk-identity": {
+    "question": "Linux ECS 挂载新数据盘，系统里找不到 /dev/xvdb 怎么办？",
+    "weights": {
+      "Linux": 1,
+      "ECS": 1,
+      "挂载": 0.95,
+      "数据盘": 1,
+      "找不到设备": 0.9,
+      "/dev/xvdb": 1
+    },
+    "page": "ecs/linux-data-disks.md",
+    "answer": "用云盘 ID 和序列号确认设备",
+    "require_anchor": true
+  },
+  "ecs-linux-disk-replay": {
+    "question": "Linux 服务器重跑数据盘初始化，怎么避免格式化已有文件系统？",
+    "weights": {
+      "Linux": 0.8,
+      "数据盘初始化": 1,
+      "重复执行": 1,
+      "格式化": 0.8,
+      "已有文件系统": 1
+    },
+    "page": "ecs/linux-data-disks.md",
+    "answer": "重复执行时保留已有文件系统",
+    "require_anchor": true
+  },
   "ecs-enterprise-sizing": {
     "question": "初创企业需要一台 2 核 4G 的 ECS 跑 Java 后端，怎么选入门配置？",
     "weights": {
