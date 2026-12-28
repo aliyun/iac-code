@@ -1,4 +1,31 @@
 {
+  "ecs-renewal-offer": {
+    "question": "ECS 年付新购拿到活动价，明年续费肯定会涨吗？",
+    "weights": {
+      "ECS": 0.9,
+      "年付": 0.8,
+      "新购": 0.9,
+      "活动价": 1,
+      "续费": 1,
+      "涨价": 0.8
+    },
+    "page": "ecs/describe-price.md",
+    "answer": "续费报价或适用活动规则",
+    "require_anchor": true
+  },
+  "ecs-renewal-change": {
+    "question": "包年云服务器升级规格后，原来的同价续费优惠还能用吗？",
+    "weights": {
+      "云服务器": 0.8,
+      "升级规格": 0.8,
+      "变配": 0.9,
+      "同价续费": 1,
+      "优惠": 0.8
+    },
+    "page": "ecs/describe-price.md",
+    "answer": "仅变配时失效",
+    "require_anchor": true
+  },
   "ecs-systemd-environment": {
     "question": "Ubuntu ECS 用 systemd 管理普通用户的服务，root 的 600 环境文件能注入变量吗？",
     "weights": {
