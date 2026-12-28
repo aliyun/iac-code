@@ -1,4 +1,28 @@
 {
+  "ros-stack-callback": {
+    "question": "新建资源栈时在哪填接收通知的回调地址？",
+    "weights": {
+      "新建": 1,
+      "资源栈": 1,
+      "回调地址": 1,
+      "通知": 0.9
+    },
+    "page": "ros/stack-notifications.md",
+    "answer": "创建变更集时可以在请求中传",
+    "require_anchor": true
+  },
+  "ros-deletion-callback": {
+    "question": "DeleteStack 删除栈时能直接传 NotificationURLs 吗？",
+    "weights": {
+      "DeleteStack": 1,
+      "删除": 0.8,
+      "NotificationURLs": 1,
+      "资源栈": 0.9
+    },
+    "page": "ros/stack-notifications.md",
+    "answer": "不接受 `NotificationURLs` 入参",
+    "require_anchor": true
+  },
   "ros-clienttoken-retry": {
     "question": "调用 CreateStack 超时了，重试应该换个 ClientToken 吗？",
     "weights": {
