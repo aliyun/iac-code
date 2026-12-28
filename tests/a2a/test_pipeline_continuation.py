@@ -1353,7 +1353,7 @@ class _ActiveModelStopCase:
 
         active = asyncio.create_task(consume())
         try:
-            await asyncio.wait_for(model.entered.wait(), timeout=5)
+            await _wait_for_model_event(model.entered, active)
             queue.put(
                 (
                     restored_messages,
@@ -1864,8 +1864,9 @@ async def test_first_model_stop_reentry_continues_real_canceled_runner(
             )
             receiver.start()
             try:
+                # Allow for spawn and setup in addition to the worker's 15s model wait.
                 # Process exit waits for its Queue feeder, so drain the result first.
-                received = await asyncio.to_thread(queue.get, timeout=10)
+                received = await asyncio.to_thread(queue.get, timeout=30)
                 await asyncio.to_thread(receiver.join, 10)
                 assert receiver.exitcode == 0
                 assert received == (
