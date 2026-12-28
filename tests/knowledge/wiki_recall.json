@@ -1,4 +1,32 @@
 {
+  "ros-boolean-switch": {
+    "question": "ROS 里的 Boolean 开关设了 true，为什么资源还是没创建？",
+    "weights": {
+      "ROS": 0.8,
+      "Boolean": 1,
+      "开关": 1,
+      "true": 0.9,
+      "条件部署": 0.9,
+      "未创建": 0.7
+    },
+    "page": "ros/ros-template.md",
+    "answer": "不会把字符串转成布尔值",
+    "require_anchor": true
+  },
+  "ros-string-boolean-enum": {
+    "question": "ROS 模板的 String 枚举用 Fn::Equals 判断 true 要不要引号？",
+    "weights": {
+      "ROS": 0.9,
+      "模板": 0.7,
+      "String": 1,
+      "Fn::Equals": 1,
+      "true": 0.9,
+      "引号": 0.9
+    },
+    "page": "ros/ros-template.md",
+    "answer": "`String` 枚举用 `'true'`",
+    "require_anchor": true
+  },
   "ecs-renewal-offer": {
     "question": "ECS 年付新购拿到活动价，明年续费肯定会涨吗？",
     "weights": {
