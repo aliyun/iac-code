@@ -1,4 +1,31 @@
 {
+  "ros-delegated-deploy": {
+    "question": "外部平台用 AK 调 ROS 建栈，要给调用方所有云资源权限吗？",
+    "weights": {
+      "外部平台": 1,
+      "AK": 0.9,
+      "ROS": 1,
+      "建栈": 1,
+      "调用方": 0.9,
+      "资源权限": 0.9
+    },
+    "page": "ros/stack-roles.md",
+    "answer": "由 ROS 扮演该角色",
+    "require_anchor": true
+  },
+  "ros-stack-access": {
+    "question": "CreateStack 只允许指定角色和模板库，能用哪些 RAM 条件键？",
+    "weights": {
+      "CreateStack": 1,
+      "指定角色": 1,
+      "模板库": 0.9,
+      "RAM": 0.9,
+      "条件键": 1
+    },
+    "page": "ros/stack-roles.md",
+    "answer": "未列服务专有条件键",
+    "require_anchor": true
+  },
   "ros-boolean-switch": {
     "question": "ROS 里的 Boolean 开关设了 true，为什么资源还是没创建？",
     "weights": {

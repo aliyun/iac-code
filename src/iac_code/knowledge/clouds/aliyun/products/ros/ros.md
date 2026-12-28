@@ -6,3 +6,4 @@
 - [Terraform 模板最佳实践](knowledge://clouds/aliyun/products/ros/terraform-template.md)
 - [模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)
 - [阿里云 ROS 产品目录](knowledge://clouds/aliyun/products/ros/product-catalog.md)
+- [外部平台建栈的角色分工与模板来源限制](knowledge://clouds/aliyun/products/ros/stack-roles.md)
