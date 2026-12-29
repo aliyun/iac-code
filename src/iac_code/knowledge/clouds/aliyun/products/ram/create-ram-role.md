@@ -30,6 +30,15 @@
 - `Tags` 创建时最多 20 项，每项包含 `Key` 与 `Value`，其中 `Key` 必填；标签用于成本、归属或治理分组，不应替代角色唯一性判断（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)）。
 - `DeletionForce` 可选，默认 `false`，控制删除角色时是否强制解绑已附加策略；只有明确接受删除时连带解绑策略的后果才启用，完整删除行为以官方定义为准（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)）。
 
+### 按名称附加已有权限策略
+
+- RAM 角色附加已有策略时，按类型和精确名称调用 `GetPolicy`。`PolicyAttachments.System` 填系统策略名列表，`PolicyAttachments.Custom` 填自定义策略名列表，后者需在每个目标账号核实。
+- 用 `PolicyType` 和 `PolicyName` 逐一查证互相冲突的策略名称，对照默认版本的授权内容。不要按命名习惯增删前缀。
+- 模板结构校验无法证明策略存在。批量部署前核对模板默认值、提交参数和成员账号覆盖值。默认值有误也要修正，避免省略参数时再次引用无效名称。
+- `EntityNotExist.Policy` 表示该类型和名称的策略在查询范围内不存在。无权查询时存在性仍未知，需授权方核实。未确认前暂停相关部署，不静默换用权限更大的策略。
+
+参考 [GetPolicy 查询权限策略](https://help.aliyun.com/zh/ram/developer-reference/api-ram-2015-05-01-getpolicy)。
+
 ## 易错边界
 
 - 只给角色名、不给信任策略：创建资源的两个必填属性缺一不可。

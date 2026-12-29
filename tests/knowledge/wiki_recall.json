@@ -1,4 +1,32 @@
 {
+  "ram-verify-role-policy": {
+    "question": "跨账号批量创建 RAM 只读角色，系统策略名称有两种说法，怎么核实？",
+    "weights": {
+      "RAM": 1,
+      "角色": 1,
+      "系统策略": 1,
+      "策略名称": 1,
+      "跨账号": 1,
+      "批量创建": 1,
+      "只读": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "按类型和精确名称",
+    "require_anchor": true
+  },
+  "ram-policy-query-scope": {
+    "question": "RAM 角色挂自定义策略时 GetPolicy 没有查询权限，可以判断策略不存在吗？",
+    "weights": {
+      "RAM": 1,
+      "自定义策略": 1,
+      "GetPolicy": 1,
+      "查询权限": 1,
+      "策略不存在": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "存在性仍未知",
+    "require_anchor": true
+  },
   "ack-oss-mount-subject": {
     "question": "ACK 无 AK 挂载 OSS，RRSA 的 oidc:sub 要填业务 Pod 吗？",
     "weights": {
