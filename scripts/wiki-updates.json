@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "path": "clouds/aliyun/products/bss/student-voucher.md",
+      "title": "云工开物学生优惠券用于按量 ECS",
+      "interval_days": 7,
+      "sources": [
+        {
+          "url": "https://university.aliyun.com/buycenter",
+          "focus": "学生权益专区「按量付费更灵活」活动规则中的完整实例规格、付费类型、停机模式、公网带宽与系统盘限制"
+        }
+      ],
+      "cases": ["ssf-step1-student-voucher"]
+    }
+  ]
+}
