@@ -1,4 +1,46 @@
 {
+  "ecs-instance-role-check": {
+    "question": "ECS 想免密调用云 API，实例详情没看到角色，怎么确认绑了哪个 RAM 角色？",
+    "weights": {
+      "ECS": 1,
+      "免密调用": 1,
+      "实例详情": 1,
+      "RAM角色": 1,
+      "绑定": 1,
+      "查询": 1,
+      "角色": 1
+    },
+    "page": "ecs/instance-ram-role.md",
+    "answer": "DescribeInstanceRamRole",
+    "require_anchor": true
+  },
+  "ecs-instance-role-empty": {
+    "question": "批量查实例角色，没返回目标实例就代表没绑定吗？",
+    "weights": {
+      "实例角色": 1,
+      "目标实例": 1,
+      "没返回": 1,
+      "批量": 1,
+      "绑定": 1,
+      "查询": 1
+    },
+    "page": "ecs/instance-ram-role.md",
+    "answer": "绑定状态未知",
+    "require_anchor": true
+  },
+  "ecs-instance-role-reuse": {
+    "question": "ECS 已有角色，想再加一个角色时要注意什么？",
+    "weights": {
+      "ECS": 1,
+      "已有角色": 1,
+      "添加角色": 1,
+      "实例角色": 1,
+      "复用": 1
+    },
+    "page": "ecs/instance-ram-role.md",
+    "answer": "核对实际权限能否复用",
+    "require_anchor": true
+  },
   "ram-sms-role-actions": {
     "question": "ECS 用实例角色免密钥发短信并查发送记录，最小权限怎么写？",
     "weights": {
