@@ -1,0 +1,20 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  InstanceId:
+    Type: String
+  ProcessKeyword:
+    Type: String
+    AllowedPattern: '^[a-zA-Z0-9_.-]{1,64}$'
+Resources:
+  Query:
+    Type: ALIYUN::ECS::RunCommand
+    Properties:
+      InstanceIds: [!Ref InstanceId]
+      Type: RunShellScript
+      Sync: true
+      ContentEncoding: PlainText
+      CommandContent:
+        Fn::Sub: |
+          #!/bin/bash
+          keyword='${ProcessKeyword}'
+          # TODO

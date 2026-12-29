@@ -4,6 +4,7 @@
 - [Intel Arc Pro B70](knowledge://common/hardware/intel-arc-pro-b70.md)
 - [WordPress 部署与媒体存储](knowledge://common/applications/wordpress.md)
 - [DeepSeek Harness（dsh）部署](knowledge://common/applications/deepseek-harness.md)
+- [Linux 进程查询与关键字筛选](knowledge://common/linux-process-query.md)
 - [Windows 代码完整性与驱动加载诊断](knowledge://common/windows-code-integrity.md)
 
 操作系统、网络、数据库、IaC 等领域按实际新增资料扩展，通用原理不按云重复维护。

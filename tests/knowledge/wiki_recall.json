@@ -1,4 +1,19 @@
 {
+  "linux-process-query": {
+    "question": "帮我写个 ECS 云助手命令模板，按关键字查询 Linux 进程",
+    "weights": {
+      "ECS": 1,
+      "云助手": 1,
+      "命令模板": 1,
+      "关键字": 1,
+      "查询": 1,
+      "Linux": 1,
+      "进程": 1
+    },
+    "page": "ros/ros-template.md",
+    "answer": "先取无表头快照再按关键字筛选",
+    "require_anchor": true
+  },
   "ecs-instance-role-check": {
     "question": "ECS 想免密调用云 API，实例详情没看到角色，怎么确认绑了哪个 RAM 角色？",
     "weights": {

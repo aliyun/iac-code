@@ -10,6 +10,8 @@
 
 ## 在实例中执行命令
 
+云助手查询 Linux 进程时，[先取无表头快照再按关键字筛选](knowledge://common/linux-process-query.md)。
+
 **不要使用 UserData + WaitCondition**。根据场景选择：
 
 - **自定义命令** → `ALIYUN::ECS::RunCommand` + `CommandContent`
