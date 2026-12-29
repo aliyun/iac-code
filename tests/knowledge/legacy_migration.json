@@ -812,6 +812,16 @@
         "verified_at": "2026-12-17"
       }
     ],
+    "clouds/aliyun/products/bss/student-voucher.md": [
+      {
+        "url": "https://university.aliyun.com/buycenter",
+        "verified_at": "2026-12-29"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ecs/user-guide/convert-the-public-ip-address-of-an-instance-in-a-vpc-to-an-eip",
+        "verified_at": "2026-12-29"
+      }
+    ],
     "clouds/aliyun/products/bss/balance-withdrawal.md": [
       {
         "url": "https://help.aliyun.com/zh/user-center/balance-withdrawal",

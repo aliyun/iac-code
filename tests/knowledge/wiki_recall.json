@@ -1,4 +1,32 @@
 {
+  "student-voucher-freshness": {
+    "question": "云工开物学生券的按量 ECS 规格清单还有效吗，多久要重新查活动规则？",
+    "weights": {"云工开物": 1.0, "学生券": 1.0, "活动规则": 0.9, "按量ECS": 0.8},
+    "page": "bss/student-voucher.md",
+    "answer": "距核验日超过 7 天",
+    "require_anchor": true
+  },
+  "student-voucher-gpu-rule-check": {
+    "question": "云工开物 300 元学生代金券能在杭州按小时租一台 A10 云服务器跑仿真吗？需要 5 Mbps 公网和 100 GiB ESSD 系统盘。",
+    "weights": {"GPU 云服务器": 0.9, "按小时计费": 0.7, "云工开物 300 元学生代金券": 1.0, "代金券抵扣": 0.9, "杭州": 0.8, "A10 24 GiB": 0.9, "5 Mbps 公网": 0.8, "100 GiB ESSD 系统盘": 0.8, "仿真": 0.6},
+    "page": "bss/student-voucher.md",
+    "answer": "不凭旧清单判断",
+    "require_anchor": true
+  },
+  "student-voucher-gpu": {
+    "question": "云工开物的 300 元学生抵扣金能租哪些按量 GPU 服务器？",
+    "weights": {"云工开物": 1.0, "学生抵扣金": 0.9, "GPU 服务器": 0.8, "按量付费": 0.8},
+    "page": "bss/student-voucher.md",
+    "answer": "ecs.gn7i-c8g1.2xlarge",
+    "require_anchor": true
+  },
+  "student-voucher-bandwidth": {
+    "question": "云工开物学生券租 ECS，公网按流量计费和弹性公网 IP 都能抵吗？",
+    "weights": {"云工开物": 1.0, "学生券带宽": 1.0, "按流量计费": 0.9, "弹性公网IP抵扣": 0.9},
+    "page": "bss/student-voucher.md",
+    "answer": "独立 EIP 单独计费",
+    "require_anchor": true
+  },
   "gpu-instance-selection": {
     "question": "给我推荐一款 GPU 云服务器，怎么确认一台有几张显卡、每张有多少显存？",
     "weights": {"GPU云服务器": 1.0, "GPU卡数": 0.9, "单卡显存": 0.9},
