@@ -1,4 +1,59 @@
 {
+  "ecs-pass-role-new": {
+    "question": "想让 RAM 用户把新建的角色绑到已有 ECS，操作者要哪些权限？",
+    "weights": {
+      "RAM用户": 1,
+      "新建": 1,
+      "角色": 1,
+      "绑定": 1,
+      "ECS": 1,
+      "操作者": 1,
+      "权限": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "ram:PassRole",
+    "require_anchor": true
+  },
+  "ecs-pass-role-reuse": {
+    "question": "复用现有实例角色，已经能给云服务器绑定角色了，还要检查什么？",
+    "weights": {
+      "复用": 1,
+      "实例角色": 1,
+      "云服务器": 1,
+      "绑定角色": 1,
+      "权限": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "目标角色 ARN",
+    "require_anchor": true
+  },
+  "ecs-pass-role-query": {
+    "question": "只查一台 ECS 绑了哪个角色，需要授予传递角色的权限吗？",
+    "weights": {
+      "ECS": 1,
+      "查询": 1,
+      "绑定": 1,
+      "角色": 1,
+      "传递角色": 1,
+      "权限": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "ecs:DescribeInstanceRamRole",
+    "require_anchor": true
+  },
+  "ecs-pass-role-trust": {
+    "question": "让云服务器上的应用读取指定 OSS 对象，角色信任策略和业务权限怎么分？",
+    "weights": {
+      "ECS": 1,
+      "OSS": 1,
+      "信任策略": 1,
+      "业务权限": 1,
+      "角色": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "ecs.aliyuncs.com",
+    "require_anchor": true
+  },
   "linux-process-query": {
     "question": "帮我写个 ECS 云助手命令模板，按关键字查询 Linux 进程",
     "weights": {

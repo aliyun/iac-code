@@ -47,6 +47,14 @@
 
 参考 [GetPolicy 查询权限策略](https://help.aliyun.com/zh/ram/developer-reference/api-ram-2015-05-01-getpolicy)。
 
+### 给已有 ECS 实例绑定角色
+
+- 给已有 ECS 绑定实例角色时，无论新建还是复用，建议将操作者所需的权限分成两条语句。第一条 `ecs:AttachInstanceRamRole` 的 `Resource` 数组必须同时列出目标实例 ARN 和目标角色 ARN，漏掉任一项都不完整。第二条 `ram:PassRole` 的 `Resource` 只填同一个目标角色 ARN，不能用 `*`。按此写法核对，角色 ARN 应出现两次，实例 ARN 只出现一次。
+- 分清三方权限。绑定权限和传递权限给操作者。实例角色的信任策略允许 `ecs.aliyuncs.com` 扮演，业务权限只覆盖应用所需的动作和资源，例如读取指定 OSS 对象只授予该对象的 `oss:GetObject`。
+- 只查询绑定关系用 `ecs:DescribeInstanceRamRole`，无需绑定或传递角色。排查拒绝时核对失败的 API，创建角色失败不能说明绑定权限不足。
+
+参考 [ECS 绑定角色的资源范围与依赖](https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-ram/)和[授予实例 RAM 角色](https://help.aliyun.com/zh/ecs/user-guide/attach-an-instance-ram-role-to-an-ecs-instance)。
+
 ## 易错边界
 
 - 只给角色名、不给信任策略：创建资源的两个必填属性缺一不可。
