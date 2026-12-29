@@ -9,3 +9,4 @@
 - [外部平台建栈的角色分工与模板来源限制](knowledge://clouds/aliyun/products/ros/stack-roles.md)
 - [CLI 与 SDK 传参、接入点、请求重试、栈并发控制与输出查询](knowledge://clouds/aliyun/products/ros/stack-api.md)
 - [资源栈回调配置与回滚结果判断](knowledge://clouds/aliyun/products/ros/stack-notifications.md)
+- [资源栈组的账号移动、自动部署与保留资源栈](knowledge://clouds/aliyun/products/ros/stack-groups.md)

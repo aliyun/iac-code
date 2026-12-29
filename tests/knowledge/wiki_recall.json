@@ -1,4 +1,46 @@
 {
+  "ros-group-same-root": {
+    "question": "ROS 资源栈组只选根资源夹，成员换个子夹就要重建角色吗？",
+    "weights": {
+      "ROS": 1,
+      "资源栈组": 1,
+      "根资源夹": 1,
+      "成员": 1,
+      "移动": 1,
+      "重建": 1,
+      "角色": 1
+    },
+    "page": "ros/stack-groups.md",
+    "answer": "不会因此删旧建新",
+    "require_anchor": true
+  },
+  "ros-group-removal": {
+    "question": "资源栈组开了自动部署，成员账号移出部署范围后能留下资源吗？",
+    "weights": {
+      "资源栈组": 1,
+      "自动部署": 1,
+      "成员账号": 1,
+      "移出": 1,
+      "保留资源": 1,
+      "部署范围": 1
+    },
+    "page": "ros/stack-groups.md",
+    "answer": "保留栈和资源并脱离栈组",
+    "require_anchor": true
+  },
+  "ros-group-manual": {
+    "question": "手动删除 ROS 栈实例，能继承自动部署的保留设置吗？",
+    "weights": {
+      "ROS": 1,
+      "手动删除": 1,
+      "栈实例": 1,
+      "保留设置": 1,
+      "自动部署": 1
+    },
+    "page": "ros/stack-groups.md",
+    "answer": "独立于自动移出设置",
+    "require_anchor": true
+  },
   "ram-verify-role-policy": {
     "question": "跨账号批量创建 RAM 只读角色，系统策略名称有两种说法，怎么核实？",
     "weights": {
