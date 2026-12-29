@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html as html_lib
+import json
 import re
 from copy import deepcopy
 from typing import Any
@@ -20,6 +21,7 @@ MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024
 MAX_TABLE_CELLS = 10_000
 TRUNCATION_MARKER = "\n\n[truncated]"
 DEFAULT_MAX_LENGTH = 100_000
+_ALIYUN_ENTRY = re.compile(r"^(?:https:)?//website\.alyasset\.com/lowcode/entry/prod/[\w-]+\.js\Z", re.ASCII)
 
 
 def _is_official_document(url: str) -> bool:
@@ -110,10 +112,85 @@ def _expand_table_rowspans(root: Tag, soup: BeautifulSoup) -> None:
                 row.append(cell)
 
 
-def _extract_markdown_from_html(html: str, url: str) -> str:
+def _aliyun_entry(html: str) -> tuple[BeautifulSoup, str | None]:
+    soup = BeautifulSoup(html, "html.parser")
+    entry = soup.find("script", src=_ALIYUN_ENTRY)
+    if isinstance(entry, Tag) and soup.select_one(".rule-container"):
+        return soup, str(entry["src"])
+    return soup, None
+
+
+def _expand_aliyun_dialogs(soup: BeautifulSoup, script: str) -> None:
+    """Read only the renderer's JSON argument. Never evaluate JavaScript."""
+    match = re.search(r'\brenderer\s*\(\s*\{\s*"?schema"?\s*:\s*', script)
+    if not match:
+        return
+    schema, _ = json.JSONDecoder().raw_decode(script, match.end())
+    pending = [schema]
+    dialogs: dict[tuple[str, str], str | None] = {}
+    while pending:
+        node = pending.pop()
+        if isinstance(node, list):
+            pending.extend(node)
+        if not isinstance(node, dict):
+            continue
+        pending.extend(node.values())
+        rule, captions = node.get("ruleConfig"), node.get("textConfig")
+        if not isinstance(rule, dict) or rule.get("mode") != "dialog" or not isinstance(captions, dict):
+            continue
+        label, body = rule.get("text"), rule.get("richTextContent")
+        if not isinstance(label, str) or not label.strip() or not isinstance(body, str) or not body.strip():
+            continue
+        # Different sections can use the same button label. Skip ambiguous matches.
+        for caption in (captions.get("description"), captions.get("descriptionH5")):
+            if isinstance(caption, str):
+                key = label.strip(), "".join((caption + label).split())
+                dialogs[key] = body if dialogs.get(key, body) == body else None
+
+    inserted: set[str] = set()
+    for button in soup.select(".rule-container"):
+        if button.parent is None:
+            continue
+        body = dialogs.get((button.get_text(strip=True), "".join(button.parent.get_text().split())))
+        if body and body not in inserted:
+            button.insert_after(BeautifulSoup(body, "html.parser"))
+            inserted.add(body)
+
+
+async def _aliyun_rule_page(client: httpx.AsyncClient, html: str, url: str, budget: int) -> str | BeautifulSoup:
+    """Enrich matching Aliyun pages with at most one bounded, optional static asset."""
+    parsed = urlparse(url)
+    if (
+        parsed.scheme != "https"
+        or not re.fullmatch(r"(?:[\w-]+\.)*aliyun\.com(?::443)?", parsed.netloc, re.ASCII | re.I)
+        or parsed.hostname == "help.aliyun.com"
+        or "rule-container" not in html
+        or "/lowcode/entry/prod/" not in html
+        or budget <= 0
+    ):
+        return html
+    try:
+        soup, entry = await run_sync_fenced(_aliyun_entry, html)
+        if not entry:
+            return soup
+        asset = urljoin(url, entry)
+        data = bytearray()
+        async with client.stream("GET", asset, follow_redirects=False, timeout=5) as response:
+            response.raise_for_status()
+            async for chunk in response.aiter_bytes():
+                if len(data) + len(chunk) > min(budget, 2 * 1024 * 1024):
+                    return html
+                data.extend(chunk)
+        await run_sync_fenced(_expand_aliyun_dialogs, soup, data.decode("utf-8"))
+        return soup
+    except (httpx.HTTPError, ValueError, RecursionError):
+        return html
+
+
+def _extract_markdown_from_html(html: str | BeautifulSoup, url: str) -> str:
     """Convert locally; prefer the article body on Alibaba Cloud's documentation host."""
     try:
-        soup = BeautifulSoup(html, "html.parser")
+        soup = html if isinstance(html, BeautifulSoup) else BeautifulSoup(html, "html.parser")
         for element in soup.find_all(["script", "style", "noscript", "template"]):
             element.decompose()
         root = soup.body or soup
@@ -144,7 +221,7 @@ def _extract_markdown_from_html(html: str, url: str) -> str:
         return _WebMarkdownConverter(heading_style="ATX", bullets="-", autolinks=False).convert_soup(root).strip()
     except Exception:
         # Keep existing read behavior if a malformed page cannot be converted.
-        return _extract_text_from_html(html)
+        return _extract_text_from_html(str(html))
 
 
 def _extract_text_from_html(html: str) -> str:
@@ -291,13 +368,12 @@ class WebFetchTool(Tool):
                         if len(downloaded) >= MAX_DOWNLOAD_BYTES:
                             continue
 
-                content_type = response.headers.get("content-type", "")
-                text = bytes(downloaded).decode(response.encoding or "utf-8", errors="replace")
+                    final_url = str(getattr(response, "url", url))
+                    text = bytes(downloaded).decode(response.encoding or "utf-8", errors="replace")
+                    if "text/html" in response.headers.get("content-type", "").lower():
+                        page = await _aliyun_rule_page(client, text, final_url, MAX_DOWNLOAD_BYTES - len(downloaded))
+                        text = await run_sync_fenced(_extract_markdown_from_html, page, final_url)
 
-                if "text/html" in content_type.lower():
-                    text = await run_sync_fenced(_extract_markdown_from_html, text, str(getattr(response, "url", url)))
-
-                final_url = str(getattr(response, "url", url))
                 official = _is_official_document(final_url)
                 source_truncated = download_truncated or (not official and len(text) > max(0, max_length))
                 if official:
