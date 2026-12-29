@@ -30,6 +30,14 @@
 - `Tags` 创建时最多 20 项，每项包含 `Key` 与 `Value`，其中 `Key` 必填；标签用于成本、归属或治理分组，不应替代角色唯一性判断（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)）。
 - `DeletionForce` 可选，默认 `false`，控制删除角色时是否强制解绑已附加策略；只有明确接受删除时连带解绑策略的后果才启用，完整删除行为以官方定义为准（[官方资源定义](https://help.aliyun.com/zh/ros/developer-reference/aliyun-ram-role#concept-48369-zh)）。
 
+### 核对内联策略的授权动作
+
+- 写 `Policies` 时，逐个查目标 API 文档的授权信息，按表填写 `Action` 和 `Resource`。调用产品代码不一定等于 RAM 动作前缀。调用方查询成功也不能证明实例角色已获授权。
+- 例如 ECS 通过实例 RAM 角色发送短信，调用短信 API 用产品代码 `Dysmsapi`。仅发送时只授予 `dysms:SendSms`，还要查询发送详情才加 `dysms:QuerySendDetails`。这两项的 `Resource` 均为 `*`。
+- 无需给发送角色附加签名或模板管理权限。其他接口分别核对权限表，不要整批替换前缀或放宽为全部动作。
+
+参考 [发送短信](https://help.aliyun.com/zh/sms/developer-reference/api-dysmsapi-2017-05-25-sendsms)、[查询发送详情](https://help.aliyun.com/zh/sms/developer-reference/api-dysmsapi-2017-05-25-querysenddetails)。
+
 ### 按名称附加已有权限策略
 
 - RAM 角色附加已有策略时，按类型和精确名称调用 `GetPolicy`。`PolicyAttachments.System` 填系统策略名列表，`PolicyAttachments.Custom` 填自定义策略名列表，后者需在每个目标账号核实。

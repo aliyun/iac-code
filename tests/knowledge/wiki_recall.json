@@ -1,4 +1,31 @@
 {
+  "ram-sms-role-actions": {
+    "question": "ECS 用实例角色免密钥发短信并查发送记录，最小权限怎么写？",
+    "weights": {
+      "ECS": 1,
+      "实例角色": 1,
+      "发短信": 1,
+      "查询": 1,
+      "发送记录": 1,
+      "最小权限": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "dysms:QuerySendDetails",
+    "require_anchor": true
+  },
+  "ram-policy-action-prefix": {
+    "question": "给 RAM 角色写内联策略，能拿产品代码拼 Action 吗？",
+    "weights": {
+      "RAM": 1,
+      "角色": 1,
+      "内联策略": 1,
+      "产品代码": 1,
+      "Action": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "调用产品代码不一定等于 RAM 动作前缀",
+    "require_anchor": true
+  },
   "ros-import-existing-ecs": {
     "question": "将现有 ECS 实例资源导入资源栈，如何创建资源栈？",
     "weights": {
