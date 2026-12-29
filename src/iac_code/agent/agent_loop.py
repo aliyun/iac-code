@@ -1101,7 +1101,7 @@ class AgentLoop:
             serial=serial,
             context=context,
             permission=permission,
-            recent=[text[:400] for text in previous[-2:]],
+            recent=previous[-2:],
             persist=persist,
             record_usage=record_usage,
             query_source="user" if answer else self._wiki_context.get("query_source", "user"),
