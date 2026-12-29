@@ -1,4 +1,48 @@
 {
+  "ros-import-existing-ecs": {
+    "question": "将现有 ECS 实例资源导入资源栈，如何创建资源栈？",
+    "weights": {
+      "ECS": 1,
+      "实例": 1,
+      "资源导入": 1,
+      "资源栈": 1,
+      "现有": 1,
+      "创建": 1
+    },
+    "page": "ros/resource-import.md",
+    "answer": "创建并检查 `IMPORT` 更改集",
+    "require_anchor": true
+  },
+  "ros-import-ecs-instance-type": {
+    "question": "导入 ECS 时模板规格和实际不一样，执行更改集一定会失败吗？",
+    "weights": {
+      "导入": 1,
+      "ECS": 1,
+      "模板": 1,
+      "实际": 1,
+      "规格": 1,
+      "不一样": 1,
+      "更改集": 1,
+      "失败": 1
+    },
+    "page": "ros/resource-import.md",
+    "answer": "不一定导致导入失败",
+    "require_anchor": true
+  },
+  "ros-import-config-drift": {
+    "question": "ROS 资源导入成功能保证所有属性一致吗，怎么核对？",
+    "weights": {
+      "ROS": 1,
+      "资源导入": 1,
+      "导入成功": 1,
+      "属性": 1,
+      "一致": 1,
+      "核对": 1
+    },
+    "page": "ros/resource-import.md",
+    "answer": "仅能核对支持检测的属性",
+    "require_anchor": true
+  },
   "ros-group-same-root": {
     "question": "ROS 资源栈组只选根资源夹，成员换个子夹就要重建角色吗？",
     "weights": {
