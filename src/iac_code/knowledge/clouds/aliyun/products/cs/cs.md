@@ -36,6 +36,7 @@
 
 ## 通用导航
 
+- 在 ACK 上免密挂载 OSS 静态卷或排查授权失败，见 [ossfs 1.0 挂载身份与 RRSA 信任条件](knowledge://clouds/aliyun/products/cs/oss-csi-rrsa.md)。
 - [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)：资源引用、条件部署、常用函数。
 - [ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)：`AssociationProperty`、`Label`、参数分组。
 

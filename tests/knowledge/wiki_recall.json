@@ -1,4 +1,48 @@
 {
+  "ack-oss-mount-subject": {
+    "question": "ACK 无 AK 挂载 OSS，RRSA 的 oidc:sub 要填业务 Pod 吗？",
+    "weights": {
+      "ACK": 1,
+      "OSS": 1,
+      "无AK": 1,
+      "挂载": 1,
+      "RRSA": 1,
+      "oidc:sub": 1,
+      "业务Pod": 1
+    },
+    "page": "cs/oss-csi-rrsa.md",
+    "answer": "system:serviceaccount:ack-csi-fuse:csi-fuse-ossfs",
+    "require_anchor": true
+  },
+  "ack-oss-client-service-account": {
+    "question": "ACK 的 OSS 静态卷怎么自定义挂载客户端的 ServiceAccount？",
+    "weights": {
+      "ACK": 1,
+      "OSS": 1,
+      "静态卷": 1,
+      "自定义": 1,
+      "ServiceAccount": 1,
+      "挂载客户端": 1
+    },
+    "page": "cs/oss-csi-rrsa.md",
+    "answer": "serviceAccountName",
+    "require_anchor": true
+  },
+  "ack-oss-app-subject": {
+    "question": "ACK 集群已开启 RRSA。team-a 命名空间的业务 Pod 用 reader 服务账号，不挂载 OSS 卷，进程直接通过 SDK 读 OSS。应用角色应信任谁？",
+    "weights": {
+      "RRSA": 0.9,
+      "ACK 集群": 0.8,
+      "服务账号": 0.8,
+      "RAM 信任策略": 0.9,
+      "oidc:sub": 1,
+      "应用角色": 0.7,
+      "不挂载 OSS 卷": 0.5
+    },
+    "page": "cs/oss-csi-rrsa.md",
+    "answer": "system:serviceaccount:<业务命名空间>:<业务服务账号>",
+    "require_anchor": true
+  },
   "ros-stack-webhook-filter": {
     "question": "ROS 自动回滚时，HTTP 回调会发每个资源的每次状态变化吗？",
     "weights": {
