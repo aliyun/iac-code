@@ -17,6 +17,7 @@ from scripts.ci.run_knowledge_wiki_a2a import (
     _normal_has_wiki_body,
     auto_checks,
     auto_evidence,
+    auto_wiki_checks,
     b70_identity_confirmed,
     b70_used_correctly,
     clarification_conclusion,
@@ -33,6 +34,23 @@ from scripts.ci.run_knowledge_wiki_a2a import (
 def isolated_wiki_switch(monkeypatch):
     monkeypatch.delenv("IAC_CODE_WIKI_AUTO_SEARCH", raising=False)
     monkeypatch.delenv("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT", raising=False)
+
+
+@pytest.mark.parametrize("status", ["ready", "fallback_ready"])
+def test_auto_wiki_acceptance_requires_enabled_and_successful_search(status):
+    queries = [{"status": "pending"}, {"status": status}]
+    assert auto_wiki_checks({"IAC_CODE_WIKI_AUTO_SEARCH": "true"}, queries) == {
+        "Auto Wiki enabled": True,
+        "Auto Wiki searched": True,
+    }
+    assert not auto_wiki_checks({}, queries)["Auto Wiki enabled"]
+
+
+@pytest.mark.parametrize("status", ["pending", "skipped", "failed", "canceled", "no_matches", None])
+def test_auto_wiki_acceptance_rejects_incomplete_or_empty_search(status):
+    env = {"IAC_CODE_WIKI_AUTO_SEARCH": "true"}
+    queries = [{"status": status}] if status else []
+    assert not auto_wiki_checks(env, queries)["Auto Wiki searched"]
 
 
 def test_injected_excerpts_need_matching_source_text_in_an_actual_main_request(tmp_path):

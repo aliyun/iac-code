@@ -22,7 +22,7 @@ async def replay(provider, workspace):
     from iac_code.tools.read_file import ReadFileTool
     from iac_code.tools.web_fetch import WebFetchTool
     from iac_code.types.permissions import ToolPermissionContext
-    from scripts.ci.run_knowledge_wiki_a2a import auto_evidence
+    from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, auto_wiki_searched
 
     calls = []
 
@@ -74,7 +74,7 @@ async def replay(provider, workspace):
     (root / "reply.txt").write_text(reply, encoding="utf-8")
     selection = result["context"].get("solution_selection") or {}
     return {
-        "Auto Wiki searched": any(q.get("status") in {"ready", "fallback_ready"} for q in queries),
+        "Auto Wiki searched": auto_wiki_searched(queries),
         "student rules retrieved": any(
             c["name"] == "read_file"
             and c["is_error"] is False

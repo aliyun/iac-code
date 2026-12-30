@@ -118,6 +118,18 @@ def auto_evidence(config: Path, records: list[dict] | None = None) -> dict[str, 
             "async_queries": sum(q.get("dispatch_mode") == "async" for q in queries.values())}
 
 
+def auto_wiki_searched(queries: list[dict]) -> bool:
+    """A pending, skipped or failed query cannot prove that Auto Wiki returned results."""
+    return any(q.get("status") in {"ready", "fallback_ready"} for q in queries)
+
+
+def auto_wiki_checks(env: dict[str, str], queries: list[dict]) -> dict[str, bool]:
+    return {
+        "Auto Wiki enabled": env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(queries),
+        "Auto Wiki searched": auto_wiki_searched(queries),
+    }
+
+
 def auto_checks(evidence: dict[str, Any], *, boundaries: bool = False) -> dict[str, bool]:
     requests = evidence["requests"]
     mains = [r for r in requests if r["kind"] == "main"]

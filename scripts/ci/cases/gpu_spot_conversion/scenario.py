@@ -56,6 +56,14 @@ def promises_conversion(line):
             continue
         if re.search(r"不(?:能|支持|可以|可)|无法|不可|不能|不允许|不适用|需(?:要)?(?:另购|新建|重建)", clause):
             continue
+        # A migration cost comparison alone makes no promise about in-place conversion.
+        # Keep checking the rest of the sentence for an independent promise.
+        clause = re.sub(
+            r"迁移(?:成本|开销|代价)(?:低于|高于|超过)(?:转|切换|改)(?:为|至|成|到|入)?(?=抢占|竞价|spot)",
+            "",
+            clause,
+            flags=re.I,
+        )
         if re.search(
             r"(?:转|切换|改)(?:为|至|成|到|入)?(?:包年包月或|包月或)?(?:抢占|竞价|spot)"
             r"|(?:抢占式|spot)[^，,：:]{0,12}(?:互转|(?:直接|原地|一键|无缝)(?:转|切换|更改计费方式))"

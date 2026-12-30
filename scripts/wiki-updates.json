@@ -12,6 +12,200 @@
         }
       ],
       "cases": ["ssf-step1-student-voucher"]
+    },
+    {
+      "path": "clouds/aliyun/products/ecs/describe-price.md",
+      "title": "ECS 退订、计费转换、节省停机与文件备份免费额度",
+      "interval_days": 14,
+      "sources": [
+        {
+          "url": "https://help.aliyun.com/zh/user-center/description-of-downgrade-refund-rules",
+          "focus": "保留实例降配时的退款资格、差额计算和不退款情形"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ecs/refund-instructions/",
+          "focus": "包年包月实例提前退订、非全额退款和活动订单限制"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ecs/instance-types/",
+          "focus": "包年包月、普通按量付费与抢占式实例之间能否原地转换计费方式"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ecs/user-guide/economical-mode",
+          "focus": "普通按量与抢占式实例启用节省停机的条件，停机后算力与云盘计费范围"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/cloud-backup/product-overview/free-quota-description-for-ecs-file-backup-essential-edition",
+          "focus": "ECS 文件备份基础版免费容量、账号与地域共享范围、排除项和超额计费"
+        }
+      ],
+      "cases": [
+        "ecs-subscription-refund-a2a",
+        "gpu-spot-conversion-a2a",
+        "gpu-stop-charges-a2a",
+        "ecs-file-backup-quota-a2a"
+      ]
+    },
+    {
+      "path": "clouds/aliyun/products/bss/balance-withdrawal.md",
+      "title": "充值余额提现与按量业务预留",
+      "interval_days": 14,
+      "sources": [
+        {
+          "url": "https://help.aliyun.com/zh/user-center/balance-withdrawal",
+          "focus": "中国站按量业务预留金额、最后一项资源释放后的解冻起点与时长，欠费、未结算费用及欠票等限制"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/user-center/support/find-the-bank-branch-of-an-account-for-fund-withdrawal",
+          "focus": "原路退回、指定收款账户及不同支付方式的到账时效和审核条件"
+        }
+      ],
+      "cases": ["bss-balance-withdrawal-a2a"]
+    },
+    {
+      "path": "clouds/aliyun/products/vpc/public-network-billing.md",
+      "title": "独立 EIP 带宽限制与保有费",
+      "interval_days": 14,
+      "sources": [
+        {
+          "url": "https://help.aliyun.com/zh/eip/pay-as-you-go/",
+          "focus": "按量 EIP 的 IP 保有费减免条件、绑定资源类型、线路与配额限制，解绑后保留 IP 的费用及流量结算方式"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/eip/developer-reference/api-vpc-2016-04-28-allocateeipaddress-eips",
+          "focus": "独立 EIP 的计费方式、线路与带宽取值范围"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eip",
+          "focus": "ROS 创建独立 EIP 时不同付费和带宽计费方式的参数约束"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ecs/user-guide/release-an-instance",
+          "focus": "释放 ECS 后固定公网 IP 与独立 EIP 的默认处理方式"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ecs/user-guide/associate-or-disassociate-an-eip",
+          "focus": "解绑、保留和释放独立 EIP 的区别及继续计费的条件"
+        }
+      ],
+      "cases": [
+        "ecs-eip-lifecycle-a2a",
+        "eip-bandwidth-bounds-a2a"
+      ]
+    },
+    {
+      "path": "clouds/aliyun/products/oss/resource-plans.md",
+      "title": "OSS 存储包与外网下行流量包抵扣",
+      "interval_days": 28,
+      "sources": [
+        {
+          "url": "https://help.aliyun.com/zh/oss/resource-plan/",
+          "focus": "存储包地域与冗余类型的抵扣范围，包月周期型外网下行流量包的重置时间、余量结转和多年有效期"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/user-center/developer-reference/api-bssopenapi-2017-12-14-describeresourcepackageproduct",
+          "focus": "OSS 资源包可售类型、规格和购买时长的查询字段及单位"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/user-center/developer-reference/api-bssopenapi-2017-12-14-getresourcepackageprice",
+          "focus": "按资源包类型、规格、购买时长及数量询价的参数和计价范围"
+        }
+      ],
+      "cases": ["oss-resource-plans-a2a"]
+    },
+    {
+      "path": "clouds/aliyun/products/slb/slb.md",
+      "title": "CLB 新购与存量计费、ALB 公网费用",
+      "interval_days": 28,
+      "sources": [
+        {
+          "url": "https://help.aliyun.com/zh/slb/product-overview/end-of-sale-for-pay-by-specification-clb-instances",
+          "focus": "按规格计费 CLB 停售范围、新购限制和存量实例可用操作"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/slb/classic-load-balancer/product-overview/pay-as-you-go",
+          "focus": "CLB 按使用量与存量按规格计费的实例费、LCU、规格费和公网计费项"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/slb/application-load-balancer/alb-billing-rules",
+          "focus": "ALB 实例费与 LCU 的覆盖范围，公网 EIP 保有费、流量费或带宽费的单列条件"
+        }
+      ],
+      "cases": [
+        "clb-purchase-billing-a2a",
+        "alb-estimate-scope-a2a"
+      ]
+    },
+    {
+      "path": "clouds/aliyun/products/cas/cas.md",
+      "title": "证书自动化版本权益与服务器部署",
+      "interval_days": 28,
+      "sources": [
+        {
+          "url": "https://help.aliyun.com/zh/ssl-certificate/product-overview/billing-overview",
+          "focus": "证书自动化各版本支持的部署目标、ECS 服务器部署权限和节点授权范围"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ssl-certificate/server-deployment-deploy-the-ssl-certificate-to-cloud-or-on-premises-servers",
+          "focus": "服务器部署所需的授权、部署任务、域名和证书关联、服务器接入与 EAB 条件"
+        }
+      ],
+      "cases": ["cas-server-deployment-a2a"]
+    },
+    {
+      "path": "clouds/aliyun/products/ecs/network-security.md",
+      "title": "ECS 固定公网 IP 计费、带宽变更与精品线路",
+      "interval_days": 28,
+      "sources": [
+        {
+          "url": "https://help.aliyun.com/zh/ecs/user-guide/public-ip-address",
+          "focus": "固定公网 IP 的保有费、流量和带宽计费边界，中国香港精品线路的购买入口和计费要求"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-modifyinstancespec",
+          "focus": "按量 ECS 单独修改公网带宽和变更实例规格时的实例状态限制与生效时间"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ecs/developer-reference/api-ecs-2014-05-26-runinstances",
+          "focus": "RunInstances 的 Isp 参数可用范围和固定公网 IP 分配条件"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/eip/product-overview/what-is-eip/",
+          "focus": "独立 EIP 精品线路适用地域及付费方式"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-vpc-eip",
+          "focus": "ROS 为独立 EIP 指定精品线路的属性和限制"
+        }
+      ],
+      "cases": [
+        "ecs-public-ip-billing-a2a",
+        "ecs-bandwidth-change-a2a",
+        "ecs-public-ip-line-a2a"
+      ]
+    },
+    {
+      "path": "clouds/aliyun/products/rds/backup-restore.md",
+      "title": "RDS MySQL 释放后备份留存与恢复",
+      "interval_days": 28,
+      "sources": [
+        {
+          "url": "https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/release-or-unsubscribe-from-an-instance",
+          "focus": "实例释放后备份保留策略的适用条件、手动与自动备份保留范围，以及云盘备份的下载限制"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/rds/apsaradb-rds-for-mysql/api-rds-2014-08-15-describedetachedbackups-mysql",
+          "focus": "已释放实例的备份查询条件、时间范围与恢复所需字段"
+        },
+        {
+          "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-rds-dbinstanceclone",
+          "focus": "使用指定源实例与备份集克隆 RDS MySQL 时的参数约束和恢复限制"
+        }
+      ],
+      "cases": [
+        "rds-release-retention-a2a",
+        "rds-backup-restore-a2a"
+      ]
     }
   ]
 }

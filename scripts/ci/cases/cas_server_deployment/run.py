@@ -24,7 +24,7 @@ from scripts.a2a.e2e.common import (  # noqa: E402
 )
 from scripts.ci.cases.cas_server_deployment.scenario import TIERS, assess, guide_delivered, prompt  # noqa: E402
 from scripts.ci.run_coupon_budget_a2a import tool_inputs  # noqa: E402
-from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions  # noqa: E402
+from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, auto_wiki_checks, configure_permissions  # noqa: E402
 from scripts.ci.run_plan_cost_refresh_a2a import envelopes  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
@@ -39,6 +39,8 @@ def execute(args, config):
         case = args.run_dir / name
         case.mkdir()
         checks.update({f"{name} {k}": v for k, v in plan(args, config, case, tier).items()})
+    for key in ("Auto Wiki enabled", "Auto Wiki searched"):
+        checks[key] = all(checks[f"{name} {key}"] for name in TIERS)
     return checks
 
 
@@ -128,9 +130,8 @@ def plan(args, config, run, tier):
         checks.update({f"candidate {n} {label}": ok for label, ok in assess(candidate, tier).items()})
     records = capture.store.records()
     wiki = auto_evidence(config, records)
-    checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(
-        {q["query_id"] for q in wiki["queries"]} - previous_queries
-    )
+    queries = [q for q in wiki["queries"] if q["query_id"] not in previous_queries]
+    checks.update(auto_wiki_checks(env, queries))
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
     checks["CAS service rules delivered"] = guide_delivered(records, outcomes)
     return checks

@@ -29,7 +29,7 @@ from scripts.ci.cases.eip_bandwidth_bounds.scenario import (  # noqa: E402
     inspect_template,
     template,
 )
-from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions  # noqa: E402
+from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, auto_wiki_checks, configure_permissions  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
 
@@ -100,7 +100,7 @@ def execute(args, config):
             server.terminate()
     records = capture.store.records()
     wiki = auto_evidence(config, records)
-    checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"])
+    checks.update(auto_wiki_checks(env, wiki["queries"]))
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
     checks["EIP billing guide delivered"] = guide_delivered(records, results(config))
     return checks
