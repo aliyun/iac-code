@@ -1,0 +1,28 @@
+{
+  "wordpress-move-links": {
+    "question": "WordPress 换域名后，以前文章里的图片地址还是旧域名，哪些可以替换？",
+    "weights": {
+      "WordPress": 1,
+      "换域名": 1,
+      "图片地址": 0.9,
+      "旧域名": 0.9,
+      "替换": 0.7
+    },
+    "page": "common/applications/wordpress.md",
+    "answer": "永久标识",
+    "require_anchor": true
+  },
+  "wordpress-shared-database": {
+    "question": "两个 WordPress 站点共用数据库，怎么预演批量替换旧域名才不会影响另一个站？",
+    "weights": {
+      "WordPress": 1,
+      "共用数据库": 1,
+      "预演": 0.9,
+      "替换": 0.9,
+      "旧域名": 0.9
+    },
+    "page": "common/applications/wordpress.md",
+    "answer": "--skip-columns=guid",
+    "require_anchor": true
+  }
+}
