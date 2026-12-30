@@ -1,4 +1,46 @@
 {
+  "ack_secret_conflict": {
+    "question": "ACK 的 Job 创建 Secret 碰到 409，服务账号有更新权限就能覆盖吗？",
+    "weights": {
+      "409": 0.95,
+      "ACK": 0.8,
+      "Job": 0.7,
+      "Secret": 1,
+      "更新权限": 0.9,
+      "允许覆盖": 0.9
+    },
+    "page": "cs/secret-publication.md",
+    "answer": "不代表用户允许覆盖",
+    "require_anchor": true
+  },
+  "ack_secret_curl_status": {
+    "question": "更新 Secret 时 curl 退出码为 0，但 HTTP 状态码是 403，还能发布证书吗？",
+    "weights": {
+      "403": 0.8,
+      "更新Secret": 0.95,
+      "curl": 1,
+      "退出码": 0.9,
+      "HTTP状态码": 0.9,
+      "发布证书": 0.9
+    },
+    "page": "cs/secret-publication.md",
+    "answer": "仅用 `set -e` 不能阻止误发布",
+    "require_anchor": true
+  },
+  "ack_secret_certificate_verify": {
+    "question": "ACK 的证书 Job 发布前怎么核对 Secret 里的 tls.crt 和新证书是否一致？",
+    "weights": {
+      "ACK": 0.8,
+      "证书指纹": 0.9,
+      "Job": 0.7,
+      "Secret": 1,
+      "tls.crt": 0.95,
+      "发布前检查": 0.9
+    },
+    "page": "cs/secret-publication.md",
+    "answer": "解码后的证书与待发布证书的指纹",
+    "require_anchor": true
+  },
   "ossfs2_failed_mount_ls": {
     "question": "ossfs2 挂载失败后本地目录还能 ls，是挂载成功了吗？",
     "weights": {
