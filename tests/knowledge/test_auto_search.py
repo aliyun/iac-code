@@ -521,6 +521,183 @@ class LoopProvider(Extractor):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("pipeline", [False, True])
+@pytest.mark.parametrize("followup", [False, True])
+async def test_fast_wiki_reaches_first_followup_request_while_extractor_is_blocked(
+    tmp_path, monkeypatch, pipeline, followup
+):
+    import asyncio
+
+    from iac_code.agent.agent_loop import AgentLoop
+    from iac_code.services import wiki_auto_search as wiki
+    from iac_code.tools.base import ToolRegistry
+
+    monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
+    monkeypatch.setenv("IAC_CODE_WIKI_AUTO_SEARCH", "true")
+    monkeypatch.setattr(wiki, "FAST_SEARCH_TIMEOUT", 3)
+    requests = []
+    lookups = []
+
+    class Provider(LoopProvider):
+        async def stream(self, messages, system, tools=None, max_tokens=8192):
+            requests.append(str(messages))
+            async for event in super().stream(messages, system, tools, max_tokens):
+                yield event
+
+    def fast(root, query, permission):
+        lookups.append(query)
+        return [
+            {
+                "path": "demo.md",
+                "title": "Demo",
+                "matched_terms": ["Galaxy"],
+                "lines": [{"number": 2, "score": 2, "text": "Direct evidence."}],
+            }
+        ]
+
+    (tmp_path / "demo.md").write_text("# Demo\nDirect evidence.\n", encoding="utf-8")
+    monkeypatch.setattr(wiki, "_fast_search", fast)
+    provider = Provider()
+    loop = AgentLoop(
+        provider_manager=provider,
+        system_prompt="test",
+        tool_registry=ToolRegistry(),
+        session_id="early-wiki",
+        cwd=str(tmp_path),
+        pipeline_mode=pipeline,
+        wiki_search_context={"enabled": True, "scope_id": "test", "followup": followup},
+    )
+    loop._wiki_search.root = tmp_path
+
+    async def run():
+        return [event async for event in loop.run_streaming("Galaxy")]
+
+    task = asyncio.create_task(run())
+    try:
+        await asyncio.wait_for(provider.started.wait(), 5)
+        if followup:
+            await asyncio.wait_for(task, 5)
+            assert lookups == ["Galaxy"] and "Direct evidence." in requests[0]
+            assert loop._wiki_work.snapshot["status"] == "pending"
+        else:
+            assert not requests and not lookups
+    finally:
+        provider.release.set()
+        await task
+        await loop._wiki_work.task
+    assert provider.calls == 1 and provider.main_calls == 1
+    assert loop._wiki_work.snapshot["status"] == "skipped"
+    assert ("Direct evidence." in str(loop._wiki_messages())) == followup
+    assert "Direct evidence." not in str(loop.context_manager.get_messages())
+    assert len(lookups) == int(followup)
+
+
+@pytest.mark.asyncio
+async def test_fast_wiki_timeout_does_not_cancel_background_results(monkeypatch):
+    import asyncio
+    import threading
+
+    from iac_code.services import wiki_auto_search as wiki
+
+    release = threading.Event()
+    monkeypatch.setattr(wiki, "FAST_SEARCH_TIMEOUT", 0.01)
+
+    def lookup():
+        release.wait(5)
+        return []
+
+    work = WikiWork({"status": "pending"}, fast_lookup=lookup)
+    work.task = asyncio.create_task(asyncio.sleep(5))
+    try:
+        await asyncio.wait_for(work.prepare_fast(), 1)
+        assert not work.task.done()
+        assert not work.fast_hits and work.fast_lookup is None
+    finally:
+        release.set()
+        work.cancel()
+        await asyncio.gather(work.task, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_cancel_during_fast_lookup_stops_background_extraction(monkeypatch):
+    import asyncio
+    import threading
+
+    from iac_code.agent.agent_loop import AgentLoop
+    from iac_code.services import wiki_auto_search as wiki
+
+    started = asyncio.Event()
+    release = threading.Event()
+    loop = asyncio.get_running_loop()
+    monkeypatch.setattr(wiki, "FAST_SEARCH_TIMEOUT", 5)
+
+    def lookup():
+        loop.call_soon_threadsafe(started.set)
+        release.wait(5)
+        return []
+
+    work = WikiWork({"dispatch_mode": "async", "status": "pending"}, fast_lookup=lookup)
+    work.task = asyncio.create_task(asyncio.sleep(10))
+
+    async def prepare():
+        return [event async for event in AgentLoop._prepare_wiki(SimpleNamespace(_wiki_work=work))]
+
+    task = asyncio.create_task(prepare())
+    try:
+        await asyncio.wait_for(started.wait(), 3)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert work.task.cancelled()
+    finally:
+        release.set()
+        work.cancel()
+        await asyncio.gather(work.task, return_exceptions=True)
+
+
+def test_fast_wiki_ranks_all_candidates_before_trimming_lines(tmp_path):
+    from iac_code.services.wiki_auto_search import MAX_LINES
+
+    def hit(i, score):
+        path = tmp_path / f"{i}.md"
+        path.touch()
+        return {
+            "path": path.name,
+            "title": "Demo",
+            "matched_terms": ["Galaxy"],
+            "lines": [{"number": 1, "score": score, "text": f"fact {i}."}],
+        }
+
+    full = [hit(i, 2) for i in range(MAX_LINES)]
+    work = WikiWork(
+        {"status": "ready", "dispatch_mode": "async", "keywords": ["Galaxy"], "hits": full},
+        fast_hits=[hit(99, 1)],
+    )
+    block = reference(work.reference_snapshot(), tmp_path, counter=TokenCounter(), max_tokens=1200)
+    assert block.count("fact ") == MAX_LINES
+    assert "fact 99." not in block
+
+
+def test_fast_wiki_shares_reference_budget_and_deduplicates_late_hits(tmp_path):
+    (tmp_path / "demo.md").touch()
+    fast = {
+        "path": "demo.md",
+        "title": "Demo",
+        "matched_terms": ["Galaxy"],
+        "lines": [{"number": 2, "score": 2, "text": "Direct evidence."}],
+    }
+    full = {**fast, "lines": fast["lines"] + [{"number": 3, "score": 1, "text": "Late evidence."}]}
+    work = WikiWork({"status": "ready", "keywords": ["Galaxy"], "hits": [full]}, fast_hits=[fast])
+    counter = TokenCounter()
+    block = reference(work.reference_snapshot(), tmp_path, counter=counter, max_tokens=1200)
+    assert block.count("Direct evidence.") == block.count("Late evidence.") == 1
+    assert not reference(work.reference_snapshot(), tmp_path, counter=counter, max_tokens=10)
+    assert work.snapshot["hits"] == [full]
+    work.snapshot["status"] = "canceled"
+    assert not reference(work.reference_snapshot(), tmp_path, counter=counter, max_tokens=1200)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pipeline", [False, True])
 @pytest.mark.parametrize("continuation", [False, True])
 async def test_web_wiki_search_streams_progress_and_enriches_context_without_environment_flag(
     tmp_path, monkeypatch, pipeline, continuation

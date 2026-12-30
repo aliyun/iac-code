@@ -16,7 +16,7 @@ from typing import Any
 
 FILES = ("documents.json", "common_terms.json", "overrides.json")
 BUNDLE = "search-*.zip"
-BUNDLE_VERSION = 1
+BUNDLE_VERSION = 2
 Posting = tuple[str, int, float]
 MAX_PAGES = 48
 MAX_CHINESE_FRAGMENT = 8
@@ -58,7 +58,9 @@ class WikiIndex:
         self.corpus: _Corpus | None = None
         self.common = common
         self.digests = {}
-        self.by_prefix: dict[str, set[str]] = defaultdict(set)
+        # Keep inferred aliases searchable, but remember which postings came
+        # directly from Wiki metadata. A phrase can have both kinds of hits.
+        self.by_prefix: dict[str, dict[str, list[int]]] = defaultdict(dict)
         postings: dict[str, list[Posting]] = defaultdict(list)
         self.postings: Mapping[str, list[Posting]] = postings
         self.subjects: set[str] = set()
@@ -80,7 +82,8 @@ class WikiIndex:
                             words[token] = max(words.get(token, 0), weight)
                     for part in _short_subjects(words):
                         words.setdefault(part, 1.5)
-                words.update(edits.get(str(number) if number else "document", {}))
+                overrides_for_entry = edits.get(str(number) if number else "document", {})
+                words.update(overrides_for_entry)
                 for word, weight in words.items():
                     if type(weight) not in (int, float) or not 0 <= weight <= 2:
                         raise ValueError("Invalid Wiki weight")
@@ -89,8 +92,10 @@ class WikiIndex:
                     key = normalize(word)
                     if not number:
                         self.subjects.add(key)
+                    positions = self.by_prefix[key[:2]].setdefault(key, [])
+                    if word in entry["keywords"] or word in overrides_for_entry:
+                        positions.append(len(postings[key]))
                     postings[key].append((path, number, weight))
-                    self.by_prefix[key[:2]].add(key)
                     # A natural question often uses the noun without its qualifier.
                     if number and len(key) >= 4 and re.search("[一-鿿]", key):
                         for length in range(2, min(len(key), MAX_CHINESE_FRAGMENT + 1)):
@@ -98,17 +103,27 @@ class WikiIndex:
                                 if re.search("[一-鿿]", part):
                                     postings[part].append((path, number, min(weight, 1.5)))
 
-    def phrases(self, query: str) -> set[str]:
+    def phrases(self, query: str, *, explicit_only: bool = False) -> set[str]:
         text = normalize(query)
         candidates = set()
         for i in range(len(text) - 1):
             candidates.update(self.by_prefix.get(text[i : i + 2], ()))
-        return {k for k in candidates if self.common.get(k, 1) >= 0.5 and contains(text, k)}
+        return {
+            k
+            for k in candidates
+            if self.common.get(k, 1) >= 0.5 and (not explicit_only or self.by_prefix[k[:2]][k]) and contains(text, k)
+        }
 
-    def matches(self, terms: dict[str, float]) -> dict[str, dict[int, dict[str, float]]]:
+    def matches(
+        self, terms: dict[str, float], *, explicit_only: bool = False
+    ) -> dict[str, dict[int, dict[str, float]]]:
         pages: dict[str, dict[int, dict[str, float]]] = {}
         for term in terms:
-            for path, line, multiplier in self.postings.get(normalize(term), ()):
+            key = normalize(term)
+            rows = self.postings.get(key, ())
+            if explicit_only:
+                rows = [rows[i] for i in self.by_prefix.get(key[:2], {}).get(key, ())]
+            for path, line, multiplier in rows:
                 scores = pages.setdefault(path, {}).setdefault(line, {})
                 scores[term] = max(scores.get(term, 0), multiplier)
         return pages
@@ -203,7 +218,7 @@ def build_bundle(package: Path, *, originals: dict[str, str] | None = None) -> P
                 "pages": list(index.digests.items()),
                 "common": index.common,
                 "subjects": sorted(index.subjects),
-                "prefixes": {k: sorted(v) for k, v in index.by_prefix.items()},
+                "prefixes": index.by_prefix,
                 "count": len(index.postings),
             },
         )
@@ -285,16 +300,34 @@ def signature(root: Path) -> tuple[tuple[int, int], ...]:
     return tuple((s.st_size, s.st_mtime_ns) for s in stats)
 
 
+class _IndexSnapshot:
+    """Only warmup or a full lookup may build the index for a new file version."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.loaded = False
+        self.index: WikiIndex | None = None
+
+    def get(self, warm_only: bool) -> WikiIndex | None:
+        if not self.loaded and not warm_only:
+            self.index = _read_bundle(self.path) if self.path.suffix == ".zip" else _load(self.path)
+            self.loaded = True
+        return self.index
+
+
 @lru_cache(maxsize=2)
-def _load(directory: Path, stamp: tuple[tuple[int, int], ...]) -> WikiIndex | None:
+def _snapshot(path: Path, stamp: tuple[tuple[int, int], ...]) -> _IndexSnapshot:
+    return _IndexSnapshot(path)
+
+
+def _load(directory: Path) -> WikiIndex | None:
     try:
         return _from_json(directory)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
-@lru_cache(maxsize=2)
-def _read_bundle(path: Path, size: int, mtime_ns: int) -> WikiIndex | None:
+def _read_bundle(path: Path) -> WikiIndex | None:
     try:
         data = path.read_bytes()
         if hashlib.sha256(data).hexdigest() != path.stem.removeprefix("search-"):
@@ -323,20 +356,21 @@ def bundle_path(root: Path) -> Path | None:
     return files[0] if len(files) == 1 and not files[0].is_symlink() else None
 
 
-def packaged_index(root: Path) -> WikiIndex | None:
+def packaged_index(root: Path, *, warm_only: bool = False) -> WikiIndex | None:
     path = bundle_path(root)
     if path is None:
         return None
     try:
         stat = path.stat()
-        return _read_bundle(path, stat.st_size, stat.st_mtime_ns)
+        return _snapshot(path, ((stat.st_size, stat.st_mtime_ns),)).get(warm_only)
     except OSError:
         return None
 
 
-def load(root: Path) -> WikiIndex | None:
-    index = packaged_index(root)
+def load(root: Path, *, warm_only: bool = False) -> WikiIndex | None:
+    index = packaged_index(root, warm_only=warm_only)
     if index is not None:
         return index
     stamp = signature(root)
-    return _load(root.resolve().parent / "wiki_index", stamp) if stamp else None
+    directory = root.resolve().parent / "wiki_index"
+    return _snapshot(directory, stamp).get(warm_only) if stamp else None

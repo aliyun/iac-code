@@ -1162,8 +1162,19 @@ class AgentLoop:
                 if not work.task.done():
                     work.cancel()
             return
-        while not work.events.empty():
-            yield work.events.get_nowait()
+        try:
+            if work.fast_lookup is not None:
+                await work.prepare_fast()
+            while not work.events.empty():
+                yield work.events.get_nowait()
+        except (asyncio.CancelledError, GeneratorExit):
+            # The initial preparation can be canceled before the provider
+            # loop takes over ownership of the background extraction.
+            work.cancel()
+            if work.task is not None:
+                with suppress(asyncio.CancelledError):
+                    await work.task
+            raise
 
     @timed_phase("context_messages")
     def _get_provider_messages_with_telemetry(self):
