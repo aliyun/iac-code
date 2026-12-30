@@ -31,6 +31,7 @@
 
 - [OSS 资源包估价](knowledge://clouds/aliyun/products/oss/resource-plans.md)：存储包和外网下行包的地域、额度周期与购买期限。
 - [应用接入 OSS](knowledge://clouds/aliyun/products/oss/application-integration.md)：应用读写身份、Endpoint 与对象路径映射、直传与挂载初始化。
+- 验证 ossfs / ossfs2 是否挂载成功、写入是否到达目标 Bucket，见[挂载检查与远端验证](knowledge://clouds/aliyun/products/oss/ossfs-verification.md)。
 - [Bucket 创建与查询](knowledge://clouds/aliyun/products/oss/bucket-create-and-query.md)：创建与查询的选择、命名规则、两端输出属性与不可逆开关。
 - [Bucket 访问控制](knowledge://clouds/aliyun/products/oss/bucket-access-control.md)：ACL 分级、阻止公共访问、RAM 授权与防盗链。
 - [数据保护与生命周期](knowledge://clouds/aliyun/products/oss/data-protection-lifecycle.md)：存储档位计量与解冻、版本控制、服务端加密、跨区域复制、生命周期与日志。

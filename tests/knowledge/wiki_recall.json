@@ -1,4 +1,41 @@
 {
+  "ossfs2_failed_mount_ls": {
+    "question": "ossfs2 挂载失败后本地目录还能 ls，是挂载成功了吗？",
+    "weights": {
+      "ossfs2": 1,
+      "挂载失败": 0.9,
+      "本地目录": 0.85,
+      "ls": 0.8,
+      "挂载成功": 0.9
+    },
+    "page": "oss/ossfs-verification.md",
+    "answer": "预建的本地目录也能通过可读检查",
+    "require_anchor": true
+  },
+  "ossfs_check_exact_target": {
+    "question": "容器里如何查 ossfs 的挂载点，findmnt 会查到父文件系统吗？",
+    "weights": {
+      "ossfs": 0.9,
+      "findmnt": 0.95,
+      "父文件系统": 0.9,
+      "查挂载点": 0.9
+    },
+    "page": "oss/ossfs-verification.md",
+    "answer": "仅用 `findmnt --target` 可能查到父文件系统",
+    "require_anchor": true
+  },
+  "ossfs_remote_probe": {
+    "question": "ossfs2 挂载目录写入后，怎么做远端验证，确认文件真的写到了目标 Bucket？",
+    "weights": {
+      "ossfs2": 0.95,
+      "写入验证": 0.95,
+      "目标Bucket": 0.8,
+      "远端验证": 0.9
+    },
+    "page": "oss/ossfs-verification.md",
+    "answer": "绕过挂载目录",
+    "require_anchor": true
+  },
   "ack_job_secret_cleanup": {
     "question": "在 ACK 上用 ClusterApplication 跑的 Job 创建了 Secret，删栈会跟着自动清理吗？",
     "weights": {
