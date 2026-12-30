@@ -1,4 +1,44 @@
 {
+  "ack_job_secret_cleanup": {
+    "question": "在 ACK 上用 ClusterApplication 跑的 Job 创建了 Secret，删栈会跟着自动清理吗？",
+    "weights": {
+      "ACK": 0.8,
+      "ClusterApplication": 1,
+      "Job": 0.9,
+      "Secret": 0.9,
+      "删栈": 0.9,
+      "自动清理": 0.9
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "检查有效的 `metadata.ownerReferences`",
+    "require_anchor": true
+  },
+  "ack_apply_existing_object": {
+    "question": "ROS ClusterApplication 用 Apply 更新了已有对象，删栈会恢复旧内容吗？",
+    "weights": {
+      "ClusterApplication": 1,
+      "Apply": 0.9,
+      "已有对象": 0.9,
+      "删栈": 0.8,
+      "恢复旧内容": 0.9
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "更新的已有对象会保留",
+    "require_anchor": true
+  },
+  "ack_shared_namespace": {
+    "question": "ACK 里删除共享命名空间会不会误删其他应用？",
+    "weights": {
+      "ACK": 0.8,
+      "删除命名空间": 1,
+      "共享命名空间": 0.9,
+      "误删": 0.8,
+      "其他应用": 0.8
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "共享命名空间按对象核对",
+    "require_anchor": true
+  },
   "ecs-pass-role-new": {
     "question": "想让 RAM 用户把新建的角色绑到已有 ECS，操作者要哪些权限？",
     "weights": {
