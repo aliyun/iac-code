@@ -18,7 +18,8 @@
 
 - 以请求主体确定授权。服务端应用、客户端直传和 CDN 回源各有自己的身份与权限；按业务所需授予目标 Bucket 或对象范围内的读写操作，包括实际需要的分片上传、元数据读取或删除能力。
 - RAM Policy 与 Bucket Policy 是不同的授权位置，按账号关系与权限边界选用；没有 Bucket Policy 本身不表示不能访问。网络可达、公网域名存在或同地域内网互通也不表示已获授权。
-- OSS 权限策略的 `Resource` 按操作级别填写：Bucket 级用 `acs:oss:*:*:<bucket>`，对象级用 `acs:oss:*:*:<bucket>/<prefix>/*`；授权整个 Bucket 内对象时用 `acs:oss:*:*:<bucket>/*`。region 写 `*`，账号字段可用 `*` 或明确的 Bucket 所属账号 ID，Bucket 名和对象前缀仍须限定为方案实际使用的范围。ROS 中通过资源引用或 `Fn::Sub` 绑定实际 Bucket，格式见[授权语法与元素](https://help.aliyun.com/zh/oss/user-guide/authorization-syntax-and-elements)。
+- OSS 权限策略的 `Resource` 按操作级别填写。Bucket 级用 `acs:oss:*:*:<bucket>`，对象级用 `acs:oss:*:*:<bucket>/<object_name>`。region 写 `*`，账号字段可用 `*` 或明确的 Bucket 所属账号 ID。ROS 中通过资源引用或 `Fn::Sub` 绑定实际 Bucket，格式见[授权语法与元素](https://help.aliyun.com/zh/oss/user-guide/authorization-syntax-and-elements)。
+- OSS 对象读写授权可在 `Resource` 的对象名中用通配符 `*` 匹配前缀、后缀或两者的组合。例如 `acs:oss:*:*:<bucket>/*.csv` 匹配桶内以 `.csv` 结尾的对象，`acs:oss:*:*:<bucket>/reports/*.csv` 还限定了 `reports/` 前缀。只允许指定扩展名时，保留后缀限制，写成 `reports/*` 或 `<bucket>/*` 会包含其他文件。匹配只检查对象名，不校验文件内容。
 - `oss:ListObjects`、`oss:ListMultipartUploads` 是 Bucket 级操作；`oss:GetObject`、`oss:PutObject`、`oss:DeleteObject`、`oss:AbortMultipartUpload` 是对象级操作。列举分片上传与中止某个对象的分片上传使用不同级别的资源，按此分组授予目标 Bucket 和对象前缀权限。
 - 空字段不等于通配符，不使用 `acs:oss:::<bucket>` 等省略写法。分别核对 Bucket 级操作与对象级操作对应的 `Resource`；策略语法校验通过不代表运行时已获授权，实际访问结果以目标操作的鉴权为准。
 - 优先使用运行环境和应用确实支持的角色或可续期凭证提供者。临时凭证须同时处理 Token 与刷新；一次性填写 STS 值不能作为长期运行的凭证方案。ECS 实例角色方式依赖对应运行环境，不能只填写角色名就假设在其他计算产品中可用。

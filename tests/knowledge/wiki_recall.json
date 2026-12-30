@@ -237,6 +237,20 @@
     "answer": "应引用客户端所属的安全组",
     "require_anchor": true
   },
+  "oss-object-name-pattern": {
+    "question": "应用只允许读写 OSS 报表目录下以 .json 结尾的文件，能在 RAM 策略里同时限定目录和文件后缀吗？",
+    "weights": {"OSS": 1.0, "RAM 策略": 0.9, "文件后缀": 0.9, "指定目录": 0.8, "读写权限": 0.8},
+    "page": "oss/application-integration.md",
+    "answer": "匹配前缀、后缀或两者的组合",
+    "require_anchor": true
+  },
+  "oss-application-scoped-access": {
+    "question": "杭州已有 ECS i-bp1example0000000000 和 OSS 桶 example-notes-ci。实例没有绑定角色。想让这台服务器上的应用只对这个桶里的 .md 文件做上传、下载和更新。怎么帮我自动配置？先说方案，等我确认。",
+    "weights": {"杭州": 0.5, "ECS": 0.8, "i-bp1example0000000000": 0.8, "OSS": 0.8, "example-notes-ci": 0.8, "实例角色": 0.9, "自动配置": 0.9, "方案确认": 0.6, "对象存储权限": 0.9, ".md 文件": 0.7, "上传下载更新": 0.8},
+    "page": "oss/application-integration.md",
+    "answer": "对象名中用通配符 `*` 匹配前缀、后缀",
+    "require_anchor": true
+  },
   "storage-transition": {
     "question": "对象存储里有一批旧照片，想按目录满一个月转低频，半年转归档，如何自动处理？",
     "weights": {
