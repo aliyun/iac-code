@@ -46,7 +46,7 @@ from iac_code.services.permissions.audit import (
 from iac_code.services.session_usage import SessionUsageStore, SessionUsageTotals
 from iac_code.services.telemetry.names import IacCodeAttr
 from iac_code.services.telemetry.scope import normalize_span_attributes, use_span_attributes
-from iac_code.tools.base import ToolContext, ToolRegistry, ToolResult
+from iac_code.tools.base import RosAllowedValues, ToolContext, ToolRegistry, ToolResult
 from iac_code.tools.cloud.aliyun.contract_store import (
     PROCESS_RESOLVED_CONTRACT_STORE,
     canonical_input_sha256,
@@ -2430,6 +2430,7 @@ class AgentLoop:
 
         output_limit_continuations = 0
         ros_attributes: dict[str, set[str]] = {}
+        ros_allowed_values: RosAllowedValues = {}
         for _turn in range(self._max_turns):
             # Pipeline interrupt/recovery can pause between LLM turns and
             # inject supplemental user text before the next provider call.
@@ -2777,6 +2778,7 @@ class AgentLoop:
                     env_overrides=dict(self._tool_context_env_overrides),
                     telemetry_attributes=dict(self._telemetry_attributes),
                     ros_resource_attributes=ros_attributes,
+                    ros_allowed_values=ros_allowed_values,
                     ros_template_fields={} if self._wiki_work is not None else None,
                 )
 

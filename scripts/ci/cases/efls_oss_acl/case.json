@@ -1,0 +1,5 @@
+{
+  "name": "efls-oss-acl-a2a",
+  "timeout": 480,
+  "live_runner": "knowledge_wiki"
+}

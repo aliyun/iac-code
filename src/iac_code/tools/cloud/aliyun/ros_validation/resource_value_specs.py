@@ -10,6 +10,7 @@ from importlib.resources import files
 from types import MappingProxyType
 from typing import Any, Mapping
 
+from iac_code.tools.base import RosAllowedValues, ToolContext
 from iac_code.tools.cloud.aliyun.ros_validation.types import (
     ANY_VALUE,
     INTEGER,
@@ -172,11 +173,49 @@ def _verify_catalog_checksum(payload: Mapping[str, Any]) -> None:
             raise RuntimeError("ROS resource value catalog NOT_FOUND evidence contains an undocumented type")
 
 
-def remember_resource_attributes(cache: dict[str, set[str]], resource_type: Any, body: Any) -> None:
-    """Keep only positive attribute evidence from this run's successful GetResourceType calls."""
+_SCALAR_TYPES = {"string": (str,), "integer": (int,), "number": (int, float), "boolean": (bool,)}
+
+
+def _property_enums(properties: Any) -> dict[str, frozenset[str | int | float | bool]]:
+    """Ignore incomplete enums and schemas requiring type coercion or list semantics."""
+    enums = {}
+    if not isinstance(properties, dict) or len(properties) > 512:
+        return enums
+    for name, schema in properties.items():
+        if not isinstance(name, str) or not isinstance(schema, dict):
+            continue
+        declared = schema.get("Type")
+        constraints = schema.get("Constraints")
+        if not isinstance(declared, str) or not isinstance(constraints, list):
+            continue
+        for constraint in constraints:
+            values = constraint.get("AllowedValues") if isinstance(constraint, dict) else None
+            if not isinstance(values, list) or not 0 < len(values) <= 256:
+                continue
+            kind = type(values[0])
+            if kind in _SCALAR_TYPES.get(declared.lower(), ()) and all(
+                type(v) is kind and (not isinstance(v, str) or len(v) <= 256) for v in values
+            ):
+                enums[name] = frozenset(values)
+                break
+    return enums
+
+
+def remember_resource_schema(context: ToolContext, resource_type: Any, body: Any) -> None:
+    """Keep only this run's successful, matching GetResourceType observations."""
     if not isinstance(resource_type, str) or not re.fullmatch(r"(?:ALIYUN|DATASOURCE)::\w+::\w+", resource_type):
         return
     if not isinstance(body, Mapping) or body.get("ResourceType") != resource_type:
+        return
+    if context.ros_allowed_values is not None:
+        # Replace the whole type on refresh. A removed constraint must stop blocking immediately.
+        enums = _property_enums(body.get("Properties"))
+        if enums:
+            context.ros_allowed_values[resource_type] = enums
+        else:
+            context.ros_allowed_values.pop(resource_type, None)
+    cache = context.ros_resource_attributes
+    if cache is None:
         return
     attributes = body.get("Attributes")
     if not isinstance(attributes, Mapping) or len(attributes) > 512:
@@ -189,14 +228,20 @@ def remember_resource_attributes(cache: dict[str, set[str]], resource_type: Any,
 class ResourceValueSpecRegistry:
     def __init__(self, specs: Mapping[str, ResourceValueSpec] | None = None) -> None:
         self._specs = dict(specs or _load_specs())
+        self.allowed_values: RosAllowedValues = {}
 
-    def with_observed_attributes(self, observed: Mapping[str, set[str]]) -> ResourceValueSpecRegistry:
-        specs = self._specs.copy()
-        for name, attributes in observed.items():
-            spec = specs.get(name)
+    def with_observations(
+        self, observed: Mapping[str, set[str]] | None, allowed_values: RosAllowedValues | None
+    ) -> ResourceValueSpecRegistry:
+        if not observed and not allowed_values:
+            return self
+        registry = ResourceValueSpecRegistry(self._specs)
+        for name, attributes in (observed or {}).items():
+            spec = self._specs.get(name)
             if spec is not None:
-                specs[name] = replace(spec, attributes=spec.attributes.union(attributes))
-        return ResourceValueSpecRegistry(specs)
+                registry._specs[name] = replace(spec, attributes=spec.attributes.union(attributes))
+        registry.allowed_values = allowed_values or {}
+        return registry
 
     def attribute_alternatives(self, resource_type: str, attribute: str) -> list[str]:
         """Suggest qualified variants only. Catalog omissions alone are inconclusive."""

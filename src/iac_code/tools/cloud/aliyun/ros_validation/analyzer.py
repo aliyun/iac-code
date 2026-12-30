@@ -512,14 +512,13 @@ class ExpressionAnalyzer:
                             # named Condition is therefore necessarily true.
                             self._condition_values[condition_name] = InferredValue.constant(True, ros_type=BOOLEAN)
                             condition_assumed = True
-                    check_clb = (
-                        resource_type == "ALIYUN::SLB::LoadBalancer"
-                        and "VSwitchId" in properties
-                        and (
-                            condition_name is None
-                            or (previous_condition_value is not None and previous_condition_value.value is True)
-                        )
+                    included = condition_name is None or (
+                        previous_condition_value is not None and previous_condition_value.value is True
                     )
+                    enums = (
+                        self.resource_specs.allowed_values.get(resource_type) if included and resource_type else None
+                    )
+                    check_clb = included and resource_type == "ALIYUN::SLB::LoadBalancer" and "VSwitchId" in properties
                     symbol = self.symbols.resources.get(name) if isinstance(name, str) else None
                     count_info = symbol.count_info if symbol is not None else CountInfo()
                     self._count_index_enabled = count_info.declared
@@ -538,14 +537,17 @@ class ExpressionAnalyzer:
                                     resource_type, property_name
                                 ):
                                     continue
+                                property_path = _key(properties_path, property_name)
                                 inferred = self._walk_container(
                                     property_value,
-                                    _key(properties_path, property_name),
+                                    property_path,
                                     expression_context,
                                     count_position_eligible=True,
                                     consumer_resource_type=resource_type,
                                     semantic_reachable=resource_reachable,
                                 )
+                                if enums and (allowed := enums.get(property_name)):
+                                    self._check_allowed_values(inferred, allowed, property_path)
                                 if clb_network is not None:
                                     clb_network[property_name] = inferred.value
                             if clb_network is not None:
@@ -575,6 +577,23 @@ class ExpressionAnalyzer:
                 )
 
         return self._stage_result(start)
+
+    def _check_allowed_values(self, inferred: InferredValue, allowed: frozenset, path: RosPath) -> None:
+        if inferred.knowledge != ValueKnowledge.CONSTANT or inferred.poisoned or inferred.may_refer_no_value:
+            return
+        value = inferred.value
+        # Leave conversions and dynamic references to ROS. Never echo a resolved parameter value.
+        if type(value) is not type(next(iter(allowed))) or value in allowed:
+            return
+        if isinstance(value, str) and "{{resolve:" in value:
+            return
+        self.diagnostic(
+            "ROS5111",
+            _("Property value is outside the AllowedValues returned by GetResourceType."),
+            _("Use an allowed value with the exact spelling and case."),
+            path,
+            expected=json.dumps(sorted(allowed), ensure_ascii=False),
+        )
 
     def _check_clb_network(self, network: Mapping[str, Any], raw_switch: Any, path: RosPath) -> None:
         if network.get("AddressType") != "internet" or network.get("AddressIPVersion", "ipv4") != "ipv4":

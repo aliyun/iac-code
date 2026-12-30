@@ -1,0 +1,12 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Resources:
+  EflsOssBucket:
+    Type: ALIYUN::OSS::Bucket
+    Properties:
+      BucketName:
+        Fn::Sub: efls-data-${ALIYUN::StackId}
+      AccessControl: Private
+Outputs:
+  OssBucketName:
+    Value:
+      Fn::GetAtt: [EflsOssBucket, Name]

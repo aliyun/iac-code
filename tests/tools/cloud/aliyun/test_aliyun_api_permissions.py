@@ -3955,3 +3955,45 @@ async def test_runtime_services_own_one_delegated_factory_and_bound_internal_cal
         assert isinstance(services.internal_caller, AliyunInternalCaller)
     finally:
         await services.aclose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [200, 403])
+async def test_ros_allowed_values_are_passive_and_only_from_successful_calls(status):
+    kind = "ALIYUN::OSS::Bucket"
+    schema = {"Type": "string", "Constraints": [{"AllowedValues": ["private", "public-read"]}]}
+    body = {"ResourceType": kind, "Properties": {"AccessControl": schema}, "RequestId": "example"}
+    cache = {}
+    sent = []
+
+    async def execute(**kwargs):
+        sent.append(kwargs["contract"].action)
+        return NormalizedApiResponse(status, {}, body, "application/json", None, 128)
+
+    async def call(action, params):
+        contract = _canonical_contract(product="ROS", version="2019-09-10", action=action)
+        tool, runtime = _execution_runtime(contract)
+        runtime.transport_router = TransportRouter({"tea": SimpleNamespace(execute=execute)})
+        request = {
+            "product": "ros",
+            "action": action,
+            "version": contract.version,
+            "region_id": "cn-hangzhou",
+            "params": params,
+        }
+        _, ctx = await _approved_execution_context(tool, request)
+        ctx.ros_allowed_values = cache
+        return await tool.execute(tool_input=request, context=ctx)
+
+    template = {
+        "ROSTemplateFormatVersion": "2015-09-01",
+        "Resources": {"Bucket": {"Type": kind, "Properties": {"AccessControl": "Private"}}},
+    }
+    await call("GetResourceType", {"ResourceType": kind})
+    result = await call("ValidateTemplate", {"TemplateBody": json.dumps(template)})
+    if status == 200:
+        assert result.is_error and "ROS5111" in result.content
+        assert sent == ["GetResourceType"]
+    else:
+        assert cache == {}
+        assert sent == ["GetResourceType", "ValidateTemplate"]

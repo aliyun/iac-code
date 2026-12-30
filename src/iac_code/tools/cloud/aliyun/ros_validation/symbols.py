@@ -74,6 +74,9 @@ def infer_parameter(
     bindings: Mapping[Any, Any],
 ) -> tuple[InferredValue, str | None]:
     parameter_type = schema.get("Type")
+    # A default or binding names an OOS parameter, not the value ROS will resolve.
+    if parameter_type in {"ALIYUN::OOS::Parameter::Value", "ALIYUN::OOS::SecretParameter::Value"}:
+        return InferredValue.dynamic(union_of(STRING, list_of(STRING), NULL)), None
     known, raw = _known_parameter_value(schema, bindings, name)
     if parameter_type == "Json":
         if known:
@@ -107,8 +110,6 @@ def infer_parameter(
         return InferredValue.dynamic(union_of(BOOLEAN, NULL)), None
     if parameter_type == "None":
         return InferredValue.constant(None), None
-    if parameter_type in {"ALIYUN::OOS::Parameter::Value", "ALIYUN::OOS::SecretParameter::Value"}:
-        return InferredValue.dynamic(union_of(STRING, list_of(STRING), NULL)), None
     return InferredValue.dynamic(ANY_VALUE), None
 
 
