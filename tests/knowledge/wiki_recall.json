@@ -604,5 +604,93 @@
     "page": "cas/cas.md",
     "answer": "不含 ECS 服务器部署节点",
     "require_anchor": true
+  },
+  "ros-jenkins-approval": {
+    "question": "Jenkins 怎么让 ROS 部署和销毁都先经过人工审批？",
+    "weights": {
+      "Jenkins": 1.0,
+      "ROS": 0.9,
+      "部署": 0.8,
+      "销毁": 0.8,
+      "人工审批": 0.9
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "只控制所在阶段",
+    "require_anchor": true
+  },
+  "ros-pipeline-parameters": {
+    "question": "GitLab CI 里怎么用构建参数给 ROS 模板传参？",
+    "weights": {
+      "GitLab": 0.9,
+      "CI/CD": 0.8,
+      "构建参数": 1.0,
+      "ROS": 0.9,
+      "模板参数": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "将构建输入映射到模板声明的",
+    "require_anchor": true
+  },
+  "ros-pipeline-lookup-failure": {
+    "question": "流水线里 ListStacks 查询失败了，为什么还会新建栈？",
+    "weights": {
+      "流水线": 0.8,
+      "ListStacks": 1.0,
+      "查询失败": 0.9,
+      "新建栈": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "可能掩盖查询失败",
+    "require_anchor": true
+  },
+  "ros-jenkins-shell-variable": {
+    "question": "Jenkins 里已经拿到 StackId，为什么 Shell 读不到 Groovy 变量？",
+    "weights": {
+      "Jenkins": 1.0,
+      "StackId": 0.9,
+      "Shell": 0.9,
+      "Groovy": 0.9,
+      "变量": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "局部变量不会自动传给",
+    "require_anchor": true
+  },
+  "ros-pipeline-stack-name": {
+    "question": "流水线用 ListStacks 按栈名查询，返回值里该匹配哪个字段才能拿到 StackId？",
+    "weights": {
+      "流水线": 0.8,
+      "ListStacks": 1.0,
+      "按栈名查询": 0.9,
+      "StackId": 0.9
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "按 `StackName` 精确匹配",
+    "require_anchor": true
+  },
+  "ros-jenkins-action-routing": {
+    "question": "Jenkins 选了销毁却执行了部署，流水线调用脚本时怎么区分动作？",
+    "weights": {
+      "Jenkins": 1.0,
+      "销毁": 0.9,
+      "部署": 0.9,
+      "流水线": 0.8,
+      "脚本": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "显式传入动作并在脚本内分流",
+    "require_anchor": true
+  },
+  "ros-pipeline-stack-identity": {
+    "question": "流水线更新已有栈时，传栈名就够了吗？",
+    "weights": {
+      "流水线": 0.8,
+      "更新": 0.9,
+      "已有栈": 0.9,
+      "栈名": 1.0
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "栈名不能替代 ID",
+    "require_anchor": true
   }
 }
