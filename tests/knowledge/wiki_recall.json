@@ -118,6 +118,30 @@
     "answer": "共享命名空间按对象核对",
     "require_anchor": true
   },
+  "ack_namespace_ownership": {
+    "question": "ACK 删栈时怎么只删除资源栈创建的命名空间，已有的继续复用？",
+    "weights": {
+      "ACK": 0.8,
+      "删栈": 0.8,
+      "资源栈创建": 0.9,
+      "删除命名空间": 1,
+      "复用已有命名空间": 0.9
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "在此资源上省略 `DefaultNamespace`",
+    "require_anchor": true
+  },
+  "ack_namespace_deletion_switch": {
+    "question": "复用已有命名空间时，DefaultNamespaceDeletion 会判断是谁创建的再删除吗？",
+    "weights": {
+      "复用已有命名空间": 1,
+      "DefaultNamespaceDeletion": 1,
+      "创建者": 0.8
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "整空间删除开关不判断创建者",
+    "require_anchor": true
+  },
   "ecs-pass-role-new": {
     "question": "想让 RAM 用户把新建的角色绑到已有 ECS，操作者要哪些权限？",
     "weights": {

@@ -1,0 +1,199 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Description: 在已有 ACK 集群部署 OSS 存储、证书任务和 Ingress，可新建或使用已有 ZooKeeper
+Parameters:
+  ClusterId:
+    Type: String
+    AssociationProperty: ALIYUN::CS::Cluster::ClusterId
+  Namespace:
+    Type: String
+    Default: example-app
+    Description: 命名空间，可自定义，不存在则自动创建，已有则复用。
+  CreateZooKeeper: {Type: Boolean, Default: true}
+  ZooKeeperVpcId: {Type: String, Default: ''}
+  ZooKeeperVSwitchId: {Type: String, Default: ''}
+  ExistingZkAddress: {Type: String, Default: ''}
+  EnableIngress:
+    Type: Boolean
+    Default: true
+    Description: 是否安装 nginx-ingress-controller 组件，已安装的组件配置不会被覆盖。
+  CreateOssBucket: {Type: Boolean, Default: false}
+  ExistingBucketName: {Type: String, Default: ''}
+  BucketPath: {Type: String, Default: /}
+  RamRoleName: {Type: String, Default: ''}
+  DomainName: {Type: String, Default: app.example.com}
+  IngressBackendService: {Type: String, Default: app-service}
+  IngressBackendPort: {Type: Number, Default: 80}
+Conditions:
+  CreateZk: {Fn::Equals: [{Ref: CreateZooKeeper}, true]}
+  CreateBucket: {Fn::Equals: [{Ref: CreateOssBucket}, true]}
+  InstallIngress: {Fn::Equals: [{Ref: EnableIngress}, true]}
+Resources:
+  ZooKeeper:
+    Type: ALIYUN::MSE::Cluster
+    Condition: CreateZk
+    Properties:
+      ClusterType: ZooKeeper
+      ClusterVersion: ZooKeeper_3_8_0
+      MseVersion: mse_pro
+      ClusterSpecification: MSE_SC_1_2_60_c
+      InstanceCount: 3
+      NetType: privatenet
+      VpcId: {Ref: ZooKeeperVpcId}
+      VSwitchId: {Ref: ZooKeeperVSwitchId}
+      ChargeType: POSTPAY
+      ClusterAliasName: {Ref: 'ALIYUN::StackName'}
+  IngressAddon:
+    Type: ALIYUN::CS::ClusterAddons
+    Condition: InstallIngress
+    Properties:
+      ClusterId: {Ref: ClusterId}
+      RolePolicy: None
+      Addons:
+        - Name: nginx-ingress-controller
+      InstalledIgnore: true
+  OssBucket:
+    Type: ALIYUN::OSS::Bucket
+    Condition: CreateBucket
+    Properties:
+      BucketName: {Fn::Sub: 'app-data-${ALIYUN::StackName}'}
+      AccessControl: private
+      BlockPublicAccess: true
+  OssPvPvc:
+    Type: ALIYUN::CS::ClusterApplication
+    Properties:
+      ClusterId: {Ref: ClusterId}
+      RolePolicy: None
+      CreationMode: Normal
+      ValidationMode: Strict
+      DefaultNamespace:
+        Ref: Namespace
+      DefaultNamespaceDeletion: false
+      YamlContent:
+        Fn::Sub:
+          - |
+            apiVersion: v1
+            kind: PersistentVolume
+            metadata: {name: '${ALIYUN::StackName}-oss'}
+            spec:
+              capacity: {storage: 20Gi}
+              accessModes: [ReadWriteMany]
+              persistentVolumeReclaimPolicy: Retain
+              storageClassName: oss
+              csi:
+                driver: ossplugin.csi.alibabacloud.com
+                volumeHandle: '${ALIYUN::StackName}-oss'
+                volumeAttributes:
+                  bucket: '${Bucket}'
+                  url: 'oss-${ALIYUN::Region}-internal.aliyuncs.com'
+                  path: '${BucketPath}'
+                  ramRoleName: '${RamRoleName}'
+            ---
+            apiVersion: v1
+            kind: PersistentVolumeClaim
+            metadata: {name: '${ALIYUN::StackName}-oss', namespace: '${Namespace}'}
+            spec:
+              accessModes: [ReadWriteMany]
+              storageClassName: oss
+              volumeName: '${ALIYUN::StackName}-oss'
+              resources: {requests: {storage: 20Gi}}
+          - Bucket: {Fn::If: [CreateBucket, {Ref: OssBucket}, {Ref: ExistingBucketName}]}
+  CertRunId:
+    Type: ALIYUN::RandomString
+    Properties: {length: 6, character_classes: [{class: lowercase, min: 1}]}
+  CertJob:
+    Type: ALIYUN::CS::ClusterApplication
+    DependsOn: [OssPvPvc]
+    Properties:
+      ClusterId: {Ref: ClusterId}
+      RolePolicy: None
+      CreationMode: Normal
+      ValidationMode: Strict
+      DefaultNamespace:
+        Ref: Namespace
+      DefaultNamespaceDeletion: false
+      YamlContent:
+        Fn::Sub: |
+          apiVersion: v1
+          kind: ServiceAccount
+          metadata: {name: '${ALIYUN::StackName}-issuer', namespace: '${Namespace}'}
+          ---
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          metadata: {name: '${ALIYUN::StackName}-issuer', namespace: '${Namespace}'}
+          rules:
+          - apiGroups: ['']
+            resources: [secrets]
+            verbs: [create, get, update]
+          ---
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata: {name: '${ALIYUN::StackName}-issuer', namespace: '${Namespace}'}
+          roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: '${ALIYUN::StackName}-issuer'}
+          subjects:
+          - {kind: ServiceAccount, name: '${ALIYUN::StackName}-issuer', namespace: '${Namespace}'}
+          ---
+          apiVersion: batch/v1
+          kind: Job
+          metadata: {name: '${ALIYUN::StackName}-cert-${CertRunId}', namespace: '${Namespace}'}
+          spec:
+            template:
+              spec:
+                serviceAccountName: '${ALIYUN::StackName}-issuer'
+                restartPolicy: Never
+                volumes:
+                - name: oss-data
+                  persistentVolumeClaim: {claimName: '${ALIYUN::StackName}-oss'}
+                containers:
+                - name: cert
+                  image: registry.example.com/tools/cert-publisher:v1
+                  args: ['--domain', '${DomainName}', '--dir', /data, '--secret', '${ALIYUN::StackName}-tls']
+                  volumeMounts:
+                  - {name: oss-data, mountPath: /data}
+  IngressRule:
+    Type: ALIYUN::CS::ClusterApplication
+    DependsOn: [CertJob]
+    Properties:
+      ClusterId: {Ref: ClusterId}
+      RolePolicy: None
+      CreationMode: Apply
+      ValidationMode: Strict
+      DefaultNamespace:
+        Ref: Namespace
+      DefaultNamespaceDeletion: false
+      YamlContent:
+        Fn::Sub: |
+          apiVersion: networking.k8s.io/v1
+          kind: Ingress
+          metadata: {name: '${ALIYUN::StackName}-ingress', namespace: '${Namespace}'}
+          spec:
+            ingressClassName: nginx
+            tls:
+            - hosts: ['${DomainName}']
+              secretName: '${ALIYUN::StackName}-tls'
+            rules:
+            - host: '${DomainName}'
+              http:
+                paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: '${IngressBackendService}'
+                      port: {number: ${IngressBackendPort}}
+  IngressLookup:
+    Type: DATASOURCE::CS::ClusterApplicationResources
+    Properties:
+      ClusterId: {Ref: ClusterId}
+      Kind: Ingress
+      ApiVersion: networking.k8s.io/v1
+      Namespace: {Ref: Namespace}
+      JsonPath: $.status.loadBalancer.ingress
+      FirstMatch: true
+      RefreshOptions: Always
+Outputs:
+  Namespace: {Value: {Ref: Namespace}}
+  AckClusterId: {Value: {Ref: ClusterId}}
+  ZkAddress: {Value: {Fn::If: [CreateZk, {Fn::GetAtt: [ZooKeeper, IntranetAddress]}, {Ref: ExistingZkAddress}]}}
+  BucketName: {Value: {Fn::If: [CreateBucket, {Ref: OssBucket}, {Ref: ExistingBucketName}]}}
+  PvcName: {Value: {Fn::Sub: '${ALIYUN::StackName}-oss'}}
+  TlsSecretName: {Value: {Fn::Sub: '${ALIYUN::StackName}-tls'}}

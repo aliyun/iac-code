@@ -14,5 +14,7 @@
 
 - `DefaultNamespaceDeletion` 控制是否删除 `DefaultNamespace` 指定的命名空间。即使设为 true，ROS 也不会借此删除 `default`、`kube-node-lease`、`kube-public`、`kube-system`、`arms-prom`。
 - 删除自建命名空间会连带清除其中的命名空间级对象，包括清单以外的对象。只有确认整个命名空间专用且允许全部清空时才考虑删除。共享命名空间按对象核对，避免误删其他应用。
+- 只随栈删除本栈新建的专用命名空间时，用独立的 `ClusterApplication` 以 `CreationMode: Apply` 声明 `kind: Namespace`，名称写在 `metadata.name`。在此资源上省略 `DefaultNamespace`。若指定为目标空间，ROS 会在 Apply 前自动创建缺失的空间，导致 Apply 把它当作已有对象，删栈时残留。
+- 让业务应用通过 `DependsOn` 依赖上述资源，在应用上指定目标 `DefaultNamespace` 并保持 `DefaultNamespaceDeletion: false`。整空间删除开关不判断创建者，不能凭参数默认值推断归属。分别检查已有空间复用后保留、本栈新建的专用空间随栈删除。
 
 参考 [ROS ClusterApplication](https://help.aliyun.com/zh/ros/developer-reference/aliyun-cs-clusterapplication)、[Kubernetes 垃圾回收](https://kubernetes.io/zh-cn/docs/concepts/architecture/garbage-collection/)和[删除命名空间](https://kubernetes.io/zh-cn/docs/tasks/administer-cluster/namespaces/#deleting-a-namespace)。
