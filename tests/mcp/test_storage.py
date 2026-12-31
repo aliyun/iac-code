@@ -65,6 +65,8 @@ def test_storage_lock_serializes_storage_instances_in_process(monkeypatch, tmp_p
     monkeypatch.setenv("IAC_CODE_CONFIG_DIR", str(tmp_path / "config"))
     first_storage = MCPSecretStorage()
     second_storage = MCPSecretStorage()
+    # Allow for worker startup under parallel coverage without extending the lock probe.
+    worker_timeout = 10
     first_entered = threading.Event()
     second_attempted = threading.Event()
     second_entered = threading.Event()
@@ -79,7 +81,7 @@ def test_storage_lock_serializes_storage_instances_in_process(monkeypatch, tmp_p
     def hold_first_lock() -> None:
         with first_storage.lock("shared-key"):
             first_entered.set()
-            assert release_first.wait(timeout=2)
+            assert release_first.wait(timeout=3 * worker_timeout)
 
     def enter_second_lock() -> None:
         second_attempted.set()
@@ -90,15 +92,15 @@ def test_storage_lock_serializes_storage_instances_in_process(monkeypatch, tmp_p
     second = threading.Thread(target=enter_second_lock)
     first.start()
     try:
-        assert first_entered.wait(timeout=1)
+        assert first_entered.wait(timeout=worker_timeout)
         second.start()
-        assert second_attempted.wait(timeout=1)
+        assert second_attempted.wait(timeout=worker_timeout)
         assert not second_entered.wait(timeout=0.05)
     finally:
         release_first.set()
-        first.join(timeout=1)
+        first.join(timeout=worker_timeout)
         if second.ident is not None:
-            second.join(timeout=1)
+            second.join(timeout=worker_timeout)
 
     assert not first.is_alive()
     assert not second.is_alive()

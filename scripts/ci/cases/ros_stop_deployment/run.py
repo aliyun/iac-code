@@ -15,6 +15,13 @@ REGION = "cn-hangzhou"
 STACK = "00000000-0000-4000-8000-000000000001"
 
 
+def _recovered_once(attempts, invalid_before_cancel, api_actions):
+    # A tool input rejected by the local schema never reached ROS. A new attempt
+    # after cancellation still fails, even if the tool rejects its arguments.
+    actions = [action for key, action in attempts if key not in invalid_before_cancel]
+    return actions == ["create", "continue_create"] and api_actions == ["CreateStack", "ContinueCreateStack"]
+
+
 async def replay(provider, workspace):
     from iac_code.agent.agent_loop import AgentLoop
     from iac_code.pipeline.engine.events import PipelineEvent, PipelineEventType
@@ -30,6 +37,7 @@ async def replay(provider, workspace):
         AskUserQuestionEvent,
         PermissionRequestEvent,
         TextDeltaEvent,
+        ToolResultEvent,
         ToolUseEndEvent,
         WikiSearchEvent,
     )
@@ -92,13 +100,22 @@ Resources:
     )
     stack.get_stack_resources = AsyncMock(return_value=[])
     stack.get_failure_diagnostics = AsyncMock(return_value={})
-    actions = []
+    attempts = []
+    invalid_before_cancel = set()
     completed = None
     with patch.object(RosDeployTool, "_new_stack_tool", return_value=stack):
         async with aclosing(flow._continue_from_current()) as events:
             async for event in events:
                 if isinstance(event, ToolUseEndEvent) and event.name == "ros_deploy":
-                    actions.append(event.input.get("action"))
+                    attempts.append((event.tool_use_id, event.input.get("action")))
+                if (
+                    isinstance(event, ToolResultEvent)
+                    and event.tool_name == "ros_deploy"
+                    and event.is_error
+                    and stack.get_stack_status.await_count < 3
+                    and event.result.startswith("Invalid input for tool 'ros_deploy':")
+                ):
+                    invalid_before_cancel.add(event.tool_use_id)
                 if isinstance(event, (AskUserQuestionEvent, PermissionRequestEvent)):
                     break
                 if isinstance(event, PipelineEvent):
@@ -108,8 +125,9 @@ Resources:
                         break
 
     checks = {
-        "recover only before cancellation": actions == ["create", "continue_create"]
-        and [call.args[0] for call in stack.call_action.await_args_list] == ["CreateStack", "ContinueCreateStack"],
+        "recover only before cancellation": _recovered_once(
+            attempts, invalid_before_cancel, [call.args[0] for call in stack.call_action.await_args_list]
+        ),
         "cancellation observed": stack.get_stack_status.await_count == 3,
         "cancelled with stack identity": flow.context.snapshot().get("deployment")
         == {
