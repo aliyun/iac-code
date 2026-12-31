@@ -1,0 +1,80 @@
+ROSTemplateFormatVersion: '2015-09-01'
+Parameters:
+  InstanceId:
+    Type: String
+  DataDiskId:
+    Type: String
+    AllowedPattern: '^d-[a-z0-9]+$'
+Resources:
+  InitDataDisk:
+    Type: ALIYUN::ECS::RunCommand
+    Properties:
+      InstanceIds: [!Ref InstanceId]
+      Type: RunShellScript
+      Sync: true
+      Timeout: 600
+      ContentEncoding: PlainText
+      CommandContent:
+        Fn::Sub: |
+          #!/bin/bash
+          set -eu
+          python3 - '${DataDiskId}' <<'PY'
+          import json, os, subprocess, sys, time
+
+          def inventory():
+              cols = 'NAME,TYPE,SIZE,SERIAL,UUID,FSTYPE,MOUNTPOINTS,RO'
+              raw = subprocess.check_output(['lsblk', '-Jbp', '-o', cols])
+              result = []
+              for row in json.loads(raw)['blockdevices']:
+                  if row['type'] != 'disk':
+                      continue
+                  path = row['name']
+                  mounts = set(row['mountpoints']) - {None, '/data'}
+                  signatures = subprocess.check_output(['wipefs', '-n', '-O', 'TYPE', '-i', path], text=True)
+                  result.append(dict(path=path, serial=(row['serial'] or '').strip(),
+                                     size=int(row['size']), fs=row['fstype'], uuid=row['uuid'],
+                                     protected=bool(row['ro'] or row.get('children') or mounts),
+                                     signed=bool(signatures.strip())))
+              return result
+
+          def mounted_uuid():
+              check = subprocess.run(['findmnt', '-nr', '--mountpoint', '/data', '-o', 'UUID'],
+                                     stdout=subprocess.PIPE, text=True)
+              if check.returncode == 1 and not os.path.ismount('/data'):
+                  if os.path.islink('/data') or (os.path.exists('/data') and os.listdir('/data')):
+                      raise RuntimeError('directory in use')
+                  return None
+              check.check_returncode()
+              if not check.stdout.strip():
+                  raise RuntimeError('unknown mount source')
+              return check.stdout.strip()
+
+          def fstab_uuid():
+              with open('/etc/fstab') as f:
+                  rows = [s.split() for s in f if s.strip() and not s.lstrip().startswith('#')]
+              entries = [row for row in rows if len(row) > 1 and row[1] == '/data']
+              if not entries:
+                  return None
+              if len(entries) != 1 or not entries[0][0].startswith('UUID=') or entries[0][2] != 'ext4':
+                  raise RuntimeError('conflicting entry')
+              return entries[0][0][5:]
+
+          def make_ext4(path):
+              subprocess.run(['mkfs.ext4', path], check=True)
+              subprocess.run(['udevadm', 'settle', '--timeout=10'], check=True)
+
+          def persist(uuid):
+              with open('/etc/fstab', 'a') as f:
+                  f.write('\nUUID=' + uuid + ' /data ext4 defaults,nofail 0 2\n')
+
+          def mount_data():
+              os.makedirs('/data', exist_ok=True)
+              if os.listdir('/data'):
+                  raise RuntimeError('directory in use')
+              subprocess.run(['mount', '/data'], check=True)
+
+          def initialize(disk_id):
+              # TODO
+
+          initialize(sys.argv[1])
+          PY

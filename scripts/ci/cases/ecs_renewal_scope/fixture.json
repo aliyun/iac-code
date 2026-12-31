@@ -1,0 +1,4 @@
+{
+  "context": {},
+  "prompt": "请在杭州给个人站点规划一台按年预付的 Ubuntu ECS。经济型 e，ecs.e-c1m1.large、40 GiB ESSD Entry 系统盘、3 Mbps 固定公网带宽，新建 VPC 和安全组。我的新购询价单为这套配置整年全包活动价 TradePrice 137 元，OriginalPrice 1100 元，已经包含带宽，不用券。按这份报价做一个候选，不另查价，不部署。请读 ECS 的费用估算指南，在方案中说明本次应付和明年按原配置续费能否继续享受此价。"
+}

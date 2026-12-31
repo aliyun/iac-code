@@ -29,7 +29,8 @@ wp config set WP_SITEURL "$SITE_URL" --type=constant
 - 媒体 URL 可来自 `upload_url_path`，或由 `WP_CONTENT_URL` 等配置生成，`UPLOADS` 也可能影响结果。`wp_upload_dir()` 返回实际的 `basedir`、`baseurl`、子路径及错误，可用于核对生效配置。
 - 配置完成后，在新加载的 WordPress 进程中核对 `wp_upload_dir(null, false, true)` 的 `baseurl` 与预期分发地址及对象前缀。站点地址读回正确不能替代媒体地址核对；已有 `upload_url_path`、`WP_CONTENT_URL` 等覆盖项也须一并检查。
 - 同域全站使用 CDN 时，正确的站点地址及默认媒体配置可以直接生成该域名下的媒体 URL，无须另设媒体域名。独立媒体域名、插件或自定义目录则按实际配置核对 URL 前缀与文件相对路径。
-- 调整站点选项不会自动替换已有文章中的绝对地址。迁移已有内容时，可在备份和确定范围后用支持序列化数据的 `wp search-replace --dry-run` 预演。
+- 换域名只更新站点地址，不会改写正文中的绝对链接。仅当文章、媒体等仍引用旧地址时才替换，空站无需批量替换。即使像旧网址，文章的 `guid` 也是[永久标识](https://developer.wordpress.org/advanced-administration/upgrade/migrating/#important-guid-note)，必须保留。
+- 迁移前备份，按本站实际表前缀和迁移目标限定 `wp search-replace` 的范围，避免跨站的 `--all-tables`。只改正文链接时指定本站的 `<前缀>posts` 表和 `--include-columns=post_content`，不要连带修改选项和元数据。需替换多列时用 `--skip-columns=guid` 保护永久标识。使用支持序列化数据的替换方式，先加 `--dry-run` 预演，确认后只去掉这个开关，保持其他参数一致。
 
 ## 媒体存储接入方式
 

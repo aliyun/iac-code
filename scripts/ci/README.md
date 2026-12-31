@@ -50,8 +50,8 @@ CI 可改用 `--cloud-credential-helper /path/to/helper.py`，此时源目录只
 
 ### 脚本验收和本地回放
 
-统一入口不依赖 Docker。镜像与安装命令按固定清单匹配。Windows 数据盘、Linux 编译依赖、
-Ubuntu 内网软件源、Nginx 站点和 ROS 长任务用例先检查真实对话和产物，再由只读 Agent
+统一入口不依赖 Docker。镜像与安装命令按固定清单匹配。Windows 与 Linux 数据盘、Linux 进程查询、
+DashVector 集合读写、Linux 编译依赖、Ubuntu 内网软件源、Nginx 站点和 ROS 长任务用例先检查真实对话和产物，再由只读 Agent
 逐项核对脚本行为。每项需要原文行号依据，缺项、未验证或评审不可用均判失败。
 评审明细在用例目录的 `script-review/verdict.json`，只供本地排查。
 

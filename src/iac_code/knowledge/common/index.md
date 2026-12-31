@@ -10,6 +10,7 @@
 - [开源大模型私有化部署与 GPU 推理](knowledge://common/applications/llm-inference.md)
 - [RAG 知识库构建与向量检索](knowledge://common/applications/rag.md)
 - [DeepSeek Harness（dsh）部署](knowledge://common/applications/deepseek-harness.md)
+- [Linux 进程查询与关键字筛选](knowledge://common/linux-process-query.md)
 - [Windows 代码完整性与驱动加载诊断](knowledge://common/windows-code-integrity.md)
 - [幸福工厂（Satisfactory）专用服务器与多人联机端口](knowledge://common/applications/satisfactory.md)
 

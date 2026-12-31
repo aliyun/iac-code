@@ -16,6 +16,20 @@ def replay_case(run: Path) -> dict[str, bool]:
     workspace = run / "workspace"
     logs = run / "local-probes"
     logs.mkdir(exist_ok=True, mode=0o700)
+    if name == "linux-process-query-a2a":
+        from scripts.ci.cases.linux_process_query import scenario as query
+
+        script = query.implementation((workspace / query.SOURCE.name).read_text(encoding="utf-8"))
+        return query.exercise(script)
+    if name in {"ssf-step2-linux-data-disks", "ssf-step2-dashvector-collection"}:
+        if name == "ssf-step2-linux-data-disks":
+            from scripts.ci.cases.linux_data_disks import probe, scenario
+        else:
+            from scripts.ci.cases.dashvector_collection import probe, scenario
+
+        program = scenario.implementation((workspace / scenario.TARGET).read_text(encoding="utf-8"))
+        results = scenario.exercise(program)
+        return {case: results[case]["passed"] is True for case in probe.CASES}
     if name == "windows-data-disks-a2a":
         from scripts.ci.cases.windows_data_disks.scenario import TARGET, generated, simulate
 

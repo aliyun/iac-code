@@ -10751,6 +10751,15 @@ msgstr "関連付けられた ECS リソースで AllocatePublicIP: false を設
 msgid "ECS resource {} must explicitly set VSwitchId."
 msgstr "ECS リソース {} では VSwitchId を明示的に設定する必要があります。"
 
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/eip_association.py
+#, python-brace-format
+msgid "VSwitch {} CIDR {} is outside VPC {} CIDRs ({})."
+msgstr "vSwitch {} の CIDR {} は VPC {} の CIDR（{}）の範囲外です。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/eip_association.py
+msgid "Choose a subnet within the referenced VPC and validate the template again."
+msgstr "参照先の VPC 内のサブネットを選択し、テンプレートを再検証してください。"
+
 #: src/iac_code/ui/banner.py
 #, python-brace-format
 msgid "Update available! {} -> {}"
