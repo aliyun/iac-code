@@ -34,6 +34,13 @@
 - `EncryptionProviderKey`：KMS 托管密钥 ID，用于数据盘加密；适用集群版本的说明在官方摘录中不完整，使用前按官方定义确认适用条件。
 - 其余可选能力（`KubernetesVersion`、`Addons`、`SecurityGroupId`、`ResourceGroupId`、`Tags`、`TimeZone`、`MaintenanceWindow`、`DeleteOptions` 等）仅在需求明确时设置，不主动补齐默认值。
 
+## OSS 静态卷的角色授权与排查
+
+- ACK Serverless（ASK）的 ECI Pod 可通过 RAM 角色挂载 OSS。静态 PV 用 `spec.csi.driver: ossplugin.csi.alibabacloud.com`，在 `spec.csi.volumeAttributes.ramRole` 填角色名，无需提供长期 AccessKey。按 [ASK 挂载文档](https://help.aliyun.com/zh/ack/serverless-kubernetes/user-guide/mount-oss-buckets-as-volumes)核对角色信任的云服务为 ECS，并检查目标 Bucket 和对象路径所需的权限。
+- 先区分集群形态与访问方式。ASK 静态卷的 `ramRole`、[托管 ACK 的 ossfs 1.0 RRSA 挂载身份](knowledge://clouds/aliyun/products/cs/oss-csi-rrsa.md)和应用直接调用 SDK 的身份分别核对，不能互相替代。
+- 仅凭 `FailedMount` 不能判定只支持密钥或认定是权限问题。按当前 Pod 的 UID 和时间查事件，沿 PVC 找到实际 PV，核对驱动、角色名、信任与权限、Bucket 和 `path`。检查 `url` 对应地域及网络可达性，同地域用内网 Endpoint，跨地域需外网 Endpoint 和公网出口。
+- PVC 显示 Bound 仅说明绑定完成，应用直传成功也不能证明卷可用。在相同运行环境用同一 PVC 只读挂载，核对容器挂载点并读取目标前缀下的已知文件。需要写入时另行验证写权限。
+
 ## 输出与凭据边界
 
 - `ClusterId`：集群标识，供节点池挂接或[节点池数据源](knowledge://clouds/aliyun/products/cs/nodepool-query.md)引用。

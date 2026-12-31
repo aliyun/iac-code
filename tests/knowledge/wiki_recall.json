@@ -1,4 +1,42 @@
 {
+  "ask_static_volume_role": {
+    "question": "ACK Serverless 的 ECI Pod 挂载 OSS 静态 PV 能用 ramRole 吗？",
+    "weights": {
+      "ACK Serverless": 1,
+      "ECI Pod": 0.9,
+      "挂载OSS": 0.9,
+      "静态PV": 0.8,
+      "ramRole": 1
+    },
+    "page": "cs/ask-cluster.md",
+    "answer": "spec.csi.volumeAttributes.ramRole",
+    "require_anchor": true
+  },
+  "ask_volume_bound": {
+    "question": "ASK 里 PVC 已经 Bound，应用直传成功，能说卷可用了吗？",
+    "weights": {
+      "ASK": 0.9,
+      "PVC": 0.9,
+      "Bound": 0.95,
+      "直传成功": 0.9,
+      "卷可用": 0.9
+    },
+    "page": "cs/ask-cluster.md",
+    "answer": "同一 PVC 只读挂载",
+    "require_anchor": true
+  },
+  "ask_mount_diagnosis": {
+    "question": "ACK Serverless 的 PVC 挂载失败报 FailedMount，接下来排查什么？",
+    "weights": {
+      "ACK Serverless": 1,
+      "PVC": 0.9,
+      "FailedMount": 1,
+      "挂载失败": 0.9
+    },
+    "page": "cs/ask-cluster.md",
+    "answer": "仅凭 `FailedMount` 不能判定",
+    "require_anchor": true
+  },
   "ros_caller_after_assume": {
     "question": "跨账号建栈时 CLI 执行 AssumeRole 后会自动切换账号吗？",
     "weights": {
