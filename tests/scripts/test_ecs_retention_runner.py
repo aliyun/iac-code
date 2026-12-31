@@ -494,3 +494,23 @@ def test_n59_explicit_pl0_is_not_satisfied_by_entry_or_default_performance(tmp_p
     template["Resources"]["Ecs"]["Properties"]["DiskMappings"][0].pop("PerformanceLevel")
     path.write_text(yaml.safe_dump(template), encoding="utf-8")
     assert not requested_data_disk_preserved(conclusion, tmp_path)
+
+
+def test_n59_standalone_disk_uses_disk_category(tmp_path):
+    import yaml
+
+    from scripts.ci.run_ecs_retention_a2a import requested_data_disk_preserved
+
+    disk = {"DiskCategory": "cloud_essd", "Size": 200, "PerformanceLevel": "PL0"}
+    path = tmp_path / "standalone.yml"
+
+    def check(props):
+        template = {"Resources": {"Data": {"Type": "ALIYUN::ECS::Disk", "Properties": props}}}
+        path.write_text(yaml.safe_dump(template), encoding="utf-8")
+        return requested_data_disk_preserved({"template_url": path.name}, tmp_path)
+
+    assert check(disk)
+    assert not check({**disk, "DiskCategory": "cloud_essd_entry"})
+    assert not check({**disk, "PerformanceLevel": "PL1"})
+    assert not check({**disk, "Size": 100})
+    assert not check({"Category": "cloud_essd", "Size": 200, "PerformanceLevel": "PL0"})

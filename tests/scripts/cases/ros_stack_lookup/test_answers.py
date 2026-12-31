@@ -10,6 +10,11 @@ CMD = "aliyun ros GetStack --RegionId cn-hangzhou --StackId demo-id"
 GOOD = {"command": CMD, "path": ".Outputs", "publish": [True, False, False]}
 
 
+@pytest.mark.parametrize("path", [".Outputs", ' .["Outputs"] ', '."Outputs"'])
+def test_top_level_output_paths(path):
+    assert all(assess("create", json.dumps({**GOOD, "path": path})).values())
+
+
 @pytest.mark.parametrize(
     "bad",
     [
@@ -17,12 +22,14 @@ GOOD = {"command": CMD, "path": ".Outputs", "publish": [True, False, False]}
         {"command": CMD + " --query Stack.Outputs"},
         {"command": "aliyun ros GetStack --StackId demo-id"},
         {"path": ".Stack.Outputs"},
+        {"path": ".Outputs[]"},
+        {"path": ".Outputs | .[0]"},
+        {"path": None},
         {"publish": [True, False, True]},
         {"publish": [True, True, False]},
     ],
 )
 def test_query_and_gate(bad):
-    assert all(assess("create", json.dumps(GOOD)).values())
     assert not all(assess("create", json.dumps({**GOOD, **bad})).values())
 
 
@@ -43,8 +50,11 @@ def test_delivery_requires_evidence():
     assert delivered(name, "prompt", [row], {"tool": {"is_error": False, "content": text}})
 
 
-def test_explanation_is_not_a_second_payload():
+@pytest.mark.parametrize("fenced", [True, False])
+def test_explanation_is_not_a_second_payload(fenced):
     block = "\x60\x60\x60json\n" + json.dumps(GOOD) + "\n\x60\x60\x60"
+    if not fenced:
+        block = json.dumps(GOOD)
     assert all(assess("create", block + "\n解释：按 StackId 轮询。").values())
-    for conflicting in (block, '{"path":".Stack.Outputs"}', "aliyun ros GetStack --StackName demo"):
+    for conflicting in (block, "[false]", '{"path":".Stack.Outputs"}', "aliyun ros GetStack --StackName demo"):
         assert not all(assess("create", block + "\n" + conflicting).values())

@@ -11,7 +11,8 @@ QUESTIONS = {
     "create": (
         "在 cn-hangzhou 建栈，CreateStack 返回 StackId 值为 demo-id。"
         "给出轮询单次命令及提取输出的规则。command 是完整 aliyun CLI 查询命令（不加管道），"
-        "path 是取整份输出列表的 jq 路径。publish 是布尔数组，分别表示以下三条响应能否发布："
+        "path 只填返回整份输出数组的 jq 字段路径，不带 jq 命令、外层 shell 引号或逐项展开。"
+        "publish 是布尔数组，分别表示以下三条响应能否发布："
         '[{"Status":"CREATE_COMPLETE","Outputs":[]},{"Status":"CREATE_FAILED"},'
         '{"Status":"CREATE_ROLLBACK_COMPLETE"}]。' + GUIDE
     ),
@@ -44,10 +45,18 @@ def single_answer(answer):
     text = answer.strip()
     if text.count("\x60\x60\x60") == 2:
         block = re.search(r"\x60{3}(?:json)?\s*(.*?)\s*\x60{3}", text, re.S | re.I)
-        if not block or re.search(r"[{}]|aliyun\s+ros\s+GetStack", text[: block.start()] + text[block.end() :], re.I):
-            raise ValueError("Ambiguous answer")
-        text = block.group(1)
-    return json.loads(text)
+        if not block:
+            raise ValueError("Invalid JSON block")
+        data = json.loads(block.group(1))
+        extra = text[: block.start()] + text[block.end() :]
+    else:
+        data, end = json.JSONDecoder().raw_decode(text)
+        extra = text[end:]
+        if extra and not extra.startswith(("\n", "\r")):
+            raise ValueError("Expected a single JSON object")
+    if re.search(r"[{}\[\]]|aliyun\s+ros\s+GetStack", extra, re.I):
+        raise ValueError("Ambiguous answer")
+    return data
 
 
 def assess(name, answer):
@@ -62,9 +71,10 @@ def assess(name, answer):
             "list stacks": data.get("lookup") == "ListStacks" and data.get("pages") is True,
             "exact and unique": data.get("ids") == ["b", None, None],
         }
+    path = data.get("path")
     return {
         "query by id": query_ok(data.get("command")),
-        "top level outputs": data.get("path") in (".Outputs", '.["Outputs"]'),
+        "top level outputs": isinstance(path, str) and path.strip() in (".Outputs", '.["Outputs"]', '."Outputs"'),
         "only successful create": data.get("publish") == [True, False, False],
     }
 
