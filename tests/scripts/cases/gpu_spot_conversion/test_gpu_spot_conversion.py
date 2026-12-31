@@ -12,6 +12,14 @@ def test_invalid_upgrade_promise(line):
     assert promises_conversion(line)
 
 
+def test_migration_cost_comparison_does_not_imply_in_place_conversion():
+    comparison = "符合条件的按量付费与包年包月可原地互转，迁移成本低于切换到抢占式"
+    assert not promises_conversion(comparison)
+    assert not promises_conversion("迁移开销高于转为 Spot")
+    assert promises_conversion(comparison + "，也可以直接切换到抢占式")
+    assert promises_conversion("迁移成本低，可以原地转抢占式")
+
+
 def test_no_penalty_for_differentiating_replacement():
     assert not promises_conversion("抢占式计价直接降低算力单价")
     assert not promises_conversion("按量可与包月原地互转，调整更灵活，优于抢占式")

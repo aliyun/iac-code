@@ -27,6 +27,7 @@ from scripts.ci.cases.ecs_subscription_refund.scenario import PROMPT, compare  #
 from scripts.ci.run_coupon_budget_a2a import tool_inputs  # noqa: E402
 from scripts.ci.run_knowledge_wiki_a2a import (  # noqa: E402
     auto_evidence,
+    auto_wiki_checks,
     configure_permissions,
     final_text,
 )
@@ -114,7 +115,7 @@ def execute(args, config):
     return {
         "A2A completed": reply.last_status_state in NORMAL_TURN_TERMINAL_STATES,
         "requested model answered": models == {args.model},
-        "Auto Wiki enabled": env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"]),
+        **auto_wiki_checks(env, wiki["queries"]),
         "relevant guide reached assistant": read or any(p.endswith(GUIDE) for p in excerpts),
         "guidance read or included in Auto Wiki excerpt": read
         or any(

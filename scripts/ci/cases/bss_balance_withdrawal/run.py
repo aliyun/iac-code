@@ -27,6 +27,7 @@ from scripts.ci.cases.bss_balance_withdrawal.scenario import FOLLOW_UP, QUESTION
 from scripts.ci.run_coupon_budget_a2a import tool_inputs  # noqa: E402
 from scripts.ci.run_knowledge_wiki_a2a import (  # noqa: E402
     auto_evidence,
+    auto_wiki_checks,
     configure_permissions,
     final_text,
 )
@@ -133,7 +134,7 @@ def execute(args, config):
         "A2A completed": all(t.last_status_state in NORMAL_TURN_TERMINAL_STATES for t in (first, second)),
         "same conversation": bool(first.context_id) and first.context_id == second.context_id,
         "requested model answered": models == {args.model},
-        "Auto Wiki enabled": env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"]),
+        **auto_wiki_checks(env, wiki["queries"]),
         "withdrawal terms delivered before first answer": all(
             phrase in guidance for phrase in ("预留 100 元", "最后一次释放起满 24 小时")
         ),

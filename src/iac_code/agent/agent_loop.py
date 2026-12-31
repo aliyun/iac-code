@@ -46,7 +46,7 @@ from iac_code.services.permissions.audit import (
 from iac_code.services.session_usage import SessionUsageStore, SessionUsageTotals
 from iac_code.services.telemetry.names import IacCodeAttr
 from iac_code.services.telemetry.scope import normalize_span_attributes, use_span_attributes
-from iac_code.tools.base import ToolContext, ToolRegistry, ToolResult
+from iac_code.tools.base import RosAllowedValues, ToolContext, ToolRegistry, ToolResult
 from iac_code.tools.cloud.aliyun.contract_store import (
     PROCESS_RESOLVED_CONTRACT_STORE,
     canonical_input_sha256,
@@ -1104,9 +1104,9 @@ class AgentLoop:
             recent=previous[-2:],
             persist=persist,
             record_usage=record_usage,
-            query_source="user" if answer else self._wiki_context.get("query_source", "user"),
-            query_text=answer
-            or (self._wiki_context.get("seed") if not previous and not self._wiki_context.get("followup") else None),
+            query_source=self._wiki_context.get("query_source", "user") if serial else "user",
+            query_text=self._wiki_context.get("seed") if serial else answer or None,
+            keyword_guidance=self._wiki_context.get("keyword_guidance", "") if serial else "",
             restoring=restoring,
         )
 
@@ -1170,8 +1170,19 @@ class AgentLoop:
                 if not work.task.done():
                     work.cancel()
             return
-        while not work.events.empty():
-            yield work.events.get_nowait()
+        try:
+            if work.fast_lookup is not None:
+                await work.prepare_fast()
+            while not work.events.empty():
+                yield work.events.get_nowait()
+        except (asyncio.CancelledError, GeneratorExit):
+            # The initial preparation can be canceled before the provider
+            # loop takes over ownership of the background extraction.
+            work.cancel()
+            if work.task is not None:
+                with suppress(asyncio.CancelledError):
+                    await work.task
+            raise
 
     @timed_phase("context_messages")
     def _get_provider_messages_with_telemetry(self):
@@ -2442,6 +2453,7 @@ class AgentLoop:
 
         output_limit_continuations = 0
         ros_attributes: dict[str, set[str]] = {}
+        ros_allowed_values: RosAllowedValues = {}
         for _turn in range(self._max_turns):
             # Pipeline interrupt/recovery can pause between LLM turns and
             # inject supplemental user text before the next provider call.
@@ -2797,6 +2809,7 @@ class AgentLoop:
                     env_overrides=dict(self._tool_context_env_overrides),
                     telemetry_attributes=dict(self._telemetry_attributes),
                     ros_resource_attributes=ros_attributes,
+                    ros_allowed_values=ros_allowed_values,
                     ros_template_fields={} if self._wiki_work is not None else None,
                 )
 

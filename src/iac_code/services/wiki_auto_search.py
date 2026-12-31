@@ -15,6 +15,7 @@ import os
 import re
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
@@ -57,6 +58,9 @@ _ROS_TEMPLATE_TERMS = frozenset(
 MAX_KEYWORDS = 24
 MAX_TEMPLATE_TYPES = 8
 MAX_LINES = 10
+FAST_SEARCH_TIMEOUT = 0.020
+FAST_MAX_PAGES = 3
+FAST_MAX_LINES = 6
 _CJK = r"\u3400-\u9fff"
 PROMPT = (
     "Wiki keyword extraction for a Simplified Chinese technical Wiki. Output only JSON: "
@@ -382,6 +386,85 @@ def _allowed(path: Path, permission: Any) -> bool:
     )
 
 
+def _fast_search(root: Path, query: str, permission: Any) -> list[dict[str, Any]]:
+    """Find direct Wiki anchors for the first request, without extraction or a corpus scan."""
+    question = wiki_index.question_text(query)
+    if not question or not _allowed(root, permission):
+        return []
+    index = wiki_index.load(root, warm_only=True)
+    if index is None:
+        return []
+    phrases = index.phrases(question, explicit_only=True) - KEYWORD_BLACKLIST - _ROS_TEMPLATE_TERMS
+    terms: dict[str, float] = {}
+    for term in sorted(phrases, key=lambda t: (-len(t), t)):
+        # A frequent word alone is weak evidence. Keep indexed subjects such as
+        # product names, weighted by the same corpus statistics as full search.
+        if term in index.common and term not in index.subjects:
+            continue
+        if not any(wiki_index.contains(longer, term) for longer in terms):
+            terms[term] = index.common.get(term, 1)
+            if len(terms) == MAX_KEYWORDS:
+                break
+
+    specific = terms.keys() - index.common.keys()
+    if not specific:
+        return []
+    pages = index.matches(terms, explicit_only=True)
+    strengths: dict[str, dict[str, float]] = {}
+    frequency: Counter[str] = Counter()
+    for path, rows in pages.items():
+        best: dict[str, float] = {}
+        for row in rows.values():
+            for term, weight in row.items():
+                best[term] = max(best.get(term, 0), weight * terms[term])
+        strengths[path] = best
+        frequency.update(best.keys())
+
+    ranked = []
+    for path, best in strengths.items():
+        if specific.isdisjoint(best):
+            continue
+        # A lone term must identify one page and be a core keyword there.
+        # Do not break an ambiguous product-name tie by file name.
+        if len(best) == 1:
+            term, weight = next(iter(best.items()))
+            if weight < 2 or frequency[term] > 1:
+                continue
+        ranked.append((-sum(best.values()), path))
+
+    base = root.resolve()
+    hits = []
+    covered: set[str] = set()
+    for _, path in sorted(ranked)[:FAST_MAX_PAGES]:
+        rows = pages[path]
+        matched = strengths[path].keys()
+        if (matched & specific) <= covered:
+            continue
+        text = index.verified_text(base, path, lambda p: _allowed(p, permission))
+        if not text:
+            continue
+        source = text.splitlines()
+        # A topic without a specific anchor may point to the page, but does
+        # not justify quoting an arbitrary paragraph from it.
+        anchors = {n: row for n, row in rows.items() if n} or {1: rows[0]}
+        lines = [
+            {"number": n, "score": sum(terms[t] * w for t, w in row.items()), "text": source[n - 1][:360]}
+            for n, row in anchors.items()
+            if 0 < n <= len(source) and source[n - 1].strip()
+        ]
+        if lines:
+            covered.update(matched)
+            hits.append(
+                {
+                    "path": path,
+                    "title": source[0].removeprefix("# ")[:160],
+                    "matched_terms": sorted(matched),
+                    "lines": sorted(lines, key=lambda line: (-line["score"], line["number"]))[:FAST_MAX_LINES],
+                }
+            )
+    return hits
+
+
 def _query_terms(index: wiki_index.WikiIndex, weights: dict[str, float], query: str) -> dict[str, float]:
     """Merge local phrase matches before spending the bounded search budget."""
     known = {_keyword_key(t) for t in weights}
@@ -667,12 +750,29 @@ class WikiWork:
     model_request_skipped: bool = False
     template_types: frozenset[str] = frozenset()
     template_hits: list[dict[str, Any]] = field(default_factory=list)
+    keyword_guidance: str = ""
+    fast_lookup: Callable[[], list[dict[str, Any]]] | None = None
+    fast_hits: list[dict[str, Any]] = field(default_factory=list)
+
+    async def prepare_fast(self) -> None:
+        lookup, self.fast_lookup = self.fast_lookup, None
+        if lookup is None or self.snapshot["status"] == "canceled":
+            return
+        try:
+            with timing_phase("wiki_fast_search"):
+                self.fast_hits = await asyncio.wait_for(asyncio.to_thread(lookup), FAST_SEARCH_TIMEOUT)
+        except Exception:
+            # Cold, missing or corrupt indexes must not hold up the main request.
+            # The background search retains ownership of all persisted state.
+            return
 
     def reference_snapshot(self) -> dict[str, Any]:
         # The extra evidence belongs to this request, not persisted user history.
-        if not self.template_hits:
+        fast_hits = [] if self.snapshot.get("status") == "canceled" else self.fast_hits
+        if not self.template_hits and not fast_hits:
             return self.snapshot
-        return {**self.snapshot, "status": "ready", "hits": self.template_hits + self.snapshot.get("hits", [])}
+        hits = self.template_hits + fast_hits + self.snapshot.get("hits", [])
+        return {**self.snapshot, "status": "ready", "hits": hits}
 
     def emit(self, phase: str) -> None:
         self.events.put_nowait(
@@ -730,6 +830,7 @@ async def _extract_keywords(manager: Any, query: str, recent: list[str], work: W
     from iac_code.providers.manager import ProviderManager
     from iac_code.providers.thinking import get_thinking_spec
 
+    prompt = f"{PROMPT}\n{work.keyword_guidance}" if work.keyword_guidance else PROMPT
     lease = None
     adapter = None
     try:
@@ -744,7 +845,7 @@ async def _extract_keywords(manager: Any, query: str, recent: list[str], work: W
                     policy = ProviderRequestPolicy(thinking_enabled=True, effort=effort)
             side = manager.for_side_call(policy)
             if type(manager) is ProviderManager and type(side) is ProviderManager:
-                lease = side.begin_request(PROMPT)
+                lease = side.begin_request(prompt)
                 adapter = ProviderManager.model_only_request_adapter(side, lease)
             response = await side.complete(
                 messages=[
@@ -755,7 +856,7 @@ async def _extract_keywords(manager: Any, query: str, recent: list[str], work: W
                         )
                     )
                 ],
-                system=PROMPT,
+                system=prompt,
                 tools=None,
                 cache_policy="no_explicit_cache",
                 **({"lease": lease} if lease is not None else {}),
@@ -781,7 +882,7 @@ async def _prepare_keywords(manager, query, recent, work, record_usage):
     from iac_code.services.wiki_keyword_handoff import HandedKeywords, current_handoff, retain_background
 
     handoff = current_handoff()
-    if handoff is None or handoff.used or not handoff.matches(query, recent):
+    if work.keyword_guidance or handoff is None or handoff.used or not handoff.matches(query, recent):
         bind_timing(wiki_keyword_source="local")
         return await _extract_keywords(manager, query, recent, work)
     if handoff.ready(query, recent):
@@ -980,12 +1081,15 @@ class WikiAutoSearch:
         record_usage: Callable[..., None],
         query_source: str = "user",
         query_text: str | None = None,
+        keyword_guidance: str = "",
         restoring: bool = False,
     ) -> WikiWork:
         prior = message.metadata.get(METADATA_KEY)
         query = query_text if query_text is not None else input_text(message.content)
-        # Persist the original message identity so both old and new sessions can resume.
-        fingerprint = hashlib.sha256(query.encode()).hexdigest()
+        # Keep the raw message identity across console projection. Only step-specific
+        # guidance changes cache identity, without persisting the instructions.
+        identity = json.dumps([query, keyword_guidance]) if keyword_guidance else query
+        fingerprint = hashlib.sha256(identity.encode()).hexdigest()
         valid = (
             isinstance(prior, dict)
             and prior.get("schema_version") == SCHEMA_VERSION
@@ -1026,7 +1130,7 @@ class WikiAutoSearch:
         existing = _TASKS.get(key)
         if existing is not None:
             return existing
-        work = WikiWork(snapshot)
+        work = WikiWork(snapshot, keyword_guidance=keyword_guidance)
         if snapshot["status"] in {"canceled", "failed"} or (
             snapshot["status"] == "skipped" and snapshot.get("extractor_version") == EXTRACTOR_VERSION
         ):
@@ -1046,6 +1150,8 @@ class WikiAutoSearch:
         work.task = asyncio.create_task(
             self._run(work, query, recent, fingerprint, context, permission, persist, record_usage)
         )
+        if snapshot["dispatch_mode"] == "async":
+            work.fast_lookup = lambda: _fast_search(self.root, wiki_user_query(query), permission)
         _TASKS[key] = work
         work.task.add_done_callback(lambda task: _TASKS.pop(key, None))
         return work
@@ -1069,7 +1175,8 @@ class WikiAutoSearch:
                     if isinstance(prefetch, KeywordPreparation):
                         prefetch = prefetch.prefetch
                     if (
-                        prefetch is not None
+                        not work.keyword_guidance
+                        and prefetch is not None
                         and not prefetch.used
                         and not prefetch.closed
                         and prefetch.manager is self.manager
@@ -1152,7 +1259,12 @@ def reference(snapshot: dict[str, Any], root: Path, *, counter: Any, max_tokens:
     if not _allowed(root, permission):
         return ""
     sources, candidates = {}, []
-    for hit in hits[:MAX_LINES]:
+    # Rank both sets before applying the shared line limit. Early excerpts
+    # must not displace better full-search candidates by list position.
+    page_limit = MAX_LINES
+    if snapshot.get("dispatch_mode") == "async":
+        page_limit += FAST_MAX_PAGES + MAX_TEMPLATE_TYPES
+    for hit in hits[:page_limit]:
         if not isinstance(hit, dict) or not all(isinstance(hit.get(key), str) for key in ("path", "title")):
             continue
         if not isinstance(hit.get("matched_terms"), list) or not all(

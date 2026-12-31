@@ -682,6 +682,48 @@
         "verified_at": "2026-12-23"
       }
     ],
+    "clouds/aliyun/products/ros/ci-cd.md": [
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-liststacks",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-validatetemplate",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-previewstack",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-createstack",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-updatestack",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-deletestack",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://www.jenkins.io/doc/book/pipeline/syntax/#when",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://www.jenkins.io/doc/pipeline/steps/pipeline-input-step/",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/ensure-idempotence",
+        "verified_at": "2026-12-30"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ros/developer-reference/api-ros-2019-09-10-getstack",
+        "verified_at": "2026-12-30"
+      }
+    ],
     "clouds/aliyun/products/ros/resource-cleaner.md": [
       {
         "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-ros-resourcecleaner",
@@ -810,6 +852,16 @@
       {
         "url": "https://help.aliyun.com/zh/ros/developer-reference/aliyun-slb-loadbalancer",
         "verified_at": "2026-12-17"
+      }
+    ],
+    "clouds/aliyun/products/bss/student-voucher.md": [
+      {
+        "url": "https://university.aliyun.com/buycenter",
+        "verified_at": "2026-12-29"
+      },
+      {
+        "url": "https://help.aliyun.com/zh/ecs/user-guide/convert-the-public-ip-address-of-an-instance-in-a-vpc-to-an-eip",
+        "verified_at": "2026-12-29"
       }
     ],
     "clouds/aliyun/products/bss/balance-withdrawal.md": [

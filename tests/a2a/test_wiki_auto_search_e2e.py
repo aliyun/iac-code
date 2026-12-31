@@ -506,6 +506,7 @@ def test_pipeline_order(tmp_path, monkeypatch, keywords):
             assert not model.main_started.is_set(), "Step2 must have its own serial preparation"
             helper = [r["payload"] for r in model.requests if r["kind"] == "helper"][-1]
             assert "RDS" in str(helper["messages"])
+            assert "Selected solution:" in str(helper["messages"])
             assert "IAC_CODE_SELECTED_CANDIDATE" not in str(helper["messages"])
             model.release_helper.set()
             second_events = selecting.result(30)
@@ -551,6 +552,9 @@ def test_pipeline_order(tmp_path, monkeypatch, keywords):
             assert model.wait_requests(helper=4)
             model.release_helper.set()
             assert model.wait_completed(helper=4)
+            helpers = [r["payload"] for r in model.requests if r["kind"] == "helper"]
+            # Only Step 2 entry gets solution guidance. Both follow-ups use regular keyword extraction.
+            assert ["resource roles" in str(payload) for payload in helpers] == [False, False, True, False]
             count = len(model.requests)
             canceled = server.send(encode_deployment_confirmation("cancel"))
             assert not any(

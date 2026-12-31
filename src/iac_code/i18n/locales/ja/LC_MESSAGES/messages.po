@@ -5885,6 +5885,12 @@ msgstr ""
 "のライフサイクルを保持する必要があります：{missing}{suffix}。修正した候補バッチと詳細を送信してください"
 
 #: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
+msgid ""
+"Stack creation was cancelled. Do not retry or delete. Complete the step "
+"with status cancelled."
+msgstr "スタックの作成はキャンセルされました。再試行やスタックの削除は行わず、ステータスを cancelled にしてこのステップを終了してください。"
+
+#: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
 #, python-brace-format
 msgid ""
 "Deployment is not authorized: {reason}\n"
@@ -8217,6 +8223,14 @@ msgstr "{}は複数のテンプレートソースを提供します。"
 #: src/iac_code/tools/cloud/aliyun/ros_validation/action_policy.py
 msgid "This operation accepts at most one new template source."
 msgstr "この操作は、ほとんどの新しいテンプレートソースで受け付けています。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Use an allowed value with the exact spelling and case."
+msgstr "大文字と小文字を区別し、許可された値と完全に一致するように入力してください。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Property value is outside the AllowedValues returned by GetResourceType."
+msgstr "プロパティの値が GetResourceType の返す AllowedValues に含まれていません。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "Local reference location"

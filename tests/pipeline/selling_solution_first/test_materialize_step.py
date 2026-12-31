@@ -671,6 +671,35 @@ class TestNonConfirmedOutcomes:
 
 
 class TestAuthoritativeSelectionHooks:
+    def test_initial_auto_wiki_uses_resolved_choice_and_outer_intent(self, loaded, step, tmp_path):
+        context = PipelineContext(loaded.context_dependencies)
+        selection = copy.deepcopy(SOLUTION_SELECTION)
+        selection["intent"] = {"business_type": "音视频转码"}
+        selection["candidates"][1]["resource_intents"] = [
+            {"product": "OSS", "role": "接收源文件", "action": "use_existing"},
+        ]
+        selection["selected_candidate"] = selection["candidates"][0]
+        context.set_conclusion("solution_selection", selection)
+        materialize_hooks.on_enter(context)
+        executor = StepExecutor(MagicMock(), ToolRegistry(), loaded, _pipeline_dir(), cwd=str(tmp_path))
+
+        def wiki_context(message=None):
+            return executor.build_agent_loop_context(
+                step, context, "wiki-session", user_message=message
+            ).agent_loop._wiki_context
+
+        entry = wiki_context()
+        assert entry["query_source"] == "selected_solution"
+        assert entry["seed"].startswith("Business goal: 音视频转码")
+        assert "resource roles" in entry["keyword_guidance"] and "infrastructure-only" in entry["keyword_guidance"]
+        assert CANDIDATE_NAME in entry["seed"] and "方案B" not in entry["seed"]
+        assert "音视频转码" in entry["seed"] and "use_existing OSS 接收源文件" in entry["seed"]
+        followup = wiki_context("只调整带宽")
+        assert followup["query_source"] == "user" and followup["seed"] == "只调整带宽"
+        assert not followup["keyword_guidance"]
+        context.get_field("solution_selection").stale = True
+        assert not wiki_context()["enabled"] and "转码" not in wiki_context()["seed"]
+
     def test_on_enter_pins_the_candidate_selected_in_step_one(self):
         context = PipelineContext({"solution_selection": [], "selected_plan": [], "deployment": []})
         selection = copy.deepcopy(SOLUTION_SELECTION)

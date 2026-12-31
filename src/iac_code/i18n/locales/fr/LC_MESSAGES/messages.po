@@ -6262,6 +6262,12 @@ msgstr ""
 " et des détails corrigés"
 
 #: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
+msgid ""
+"Stack creation was cancelled. Do not retry or delete. Complete the step "
+"with status cancelled."
+msgstr "La création de la pile a été annulée. Ne réessayez pas et ne supprimez pas la pile. Terminez cette étape avec le statut cancelled."
+
+#: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
 #, python-brace-format
 msgid ""
 "Deployment is not authorized: {reason}\n"
@@ -8781,6 +8787,14 @@ msgstr "{} fournit plusieurs sources de modèles."
 #: src/iac_code/tools/cloud/aliyun/ros_validation/action_policy.py
 msgid "This operation accepts at most one new template source."
 msgstr "Cette opération accepte au plus une nouvelle source de modèle."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Use an allowed value with the exact spelling and case."
+msgstr "Utilisez une valeur autorisée en respectant exactement l’orthographe et la casse."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Property value is outside the AllowedValues returned by GetResourceType."
+msgstr "La valeur de la propriété ne figure pas dans la liste AllowedValues renvoyée par GetResourceType."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "Local reference location"

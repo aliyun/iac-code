@@ -19,6 +19,9 @@ if TYPE_CHECKING:
 
 _DEFAULT_CWD = object()
 
+# Only scalar enums observed by this agent run, indexed by ROS type and property.
+RosAllowedValues = dict[str, dict[str, frozenset[str | int | float | bool]]]
+
 
 @dataclass(init=False)
 class ToolContext:
@@ -52,6 +55,7 @@ class ToolContext:
     ros_resource_attributes: dict[str, set[str]] | None = None
     ros_template_fields: dict[str, set[str]] | None = None
     ros_validation_summary_only: bool = True
+    ros_allowed_values: RosAllowedValues | None = None
 
     def __init__(
         self,
@@ -77,6 +81,7 @@ class ToolContext:
         ros_resource_attributes: dict[str, set[str]] | None = None,
         ros_template_fields: dict[str, set[str]] | None = None,
         ros_validation_summary_only: bool = True,
+        ros_allowed_values: RosAllowedValues | None = None,
     ) -> None:
         if isinstance(tool_use_id, list) and isinstance(additional_directories, list):
             old_additional_directories = tool_use_id
@@ -110,6 +115,7 @@ class ToolContext:
         self.permission_context = permission_context
         self.tool_result_directory = tool_result_directory
         self.ros_resource_attributes = ros_resource_attributes
+        self.ros_allowed_values = ros_allowed_values
         self.ros_template_fields = ros_template_fields
         self.ros_validation_summary_only = ros_validation_summary_only
 

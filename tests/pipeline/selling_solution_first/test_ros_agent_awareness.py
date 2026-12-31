@@ -178,7 +178,7 @@ async def test_pipeline_prompt_uses_each_concurrent_callers_console_region(execu
 
 @pytest.mark.parametrize("awareness", [False, True])
 @pytest.mark.parametrize("safe_mode", [False, True])
-def test_file_delivery_follows_ros_awareness_across_steps_and_normal_chat(
+def test_online_guidance_follows_ros_awareness_across_steps_and_normal_chat(
     executor, monkeypatch, tmp_path, awareness, safe_mode
 ):
     from iac_code.a2a.projection import a2a_safe_mode_enabled
@@ -200,6 +200,11 @@ def test_file_delivery_follows_ros_awareness_across_steps_and_normal_chat(
     prompts = [executor._build_full_system_prompt(step, context) for step in executor._pipeline.steps]
     prompts.extend([runtime.agent_loop.system_prompt, runtime.agent_loop._system_prompt_refresher()])
     for prompt in prompts:
+        assert prompt.count("ROS-managed sandbox") == int(awareness)
+        assert prompt.count("cannot be configured by the user") == int(awareness)
+        assert prompt.count("Prefer ROS orchestration") == int(awareness)
+        assert prompt.count("RAM roles, policies, and their bindings") == int(awareness)
+        assert prompt.count("Automate as much of the requested work as your permissions allow") == int(awareness)
         assert prompt.count("cannot provide downloadable files or attachments") == int(awareness)
     assert (runtime.tool_registry.get("write_file") is None) is safe_mode
 

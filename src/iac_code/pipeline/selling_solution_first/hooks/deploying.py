@@ -30,6 +30,7 @@ from iac_code.pipeline.selling_solution_first.tools.candidate_planning_records i
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "cancelled_deployment",
     "contains_redaction_placeholder",
     "evaluate_deployment_gate",
     "enrich_completion_input",
@@ -37,6 +38,30 @@ __all__ = [
     "on_resource_observed",
     "on_rollback_cleanup_required",
 ]
+
+
+def cancelled_deployment(records: list[dict[str, Any]]) -> dict[str, str] | None:
+    """ROS reports a stopped creation as CREATE_FAILED. Only trust the stack-level reason."""
+    for record in reversed(records):
+        if record.get("tool_name") != "ros_deploy":
+            continue
+        result = record.get("result")
+        if not isinstance(result, dict) or result.get("status") != "CREATE_FAILED":
+            continue
+        if result.get("status_reason") not in (
+            "Operation cancelled",
+            "Resource CREATE failed: Operation cancelled",
+            "Resource CREATE(continued) failed: Operation cancelled",
+        ):
+            continue
+        stack_id = result.get("stack_id")
+        if isinstance(stack_id, str) and stack_id:
+            conclusion = {"status": "cancelled", "stack_id": stack_id}
+            region = result.get("region_id") or record.get("effective_region_id")
+            if isinstance(region, str) and region:
+                conclusion["region_id"] = region
+            return conclusion
+    return None
 
 
 def enrich_completion_input(
@@ -50,6 +75,11 @@ def enrich_completion_input(
     raw = tool_input.get("conclusion")
     if not isinstance(raw, dict):
         raise CompletionEnrichmentError("Step 3 completion conclusion must be an object")
+    if cancelled := cancelled_deployment(tool_result_records):
+        # A rollback would schedule cleanup of resources the user only asked to stop creating.
+        tool_input.pop("rollback_request", None)
+        tool_input["conclusion"] = cancelled
+        return tool_input
     status = raw.get("status")
     if status == "cancelled":
         tool_input["conclusion"] = {"status": "cancelled"}

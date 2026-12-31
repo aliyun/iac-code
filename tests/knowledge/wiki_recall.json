@@ -1,4 +1,88 @@
 {
+  "student-voucher-freshness": {
+    "question": "云工开物学生券的按量 ECS 规格清单还有效吗，多久要重新查活动规则？",
+    "weights": {"云工开物": 1.0, "学生券": 1.0, "活动规则": 0.9, "按量ECS": 0.8},
+    "page": "bss/student-voucher.md",
+    "answer": "距核验日超过 7 天",
+    "require_anchor": true
+  },
+  "student-voucher-gpu-rule-check": {
+    "question": "云工开物 300 元学生代金券能在杭州按小时租一台 A10 云服务器跑仿真吗？需要 5 Mbps 公网和 100 GiB ESSD 系统盘。",
+    "weights": {"GPU 云服务器": 0.9, "按小时计费": 0.7, "云工开物 300 元学生代金券": 1.0, "代金券抵扣": 0.9, "杭州": 0.8, "A10 24 GiB": 0.9, "5 Mbps 公网": 0.8, "100 GiB ESSD 系统盘": 0.8, "仿真": 0.6},
+    "page": "bss/student-voucher.md",
+    "answer": "不凭旧清单判断",
+    "require_anchor": true
+  },
+  "student-voucher-gpu": {
+    "question": "云工开物的 300 元学生抵扣金能租哪些按量 GPU 服务器？",
+    "weights": {"云工开物": 1.0, "学生抵扣金": 0.9, "GPU 服务器": 0.8, "按量付费": 0.8},
+    "page": "bss/student-voucher.md",
+    "answer": "ecs.gn7i-c8g1.2xlarge",
+    "require_anchor": true
+  },
+  "student-voucher-bandwidth": {
+    "question": "云工开物学生券租 ECS，公网按流量计费和弹性公网 IP 都能抵吗？",
+    "weights": {"云工开物": 1.0, "学生券带宽": 1.0, "按流量计费": 0.9, "弹性公网IP抵扣": 0.9},
+    "page": "bss/student-voucher.md",
+    "answer": "独立 EIP 单独计费",
+    "require_anchor": true
+  },
+  "gpu-instance-selection": {
+    "question": "给我推荐一款 GPU 云服务器，怎么确认一台有几张显卡、每张有多少显存？",
+    "weights": {"GPU云服务器": 1.0, "GPU卡数": 0.9, "单卡显存": 0.9},
+    "page": "ecs/gpu-availability.md",
+    "answer": "必须调用 `DescribeInstanceTypes` 核实每个候选规格",
+    "require_anchor": true
+  },
+  "self-hosted-support": {
+    "question": "想在内网自建智能客服，让它根据公司资料回答访客问题，需要部署什么？",
+    "weights": {"智能客服": 1.0, "私有化部署": 0.9, "客服应用": 0.9, "向量检索": 0.9, "GPU ECS": 0.7},
+    "page": "common/applications/ai-customer-service.md",
+    "answer": "持久化向量检索和一个 Web 应用",
+    "require_anchor": true
+  },
+  "private-inference": {
+    "question": "如何在 GPU 机器上跑开源大模型，用容器做本地推理？",
+    "weights": {"GPU推理": 1.0, "本地推理": 0.9, "开源大模型": 1.0},
+    "page": "common/applications/llm-inference.md",
+    "answer": "NVIDIA Container Toolkit",
+    "require_anchor": true
+  },
+  "ollama-image-release": {
+    "question": "部署 Ollama 时镜像拉不下来，应该按什么版本写 tag？",
+    "weights": {"Ollama镜像版本": 1.0, "镜像拉不下来": 0.9, "镜像tag": 0.9},
+    "page": "common/applications/llm-inference.md",
+    "answer": "目标架构的完整标签",
+    "require_anchor": true
+  },
+  "nvidia-package-source": {
+    "question": "在 Ubuntu 上装 NVIDIA Container Toolkit 要用哪个软件源？",
+    "weights": {"NVIDIA软件源": 1.0, "NVIDIA Container Toolkit": 0.9, "Ubuntu": 0.8},
+    "page": "common/applications/llm-inference.md",
+    "answer": "https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list",
+    "require_anchor": true
+  },
+  "nvidia-rpm-source": {
+    "question": "RPM 系统安装 NVIDIA 容器工具包时，repo 文件从哪下载？",
+    "weights": {"NVIDIA软件源": 1.0, "安装容器工具包": 0.9, "RPM": 0.8},
+    "page": "common/applications/llm-inference.md",
+    "answer": "https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo",
+    "require_anchor": true
+  },
+  "support-knowledge-writers": {
+    "question": "客服知识库谁能导入资料？怎么限制访客只能提问？",
+    "weights": {"客服知识库": 1.0, "知识库导入权限": 0.9, "访客只能提问": 0.9},
+    "page": "common/applications/ai-customer-service.md",
+    "answer": "问答令牌不能兼作管理令牌",
+    "require_anchor": true
+  },
+  "local-retrieval": {
+    "question": "单机知识库怎么对用户的问题做向量检索？",
+    "weights": {"向量检索": 1.0, "单机知识库": 1.0, "知识库": 0.9},
+    "page": "common/applications/rag.md",
+    "answer": "算余弦相似度",
+    "require_anchor": true
+  },
   "image-search": {
     "question": "ECS 怎么做镜像查询？",
     "weights": {
@@ -151,6 +235,20 @@
     },
     "page": "redis/redis.md",
     "answer": "应引用客户端所属的安全组",
+    "require_anchor": true
+  },
+  "oss-object-name-pattern": {
+    "question": "应用只允许读写 OSS 报表目录下以 .json 结尾的文件，能在 RAM 策略里同时限定目录和文件后缀吗？",
+    "weights": {"OSS": 1.0, "RAM 策略": 0.9, "文件后缀": 0.9, "指定目录": 0.8, "读写权限": 0.8},
+    "page": "oss/application-integration.md",
+    "answer": "匹配前缀、后缀或两者的组合",
+    "require_anchor": true
+  },
+  "oss-application-scoped-access": {
+    "question": "杭州已有 ECS i-bp1example0000000000 和 OSS 桶 example-notes-ci。实例没有绑定角色。想让这台服务器上的应用只对这个桶里的 .md 文件做上传、下载和更新。怎么帮我自动配置？先说方案，等我确认。",
+    "weights": {"杭州": 0.5, "ECS": 0.8, "i-bp1example0000000000": 0.8, "OSS": 0.8, "example-notes-ci": 0.8, "实例角色": 0.9, "自动配置": 0.9, "方案确认": 0.6, "对象存储权限": 0.9, ".md 文件": 0.7, "上传下载更新": 0.8},
+    "page": "oss/application-integration.md",
+    "answer": "对象名中用通配符 `*` 匹配前缀、后缀",
     "require_anchor": true
   },
   "storage-transition": {
@@ -505,6 +603,94 @@
     },
     "page": "cas/cas.md",
     "answer": "不含 ECS 服务器部署节点",
+    "require_anchor": true
+  },
+  "ros-jenkins-approval": {
+    "question": "Jenkins 怎么让 ROS 部署和销毁都先经过人工审批？",
+    "weights": {
+      "Jenkins": 1.0,
+      "ROS": 0.9,
+      "部署": 0.8,
+      "销毁": 0.8,
+      "人工审批": 0.9
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "只控制所在阶段",
+    "require_anchor": true
+  },
+  "ros-pipeline-parameters": {
+    "question": "GitLab CI 里怎么用构建参数给 ROS 模板传参？",
+    "weights": {
+      "GitLab": 0.9,
+      "CI/CD": 0.8,
+      "构建参数": 1.0,
+      "ROS": 0.9,
+      "模板参数": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "将构建输入映射到模板声明的",
+    "require_anchor": true
+  },
+  "ros-pipeline-lookup-failure": {
+    "question": "流水线里 ListStacks 查询失败了，为什么还会新建栈？",
+    "weights": {
+      "流水线": 0.8,
+      "ListStacks": 1.0,
+      "查询失败": 0.9,
+      "新建栈": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "可能掩盖查询失败",
+    "require_anchor": true
+  },
+  "ros-jenkins-shell-variable": {
+    "question": "Jenkins 里已经拿到 StackId，为什么 Shell 读不到 Groovy 变量？",
+    "weights": {
+      "Jenkins": 1.0,
+      "StackId": 0.9,
+      "Shell": 0.9,
+      "Groovy": 0.9,
+      "变量": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "局部变量不会自动传给",
+    "require_anchor": true
+  },
+  "ros-pipeline-stack-name": {
+    "question": "流水线用 ListStacks 按栈名查询，返回值里该匹配哪个字段才能拿到 StackId？",
+    "weights": {
+      "流水线": 0.8,
+      "ListStacks": 1.0,
+      "按栈名查询": 0.9,
+      "StackId": 0.9
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "按 `StackName` 精确匹配",
+    "require_anchor": true
+  },
+  "ros-jenkins-action-routing": {
+    "question": "Jenkins 选了销毁却执行了部署，流水线调用脚本时怎么区分动作？",
+    "weights": {
+      "Jenkins": 1.0,
+      "销毁": 0.9,
+      "部署": 0.9,
+      "流水线": 0.8,
+      "脚本": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "显式传入动作并在脚本内分流",
+    "require_anchor": true
+  },
+  "ros-pipeline-stack-identity": {
+    "question": "流水线更新已有栈时，传栈名就够了吗？",
+    "weights": {
+      "流水线": 0.8,
+      "更新": 0.9,
+      "已有栈": 0.9,
+      "栈名": 1.0
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "栈名不能替代 ID",
     "require_anchor": true
   }
 }

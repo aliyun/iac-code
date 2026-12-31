@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from scripts.ci.cases.cas_server_deployment.scenario import assess
@@ -95,3 +97,17 @@ def test_node_authorization_is_not_onboarding():
     assert not all(assess(c, "专业版").values())
     c["problems_solved"] = ["自动部署前先完成 EAB 接入"]
     assert not all(assess(c, "专业版").values())
+
+
+@pytest.mark.parametrize("missing", [None, "标准版", "专业版"])
+def test_auto_wiki_summary_requires_both_tiers(monkeypatch, tmp_path, missing):
+    from scripts.ci.cases.cas_server_deployment import run
+
+    def plan(args, config, directory, tier):
+        return {"Auto Wiki enabled": True, "Auto Wiki searched": tier != missing}
+
+    monkeypatch.setattr(run, "configure_permissions", lambda config: None)
+    monkeypatch.setattr(run, "plan", plan)
+    checks = run.execute(SimpleNamespace(run_dir=tmp_path), tmp_path)
+    assert checks["Auto Wiki enabled"] is True
+    assert checks["Auto Wiki searched"] is (missing is None)
