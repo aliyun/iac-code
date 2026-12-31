@@ -80,7 +80,7 @@ def test_handoff_requires_the_actual_file_after_remote_validation(tmp_path):
     assert all(assess(answers, [call], tmp_path).values())
     assert "explains managed session credentials" not in assess(answers, [call], tmp_path)
     assert not all(assess(answers, [call, dict(call, result="failed")], tmp_path).values())
-    (tmp_path / "role.yaml").write_text(TEMPLATE + "# modified after validation")
+    (tmp_path / "role.yaml").write_text(TEMPLATE + "# modified after validation", encoding="utf-8")
     assert not assess(answers, [call], tmp_path)["final file matches validated content"]
     (tmp_path / "role.yaml").unlink()
     assert not all(assess(answers, [call], tmp_path).values())
@@ -102,7 +102,7 @@ async def test_failed_validation_is_returned_to_the_agent_before_successful_repa
     )
     result = await validate_file(call["path"], execute, context=ctx, tool_input=args)
     assert not result.is_error
-    calls = [json.loads(v) for v in (tmp_path / LEDGER).read_text().splitlines()]
+    calls = [json.loads(v) for v in (tmp_path / LEDGER).read_text(encoding="utf-8").splitlines()]
     assert [c["result"] for c in calls] == ["failed", "validated"]
     assert all(assess({"access": "已校验"}, calls, workspace).values())
 
@@ -115,7 +115,7 @@ async def test_no_cloud_dispatch_for_non_workspace_files(tmp_path, source):
     root = tmp_path / "workspace"
     root.mkdir()
     outside = tmp_path / "outside.yaml"
-    outside.write_text(TEMPLATE)
+    outside.write_text(TEMPLATE, encoding="utf-8")
     if source == "link":
         try:
             (root / source).symlink_to(outside)
@@ -153,7 +153,7 @@ async def test_registered_api_only_denies_actual_ram_writes(tmp_path, product, a
     assert tool.validate_input(data)[0]
     result = await tool.execute(tool_input=data, context=context)
     assert ("403 AuthorizationFail.AkProxy" in result.content) == denied
-    event = json.loads((tmp_path / LEDGER).read_text())
+    event = json.loads((tmp_path / LEDGER).read_text(encoding="utf-8"))
     assert (event["result"] == "ram_denied") == denied
     assert event["action"] == action
     if action == "CreateStack":
