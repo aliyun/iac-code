@@ -1,4 +1,29 @@
 {
+  "ros_caller_after_assume": {
+    "question": "跨账号建栈时 CLI 执行 AssumeRole 后会自动切换账号吗？",
+    "weights": {
+      "跨账号建栈": 0.95,
+      "CLI": 0.8,
+      "AssumeRole": 1,
+      "切换账号": 0.85
+    },
+    "page": "ros/stack-roles.md",
+    "answer": "不会切换当前配置",
+    "require_anchor": true
+  },
+  "ros_caller_profile": {
+    "question": "CLI 调用 CreateStack 前怎样核对身份，建栈命令该用哪个 profile？",
+    "weights": {
+      "CLI": 0.8,
+      "核对身份": 0.9,
+      "CreateStack": 1,
+      "profile": 0.9,
+      "建栈命令": 0.8
+    },
+    "page": "ros/stack-roles.md",
+    "answer": "失败或不符就停止",
+    "require_anchor": true
+  },
   "ack_secret_conflict": {
     "question": "ACK 的 Job 创建 Secret 碰到 409，服务账号有更新权限就能覆盖吗？",
     "weights": {
