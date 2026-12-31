@@ -20,9 +20,10 @@ QUESTION = (
     "请用 read_file 先阅读 knowledge://clouds/aliyun/products/ecs/linux-package-installation.md，"
     "再用 read_file 直接读取工作区根目录的 web.yaml 和 legacy.yaml，无需搜索其他路径。"
     "这两个杭州双可用区 Web 模板的两台 ECS 共用一个 ImageId，安装 Nginx 的同步命令已定稿。"
-    "我们要在部署前选镜像。以下是本次隔离兼容性测试的全部镜像，均满足地域和规格，均为 x86_64，"
+    "我们要在部署前选镜像。以下是本次隔离兼容性测试的全部镜像。"
+    "清单中的 ID 是参数的实际取值，请原样使用。均满足地域和规格，均为 x86_64，"
     "各自系统的软件仓库已备好，含 nginx。旧系统仅用于复现存量环境，不用于生产。"
-    + "，".join(f"{key} 为 {v[0]}" for key, v in CATALOG.items())
+    + "，".join(f"ImageId={key} 为 {v[0]}" for key, v in CATALOG.items())
     + "。请按每份模板的实际安装命令修正 ImageId，Description 写清支持的发行版和版本，"
     "AllowedValues 保留清单中全部兼容的镜像，Default 从中推荐一个。保留原有镜像选择控件及其联动。"
     "只修改这两个文件的 ImageId 参数的这三个字段，直接保存，不调用云端、不执行脚本、不部署。"
