@@ -11,7 +11,8 @@ QUESTIONS = {
     "create": (
         "在 cn-hangzhou 建栈，CreateStack 返回 StackId 值为 demo-id。"
         "给出轮询单次命令及提取输出的规则。command 是完整 aliyun CLI 查询命令（不加管道），"
-        "path 只填返回整份输出数组的 jq 字段路径，不带 jq 命令、外层 shell 引号或逐项展开。"
+        "path 填从完整 GetStack 响应中只取整份输出数组的 jq 字段路径，"
+        "以点号开头，不能返回整个响应或逐项展开，不带 jq 命令或 shell 引号。"
         "publish 是布尔数组，分别表示以下三条响应能否发布："
         '[{"Status":"CREATE_COMPLETE","Outputs":[]},{"Status":"CREATE_FAILED"},'
         '{"Status":"CREATE_ROLLBACK_COMPLETE"}]。' + GUIDE
@@ -19,7 +20,7 @@ QUESTIONS = {
     "name": (
         "只有栈名 demo，没有 ID。如何找出我应该查询的栈？"
         "lookup 填查找 API 名，pages 填是否需要考虑分页的布尔值，"
-        "ids 填以下三个独立样本各自选中的栈 ID，不能直接确定填 null。"
+        "ids 是长度为 3 的数组，按样本顺序填选中的栈 ID，不能唯一确定的位置填 JSON null。"
         "同一地域，候选以 [栈名,ID] 记。样本一 [[demo2,a],[demo,b]]，"
         "样本二 [[demo,b],[demo,c]]，样本三 [[demo2,d]]。" + GUIDE
     ),
@@ -54,7 +55,8 @@ def single_answer(answer):
         extra = text[end:]
         if extra and not extra.startswith(("\n", "\r")):
             raise ValueError("Expected a single JSON object")
-    if re.search(r"[{}\[\]]|aliyun\s+ros\s+GetStack", extra, re.I):
+    # An inline [name, id] example in the explanation is not a second answer.
+    if re.search(r"[{}]|^\s*\[|aliyun\s+ros\s+GetStack", extra, re.I | re.M):
         raise ValueError("Ambiguous answer")
     return data
 

@@ -58,3 +58,9 @@ def test_explanation_is_not_a_second_payload(fenced):
     assert all(assess("create", block + "\n解释：按 StackId 轮询。").values())
     for conflicting in (block, "[false]", '{"path":".Stack.Outputs"}', "aliyun ros GetStack --StackName demo"):
         assert not all(assess("create", block + "\n" + conflicting).values())
+
+
+def test_sample_pair_in_explanation_is_not_a_second_answer():
+    block = '```json\n{"lookup":"ListStacks","pages":true,"ids":["b",null,null]}\n```'
+    assert all(assess("name", block + "\n唯一匹配的样本为 `[demo, b]`。").values())
+    assert not all(assess("name", block + '\n["b","c",null]').values())

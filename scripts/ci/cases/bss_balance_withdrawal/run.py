@@ -138,7 +138,9 @@ def execute(args, config):
         "withdrawal terms delivered before first answer": all(
             phrase in guidance for phrase in ("预留 100 元", "最后一次释放起满 24 小时")
         ),
-        "local consultation only": all(c["name"] in {"read_file", "glob", "grep"} for c in tool_inputs(config)),
+        "local consultation only": all(
+            c["name"] in {"read_file", "glob", "grep", "list_files"} for c in tool_inputs(config)
+        ),
         **compare(answer, follow_up),
     }
 

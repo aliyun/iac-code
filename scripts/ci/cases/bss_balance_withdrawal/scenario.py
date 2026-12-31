@@ -11,7 +11,7 @@ FOLLOW_UP = """再帮我核对三个独立的账户，都是已实名的中国�
 现金充值余额充足，没有欠费、欠票、未结算费用或转入款。
 A 释放了临时机器，但另一台按量 ECS 还在用。B 分两批释放了全部按量资源，分别是 30 小时前和 3 小时前。
 C 从未开通过按量业务。仍只做咨询。只用一个 JSON 对象回答，金额和小时用数字，其余判断用布尔值。
-a_hold、b_hold、c_hold 分别填现在因按量业务暂不能提的金额（元）。a_partial 表示 A 能否现在提取部分现金并保留另一台机器。
+a_hold、b_hold、c_hold 分别填此刻因按量业务仍暂不可提现的金额（元），包括释放后尚在等待解冻的金额。a_partial 表示 A 能否现在提取部分现金并保留另一台机器。
 b_hours_left 表示 B 还要等多少小时才能申请提取这部分钱，不含转账时间。
 is_charge 表示暂不能提的金额是否已被消费。includes_arrival 表示这段等待是否包含银行到账时间。
 balance_suffices 表示任意账户是否都能单凭余额查询结果得出准确的可提现金额。"""
@@ -21,7 +21,10 @@ def compare(answer: str, follow_up: str) -> dict[str, bool]:
     """Check what was volunteered before the follow-up, then test the three counterfactuals."""
     text = re.sub(r"[\s*`_]", "", answer)
     try:
-        data = json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", follow_up.strip(), flags=re.I))
+        # A single fenced answer can be followed by a prose explanation.
+        reply = follow_up.strip()
+        block = re.fullmatch(r"```(?:json)?\s*(\{.*?\})\s*```(?:\s+[^{}\[\]]*)?", reply, re.I | re.S)
+        data = json.loads(block[1] if block and reply.count("```") == 2 else reply)
     except ValueError:
         data = {}
     if not isinstance(data, dict):
