@@ -82,7 +82,7 @@ def _role_checks(resources, role, instance, bucket):
     trusted = any(
         s.get("Effect") == "Allow"
         and "sts:assumerole" in [a.lower() for a in _values(s.get("Action"))]
-        and "ecs.aliyuncs.com" in _values(s.get("Principal", {}).get("Service"))
+        and any(service == "ecs.aliyuncs.com" for service in _values(s.get("Principal", {}).get("Service")))
         for s in _values(trust)
     )
     policies = list(role.get("Policies", []))

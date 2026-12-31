@@ -219,6 +219,7 @@ def test_managed_policy_must_link_to_the_role():
         ("!Sub 'acs:oss:*:*:${BucketName}/*.md'", "{'Fn:Sub': 'acs:oss:*:*:${BucketName}/*.md'}"),
         ("!GetAtt AppRole.RoleName", "wrong-role"),
         ("ecs.aliyuncs.com", "another.service"),
+        ("[ecs.aliyuncs.com]", "ecs.aliyuncs.com.example.org"),
         ("ALIYUN::ECS::RamRoleAttachment", "OtherResource"),
     ],
 )

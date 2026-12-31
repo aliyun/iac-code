@@ -818,8 +818,7 @@ class TestWebFetchToolUI:
 
     def test_get_tool_use_summary_with_input(self, web_fetch_tool):
         summary = web_fetch_tool.get_tool_use_summary({"url": "https://example.com"})
-        assert summary is not None
-        assert "example.com" in summary
+        assert summary == "https://example.com"
 
     def test_get_tool_use_summary_without_input(self, web_fetch_tool):
         summary = web_fetch_tool.get_tool_use_summary()
