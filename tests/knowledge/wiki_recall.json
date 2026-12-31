@@ -1,4 +1,42 @@
 {
+  "ack_job_tools": {
+    "question": "ACK Job 容器里找不到 openssl，选镜像时怎么确认工具可用？",
+    "weights": {
+      "ACK": 0.8,
+      "Job镜像": 0.9,
+      "openssl": 1,
+      "缺少命令": 0.9
+    },
+    "page": "cs/job-runtime.md",
+    "answer": "command -v openssl",
+    "require_anchor": true
+  },
+  "ack_job_install": {
+    "question": "ACK 一次性 Job 启动时安装依赖，镜像里有 dnf 就行吗？",
+    "weights": {
+      "ACK": 0.7,
+      "一次性Job": 0.85,
+      "启动时安装": 0.9,
+      "安装依赖": 0.9,
+      "dnf": 1
+    },
+    "page": "cs/job-runtime.md",
+    "answer": "不能证明包源可用",
+    "require_anchor": true
+  },
+  "ack_job_progress": {
+    "question": "ACK 同名 Job 新增日志后重新提交，怎么验收本轮执行？",
+    "weights": {
+      "ACK": 0.7,
+      "同名Job": 0.95,
+      "重新提交": 0.95,
+      "新增日志": 0.8,
+      "本轮执行": 0.9
+    },
+    "page": "cs/job-runtime.md",
+    "answer": "核实当前作业完成及预期产物可用",
+    "require_anchor": true
+  },
   "ask_static_volume_role": {
     "question": "ACK Serverless 的 ECI Pod 挂载 OSS 静态 PV 能用 ramRole 吗？",
     "weights": {
