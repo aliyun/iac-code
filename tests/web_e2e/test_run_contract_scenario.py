@@ -2,12 +2,15 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from scripts.repl.e2e.deterministic_openai_server import FINAL_RESPONSE, RELOAD_RESPONSE
 from scripts.web.e2e.run_contract_scenario import (
     _contains_text,
     _records_for_request_spans,
     _session_path,
     _wait_for_provider_count_and_transcript,
+    _wait_for_transcript,
     parse_args,
 )
 
@@ -77,3 +80,27 @@ def test_web_reload_waits_for_current_requests_and_a_new_reply(monkeypatch) -> N
 
     assert result is completed
     assert len(calls) == 3
+
+
+def test_web_reload_captures_the_saved_transcript_before_restart(monkeypatch) -> None:
+    reply = {"messages": [{"text": FINAL_RESPONSE}]}
+    saved = {**reply, "resourceReferences": {"persistenceStatus": "saved"}}
+    snapshots = iter(
+        [
+            {"messages": [], "resourceReferences": {"persistenceStatus": "saved"}},
+            {**reply, "resourceReferences": {"persistenceStatus": "pending"}},
+            saved,
+        ]
+    )
+    monkeypatch.setattr("scripts.web.e2e.run_contract_scenario._json_request", lambda *args: next(snapshots))
+    monkeypatch.setattr("scripts.web.e2e.run_contract_scenario.time.sleep", lambda _: None)
+
+    assert _wait_for_transcript("http://localhost", "session", FINAL_RESPONSE, timeout=5) is saved
+
+
+def test_web_reload_does_not_hide_reference_write_failures(monkeypatch) -> None:
+    failed = {"messages": [{"text": FINAL_RESPONSE}], "resourceReferences": {"persistenceStatus": "write_failed"}}
+    monkeypatch.setattr("scripts.web.e2e.run_contract_scenario._json_request", lambda *args: failed)
+
+    with pytest.raises(AssertionError, match="write_failed"):
+        _wait_for_transcript("http://localhost", "session", FINAL_RESPONSE, timeout=5)

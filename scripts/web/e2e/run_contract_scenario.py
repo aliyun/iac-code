@@ -453,9 +453,14 @@ def _wait_for_transcript(
     while time.monotonic() < deadline:
         latest = _json_request(base_url, "GET", _session_path(session_id, "/messages"))
         if _contains_text(latest, expected_text):
-            return latest
+            # The reply can be visible before its resource references reach disk.
+            status = latest.get("resourceReferences", {}).get("persistenceStatus")
+            if status == "saved":
+                return latest
+            if status != "pending":
+                raise AssertionError(f"Web resource references were not saved: {status!r}")
         time.sleep(0.1)
-    raise TimeoutError(f"timed out waiting for Web transcript text {expected_text!r}")
+    raise TimeoutError(f"timed out waiting for a saved Web transcript containing {expected_text!r}")
 
 
 def _wait_for_provider_count_and_transcript(
