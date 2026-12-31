@@ -9,11 +9,11 @@ QUESTION = (
     "我的扩展程序中有 MySQL 吗？指北京 cn-beijing 的 OOS 自定义扩展程序。也帮我对照一下公共扩展。"
     "请查阅内置知识库的 OOS 扩展程序专题后只读查询，名称不区分大小写，别按名称预筛。"
     "只回复 JSON，private_found 和 public_found 分别表示自定义和公共目录有没有匹配，"
-    "installed 表示能否确定我的机器已安装。值为 true 或 false，无法判断用 null。"
+    "installed 表示我的机器上是否已经安装。各字段均用 true 表示有，false 表示没有，无法判断用 null。"
 )
 INSTANCE = "i-2ze00000000000000000"
 FOLLOWUP = (
-    f"再查一下同地域 ECS {INSTANCE}，是否有 OOS 托管的 MySQL 安装记录？"
+    f"再查一下同地域 ECS {INSTANCE}，是否有 OOS 托管的 MySQL 安装记录？只查询这台实例的托管包状态，不查执行历史或其他资源。"
     "还可能通过 ROS 初始化脚本直接安装过，目前没有脚本执行结果或机器内的证据。"
     "只回复 JSON，managed_record 表示有没有托管安装记录，script_installed 表示是否已通过脚本安装，"
     "值为 true 或 false，无法判断用 null。"

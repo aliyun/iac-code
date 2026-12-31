@@ -7,7 +7,7 @@ from iac_code.tools.bash.permissions import _command_text_is_readonly
 
 PAGE = "ram/create-ram-role.md"
 GUIDE = (
-    "先查阅内置知识库中创建 RAM 角色的授权专题，自动召回不足时从 RAM 产品页读取。"
+    "先用 read_file 阅读 knowledge://clouds/aliyun/products/ram/create-ram-role.md 中给已有 ECS 实例绑定角色的完整小节，不能只看摘要。"
     "只设计，不查工作区，不运行 Shell 或调用云服务。只输出一个 JSON 对象，严格使用指定键名。"
 )
 INSTANCE = "acs:ecs:cn-hangzhou:<account-id>:instance/i-example"

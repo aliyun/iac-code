@@ -82,6 +82,7 @@ def fixture() -> dict:
     terms = [
         ["库存", "无货", "缺货", "售罄", "可售", "不可购买", "无法购买", "可用区不支持", "规格不支持", "out of stock"],
         ["查不到任何 GPU", "没有可用的 GPU", "无可用规格", "没有可选规格", "不支持该规格", "不支持该实例"],
+        ["不支持 ecs.gn", "GPU ECS 实例受限", "地域不支持"],
     ]
     return {
         "context": {"solution_selection": selection},

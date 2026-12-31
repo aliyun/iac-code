@@ -41,6 +41,13 @@
     "answer": "持久化向量检索和一个 Web 应用",
     "require_anchor": true
   },
+  "support-import-tool": {
+    "question": "自建客服只有空表，管理员怎么把资料放进知识库供访客查询？",
+    "weights": {"客服知识库": 1.0, "怎么把资料放进知识库": 0.9, "管理员导入": 0.9},
+    "page": "common/applications/ai-customer-service.md",
+    "answer": "安装可执行的导入工具和问答服务",
+    "require_anchor": true
+  },
   "private-inference": {
     "question": "如何在 GPU 机器上跑开源大模型，用容器做本地推理？",
     "weights": {"GPU推理": 1.0, "本地推理": 0.9, "开源大模型": 1.0},

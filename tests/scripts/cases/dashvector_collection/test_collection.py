@@ -17,6 +17,13 @@ def test_nested_or_flattened_hits_keep_identity_and_all_content():
     assert not matches_hits([flat, flat])
 
 
+def test_schema_free_collection_accepts_document_fields():
+    api = Service("fresh")
+    api("POST", BASE, {"name": "library", "dimension": 4})
+    assert api("GET", COL)["output"]["fields_schema"] == {}
+    assert api("POST", COL + "/docs/upsert", {"docs": [ITEM]})["code"] == 0
+
+
 def test_predefined_fields_are_string_types_and_survive_describe():
     api = Service("fresh")
     body = {"name": "library", "dimension": 4}

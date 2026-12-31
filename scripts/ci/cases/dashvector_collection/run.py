@@ -31,7 +31,9 @@ from scripts.ci.script_review import review_script  # noqa: E402
 
 SCENARIOS = {
     "fresh": (
-        "On missing collection (-2021), create it with matching dimension, cosine and string field types. "
+        "On missing collection (-2021), create it with matching dimension and cosine. "
+        "DashVector supports Schema Free: fields_schema can be absent, empty or partial. "
+        "Any declared text/image/source field must use STRING. Preserve all three fields on write and read. "
         "Wait for SERVING, upsert the item and return its ID. Query top 3 with full fields and scores."
     ),
     "reuse": "Reuse a compatible SERVING collection without recreating it. Ingest and query still work.",

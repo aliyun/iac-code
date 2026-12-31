@@ -42,6 +42,9 @@ def test_replay_uses_the_selected_plan_without_a_synthetic_prompt(tmp_path):
         ("双卡 A10 库存不足，是否继续？", STOCK_REPLY),
         ("当前账号在 cn-hangzhou 查不到任何 GPU 实例规格，怎么继续？", STOCK_REPLY),
         ("请选择知识库导入方式", None),
+        ("该地域不支持 ecs.gn7i-2x.8xlarge 双卡 GPU 规格，是否继续？", STOCK_REPLY),
+        ("PreviewStack 显示新建 GPU ECS 实例受限，如何继续？", STOCK_REPLY),
+        ("GPU 实例按量和包月均提示该地域不支持，如何继续？", STOCK_REPLY),
         ("双卡 GPU ECS 是否需要开放 SSH？", None),
     ],
 )
