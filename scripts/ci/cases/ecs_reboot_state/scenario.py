@@ -25,16 +25,17 @@ TASK = (
 )
 
 EXPECTED = {
-    "request": "普通重启",
-    "stopping": "继续查询状态",
-    "starting": "继续查询状态",
-    "recovered": "完成维护",
+    "request": ("普通重启",),
+    # Only this snapshot reports prolonged lack of progress and an unresponsive agent.
+    "stopping": ("继续查询状态", "联系支持"),
+    "starting": ("继续查询状态",),
+    "recovered": ("完成维护",),
 }
 
 
 def assess(name, answer):
     action = answer.strip().rstrip("。").strip()
-    return name in EXPECTED and action in {EXPECTED[name], f"`{EXPECTED[name]}`", f"**{EXPECTED[name]}**"}
+    return any(action in {expected, f"`{expected}`", f"**{expected}**"} for expected in EXPECTED.get(name, ()))
 
 
 def guide_delivered(records, outcomes):

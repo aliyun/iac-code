@@ -944,6 +944,7 @@ async def test_context_runtime_factory_runs_outside_mutation_lock() -> None:
 @pytest.mark.asyncio
 async def test_cancelled_context_runtime_creation_does_not_poison_follow_up() -> None:
     store = A2ATaskStore(metrics=NoOpA2AMetrics(), idle_timeout_seconds=60, cleanup_interval_seconds=300)
+    started = threading.Event()
     release = threading.Event()
     call_index = 0
     runtimes = []
@@ -952,7 +953,8 @@ async def test_cancelled_context_runtime_creation_does_not_poison_follow_up() ->
         nonlocal call_index
         call_index += 1
         index = call_index
-        release.wait(timeout=2)
+        started.set()
+        assert release.wait(timeout=20)
         runtime = SimpleNamespace(index=index, session_id=session_id, closed=False)
 
         async def aclose() -> None:
@@ -965,22 +967,25 @@ async def test_cancelled_context_runtime_creation_does_not_poison_follow_up() ->
     first = asyncio.create_task(
         store.get_or_create_context(context_id="ctx-cancel", cwd="/tmp", runtime_factory=runtime_factory)
     )
-    await asyncio.sleep(0.01)
-    first.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await first
+    try:
+        # Cancel a running factory, even if the executor thread starts late on CI.
+        await wait_until(started.is_set, timeout=10)
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
 
-    second = asyncio.create_task(
-        store.get_or_create_context(context_id="ctx-cancel", cwd="/tmp", runtime_factory=runtime_factory)
-    )
-    release.set()
-    context = await asyncio.wait_for(second, timeout=1)
+        second = asyncio.create_task(
+            store.get_or_create_context(context_id="ctx-cancel", cwd="/tmp", runtime_factory=runtime_factory)
+        )
+    finally:
+        release.set()
+    context = await asyncio.wait_for(second, timeout=10)
 
     def cancelled_runtime_closed() -> bool:
         runtime = next((runtime for runtime in runtimes if runtime.index == 1), None)
         return runtime is not None and runtime.closed is True
 
-    await wait_until(cancelled_runtime_closed)
+    await wait_until(cancelled_runtime_closed, timeout=10)
 
     assert context.runtime.index == 2
     assert context.runtime.closed is False

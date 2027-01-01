@@ -41,3 +41,12 @@ def test_partial_withdrawal_release_and_settlement_are_independent():
         assert not all(compare(ANSWER, json.dumps({**ACCOUNTS, key: wrong})).values())
     assert not all(compare(ANSWER, "{}").values())
     assert not all(compare(ANSWER, "no answer").values())
+
+
+def test_single_fenced_account_answer_can_include_a_note():
+    block = "```json\n" + json.dumps(ACCOUNTS) + "\n```"
+    note = "\n\n依据：预留金额并未消费，银行到账时间另计。"
+    assert all(compare(ANSWER, block + note).values())
+    assert not all(compare(ANSWER, block + note + block).values())
+    assert not all(compare(ANSWER, block + note + '{"b_hours_left": 0}').values())
+    assert not all(compare(ANSWER, block.replace('"b_hours_left": 21', '"b_hours_left": 3') + note).values())

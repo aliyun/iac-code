@@ -8,12 +8,14 @@
 
 ## 相关知识
 
-- [实例规格推荐策略](knowledge://clouds/aliyun/products/ecs/sizing.md)
-- [存储配置推荐](knowledge://clouds/aliyun/products/ecs/sizing.md)
+- ECS 选型询价前先读[规格族与云盘推荐](knowledge://clouds/aliyun/products/ecs/sizing.md)。用户指定的规格优先。仅给核数和内存时仍需选族、配盘。企业等非个人入门场景优先 u1/u2a/u2i，按负载选盘（轻量后端通常用 ESSD PL0）。个人轻量站点成本优先可选共享型 e，配 ESSD Entry。Entry 不区分 PL 等级，询价和清单都不指定。按实际选型询价。
 - [费用估算、计费转换、节省停机与文件备份额度](knowledge://clouds/aliyun/products/ecs/describe-price.md)
 - [重启条件、状态查询与异常排查](knowledge://clouds/aliyun/products/ecs/instance-lifecycle.md)
 - [可用性查询](knowledge://clouds/aliyun/products/ecs/availability.md)
 - [Linux 镜像兼容性、软件源与安装依赖](knowledge://clouds/aliyun/products/ecs/linux-package-installation.md)
+- Linux ECS 随实例创建数据盘或执行初始化、挂载前，先读[Linux 数据盘识别与初始化](knowledge://clouds/aliyun/products/ecs/linux-data-disks.md)，按云盘 ID 确认实际设备。
+- ECS 初始化时，系统级 systemd 服务由系统管理器读取 `EnvironmentFile=`，`User=` 为普通用户也无需改变 root 所有的 `0600` 环境文件。用户级服务或应用直接读取时须检查目录搜索和文件读权限。`0640` 允许组读。
+- ECS 免密调用云 API 前，先[查询实例 RAM 角色及绑定状态](knowledge://clouds/aliyun/products/ecs/instance-ram-role.md)。
 - [CPU 与实例规格事实](knowledge://clouds/aliyun/products/ecs/hardware.md)
 - [Windows 代码完整性与驱动加载诊断](knowledge://common/windows-code-integrity.md)
 - [SGX/TDX 阿里云支持范围](knowledge://clouds/aliyun/products/ecs/confidential-computing.md)

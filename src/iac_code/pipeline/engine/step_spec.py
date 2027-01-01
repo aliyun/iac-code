@@ -56,6 +56,15 @@ class OnCompletePolicy:
     handoff_context: HandoffContextConfig = field(default_factory=HandoffContextConfig)
 
 
+@dataclass(frozen=True)
+class WikiSeed:
+    """Initial search text and optional trusted keyword guidance supplied by a step."""
+
+    text: str
+    source: str = "step_seed"
+    keyword_guidance: str = ""
+
+
 @dataclass
 class StepSpec:
     """Data-driven step definition. Loaded from pipeline.yaml."""
@@ -81,6 +90,8 @@ class StepSpec:
     completion_reply_builder: Callable[..., str | None] | None = None
     #: Per-step skill/prompt replacements; never added to base prompt sections.
     prompt_context_builder: Callable[[], dict[str, Any]] | None = None
+    #: Receives only current, non-stale upstream values. An empty seed skips the search.
+    wiki_seed_builder: Callable[[dict[str, Any]], WikiSeed] | None = None
     on_resource_observed: Callable[..., object] | None = None
     on_rollback_cleanup_required: Callable[..., object] | None = None
     #: Optional pre-check for structured waiting-input payloads. Returning a message keeps the step waiting.

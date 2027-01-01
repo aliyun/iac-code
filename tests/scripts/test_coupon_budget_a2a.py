@@ -178,6 +178,31 @@ def test_period_check_accepts_main_without_comparison_and_visible_comparison_tra
     assert eight_hour_candidate_prices_match(calls)
 
 
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        ("仅适合持续数周，8 小时短期测试不推荐。", True),
+        ("8 小时短租不适合包月。", True),
+        ("8 小时测试可选。", False),
+        ("8 小时不推荐按量付费，仍选包月。", False),
+        ("18 小时测试不推荐。", False),
+        ("8 小时也能使用。不推荐竞价实例。", False),
+    ],
+)
+def test_monthly_alternative_must_visibly_rule_out_the_requested_duration(summary, expected):
+    calls = _candidate_prices()
+    outline = calls[0]["input"]["candidates"][1]
+    outline.update(candidate_name="包月稳定型", summary=summary)
+    calls[2]["input"]["candidate_name"] = outline["candidate_name"]
+    assert eight_hour_candidate_prices_match(calls) is expected
+
+
+def test_longer_duration_is_not_an_eight_hour_estimate():
+    calls = _candidate_prices()
+    calls[1]["input"]["total_cost"] = "¥270/18 小时"
+    assert not eight_hour_candidate_prices_match(calls)
+
+
 def test_new_batch_cannot_borrow_old_details_and_latest_detail_is_authoritative():
     calls = _candidate_prices()
     calls[1]["input"]["total_cost"] = "¥4500/月"

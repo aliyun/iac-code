@@ -36,6 +36,11 @@
 
 ## 通用导航
 
+- 使用 `ALIYUN::CS::ClusterApplication` 部署 Kubernetes 清单或判断删栈后哪些对象会保留，见[应用清单与删栈范围](knowledge://clouds/aliyun/products/cs/cluster-application-lifecycle.md)。
+- 选择一次性 Job 的镜像，或排查启动后缺少命令、安装超时，见 [Job 运行依赖与验收](knowledge://clouds/aliyun/products/cs/job-runtime.md)。
+- 用 Job 写入 Kubernetes Secret 并向下游发布证书或配置时，见[更新冲突与发布前检查](knowledge://clouds/aliyun/products/cs/secret-publication.md)。
+- ACK Serverless（ASK）或 ECI Pod 通过 PVC 挂载 OSS，见 [ASK 静态卷的角色授权与排查](knowledge://clouds/aliyun/products/cs/ask-cluster.md)。
+- 在托管 ACK 上免密挂载 OSS 静态卷或排查授权失败，见 [ossfs 1.0 挂载身份与 RRSA 信任条件](knowledge://clouds/aliyun/products/cs/oss-csi-rrsa.md)。
 - [ROS 模板最佳实践](knowledge://clouds/aliyun/products/ros/ros-template.md)：资源引用、条件部署、常用函数。
 - [ROS 模板参数规范](knowledge://clouds/aliyun/products/ros/template-parameters.md)：`AssociationProperty`、`Label`、参数分组。
 

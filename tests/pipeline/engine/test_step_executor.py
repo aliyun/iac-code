@@ -293,6 +293,17 @@ def _pipeline_mcp_prompt_command(provider: _FakePipelineMCPPromptProvider) -> Pr
 
 
 class TestStepExecutorToolSetup:
+    def test_wiki_without_hook_does_not_interpret_upstream_data(self, tmp_path):
+        executor = _make_executor(tmp_path)
+        step = _make_architecture_step()
+        step.config["wiki_search_on_enter"] = True
+        step.description = "Plan architecture"
+        context = PipelineContext(SIMPLE_DEPS)
+        context.set_conclusion("intent", {"name": "not for search", "summary": "internal notes"})
+        wiki = executor.build_agent_loop_context(step, context, "wiki-session").agent_loop._wiki_context
+        assert wiki["enabled"] and wiki["seed"] == step.description
+        assert wiki["query_source"] == "step_seed" and not wiki["keyword_guidance"]
+
     @pytest.mark.parametrize("local_ui", [False, True])
     @pytest.mark.parametrize("search_step", [False, True])
     def test_web_wiki_is_enabled_only_on_search_steps_without_an_environment_flag(

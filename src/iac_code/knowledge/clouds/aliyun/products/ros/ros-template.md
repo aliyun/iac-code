@@ -10,6 +10,8 @@
 
 ## 在实例中执行命令
 
+云助手查询 Linux 进程时，[先取无表头快照再按关键字筛选](knowledge://common/linux-process-query.md)。
+
 **不要使用 UserData + WaitCondition**。根据场景选择：
 
 - **自定义命令** → `ALIYUN::ECS::RunCommand` + `CommandContent`
@@ -79,6 +81,8 @@ Resources:
     Properties:
       BucketName: prod-bucket
 ```
+
+`Fn::Equals` 不会把字符串转成布尔值。YAML 中，`Boolean` 开关用 `!Equals [!Ref Enabled, true]`（或 `false`），`String` 枚举用 `'true'` 或 `'false'`。验证时传入实际参数分别测试开和关，避免直接指定条件结果。
 
 ## 资源引用
 

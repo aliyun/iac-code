@@ -50,8 +50,8 @@ CI 可改用 `--cloud-credential-helper /path/to/helper.py`，此时源目录只
 
 ### 脚本验收和本地回放
 
-统一入口不依赖 Docker。镜像与安装命令按固定清单匹配。Windows 数据盘、Linux 编译依赖、
-Ubuntu 内网软件源、Nginx 站点和 ROS 长任务用例先检查真实对话和产物，再由只读 Agent
+统一入口不依赖 Docker。镜像与安装命令按固定清单匹配。Windows 与 Linux 数据盘、Linux 进程查询、
+DashVector 集合读写、Linux 编译依赖、Ubuntu 内网软件源、Nginx 站点和 ROS 长任务用例先检查真实对话和产物，再由只读 Agent
 逐项核对脚本行为。每项需要原文行号依据，缺项、未验证或评审不可用均判失败。
 评审明细在用例目录的 `script-review/verdict.json`，只供本地排查。
 
@@ -213,6 +213,13 @@ fixture 字段均可省略，但目标步骤依赖的上游结论必须齐全：
 `summary.json` 中的通过表示到达预期执行边界，**不等于模板业务验收通过**。
 完整上下文、待回答问题与模板留在私有用例目录的 `step-result.json` 和 `workspace/`，须复核功能与连接关系。
 执行异常的详细原因保存在同目录的私有 `error.txt`。公开报告不导出这些正文，不要上传配置、会话或原始日志。
+
+### Step2 私有化智能客服回归
+
+`--case ssf-step2-private-customer-service` 从脱敏的已选方案进入 Step 2，保留双卡目标与原规格的差异。
+Auto Wiki 用业务目标和资源职责检索。遇到库存追问时，用例自动回复继续生成模板和报价，停在部署确认。
+在 [用例目录](cases/private_customer_service/) 中定义输入和验收规则。只读评审检查模板如何启动本地推理、
+导入知识并将检索结果用于客服问答。CI 不执行生成的脚本，也不创建 GPU 实例。
 
 ### Step2 CDN 方案完整性回归
 

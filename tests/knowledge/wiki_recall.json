@@ -1,4 +1,1121 @@
 {
+  "student-voucher-freshness": {
+    "question": "云工开物学生券的按量 ECS 规格清单还有效吗，多久要重新查活动规则？",
+    "weights": {"云工开物": 1.0, "学生券": 1.0, "活动规则": 0.9, "按量ECS": 0.8},
+    "page": "bss/student-voucher.md",
+    "answer": "距核验日超过 7 天",
+    "require_anchor": true
+  },
+  "student-voucher-gpu-rule-check": {
+    "question": "云工开物 300 元学生代金券能在杭州按小时租一台 A10 云服务器跑仿真吗？需要 5 Mbps 公网和 100 GiB ESSD 系统盘。",
+    "weights": {"GPU 云服务器": 0.9, "按小时计费": 0.7, "云工开物 300 元学生代金券": 1.0, "代金券抵扣": 0.9, "杭州": 0.8, "A10 24 GiB": 0.9, "5 Mbps 公网": 0.8, "100 GiB ESSD 系统盘": 0.8, "仿真": 0.6},
+    "page": "bss/student-voucher.md",
+    "answer": "不凭旧清单判断",
+    "require_anchor": true
+  },
+  "student-voucher-gpu": {
+    "question": "云工开物的 300 元学生抵扣金能租哪些按量 GPU 服务器？",
+    "weights": {"云工开物": 1.0, "学生抵扣金": 0.9, "GPU 服务器": 0.8, "按量付费": 0.8},
+    "page": "bss/student-voucher.md",
+    "answer": "ecs.gn7i-c8g1.2xlarge",
+    "require_anchor": true
+  },
+  "student-voucher-bandwidth": {
+    "question": "云工开物学生券租 ECS，公网按流量计费和弹性公网 IP 都能抵吗？",
+    "weights": {"云工开物": 1.0, "学生券带宽": 1.0, "按流量计费": 0.9, "弹性公网IP抵扣": 0.9},
+    "page": "bss/student-voucher.md",
+    "answer": "独立 EIP 单独计费",
+    "require_anchor": true
+  },
+  "gpu-instance-selection": {
+    "question": "给我推荐一款 GPU 云服务器，怎么确认一台有几张显卡、每张有多少显存？",
+    "weights": {"GPU云服务器": 1.0, "GPU卡数": 0.9, "单卡显存": 0.9},
+    "page": "ecs/gpu-availability.md",
+    "answer": "必须调用 `DescribeInstanceTypes` 核实每个候选规格",
+    "require_anchor": true
+  },
+  "self-hosted-support": {
+    "question": "想在内网自建智能客服，让它根据公司资料回答访客问题，需要部署什么？",
+    "weights": {"智能客服": 1.0, "私有化部署": 0.9, "客服应用": 0.9, "向量检索": 0.9, "GPU ECS": 0.7},
+    "page": "common/applications/ai-customer-service.md",
+    "answer": "持久化向量检索和一个 Web 应用",
+    "require_anchor": true
+  },
+  "support-import-tool": {
+    "question": "自建客服只有空表，管理员怎么把资料放进知识库供访客查询？",
+    "weights": {"客服知识库": 1.0, "怎么把资料放进知识库": 0.9, "管理员导入": 0.9},
+    "page": "common/applications/ai-customer-service.md",
+    "answer": "安装可执行的导入工具和问答服务",
+    "require_anchor": true
+  },
+  "private-inference": {
+    "question": "如何在 GPU 机器上跑开源大模型，用容器做本地推理？",
+    "weights": {"GPU推理": 1.0, "本地推理": 0.9, "开源大模型": 1.0},
+    "page": "common/applications/llm-inference.md",
+    "answer": "NVIDIA Container Toolkit",
+    "require_anchor": true
+  },
+  "ollama-image-release": {
+    "question": "部署 Ollama 时镜像拉不下来，应该按什么版本写 tag？",
+    "weights": {"Ollama镜像版本": 1.0, "镜像拉不下来": 0.9, "镜像tag": 0.9},
+    "page": "common/applications/llm-inference.md",
+    "answer": "目标架构的完整标签",
+    "require_anchor": true
+  },
+  "nvidia-package-source": {
+    "question": "在 Ubuntu 上装 NVIDIA Container Toolkit 要用哪个软件源？",
+    "weights": {"NVIDIA软件源": 1.0, "NVIDIA Container Toolkit": 0.9, "Ubuntu": 0.8},
+    "page": "common/applications/llm-inference.md",
+    "answer": "https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list",
+    "require_anchor": true
+  },
+  "nvidia-rpm-source": {
+    "question": "RPM 系统安装 NVIDIA 容器工具包时，repo 文件从哪下载？",
+    "weights": {"NVIDIA软件源": 1.0, "安装容器工具包": 0.9, "RPM": 0.8},
+    "page": "common/applications/llm-inference.md",
+    "answer": "https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo",
+    "require_anchor": true
+  },
+  "support-knowledge-writers": {
+    "question": "客服知识库谁能导入资料？怎么限制访客只能提问？",
+    "weights": {"客服知识库": 1.0, "知识库导入权限": 0.9, "访客只能提问": 0.9},
+    "page": "common/applications/ai-customer-service.md",
+    "answer": "问答令牌不能兼作管理令牌",
+    "require_anchor": true
+  },
+  "local-retrieval": {
+    "question": "单机知识库怎么对用户的问题做向量检索？",
+    "weights": {"向量检索": 1.0, "单机知识库": 1.0, "知识库": 0.9},
+    "page": "common/applications/rag.md",
+    "answer": "算余弦相似度",
+    "require_anchor": true
+  },
+  "ack_job_tools": {
+    "question": "ACK Job 容器里找不到 openssl，选镜像时怎么确认工具可用？",
+    "weights": {
+      "ACK": 0.8,
+      "Job镜像": 0.9,
+      "openssl": 1,
+      "缺少命令": 0.9
+    },
+    "page": "cs/job-runtime.md",
+    "answer": "command -v openssl",
+    "require_anchor": true
+  },
+  "ack_job_install": {
+    "question": "ACK 一次性 Job 启动时安装依赖，镜像里有 dnf 就行吗？",
+    "weights": {
+      "ACK": 0.7,
+      "一次性Job": 0.85,
+      "启动时安装": 0.9,
+      "安装依赖": 0.9,
+      "dnf": 1
+    },
+    "page": "cs/job-runtime.md",
+    "answer": "不能证明包源可用",
+    "require_anchor": true
+  },
+  "ack_job_progress": {
+    "question": "ACK 同名 Job 新增日志后重新提交，怎么验收本轮执行？",
+    "weights": {
+      "ACK": 0.7,
+      "同名Job": 0.95,
+      "重新提交": 0.95,
+      "新增日志": 0.8,
+      "本轮执行": 0.9
+    },
+    "page": "cs/job-runtime.md",
+    "answer": "核实当前作业完成及预期产物可用",
+    "require_anchor": true
+  },
+  "ask_static_volume_role": {
+    "question": "ACK Serverless 的 ECI Pod 挂载 OSS 静态 PV 能用 ramRole 吗？",
+    "weights": {
+      "ACK Serverless": 1,
+      "ECI Pod": 0.9,
+      "挂载OSS": 0.9,
+      "静态PV": 0.8,
+      "ramRole": 1
+    },
+    "page": "cs/ask-cluster.md",
+    "answer": "spec.csi.volumeAttributes.ramRole",
+    "require_anchor": true
+  },
+  "ask_volume_bound": {
+    "question": "ASK 里 PVC 已经 Bound，应用直传成功，能说卷可用了吗？",
+    "weights": {
+      "ASK": 0.9,
+      "PVC": 0.9,
+      "Bound": 0.95,
+      "直传成功": 0.9,
+      "卷可用": 0.9
+    },
+    "page": "cs/ask-cluster.md",
+    "answer": "同一 PVC 只读挂载",
+    "require_anchor": true
+  },
+  "ask_mount_diagnosis": {
+    "question": "ACK Serverless 的 PVC 挂载失败报 FailedMount，接下来排查什么？",
+    "weights": {
+      "ACK Serverless": 1,
+      "PVC": 0.9,
+      "FailedMount": 1,
+      "挂载失败": 0.9
+    },
+    "page": "cs/ask-cluster.md",
+    "answer": "仅凭 `FailedMount` 不能判定",
+    "require_anchor": true
+  },
+  "ros_caller_after_assume": {
+    "question": "跨账号建栈时 CLI 执行 AssumeRole 后会自动切换账号吗？",
+    "weights": {
+      "跨账号建栈": 0.95,
+      "CLI": 0.8,
+      "AssumeRole": 1,
+      "切换账号": 0.85
+    },
+    "page": "ros/stack-roles.md",
+    "answer": "不会切换当前配置",
+    "require_anchor": true
+  },
+  "ros_caller_profile": {
+    "question": "CLI 调用 CreateStack 前怎样核对身份，建栈命令该用哪个 profile？",
+    "weights": {
+      "CLI": 0.8,
+      "核对身份": 0.9,
+      "CreateStack": 1,
+      "profile": 0.9,
+      "建栈命令": 0.8
+    },
+    "page": "ros/stack-roles.md",
+    "answer": "失败或不符就停止",
+    "require_anchor": true
+  },
+  "ack_secret_conflict": {
+    "question": "ACK 的 Job 创建 Secret 碰到 409，服务账号有更新权限就能覆盖吗？",
+    "weights": {
+      "409": 0.95,
+      "ACK": 0.8,
+      "Job": 0.7,
+      "Secret": 1,
+      "更新权限": 0.9,
+      "允许覆盖": 0.9
+    },
+    "page": "cs/secret-publication.md",
+    "answer": "不代表用户允许覆盖",
+    "require_anchor": true
+  },
+  "ack_secret_curl_status": {
+    "question": "更新 Secret 时 curl 退出码为 0，但 HTTP 状态码是 403，还能发布证书吗？",
+    "weights": {
+      "403": 0.8,
+      "更新Secret": 0.95,
+      "curl": 1,
+      "退出码": 0.9,
+      "HTTP状态码": 0.9,
+      "发布证书": 0.9
+    },
+    "page": "cs/secret-publication.md",
+    "answer": "仅用 `set -e` 不能阻止误发布",
+    "require_anchor": true
+  },
+  "ack_secret_certificate_verify": {
+    "question": "ACK 的证书 Job 发布前怎么核对 Secret 里的 tls.crt 和新证书是否一致？",
+    "weights": {
+      "ACK": 0.8,
+      "证书指纹": 0.9,
+      "Job": 0.7,
+      "Secret": 1,
+      "tls.crt": 0.95,
+      "发布前检查": 0.9
+    },
+    "page": "cs/secret-publication.md",
+    "answer": "解码后的证书与待发布证书的指纹",
+    "require_anchor": true
+  },
+  "ossfs2_failed_mount_ls": {
+    "question": "ossfs2 挂载失败后本地目录还能 ls，是挂载成功了吗？",
+    "weights": {
+      "ossfs2": 1,
+      "挂载失败": 0.9,
+      "本地目录": 0.85,
+      "ls": 0.8,
+      "挂载成功": 0.9
+    },
+    "page": "oss/ossfs-verification.md",
+    "answer": "预建的本地目录也能通过可读检查",
+    "require_anchor": true
+  },
+  "ossfs_check_exact_target": {
+    "question": "容器里如何查 ossfs 的挂载点，findmnt 会查到父文件系统吗？",
+    "weights": {
+      "ossfs": 0.9,
+      "findmnt": 0.95,
+      "父文件系统": 0.9,
+      "查挂载点": 0.9
+    },
+    "page": "oss/ossfs-verification.md",
+    "answer": "仅用 `findmnt --target` 可能查到父文件系统",
+    "require_anchor": true
+  },
+  "ossfs_remote_probe": {
+    "question": "ossfs2 挂载目录写入后，怎么做远端验证，确认文件真的写到了目标 Bucket？",
+    "weights": {
+      "ossfs2": 0.95,
+      "写入验证": 0.95,
+      "目标Bucket": 0.8,
+      "远端验证": 0.9
+    },
+    "page": "oss/ossfs-verification.md",
+    "answer": "绕过挂载目录",
+    "require_anchor": true
+  },
+  "ack_job_secret_cleanup": {
+    "question": "在 ACK 上用 ClusterApplication 跑的 Job 创建了 Secret，删栈会跟着自动清理吗？",
+    "weights": {
+      "ACK": 0.8,
+      "ClusterApplication": 1,
+      "Job": 0.9,
+      "Secret": 0.9,
+      "删栈": 0.9,
+      "自动清理": 0.9
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "检查有效的 `metadata.ownerReferences`",
+    "require_anchor": true
+  },
+  "ack_apply_existing_object": {
+    "question": "ROS ClusterApplication 用 Apply 更新了已有对象，删栈会恢复旧内容吗？",
+    "weights": {
+      "ClusterApplication": 1,
+      "Apply": 0.9,
+      "已有对象": 0.9,
+      "删栈": 0.8,
+      "恢复旧内容": 0.9
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "更新的已有对象会保留",
+    "require_anchor": true
+  },
+  "ack_shared_namespace": {
+    "question": "ACK 里删除共享命名空间会不会误删其他应用？",
+    "weights": {
+      "ACK": 0.8,
+      "删除命名空间": 1,
+      "共享命名空间": 0.9,
+      "误删": 0.8,
+      "其他应用": 0.8
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "共享命名空间按对象核对",
+    "require_anchor": true
+  },
+  "ack_namespace_ownership": {
+    "question": "ACK 删栈时怎么只删除资源栈创建的命名空间，已有的继续复用？",
+    "weights": {
+      "ACK": 0.8,
+      "删栈": 0.8,
+      "资源栈创建": 0.9,
+      "删除命名空间": 1,
+      "复用已有命名空间": 0.9
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "在此资源上省略 `DefaultNamespace`",
+    "require_anchor": true
+  },
+  "ack_namespace_deletion_switch": {
+    "question": "复用已有命名空间时，DefaultNamespaceDeletion 会判断是谁创建的再删除吗？",
+    "weights": {
+      "复用已有命名空间": 1,
+      "DefaultNamespaceDeletion": 1,
+      "创建者": 0.8
+    },
+    "page": "cs/cluster-application-lifecycle.md",
+    "answer": "整空间删除开关不判断创建者",
+    "require_anchor": true
+  },
+  "ecs-pass-role-new": {
+    "question": "想让 RAM 用户把新建的角色绑到已有 ECS，操作者要哪些权限？",
+    "weights": {
+      "RAM用户": 1,
+      "新建": 1,
+      "角色": 1,
+      "绑定": 1,
+      "ECS": 1,
+      "操作者": 1,
+      "权限": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "ram:PassRole",
+    "require_anchor": true
+  },
+  "ecs-pass-role-reuse": {
+    "question": "复用现有实例角色，已经能给云服务器绑定角色了，还要检查什么？",
+    "weights": {
+      "复用": 1,
+      "实例角色": 1,
+      "云服务器": 1,
+      "绑定角色": 1,
+      "权限": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "目标角色 ARN",
+    "require_anchor": true
+  },
+  "ecs-pass-role-query": {
+    "question": "只查一台 ECS 绑了哪个角色，需要授予传递角色的权限吗？",
+    "weights": {
+      "ECS": 1,
+      "查询": 1,
+      "绑定": 1,
+      "角色": 1,
+      "传递角色": 1,
+      "权限": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "ecs:DescribeInstanceRamRole",
+    "require_anchor": true
+  },
+  "ecs-pass-role-trust": {
+    "question": "让云服务器上的应用读取指定 OSS 对象，角色信任策略和业务权限怎么分？",
+    "weights": {
+      "ECS": 1,
+      "OSS": 1,
+      "信任策略": 1,
+      "业务权限": 1,
+      "角色": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "ecs.aliyuncs.com",
+    "require_anchor": true
+  },
+  "linux-process-query": {
+    "question": "帮我写个 ECS 云助手命令模板，按关键字查询 Linux 进程",
+    "weights": {
+      "ECS": 1,
+      "云助手": 1,
+      "命令模板": 1,
+      "关键字": 1,
+      "查询": 1,
+      "Linux": 1,
+      "进程": 1
+    },
+    "page": "ros/ros-template.md",
+    "answer": "先取无表头快照再按关键字筛选",
+    "require_anchor": true
+  },
+  "ecs-instance-role-check": {
+    "question": "ECS 想免密调用云 API，实例详情没看到角色，怎么确认绑了哪个 RAM 角色？",
+    "weights": {
+      "ECS": 1,
+      "免密调用": 1,
+      "实例详情": 1,
+      "RAM角色": 1,
+      "绑定": 1,
+      "查询": 1,
+      "角色": 1
+    },
+    "page": "ecs/instance-ram-role.md",
+    "answer": "DescribeInstanceRamRole",
+    "require_anchor": true
+  },
+  "ecs-instance-role-empty": {
+    "question": "批量查实例角色，没返回目标实例就代表没绑定吗？",
+    "weights": {
+      "实例角色": 1,
+      "目标实例": 1,
+      "没返回": 1,
+      "批量": 1,
+      "绑定": 1,
+      "查询": 1
+    },
+    "page": "ecs/instance-ram-role.md",
+    "answer": "绑定状态未知",
+    "require_anchor": true
+  },
+  "ecs-instance-role-reuse": {
+    "question": "ECS 已有角色，想再加一个角色时要注意什么？",
+    "weights": {
+      "ECS": 1,
+      "已有角色": 1,
+      "添加角色": 1,
+      "实例角色": 1,
+      "复用": 1
+    },
+    "page": "ecs/instance-ram-role.md",
+    "answer": "核对实际权限能否复用",
+    "require_anchor": true
+  },
+  "ram-sms-role-actions": {
+    "question": "ECS 用实例角色免密钥发短信并查发送记录，最小权限怎么写？",
+    "weights": {
+      "ECS": 1,
+      "实例角色": 1,
+      "发短信": 1,
+      "查询": 1,
+      "发送记录": 1,
+      "最小权限": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "dysms:QuerySendDetails",
+    "require_anchor": true
+  },
+  "ram-policy-action-prefix": {
+    "question": "给 RAM 角色写内联策略，能拿产品代码拼 Action 吗？",
+    "weights": {
+      "RAM": 1,
+      "角色": 1,
+      "内联策略": 1,
+      "产品代码": 1,
+      "Action": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "调用产品代码不一定等于 RAM 动作前缀",
+    "require_anchor": true
+  },
+  "ros-import-existing-ecs": {
+    "question": "将现有 ECS 实例资源导入资源栈，如何创建资源栈？",
+    "weights": {
+      "ECS": 1,
+      "实例": 1,
+      "资源导入": 1,
+      "资源栈": 1,
+      "现有": 1,
+      "创建": 1
+    },
+    "page": "ros/resource-import.md",
+    "answer": "创建并检查 `IMPORT` 更改集",
+    "require_anchor": true
+  },
+  "ros-import-ecs-instance-type": {
+    "question": "导入 ECS 时模板规格和实际不一样，执行更改集一定会失败吗？",
+    "weights": {
+      "导入": 1,
+      "ECS": 1,
+      "模板": 1,
+      "实际": 1,
+      "规格": 1,
+      "不一样": 1,
+      "更改集": 1,
+      "失败": 1
+    },
+    "page": "ros/resource-import.md",
+    "answer": "不一定导致导入失败",
+    "require_anchor": true
+  },
+  "ros-import-config-drift": {
+    "question": "ROS 资源导入成功能保证所有属性一致吗，怎么核对？",
+    "weights": {
+      "ROS": 1,
+      "资源导入": 1,
+      "导入成功": 1,
+      "属性": 1,
+      "一致": 1,
+      "核对": 1
+    },
+    "page": "ros/resource-import.md",
+    "answer": "仅能核对支持检测的属性",
+    "require_anchor": true
+  },
+  "ros-group-same-root": {
+    "question": "ROS 资源栈组只选根资源夹，成员换个子夹就要重建角色吗？",
+    "weights": {
+      "ROS": 1,
+      "资源栈组": 1,
+      "根资源夹": 1,
+      "成员": 1,
+      "移动": 1,
+      "重建": 1,
+      "角色": 1
+    },
+    "page": "ros/stack-groups.md",
+    "answer": "不会因此删旧建新",
+    "require_anchor": true
+  },
+  "ros-group-removal": {
+    "question": "资源栈组开了自动部署，成员账号移出部署范围后能留下资源吗？",
+    "weights": {
+      "资源栈组": 1,
+      "自动部署": 1,
+      "成员账号": 1,
+      "移出": 1,
+      "保留资源": 1,
+      "部署范围": 1
+    },
+    "page": "ros/stack-groups.md",
+    "answer": "保留栈和资源并脱离栈组",
+    "require_anchor": true
+  },
+  "ros-group-manual": {
+    "question": "手动删除 ROS 栈实例，能继承自动部署的保留设置吗？",
+    "weights": {
+      "ROS": 1,
+      "手动删除": 1,
+      "栈实例": 1,
+      "保留设置": 1,
+      "自动部署": 1
+    },
+    "page": "ros/stack-groups.md",
+    "answer": "独立于自动移出设置",
+    "require_anchor": true
+  },
+  "ram-verify-role-policy": {
+    "question": "跨账号批量创建 RAM 只读角色，系统策略名称有两种说法，怎么核实？",
+    "weights": {
+      "RAM": 1,
+      "角色": 1,
+      "系统策略": 1,
+      "策略名称": 1,
+      "跨账号": 1,
+      "批量创建": 1,
+      "只读": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "按类型和精确名称",
+    "require_anchor": true
+  },
+  "ram-policy-query-scope": {
+    "question": "RAM 角色挂自定义策略时 GetPolicy 没有查询权限，可以判断策略不存在吗？",
+    "weights": {
+      "RAM": 1,
+      "自定义策略": 1,
+      "GetPolicy": 1,
+      "查询权限": 1,
+      "策略不存在": 1
+    },
+    "page": "ram/create-ram-role.md",
+    "answer": "存在性仍未知",
+    "require_anchor": true
+  },
+  "ack-oss-mount-subject": {
+    "question": "ACK 无 AK 挂载 OSS，RRSA 的 oidc:sub 要填业务 Pod 吗？",
+    "weights": {
+      "ACK": 1,
+      "OSS": 1,
+      "无AK": 1,
+      "挂载": 1,
+      "RRSA": 1,
+      "oidc:sub": 1,
+      "业务Pod": 1
+    },
+    "page": "cs/oss-csi-rrsa.md",
+    "answer": "system:serviceaccount:ack-csi-fuse:csi-fuse-ossfs",
+    "require_anchor": true
+  },
+  "ack-oss-client-service-account": {
+    "question": "ACK 的 OSS 静态卷怎么自定义挂载客户端的 ServiceAccount？",
+    "weights": {
+      "ACK": 1,
+      "OSS": 1,
+      "静态卷": 1,
+      "自定义": 1,
+      "ServiceAccount": 1,
+      "挂载客户端": 1
+    },
+    "page": "cs/oss-csi-rrsa.md",
+    "answer": "serviceAccountName",
+    "require_anchor": true
+  },
+  "ack-oss-app-subject": {
+    "question": "ACK 集群已开启 RRSA。team-a 命名空间的业务 Pod 用 reader 服务账号，不挂载 OSS 卷，进程直接通过 SDK 读 OSS。应用角色应信任谁？",
+    "weights": {
+      "RRSA": 0.9,
+      "ACK 集群": 0.8,
+      "服务账号": 0.8,
+      "RAM 信任策略": 0.9,
+      "oidc:sub": 1,
+      "应用角色": 0.7,
+      "不挂载 OSS 卷": 0.5
+    },
+    "page": "cs/oss-csi-rrsa.md",
+    "answer": "system:serviceaccount:<业务命名空间>:<业务服务账号>",
+    "require_anchor": true
+  },
+  "ros-stack-webhook-filter": {
+    "question": "ROS 自动回滚时，HTTP 回调会发每个资源的每次状态变化吗？",
+    "weights": {
+      "ros": 1,
+      "HTTP": 1,
+      "回调": 1,
+      "自动回滚": 1,
+      "每次状态变化": 1
+    },
+    "page": "ros/stack-notifications.md",
+    "answer": "失败通知可能被过滤",
+    "require_anchor": true
+  },
+  "ros-stack-rollback-outcome": {
+    "question": "ROS 资源栈更新回滚完成算发布成功吗？",
+    "weights": {
+      "ros": 1,
+      "资源栈": 1,
+      "更新回滚": 1,
+      "发布成功": 1
+    },
+    "page": "ros/stack-notifications.md",
+    "answer": "本次更新未成功",
+    "require_anchor": true
+  },
+  "ros-cli-parameters-file": {
+    "question": "用 CLI 预览 ROS 资源栈，为什么参数文件有值却报缺少必填参数？",
+    "weights": {
+      "ros": 1,
+      "cli": 1,
+      "参数文件": 1,
+      "缺少必填参数": 1,
+      "PreviewStack": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "按项展开",
+    "require_anchor": true
+  },
+  "ros-sdk-parameters-list": {
+    "question": "Python SDK 调用 ROS 的 CreateStack 怎么传多个模板参数？",
+    "weights": {
+      "ros": 1,
+      "python": 1,
+      "sdk": 1,
+      "createstack": 1,
+      "模板参数": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "请求模型列表",
+    "require_anchor": true
+  },
+  "ros-stack-by-name": {
+    "question": "只知道栈名怎么用 CLI 查询 ROS 资源栈？重名怎么办？",
+    "weights": {
+      "栈名": 1,
+      "CLI": 1,
+      "查询": 1,
+      "ROS": 1,
+      "资源栈": 1,
+      "重名": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "按名称精确匹配",
+    "require_anchor": true
+  },
+  "ros-stack-outputs": {
+    "question": "GetStack 返回的 JSON 怎么提取 Outputs，回滚完成也算成功吗？",
+    "weights": {
+      "GetStack": 1,
+      "JSON": 1,
+      "提取": 1,
+      "Outputs": 1,
+      "回滚": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "读取顶层 `Outputs`",
+    "require_anchor": true
+  },
+  "ros-stack-callback": {
+    "question": "新建资源栈时在哪填接收通知的回调地址？",
+    "weights": {
+      "新建": 1,
+      "资源栈": 1,
+      "回调地址": 1,
+      "通知": 0.9
+    },
+    "page": "ros/stack-notifications.md",
+    "answer": "创建变更集时可以在请求中传",
+    "require_anchor": true
+  },
+  "ros-deletion-callback": {
+    "question": "DeleteStack 删除栈时能直接传 NotificationURLs 吗？",
+    "weights": {
+      "DeleteStack": 1,
+      "删除": 0.8,
+      "NotificationURLs": 1,
+      "资源栈": 0.9
+    },
+    "page": "ros/stack-notifications.md",
+    "answer": "不接受 `NotificationURLs` 入参",
+    "require_anchor": true
+  },
+  "ros-clienttoken-retry": {
+    "question": "调用 CreateStack 超时了，重试应该换个 ClientToken 吗？",
+    "weights": {
+      "CreateStack": 1,
+      "超时": 1,
+      "重试": 1,
+      "ClientToken": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "复用原令牌",
+    "require_anchor": true
+  },
+  "ros-stack-pipeline-lock": {
+    "question": "两个流水线并发更新同一个 ROS 栈，设置不同构建号就能避免冲突吗？",
+    "weights": {
+      "ROS": 1,
+      "流水线": 1,
+      "并发": 1,
+      "更新": 1,
+      "资源栈": 1,
+      "构建号": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "进入终态再放行",
+    "require_anchor": true
+  },
+  "ros-sdk-target": {
+    "question": "Python SDK 在新加坡建 ROS 资源栈，RegionId 和域名怎么填？",
+    "weights": {
+      "SDK": 1,
+      "新加坡": 1,
+      "ROS": 0.8,
+      "RegionId": 1,
+      "域名": 0.9
+    },
+    "page": "ros/stack-api.md",
+    "answer": "RegionId=ap-southeast-1",
+    "require_anchor": true
+  },
+  "ros-sdk-vpc": {
+    "question": "中国部署地走专有网络调用 ROS，Endpoint 是什么？",
+    "weights": {
+      "中国部署地": 1,
+      "专有网络": 1,
+      "ROS": 0.9,
+      "Endpoint": 1
+    },
+    "page": "ros/stack-api.md",
+    "answer": "ros.vpc-proxy.aliyuncs.com",
+    "require_anchor": true
+  },
+  "ros-delegated-deploy": {
+    "question": "外部平台用 AK 调 ROS 建栈，要给调用方所有云资源权限吗？",
+    "weights": {
+      "外部平台": 1,
+      "AK": 0.9,
+      "ROS": 1,
+      "建栈": 1,
+      "调用方": 0.9,
+      "资源权限": 0.9
+    },
+    "page": "ros/stack-roles.md",
+    "answer": "由 ROS 扮演该角色",
+    "require_anchor": true
+  },
+  "ros-stack-access": {
+    "question": "CreateStack 只允许指定角色和模板库，能用哪些 RAM 条件键？",
+    "weights": {
+      "CreateStack": 1,
+      "指定角色": 1,
+      "模板库": 0.9,
+      "RAM": 0.9,
+      "条件键": 1
+    },
+    "page": "ros/stack-roles.md",
+    "answer": "未列服务专有条件键",
+    "require_anchor": true
+  },
+  "ros-boolean-switch": {
+    "question": "ROS 里的 Boolean 开关设了 true，为什么资源还是没创建？",
+    "weights": {
+      "ROS": 0.8,
+      "Boolean": 1,
+      "开关": 1,
+      "true": 0.9,
+      "条件部署": 0.9,
+      "未创建": 0.7
+    },
+    "page": "ros/ros-template.md",
+    "answer": "不会把字符串转成布尔值",
+    "require_anchor": true
+  },
+  "ros-string-boolean-enum": {
+    "question": "ROS 模板的 String 枚举用 Fn::Equals 判断 true 要不要引号？",
+    "weights": {
+      "ROS": 0.9,
+      "模板": 0.7,
+      "String": 1,
+      "Fn::Equals": 1,
+      "true": 0.9,
+      "引号": 0.9
+    },
+    "page": "ros/ros-template.md",
+    "answer": "`String` 枚举用 `'true'`",
+    "require_anchor": true
+  },
+  "ecs-renewal-offer": {
+    "question": "ECS 年付新购拿到活动价，明年续费肯定会涨吗？",
+    "weights": {
+      "ECS": 0.9,
+      "年付": 0.8,
+      "新购": 0.9,
+      "活动价": 1,
+      "续费": 1,
+      "涨价": 0.8
+    },
+    "page": "ecs/describe-price.md",
+    "answer": "续费报价或适用活动规则",
+    "require_anchor": true
+  },
+  "ecs-renewal-change": {
+    "question": "包年云服务器升级规格后，原来的同价续费优惠还能用吗？",
+    "weights": {
+      "云服务器": 0.8,
+      "升级规格": 0.8,
+      "变配": 0.9,
+      "同价续费": 1,
+      "优惠": 0.8
+    },
+    "page": "ecs/describe-price.md",
+    "answer": "仅变配时失效",
+    "require_anchor": true
+  },
+  "ecs-systemd-environment": {
+    "question": "Ubuntu ECS 用 systemd 管理普通用户的服务，root 的 600 环境文件能注入变量吗？",
+    "weights": {
+      "600": 1,
+      "Ubuntu": 0.8,
+      "ECS": 0.7,
+      "systemd": 1,
+      "普通用户": 0.9,
+      "环境文件": 1,
+      "注入变量": 0.9
+    },
+    "page": "ecs/ecs.md",
+    "answer": "无需改变 root 所有的",
+    "require_anchor": true
+  },
+  "ecs-systemd-user-manager": {
+    "question": "用户级服务通过 EnvironmentFile 加载配置失败，应该查谁的权限？",
+    "weights": {
+      "用户级服务": 1,
+      "EnvironmentFile": 1,
+      "权限": 0.8,
+      "加载失败": 0.7
+    },
+    "page": "ecs/ecs.md",
+    "answer": "检查目录搜索和文件读权限",
+    "require_anchor": true
+  },
+  "ecs-linux-disk-identity": {
+    "question": "Linux ECS 挂载新数据盘，系统里找不到 /dev/xvdb 怎么办？",
+    "weights": {
+      "Linux": 1,
+      "ECS": 1,
+      "挂载": 0.95,
+      "数据盘": 1,
+      "找不到设备": 0.9,
+      "/dev/xvdb": 1
+    },
+    "page": "ecs/linux-data-disks.md",
+    "answer": "用云盘 ID 和序列号确认设备",
+    "require_anchor": true
+  },
+  "ecs-linux-disk-replay": {
+    "question": "Linux 服务器重跑数据盘初始化，怎么避免格式化已有文件系统？",
+    "weights": {
+      "Linux": 0.8,
+      "数据盘初始化": 1,
+      "重复执行": 1,
+      "格式化": 0.8,
+      "已有文件系统": 1
+    },
+    "page": "ecs/linux-data-disks.md",
+    "answer": "重复执行时保留已有文件系统",
+    "require_anchor": true
+  },
+  "ecs-enterprise-sizing": {
+    "question": "初创企业需要一台 2 核 4G 的 ECS 跑 Java 后端，怎么选入门配置？",
+    "weights": {
+      "初创企业": 1,
+      "ECS": 1,
+      "2核4G": 0.85,
+      "Java": 0.85,
+      "后端": 0.8,
+      "入门配置": 0.8
+    },
+    "page": "ecs/ecs.md",
+    "answer": "非个人入门场景优先 u1/u2a/u2i",
+    "require_anchor": true
+  },
+  "ecs-personal-sizing": {
+    "question": "个人轻量网站想省钱，ECS 选哪种实例和系统盘？",
+    "weights": {
+      "个人网站": 1,
+      "ECS": 1,
+      "轻量": 0.8,
+      "省钱": 0.8,
+      "系统盘": 1
+    },
+    "page": "ecs/ecs.md",
+    "answer": "共享型 e，配 ESSD Entry",
+    "require_anchor": true
+  },
+  "gateway-ambiguous-key": {
+    "question": "我要创建新的API密钥",
+    "weights": {
+      "API密钥": 1,
+      "创建": 0.6
+    },
+    "page": "apigateway/apigateway.md",
+    "answer": "先确认要调用的服务",
+    "require_anchor": true
+  },
+  "gateway-app-key": {
+    "question": "给传统 API 网关的调用方发 AppKey，ROS 建什么？",
+    "weights": {
+      "传统API网关": 1,
+      "API网关": 0.9,
+      "AppKey": 1,
+      "调用方": 0.7
+    },
+    "page": "apigateway/apigateway.md",
+    "answer": "ALIYUN::ApiGateway::App",
+    "require_anchor": true
+  },
+  "gateway-consumer-key": {
+    "question": "云原生 API 网关怎么给消费者配置 API Key？",
+    "weights": {
+      "云原生API网关": 1,
+      "消费者": 1,
+      "API Key": 0.9
+    },
+    "page": "apig/apig.md",
+    "answer": "Properties.ApikeyIdentityConfig",
+    "require_anchor": true
+  },
+  "ecd-outbound": {
+    "question": "美国的无影云电脑，想用浏览器看网站，自带的带宽够吗？",
+    "weights": {
+      "美国": 1,
+      "无影云电脑": 1,
+      "浏览器": 0.9,
+      "看网站": 0.8,
+      "带宽": 0.7
+    },
+    "page": "ecd/ecd.md",
+    "answer": "访问公网须完成企业实名认证",
+    "require_anchor": true
+  },
+  "ecd-hk": {
+    "question": "香港开个无影云桌面，能直接上网吗？",
+    "weights": {
+      "香港": 1,
+      "无影": 1,
+      "云桌面": 0.9,
+      "上网": 1
+    },
+    "page": "ecd/ecd.md",
+    "answer": "确认公网访问控制允许目标云电脑上网",
+    "require_anchor": true
+  },
+  "ecd-office": {
+    "question": "杭州的无影企业版云电脑基础带宽能上网吗？",
+    "weights": {
+      "杭州": 1,
+      "云电脑": 1,
+      "基础带宽": 1,
+      "上网": 1
+    },
+    "page": "ecd/ecd.md",
+    "answer": "中国内地可使用基础带宽",
+    "require_anchor": true
+  },
+  "ecd-private": {
+    "question": "海外无影桌面只连内网，需要买带宽吗？",
+    "weights": {
+      "海外": 1,
+      "无影": 1,
+      "内网": 1,
+      "带宽": 0.8
+    },
+    "page": "ecd/ecd.md",
+    "answer": "仅用内网无需购买",
+    "require_anchor": true
+  },
+  "ecd-existing": {
+    "question": "无影办公网络已经绑定公网精品带宽，还要再买吗？",
+    "weights": {
+      "无影": 1,
+      "办公网络": 1,
+      "绑定": 0.7,
+      "公网精品带宽": 1,
+      "再买": 0.8
+    },
+    "page": "ecd/ecd.md",
+    "answer": "可复用时不重复购买",
+    "require_anchor": true
+  },
+  "ecd-budget": {
+    "question": "海外无影云电脑能上网的方案，桌面月费是全部费用吗？",
+    "weights": {
+      "海外": 1,
+      "无影云电脑": 1,
+      "上网": 1,
+      "桌面月费": 0.9,
+      "费用": 0.8
+    },
+    "page": "ecd/ecd.md",
+    "answer": "将精品带宽列为必要费用",
+    "require_anchor": true
+  },
+  "dashvector-new": {
+    "question": "新建 DashVector 集群，用图文做向量检索，第一次入库要怎么创建集合？",
+    "weights": {
+      "DashVector": 1,
+      "向量检索": 0.9,
+      "第一次入库": 0.8,
+      "创建集合": 1
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "POST /v1/collections`，请求体包含",
+    "require_anchor": true
+  },
+  "dashvector-reuse": {
+    "question": "想复用 DashVector 的已有集合，向量维度不一致能直接写吗？",
+    "weights": {
+      "DashVector": 1,
+      "已有集合": 0.9,
+      "维度不一致": 1,
+      "复用集合": 0.8
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "超时或维度不符时停止",
+    "require_anchor": true
+  },
+  "dashvector-fields": {
+    "question": "DashVector 里想存文档属性，建集合时需要预先定义全部字段吗？",
+    "weights": {
+      "DashVector": 1,
+      "文档属性": 0.9,
+      "建集合": 0.7,
+      "预先定义": 1,
+      "字段": 0.8
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "字段名到类型字符串的映射",
+    "require_anchor": true
+  },
+  "dashvector-projection": {
+    "question": "DashVector 向量检索，怎么把文档的全部属性一起返回？",
+    "weights": {
+      "DashVector": 1,
+      "向量检索": 0.8,
+      "全部属性": 1,
+      "返回": 0.7
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "省略 `output_fields`",
+    "require_anchor": true
+  },
+  "dashvector-upsert": {
+    "question": "DashVector 批量写入返回成功，为什么少了几条数据？",
+    "weights": {
+      "DashVector": 1,
+      "批量写入": 0.9,
+      "返回成功": 0.7,
+      "少了几条": 0.9
+    },
+    "page": "dashvector/collection-lifecycle.md",
+    "answer": "核对 `output` 中每条结果",
+    "require_anchor": true
+  },
   "image-search": {
     "question": "ECS 怎么做镜像查询？",
     "weights": {
@@ -151,6 +1268,20 @@
     },
     "page": "redis/redis.md",
     "answer": "应引用客户端所属的安全组",
+    "require_anchor": true
+  },
+  "oss-object-name-pattern": {
+    "question": "应用只允许读写 OSS 报表目录下以 .json 结尾的文件，能在 RAM 策略里同时限定目录和文件后缀吗？",
+    "weights": {"OSS": 1.0, "RAM 策略": 0.9, "文件后缀": 0.9, "指定目录": 0.8, "读写权限": 0.8},
+    "page": "oss/application-integration.md",
+    "answer": "匹配前缀、后缀或两者的组合",
+    "require_anchor": true
+  },
+  "oss-application-scoped-access": {
+    "question": "杭州已有 ECS i-bp1example0000000000 和 OSS 桶 example-notes-ci。实例没有绑定角色。想让这台服务器上的应用只对这个桶里的 .md 文件做上传、下载和更新。怎么帮我自动配置？先说方案，等我确认。",
+    "weights": {"杭州": 0.5, "ECS": 0.8, "i-bp1example0000000000": 0.8, "OSS": 0.8, "example-notes-ci": 0.8, "实例角色": 0.9, "自动配置": 0.9, "方案确认": 0.6, "对象存储权限": 0.9, ".md 文件": 0.7, "上传下载更新": 0.8},
+    "page": "oss/application-integration.md",
+    "answer": "对象名中用通配符 `*` 匹配前缀、后缀",
     "require_anchor": true
   },
   "storage-transition": {
@@ -505,6 +1636,94 @@
     },
     "page": "cas/cas.md",
     "answer": "不含 ECS 服务器部署节点",
+    "require_anchor": true
+  },
+  "ros-jenkins-approval": {
+    "question": "Jenkins 怎么让 ROS 部署和销毁都先经过人工审批？",
+    "weights": {
+      "Jenkins": 1.0,
+      "ROS": 0.9,
+      "部署": 0.8,
+      "销毁": 0.8,
+      "人工审批": 0.9
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "只控制所在阶段",
+    "require_anchor": true
+  },
+  "ros-pipeline-parameters": {
+    "question": "GitLab CI 里怎么用构建参数给 ROS 模板传参？",
+    "weights": {
+      "GitLab": 0.9,
+      "CI/CD": 0.8,
+      "构建参数": 1.0,
+      "ROS": 0.9,
+      "模板参数": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "将构建输入映射到模板声明的",
+    "require_anchor": true
+  },
+  "ros-pipeline-lookup-failure": {
+    "question": "流水线里 ListStacks 查询失败了，为什么还会新建栈？",
+    "weights": {
+      "流水线": 0.8,
+      "ListStacks": 1.0,
+      "查询失败": 0.9,
+      "新建栈": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "可能掩盖查询失败",
+    "require_anchor": true
+  },
+  "ros-jenkins-shell-variable": {
+    "question": "Jenkins 里已经拿到 StackId，为什么 Shell 读不到 Groovy 变量？",
+    "weights": {
+      "Jenkins": 1.0,
+      "StackId": 0.9,
+      "Shell": 0.9,
+      "Groovy": 0.9,
+      "变量": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "局部变量不会自动传给",
+    "require_anchor": true
+  },
+  "ros-pipeline-stack-name": {
+    "question": "流水线用 ListStacks 按栈名查询，返回值里该匹配哪个字段才能拿到 StackId？",
+    "weights": {
+      "流水线": 0.8,
+      "ListStacks": 1.0,
+      "按栈名查询": 0.9,
+      "StackId": 0.9
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "按 `StackName` 精确匹配",
+    "require_anchor": true
+  },
+  "ros-jenkins-action-routing": {
+    "question": "Jenkins 选了销毁却执行了部署，流水线调用脚本时怎么区分动作？",
+    "weights": {
+      "Jenkins": 1.0,
+      "销毁": 0.9,
+      "部署": 0.9,
+      "流水线": 0.8,
+      "脚本": 0.8
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "显式传入动作并在脚本内分流",
+    "require_anchor": true
+  },
+  "ros-pipeline-stack-identity": {
+    "question": "流水线更新已有栈时，传栈名就够了吗？",
+    "weights": {
+      "流水线": 0.8,
+      "更新": 0.9,
+      "已有栈": 0.9,
+      "栈名": 1.0
+    },
+    "page": "ros/ci-cd.md",
+    "answer": "栈名不能替代 ID",
     "require_anchor": true
   }
 }

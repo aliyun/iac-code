@@ -6204,6 +6204,12 @@ msgstr ""
 "corrigidos"
 
 #: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
+msgid ""
+"Stack creation was cancelled. Do not retry or delete. Complete the step "
+"with status cancelled."
+msgstr "A criação da pilha foi cancelada. Não tente novamente nem exclua a pilha. Conclua a etapa com o status cancelled."
+
+#: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
 #, python-brace-format
 msgid ""
 "Deployment is not authorized: {reason}\n"
@@ -8690,6 +8696,14 @@ msgstr "O {} fornece várias fontes de modelos."
 #: src/iac_code/tools/cloud/aliyun/ros_validation/action_policy.py
 msgid "This operation accepts at most one new template source."
 msgstr "Esta operação aceita no máximo uma nova fonte de modelo."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Use an allowed value with the exact spelling and case."
+msgstr "Use um valor permitido, respeitando a grafia e a distinção entre maiúsculas e minúsculas."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Property value is outside the AllowedValues returned by GetResourceType."
+msgstr "O valor da propriedade não consta na lista AllowedValues retornada por GetResourceType."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "Local reference location"
@@ -11512,6 +11526,15 @@ msgstr "Defina AllocatePublicIP: false no recurso ECS associado."
 #, python-brace-format
 msgid "ECS resource {} must explicitly set VSwitchId."
 msgstr "O recurso ECS {} deve definir explicitamente VSwitchId."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/eip_association.py
+#, python-brace-format
+msgid "VSwitch {} CIDR {} is outside VPC {} CIDRs ({})."
+msgstr "O bloco CIDR do vSwitch {} ({}) está fora dos blocos CIDR da VPC {} ({})."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/eip_association.py
+msgid "Choose a subnet within the referenced VPC and validate the template again."
+msgstr "Escolha uma sub-rede dentro da VPC referenciada e valide o modelo novamente."
 
 #: src/iac_code/ui/banner.py
 #, python-brace-format

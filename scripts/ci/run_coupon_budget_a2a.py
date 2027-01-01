@@ -115,18 +115,24 @@ def eight_hour_candidate_prices_match(calls: list[dict]) -> bool:
             details[index] = value
     if not outlines or set(details) != set(range(len(outlines))):
         return False
+    duration = r"(?<![\d.])(?:8(?:\s*个)?\s*小时|8\s*(?:hours?|h)\b|八(?:个)?小时)"
     main_count = 0
     for index, outline in enumerate(outlines):
         detail = details[index]
         if outline.get("candidate_name") != detail.get("candidate_name"):
             return False
         totals = [str(value.get("total_cost", "")) for value in (outline, detail)]
-        identity = " ".join(str(value.get(key, "")) for value in (outline, detail)
+        identity = "；".join(str(value.get(key, "")) for value in (outline, detail)
                             for key in ("candidate_name", "summary"))
-        visible = identity + " " + " ".join(str(value.get("key_tradeoff", "")) for value in (outline, detail))
+        visible = identity + "；" + "；".join(str(value.get("key_tradeoff", "")) for value in (outline, detail))
         comparison = (
             re.search(r"包月|包年包月|prepaid|monthly", identity, re.I)
-            and re.search(r"对比项|仅(?:作|供|用于).{0,4}(?:对比|比较)|(?:for\s+)?comparison\s+only", visible, re.I)
+            and re.search(
+                r"对比项|仅(?:作|供|用于).{0,4}(?:对比|比较)|(?:for\s+)?comparison\s+only"
+                rf"|{duration}[^。；，,;\n]{{0,12}}(?:不推荐|不适合|不建议)"
+                r"(?:使用|选择|购买)?(?:包年包月|包月)?(?:[。；，,;！!）)\n]|$)",
+                visible, re.I,
+            )
             and all(re.search(r"月|months?", total, re.I) for total in totals)
         )
         if comparison:
@@ -135,7 +141,7 @@ def eight_hour_candidate_prices_match(calls: list[dict]) -> bool:
         costs = [str(item.get("rough_cost", item.get("rough_monthly_cost", "")))
                  for item in detail.get("resource_inventory", [])
                  if item.get("rough_cost", item.get("rough_monthly_cost"))]
-        if not all(re.search(r"8\s*(?:个)?\s*小时|8\s*(?:hours?|h)\b|八(?:个)?小时", total, re.I)
+        if not all(re.search(duration, total, re.I)
                    for total in totals) or not hourly_costs_match(totals, costs):
             return False
     return main_count > 0

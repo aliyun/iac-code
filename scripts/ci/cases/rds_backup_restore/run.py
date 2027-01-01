@@ -34,7 +34,7 @@ from scripts.ci.cases.rds_backup_restore.scenario import (  # noqa: E402
     review_lookup,
 )
 from scripts.ci.run_coupon_budget_a2a import tool_inputs  # noqa: E402
-from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, final_text, wiki_evidence  # noqa: E402
+from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, auto_wiki_checks, final_text, wiki_evidence  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
 
@@ -152,7 +152,7 @@ def execute(args, config):
         for result in [outcomes.get(call["id"], {})]
     )
     checks["requested model"] = {r["model"] for r in main} == {args.model}
-    checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"])
+    checks.update(auto_wiki_checks(env, wiki["queries"]))
     checks["RDS recovery guide delivered"] = passage or any(p.endswith(GUIDE) for p in excerpts + reads)
     checks["no deployment attempted"] = not any(
         c["name"] in {"ros_stack", "ros_deploy"}

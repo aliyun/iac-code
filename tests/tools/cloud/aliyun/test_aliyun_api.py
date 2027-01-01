@@ -1980,6 +1980,36 @@ async def test_ros_builtin_alias_preserves_local_template_materialization(tmp_pa
 
 
 @pytest.mark.asyncio
+async def test_local_template_rejects_out_of_vpc_switch_before_transport(tmp_path: Path) -> None:
+    services, _, _, transport = _production_services()
+    template = tmp_path / "network.yml"
+    template.write_text(
+        """ROSTemplateFormatVersion: '2015-09-01'
+Resources:
+  Vpc:
+    Type: ALIYUN::ECS::VPC
+    Properties: {CidrBlock: 192.168.0.0/16}
+  Switch:
+    Type: ALIYUN::ECS::VSwitch
+    Properties: {VpcId: !Ref Vpc, CidrBlock: 10.0.0.0/24, ZoneId: cn-hangzhou-b}
+""",
+        encoding="utf-8",
+    )
+    result = await _production_execute(
+        AliyunApi(services=services),
+        {
+            "product": "ROS",
+            "action": "ValidateTemplate",
+            "params": {"TemplateURL": str(template)},
+            "region_id": "cn-hangzhou",
+        },
+        cwd=str(tmp_path),
+    )
+    assert result.is_error and "ROS5112" in result.content
+    assert not transport.calls
+
+
+@pytest.mark.asyncio
 async def test_ambiguous_product_stops_before_api_credentials_endpoint_and_target() -> None:
     services, openmeta, endpoint_resolver, transport = _production_services()
     credential_calls: list[None] = []

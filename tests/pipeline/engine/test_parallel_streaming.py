@@ -301,6 +301,7 @@ class TestPipelineRunnerParallelStreaming:
         runner.state_machine.advance()
 
         text_flood_enqueued = asyncio.Event()
+        permission_handled = asyncio.Event()
 
         async def fake_streaming(
             sub_spec,
@@ -348,7 +349,7 @@ class TestPipelineRunnerParallelStreaming:
                     },
                 )
                 text_flood_enqueued.set()
-                await asyncio.sleep(1)
+                await permission_handled.wait()
                 return
 
             await text_flood_enqueued.wait()
@@ -384,11 +385,13 @@ class TestPipelineRunnerParallelStreaming:
             seen_before_permission = []
             try:
                 while True:
-                    event = await asyncio.wait_for(anext(gen), timeout=1)
+                    # The invariant is event ordering. Allow for slow worker startup under coverage.
+                    event = await asyncio.wait_for(anext(gen), timeout=10)
                     inner = self._unwrap_sub_pipeline_event(event)
                     if isinstance(inner, PermissionRequestEvent):
                         assert inner.response_future is not None
                         inner.response_future.set_result(True)
+                        permission_handled.set()
                         break
                     seen_before_permission.append(event)
             finally:

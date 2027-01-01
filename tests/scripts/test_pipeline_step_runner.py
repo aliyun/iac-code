@@ -99,11 +99,14 @@ def build_flow(tmp_path, monkeypatch, *, auto_advance=True, action="complete_ste
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("prompt", [None, "Implement the selected plan"])
 @pytest.mark.parametrize("auto_advance,expected", [(True, "completed"), (False, "waiting_input")])
-async def test_target_uses_upstream_context_without_running_neighbors(tmp_path, monkeypatch, auto_advance, expected):
+async def test_target_uses_upstream_context_without_running_neighbors(
+    tmp_path, monkeypatch, auto_advance, expected, prompt
+):
     flow, provider = build_flow(tmp_path, monkeypatch, auto_advance=auto_advance)
     run_pipeline_step.seed_step(flow, "target", {"previous": {"marker": "selected-cdn-and-oss"}})
-    result = await run_pipeline_step.execute_one_step(flow, "target", "Implement the selected plan")
+    result = await run_pipeline_step.execute_one_step(flow, "target", prompt)
     assert result["outcome"] == expected
     assert result["started_steps"] == ["target"]
     assert result["context"]["answer"] == {"result": "ready"}

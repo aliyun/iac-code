@@ -6300,6 +6300,12 @@ msgstr ""
 "Kandidatendurchlauf und Details senden"
 
 #: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
+msgid ""
+"Stack creation was cancelled. Do not retry or delete. Complete the step "
+"with status cancelled."
+msgstr "Die Stack-Erstellung wurde abgebrochen. Starten Sie keinen neuen Versuch und löschen Sie den Stack nicht. Schließen Sie den Schritt mit dem Status cancelled ab."
+
+#: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
 #, python-brace-format
 msgid ""
 "Deployment is not authorized: {reason}\n"
@@ -8818,6 +8824,14 @@ msgstr "{} bietet mehrere Vorlagenquellen."
 #: src/iac_code/tools/cloud/aliyun/ros_validation/action_policy.py
 msgid "This operation accepts at most one new template source."
 msgstr "Diese Operation akzeptiert höchstens eine neue Vorlagenquelle."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Use an allowed value with the exact spelling and case."
+msgstr "Verwenden Sie einen zulässigen Wert und achten Sie auf die genaue Schreibweise einschließlich Groß- und Kleinschreibung."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Property value is outside the AllowedValues returned by GetResourceType."
+msgstr "Der Eigenschaftswert ist nicht in der von GetResourceType zurückgegebenen Liste AllowedValues enthalten."
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "Local reference location"
@@ -11711,6 +11725,15 @@ msgstr "Setzen Sie AllocatePublicIP: false für die verknüpfte ECS-Ressource."
 #, python-brace-format
 msgid "ECS resource {} must explicitly set VSwitchId."
 msgstr "Die ECS-Ressource {} muss VSwitchId explizit festlegen."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/eip_association.py
+#, python-brace-format
+msgid "VSwitch {} CIDR {} is outside VPC {} CIDRs ({})."
+msgstr "Der CIDR-Block von VSwitch {} ({}) liegt außerhalb der CIDR-Blöcke von VPC {} ({})."
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/eip_association.py
+msgid "Choose a subnet within the referenced VPC and validate the template again."
+msgstr "Wählen Sie ein Subnetz innerhalb der referenzierten VPC und validieren Sie die Vorlage erneut."
 
 #: src/iac_code/ui/banner.py
 #, python-brace-format

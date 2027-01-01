@@ -639,6 +639,66 @@ def packaged_wiki(tmp_path, monkeypatch):
     return root
 
 
+@pytest.mark.parametrize("bundle", [False, True])
+def test_fast_search_uses_only_warm_explicit_anchors_and_verified_files(packaged_wiki, monkeypatch, bundle):
+    root = packaged_wiki
+    if bundle:
+        wiki_index.build_bundle(root.parent)
+    assert not search._fast_search(root, "换颜色", None)
+    assert wiki_index.load(root, warm_only=True) is None
+    index = wiki_index.load(root)
+    assert index is not None
+    monkeypatch.setattr(wiki_index._Corpus, "scan", lambda *args: pytest.fail("unexpected corpus scan"))
+    assert not search._fast_search(root, "自动换", None)  # Generated alias only
+    assert not search._fast_search(root, "示例\n```\n换颜色\n```", None)
+    assert search._fast_search(root, "银河系", None)[0]["lines"][0]["text"] == "# Galaxy"
+    hits = search._fast_search(root, "银河系如何换颜色？", None)
+    assert [hit["path"] for hit in hits] == ["guide.md"]
+    assert hits[0]["lines"] == [{"number": 2, "score": 2, "text": "Use the palette."}]
+    if bundle:
+        assert "lines" not in vars(index.corpus)
+    with monkeypatch.context() as denied:
+        denied.setattr(search, "_allowed", lambda path, _: path == root)
+        assert not search._fast_search(root, "换颜色", None)
+    (root / "guide.md").write_text("# Galaxy\nUnindexed replacement.", encoding="utf-8")
+    assert not search._fast_search(root, "换颜色", None)
+
+
+def test_fast_search_filters_phrases_and_individual_postings(packaged_wiki, monkeypatch):
+    root = packaged_wiki
+    docs = {
+        "guide.md": record((root / "guide.md").read_text(encoding="utf-8"), "Galaxy", "换颜色"),
+        "other.md": record((root / "other.md").read_text(encoding="utf-8"), "Galaxy Tools", "换颜色方案"),
+    }
+    docs["guide.md"]["sections"][0]["keywords"].update({"部署": 2, "服务": 2, "模板": 2})
+    overrides = {"guide.md": {"sha256": docs["guide.md"]["sha256"], "terms": {"2": {"改配色": 2}}}}
+    index = wiki_index.WikiIndex(docs, {"部署": 0.2, "服务": 0.8}, overrides)
+    monkeypatch.setattr(wiki_index, "load", lambda *a, **kw: index)
+    assert not search._fast_search(root, "部署服务模板 GalaxyX tools", None)
+    assert set(index.matches({"换颜色": 1, "galaxy": 1})) == set(docs)
+    assert set(index.matches({"换颜色": 1, "galaxy": 1}, explicit_only=True)) == {"guide.md"}
+    assert search._fast_search(root, "改配色", None)[0]["lines"][0]["number"] == 2
+    hits = search._fast_search(root, "Galaxy Tools 换颜色方案", None)
+    assert [(hit["path"], hit["matched_terms"]) for hit in hits] == [("other.md", ["galaxy tools", "换颜色方案"])]
+
+
+def test_fast_search_leaves_ambiguous_or_weak_matches_to_the_full_search(packaged_wiki, monkeypatch):
+    root = packaged_wiki
+    docs = {
+        "guide.md": record((root / "guide.md").read_text(encoding="utf-8"), "Galaxy", "换颜色"),
+        "other.md": record((root / "other.md").read_text(encoding="utf-8"), "Galaxy", "换背景"),
+    }
+    docs["guide.md"]["sections"][0]["keywords"]["工具"] = 1.5
+    docs["other.md"]["keywords"].update({"用户": 2, "授权": 2})
+    index = wiki_index.WikiIndex(docs, {"用户": 0.8, "授权": 0.7}, {})
+    monkeypatch.setattr(wiki_index, "load", lambda *a, **kw: index)
+    assert not search._fast_search(root, "Galaxy", None)
+    assert not search._fast_search(root, "使用什么工具？", None)
+    assert not search._fast_search(root, "用户授权", None)
+    hits = search._fast_search(root, "Galaxy 换颜色", None)
+    assert [hit["path"] for hit in hits] == ["guide.md"]
+
+
 def test_bundle_is_deterministic_lazy_and_equivalent(packaged_wiki, monkeypatch):
     root = packaged_wiki
     original = wiki_index.load(root)

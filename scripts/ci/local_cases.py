@@ -24,7 +24,7 @@ def load_case_specs(repo: Path) -> list[dict[str, Any]]:
             or type(timeout) is not int
             or not isinstance(spec.get("multimodal", False), bool)
             or not 60 <= timeout <= 7200
-            or runner not in {"knowledge_wiki_normal", "pipeline_step"}
+            or runner not in {"knowledge_wiki_normal", "knowledge_wiki", "pipeline_step"}
             or not script.is_file()
             or not script.resolve().is_relative_to(repo.resolve())
         ):

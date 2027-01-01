@@ -168,8 +168,10 @@ def check_template(
             request,
             policy=ValidationPolicy.STRICT,
             parameter_bindings=_parameter_bindings(params),
-            resource_specs=DEFAULT_RESOURCE_SPECS.with_observed_attributes(context.ros_resource_attributes)
-            if context and context.ros_resource_attributes
+            resource_specs=DEFAULT_RESOURCE_SPECS.with_observations(
+                context.ros_resource_attributes, context.ros_allowed_values if action == "ValidateTemplate" else None
+            )
+            if context
             else DEFAULT_RESOURCE_SPECS,
             template_fields=context.ros_template_fields if context and action == "ValidateTemplate" else None,
         )

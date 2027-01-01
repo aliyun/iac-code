@@ -24,7 +24,7 @@ from scripts.a2a.e2e.common import (  # noqa: E402
 )
 from scripts.ci.cases.gpu_stop_charges.scenario import INTENT, compare, guide_delivered  # noqa: E402
 from scripts.ci.run_coupon_budget_a2a import tool_inputs  # noqa: E402
-from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions  # noqa: E402
+from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, auto_wiki_checks, configure_permissions  # noqa: E402
 from scripts.ci.run_plan_cost_refresh_a2a import envelopes  # noqa: E402
 from scripts.ci.run_promotional_offer_followup_a2a import pipeline_facts  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
@@ -105,7 +105,7 @@ def execute(args, config):
     }
     records = capture.store.records()
     wiki = auto_evidence(config, records)
-    checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"])
+    checks.update(auto_wiki_checks(env, wiki["queries"]))
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
     outcomes = results(config)
     checks["Step 1 received stop charge rules"] = guide_delivered(records, outcomes)

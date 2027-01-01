@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 from unittest.mock import patch
 
@@ -34,6 +35,8 @@ def context():
 
 class AsyncByteStream:
     """Minimal async response stream for web_fetch tests."""
+
+    url: str | httpx.URL
 
     def __init__(
         self,
@@ -663,6 +666,113 @@ class TestWebFetchToolExecution:
         assert "bad" not in result.content
 
 
+_ENTRY = "https://website.alyasset.com/lowcode/entry/prod/abc123.js"
+_PAGE = "https://activity.aliyun.com/offers"
+_OFFER = '<div>Storage&nbsp;<div class="rule-container">Details</div></div>'
+_HTML = f'{_OFFER}<script src="{_ENTRY}"></script>'
+
+
+async def _fetch_offer(monkeypatch, asset, *, page=_PAGE, html=_HTML, max_length=100000):
+    requests = []
+
+    def respond(request):
+        requests.append(str(request.url))
+        if len(requests) == 1:
+            return httpx.Response(200, text=html, headers={"content-type": "text/html"})
+        if isinstance(asset, Exception):
+            raise asset
+        return asset
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(respond), **kw))
+    result = await WebFetchTool().execute(tool_input={"url": page, "max_length": max_length}, context=ToolContext())
+    assert not result.is_error
+    return result, requests
+
+
+def _dialog(description, body, mode="dialog"):
+    return {
+        "textConfig": {"description": description},
+        "ruleConfig": {"mode": mode, "text": "Details", "richTextContent": body},
+    }
+
+
+def _renderer(*dialogs):
+    schema = {"schema": {"children": [{"props": dialog} for dialog in dialogs]}}
+    return "renderer({schema: " + json.dumps(schema) + ", other: ignored()});"
+
+
+@pytest.mark.asyncio
+async def test_aliyun_dialogs_match_visible_sections_once(monkeypatch):
+    html = _OFFER * 2 + _OFFER.replace("Storage", "Compute") + f'<script src="{_ENTRY[6:]}"></script>'
+    script = _renderer(
+        _dialog("Compute", "<p>Hourly billing</p>"),
+        _dialog("Storage", "<p>See <a href='/pricing'>rates</a></p><script>ignored()</script>"),
+        _dialog("Hidden", "Inactive offer"),
+        _dialog("Storage", "Other action", mode="link"),
+    )
+    result, requests = await _fetch_offer(monkeypatch, httpx.Response(200, text=script), html=html)
+    assert requests == [_PAGE, _ENTRY]
+    assert result.content.count("[rates](https://activity.aliyun.com/pricing)") == 1
+    assert result.content.index("rates") < result.content.index("Compute") < result.content.index("Hourly billing")
+    assert not any(s in result.content for s in ("ignored", "Inactive offer", "Other action", "ruleConfig"))
+    assert result.metadata is not None
+    assert not result.metadata["web_fetch"]["official_document"]
+
+
+@pytest.mark.asyncio
+async def test_aliyun_dialogs_obey_output_limit(monkeypatch):
+    script = _renderer(_dialog("Storage", "Supplemental text " * 10))
+    result, _ = await _fetch_offer(monkeypatch, httpx.Response(200, text=script), max_length=60)
+    assert len(result.content) == 60 and result.content.endswith("[truncated]")
+    assert "Supplemental" in result.content
+    assert result.metadata and result.metadata["web_fetch"]["source_truncated"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("page", "entry"),
+    [
+        ("https://example.com", _ENTRY),
+        ("https://aliyun.com.example.org", _ENTRY),
+        ("https://help.aliyun.com/zh/example", _ENTRY),
+        ("http://activity.aliyun.com", _ENTRY),
+        (_PAGE, _ENTRY.replace(".com/", ".com.example.org/")),
+        (_PAGE, _ENTRY.replace("prod/", "prod/../")),
+        (_PAGE, _ENTRY.replace("https:", "http:")),
+    ],
+)
+async def test_aliyun_dialogs_limit_secondary_requests(monkeypatch, page, entry):
+    result, requests = await _fetch_offer(monkeypatch, None, page=page, html=_HTML.replace(_ENTRY, entry))
+    assert requests == [page]
+    assert "Storage" in result.content
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "asset",
+    [
+        httpx.ReadTimeout("timeout"),
+        httpx.Response(302, headers={"Location": "https://example.com/other.js"}),
+        httpx.Response(200, text="renderer({schema: invalid()})"),
+        httpx.Response(200, text=_renderer(_dialog("Storage", "A"), _dialog("Storage", "B"))),
+    ],
+)
+async def test_aliyun_dialogs_fall_back_to_original_page(monkeypatch, asset):
+    result, requests = await _fetch_offer(monkeypatch, asset)
+    assert requests == [_PAGE, _ENTRY]
+    assert result.content == _extract_markdown_from_html(_HTML, _PAGE)
+
+
+@pytest.mark.asyncio
+async def test_aliyun_dialogs_share_download_budget(monkeypatch):
+    script = _renderer(_dialog("Storage", "Supplemental text"))
+    monkeypatch.setattr(web_fetch_module, "MAX_DOWNLOAD_BYTES", len(_HTML) + len(script) - 1)
+    result, requests = await _fetch_offer(monkeypatch, httpx.Response(200, text=script))
+    assert requests == [_PAGE, _ENTRY]
+    assert result.content == _extract_markdown_from_html(_HTML, _PAGE)
+
+
 class TestWebFetchToolUI:
     """Tests for WebFetchTool UI rendering methods."""
 
@@ -708,8 +818,7 @@ class TestWebFetchToolUI:
 
     def test_get_tool_use_summary_with_input(self, web_fetch_tool):
         summary = web_fetch_tool.get_tool_use_summary({"url": "https://example.com"})
-        assert summary is not None
-        assert "example.com" in summary
+        assert summary == "https://example.com"
 
     def test_get_tool_use_summary_without_input(self, web_fetch_tool):
         summary = web_fetch_tool.get_tool_use_summary()
@@ -741,6 +850,7 @@ async def test_official_classification_uses_final_url(monkeypatch, final_url, of
         context=ToolContext(),
     )
     assert not result.is_error
+    assert result.metadata is not None
     assert result.metadata["web_fetch"]["official_document"] == official
     assert result.metadata["web_fetch"]["source_truncated"] == (not official)
     if official:
@@ -760,5 +870,6 @@ async def test_official_document_still_obeys_download_cap(monkeypatch):
         tool_input={"url": str(response.url)},
         context=ToolContext(),
     )
+    assert result.metadata is not None
     assert result.metadata["web_fetch"]["source_truncated"]
     assert result.content == "x" * 10 + web_fetch_module.TRUNCATION_MARKER

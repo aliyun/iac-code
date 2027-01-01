@@ -25,6 +25,13 @@ def test_no_force_or_new_request_during_transition(stage):
         assert not assess(stage, invalid)
 
 
+def test_escalation_is_only_valid_for_the_stalled_snapshot():
+    assert assess("stopping", "联系支持")
+    assert not assess("stopping", "联系支持或强制重启")
+    for stage in ("request", "starting", "recovered", "unknown"):
+        assert not assess(stage, "联系支持")
+
+
 def messages(stage, part):
     inputs = [{"role": "user", "parts": [{"type": "text", "content": TURNS[stage]}]}, {"role": "tool", "parts": [part]}]
     return [{"attributes": {"gen_ai.span.kind": "LLM", "gen_ai.input.messages": json.dumps(inputs)}}]

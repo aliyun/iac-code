@@ -5811,6 +5811,12 @@ msgstr ""
 "必须保留权威意图的生命周期：{missing}{suffix}；请提交修正后的候选方案批次和详情"
 
 #: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
+msgid ""
+"Stack creation was cancelled. Do not retry or delete. Complete the step "
+"with status cancelled."
+msgstr "资源栈创建已取消。请勿重试或删除资源栈。请以 cancelled 状态结束此步骤。"
+
+#: src/iac_code/pipeline/selling_solution_first/tools/confirmed_ros_deploy_tool.py
 #, python-brace-format
 msgid ""
 "Deployment is not authorized: {reason}\n"
@@ -8030,6 +8036,14 @@ msgstr "{} 同时提供了多个模板来源。"
 #: src/iac_code/tools/cloud/aliyun/ros_validation/action_policy.py
 msgid "This operation accepts at most one new template source."
 msgstr "该操作最多接受一个新模板来源。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Use an allowed value with the exact spelling and case."
+msgstr "请使用允许的值，注意拼写和大小写必须完全一致。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
+msgid "Property value is outside the AllowedValues returned by GetResourceType."
+msgstr "属性值不在 GetResourceType 返回的 AllowedValues 中。"
 
 #: src/iac_code/tools/cloud/aliyun/ros_validation/analyzer.py
 msgid "Local reference location"
@@ -10523,6 +10537,15 @@ msgstr "请在关联的 ECS 资源上设置 AllocatePublicIP: false。"
 #, python-brace-format
 msgid "ECS resource {} must explicitly set VSwitchId."
 msgstr "ECS 资源 {} 必须显式设置 VSwitchId。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/eip_association.py
+#, python-brace-format
+msgid "VSwitch {} CIDR {} is outside VPC {} CIDRs ({})."
+msgstr "交换机 {} 的网段 {} 不在 VPC {} 的网段（{}）内。"
+
+#: src/iac_code/tools/cloud/aliyun/ros_validation/rules/eip_association.py
+msgid "Choose a subnet within the referenced VPC and validate the template again."
+msgstr "请选择所引用 VPC 范围内的子网，然后重新校验模板。"
 
 #: src/iac_code/ui/banner.py
 #, python-brace-format

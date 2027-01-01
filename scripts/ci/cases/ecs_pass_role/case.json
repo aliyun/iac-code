@@ -1,0 +1,5 @@
+{
+  "name": "ecs-pass-role-a2a",
+  "timeout": 600,
+  "live_runner": "knowledge_wiki_normal"
+}

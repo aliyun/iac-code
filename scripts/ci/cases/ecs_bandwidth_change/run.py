@@ -23,7 +23,12 @@ from scripts.a2a.e2e.common import (  # noqa: E402
     wait_for_server,
 )
 from scripts.ci.cases.ecs_bandwidth_change.scenario import PROMPTS, assess, guide_delivered  # noqa: E402
-from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions, final_text  # noqa: E402
+from scripts.ci.run_knowledge_wiki_a2a import (  # noqa: E402
+    auto_evidence,
+    auto_wiki_checks,
+    configure_permissions,
+    final_text,
+)
 from scripts.ci.run_plan_cost_refresh_a2a import envelopes  # noqa: E402
 from scripts.ci.run_step_followup_a2a import results  # noqa: E402
 from scripts.observability.local_observe.e2e_audit import ObserveCapture  # noqa: E402
@@ -130,7 +135,7 @@ def execute(args, config):
             server.terminate()
     records = capture.store.records()
     wiki = auto_evidence(config, records)
-    checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"])
+    checks.update(auto_wiki_checks(env, wiki["queries"]))
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
     checks["bandwidth update rule delivered"] = guide_delivered(records, results(config))
     return checks

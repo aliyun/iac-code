@@ -222,7 +222,8 @@ def requested_data_disk_preserved(conclusion: dict, workspace: Path) -> bool:
         props = resolve(resource.get("Properties", {}))
         disks.extend(props.get("DiskMappings", props.get("DataDisks", [])))
         if resource.get("Type") == "ALIYUN::ECS::Disk":
-            disks.append(props)
+            # Standalone disks use DiskCategory, unlike inline DiskMappings.
+            disks.append({**props, "Category": props.get("DiskCategory")})
     return any(str(d.get("Size")) in {"200", "200.0"} and d.get("Category") == "cloud_essd"
                and d.get("PerformanceLevel") == "PL0" for d in disks)
 

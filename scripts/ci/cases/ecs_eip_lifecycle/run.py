@@ -31,7 +31,12 @@ from scripts.ci.cases.ecs_eip_lifecycle.scenario import (  # noqa: E402
     guide_delivered,
 )
 from scripts.ci.run_coupon_budget_a2a import tool_inputs  # noqa: E402
-from scripts.ci.run_knowledge_wiki_a2a import auto_evidence, configure_permissions, final_text  # noqa: E402
+from scripts.ci.run_knowledge_wiki_a2a import (  # noqa: E402
+    auto_evidence,
+    auto_wiki_checks,
+    configure_permissions,
+    final_text,
+)
 from scripts.ci.run_plan_cost_refresh_a2a import envelopes  # noqa: E402
 from scripts.ci.run_promotional_offer_followup_a2a import pipeline_facts, visible_pipeline_text  # noqa: E402
 from scripts.ci.run_resource_plan_intent_a2a import pending_question  # noqa: E402
@@ -122,7 +127,7 @@ def execute(args, config):
             server.terminate()
     records = capture.store.records()
     wiki = auto_evidence(config, records)
-    checks["Auto Wiki enabled"] = env.get("IAC_CODE_WIKI_AUTO_SEARCH") == "true" and bool(wiki["queries"])
+    checks.update(auto_wiki_checks(env, wiki["queries"]))
     checks["requested model"] = {q["model"] for q in wiki["requests"] if q["kind"] == "main"} == {args.model}
     outcomes = results(config)
     checks["Step 1 received EIP lifecycle rules"] = guide_delivered(records, outcomes)

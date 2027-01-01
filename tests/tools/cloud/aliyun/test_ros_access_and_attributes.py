@@ -9,7 +9,7 @@ from iac_code.tools.cloud.aliyun.ros_validation.model import Severity, display_p
 from iac_code.tools.cloud.aliyun.ros_validation.outcome import attach_ros_validation, validation_review
 from iac_code.tools.cloud.aliyun.ros_validation.resource_value_specs import (
     DEFAULT_RESOURCE_SPECS,
-    remember_resource_attributes,
+    remember_resource_schema,
 )
 from iac_code.tools.cloud.aliyun.runtime import _delegated_tool_context
 
@@ -385,11 +385,11 @@ def test_getatt_suggestions_are_advisory_and_scoped_to_observed_schema():
     assert "InnerConnectionString" in item.suggestion and "PublicConnectionString" in item.suggestion
     cache = {}
     body = {"ResourceType": kind, "Attributes": {"ConnectionString": {}, "Not valid": {}}}
-    remember_resource_attributes(cache, "ALIYUN::ECS::SecurityGroup", body)
-    assert not cache
-    remember_resource_attributes(cache, kind, body)
-    assert cache == {kind: {"ConnectionString"}}
     ctx = ToolContext(ros_resource_attributes=cache)
+    remember_resource_schema(ctx, "ALIYUN::ECS::SecurityGroup", body)
+    assert not cache
+    remember_resource_schema(ctx, kind, body)
+    assert cache == {kind: {"ConnectionString"}}
     assert (
         "ROS5209"
         not in _validate(resources, outputs=outputs, context=_delegated_tool_context(ctx)).report.counts_by_code
@@ -437,3 +437,106 @@ def test_invalid_group_reference_only_suggests_supported_fields(kind, group_fiel
         assert group_field in issue.suggestion
     else:
         assert issue.suggestion is None
+
+
+def _observed_acl():
+    ctx = ToolContext(ros_allowed_values={})
+    kind = "ALIYUN::OSS::Bucket"
+    choices = ["private", "public-read", "public-read-write"]
+    schema = {"Type": "string", "Constraints": [{"AllowedValues": choices}]}
+    remember_resource_schema(ctx, kind, {"ResourceType": kind, "Properties": {"AccessControl": schema}})
+    return ctx
+
+
+def test_observed_enum_reports_path_and_choices_only_for_validate_template():
+    from iac_code.tools.cloud.aliyun.hooks.ros_validate import check_template
+
+    body = """ROSTemplateFormatVersion: '2015-09-01'
+Resources:
+  EflsOssBucket:
+    Type: ALIYUN::OSS::Bucket
+    Properties:
+      AccessControl: Private
+"""
+    params = {"TemplateBody": body}
+    ctx = _delegated_tool_context(_observed_acl())
+    outcome = check_template("ros", "ValidateTemplate", params, context=ctx)
+    assert outcome.is_error and outcome.report.counts_by_code == {"ROS5111": 1}
+    issue = outcome.report.diagnostics[0]
+    assert display_path(issue.path) == "$.Resources.EflsOssBucket.Properties.AccessControl"
+    assert issue.source_span.line == 6
+    assert json.loads(issue.expected) == ["private", "public-read", "public-read-write"]
+    assert params == {"TemplateBody": body}
+    for action in ("CreateStack", "PreviewStack"):
+        assert not check_template("ros", action, params, context=ctx).is_error
+    for other in (None, ToolContext(ros_allowed_values={})):
+        assert not check_template("ros", "ValidateTemplate", params, context=other).is_error
+
+
+@pytest.mark.parametrize(
+    "properties",
+    [
+        {},
+        {"AccessControl": "private"},
+        {"AccessControl": "public-read"},
+        {"AccessControl": "public-read-write"},
+        {"AccessControl": {"Ref": "Mode"}},
+        {"AccessControl": {"Fn::If": ["Create", "Private", "private"]}},
+        {"AccessControl": "{{resolve:oos:example}}"},
+        {"Other": "Private"},
+    ],
+)
+def test_allowed_or_unknown_values_are_not_blocked(properties):
+    bucket = {"Type": "ALIYUN::OSS::Bucket", "Properties": properties}
+    assert not _validate({"Bucket": bucket}, context=_observed_acl()).is_error
+
+
+def test_observed_enums_use_existing_constant_folding_without_exposing_parameter_values():
+    ctx = _observed_acl()
+    bucket = {"Type": "ALIYUN::OSS::Bucket", "Properties": {"AccessControl": {"Ref": "Mode"}}}
+    result = _validate({"Bucket": bucket}, context=ctx, bindings={"Mode": "do-not-echo"})
+    assert result.is_error and "ROS5111" in result.content and "do-not-echo" not in result.content
+    bucket["Condition"] = "Create"
+    assert not _validate({"Bucket": bucket}, context=ctx, bindings={"Mode": "skip"}).is_error
+    assert _validate({"Bucket": bucket}, context=ctx, bindings={"Mode": "create"}).is_error
+
+
+def test_enums_are_scoped_to_matching_type_and_replaced_on_refresh():
+    ctx = _observed_acl()
+    kind = "ALIYUN::VPC::EIP"
+    props = {"Mode": {"Type": "string", "Constraints": [{"AllowedValues": ["Standard", "Enhanced"]}]}}
+    body = {"ResourceType": kind, "Properties": props}
+    resource = {"Ip": {"Type": kind, "Properties": {"Mode": "Other"}}}
+    remember_resource_schema(ctx, "ALIYUN::OSS::Bucket", body)
+    assert not _validate(resource, context=ctx).is_error
+    remember_resource_schema(ctx, kind, body)
+    assert _validate(resource, context=ctx).report.counts_by_code["ROS5111"] == 1
+    props["Mode"].pop("Constraints")
+    remember_resource_schema(ctx, kind, body)
+    assert not _validate(resource, context=ctx).is_error
+    assert set(ctx.ros_allowed_values) == {"ALIYUN::OSS::Bucket"}
+
+
+@pytest.mark.parametrize("choices", [None, [], "a", ["a", None], [{"name": "a"}], list(range(257))])
+def test_partial_or_malformed_enum_is_not_evidence(choices):
+    kind = "ALIYUN::OSS::Bucket"
+    ctx = _observed_acl()
+    prop = {"Type": "string", "Constraints": [{"AllowedValues": choices}]}
+    remember_resource_schema(ctx, kind, {"ResourceType": kind, "Properties": {"AccessControl": prop}})
+    assert not ctx.ros_allowed_values
+
+
+def test_oos_parameter_name_is_not_an_enum_value():
+    bucket = {"Type": "ALIYUN::OSS::Bucket", "Properties": {"AccessControl": {"Ref": "Acl"}}}
+    params = {"Acl": {"Type": "ALIYUN::OOS::Parameter::Value", "Default": "acl-setting"}}
+    assert not _validate({"Bucket": bucket}, context=_observed_acl(), parameters=params).is_error
+
+
+def test_observed_numeric_enum_defers_coercions_to_ros():
+    ctx = ToolContext(ros_allowed_values={})
+    kind = "ALIYUN::Example::Service"
+    schema = {"Type": "integer", "Constraints": [{"AllowedValues": [1, 2]}]}
+    remember_resource_schema(ctx, kind, {"ResourceType": kind, "Properties": {"Tier": schema}})
+    for value, blocked in [(1, False), ("01", False), (3, True)]:
+        resource = {"Service": {"Type": kind, "Properties": {"Tier": value}}}
+        assert _validate(resource, context=ctx).is_error is blocked

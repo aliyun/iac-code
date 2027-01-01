@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from ipaddress import IPv4Network
 from typing import Any, Mapping
 
 from iac_code.i18n import _
@@ -196,6 +197,85 @@ class EcsVSwitchNetworkCheck:
         return tuple(diagnostics)
 
 
+def _direct_vpc(properties: Mapping) -> str | None:
+    value = properties.get("VpcId")
+    if isinstance(value, Mapping) and len(value) == 1 and isinstance(value.get("Ref"), str):
+        return value["Ref"]
+    return None
+
+
+@dataclass(frozen=True)
+class VSwitchCidrCheck:
+    """Reject only literal IPv4 mismatches on an unconditional, locally created VPC."""
+
+    def check(self, context: Any) -> tuple[Diagnostic, ...]:
+        parsed = context.fact_store.get_required(_PARSED_TEMPLATE)
+        resources = parsed.data.get("Resources") if isinstance(parsed.data, Mapping) else None
+        if not isinstance(resources, Mapping):
+            return ()
+
+        # A separate association can extend the address space outside the VPC declaration.
+        extended = set()
+        for resource in resources.values():
+            if isinstance(resource, Mapping) and resource.get("Type") == "ALIYUN::VPC::VpcCidrBlockAssociation":
+                props = resource.get("Properties")
+                target = _direct_vpc(props) if isinstance(props, Mapping) else None
+                if target is None:
+                    return ()
+                extended.add(target)
+
+        diagnostics = []
+        for name, switch in resources.items():
+            if (
+                not isinstance(name, str)
+                or not isinstance(switch, Mapping)
+                or switch.get("Type") != "ALIYUN::ECS::VSwitch"
+            ):
+                continue
+            props = switch.get("Properties")
+            if not isinstance(props, Mapping) or "Condition" in switch or "Count" in switch:
+                continue
+            target = _direct_vpc(props)
+            if target is None or target in extended:
+                continue
+            vpc = resources.get(target)
+            if not isinstance(vpc, Mapping) or vpc.get("Type") != "ALIYUN::ECS::VPC":
+                continue
+            network = vpc.get("Properties")
+            if not isinstance(network, Mapping) or "Condition" in vpc or "Count" in vpc:
+                continue
+            cidr = props.get("CidrBlock")
+            extra = network.get("SecondaryCidrBlocks", [])
+            if not isinstance(extra, list):
+                continue
+            parents = [network.get("CidrBlock"), *extra]
+            if not all(isinstance(value, str) and "/" in value for value in (cidr, *parents)):
+                continue
+            try:
+                subnet = IPv4Network(cidr)
+                if any(subnet.subnet_of(IPv4Network(parent)) for parent in parents):
+                    continue
+            except ValueError:
+                continue
+            diagnostics.append(
+                make_diagnostic(
+                    code="ROS5112",
+                    severity=Severity.ERROR,
+                    category=Category.COMPATIBILITY,
+                    summary=_("VSwitch {} CIDR {} is outside VPC {} CIDRs ({}).").format(
+                        name, cidr, target, ", ".join(parents)
+                    ),
+                    detail="",
+                    path=_path("Resources", name, "Properties", "CidrBlock"),
+                    source_map=parsed.source_map,
+                    subject=name,
+                    stable_args=(name, target),
+                    suggestion=_("Choose a subnet within the referenced VPC and validate the template again."),
+                )
+            )
+        return tuple(diagnostics)
+
+
 @dataclass(frozen=True)
 class ResourceRelationshipRule:
     """Run checks that validate relationships between ROS resources."""
@@ -204,10 +284,11 @@ class ResourceRelationshipRule:
     phase: RulePhase = RulePhase.STRUCTURE
     requires: frozenset[str] = frozenset({_PARSED_TEMPLATE})
     optional_requires: frozenset[str] = frozenset()
-    checks: tuple[LegacyEipTypeCheck | EipAssociationCheck | EcsVSwitchNetworkCheck, ...] = (
+    checks: tuple[LegacyEipTypeCheck | EipAssociationCheck | EcsVSwitchNetworkCheck | VSwitchCidrCheck, ...] = (
         LegacyEipTypeCheck(),
         EipAssociationCheck(),
         EcsVSwitchNetworkCheck(),
+        VSwitchCidrCheck(),
     )
 
     def check(self, context: Any) -> tuple[Diagnostic, ...]:

@@ -99,7 +99,11 @@ def seed_step(flow: Any, step_id: str, conclusions: dict[str, Any]) -> None:
 
 
 async def execute_one_step(
-    flow: Any, step_id: str, prompt: str, *, question_answers: list[dict[str, Any]] | None = None,
+    flow: Any,
+    step_id: str,
+    prompt: str | None,
+    *,
+    question_answers: list[dict[str, Any]] | None = None,
     resume: bool = False,
 ) -> dict[str, Any]:
     """Close the stream at a target boundary, before a successor/rollback target can run."""
@@ -123,7 +127,16 @@ async def execute_one_step(
     answered_questions: list[dict[str, str]] = []
     trace_overflow = False
     input_tokens = output_tokens = 0
-    stream = flow.resume(prompt) if resume else flow.run(prompt)
+    # A step entered from upstream conclusions has no new user message. A synthetic
+    # prompt would bypass the production Auto Wiki seed.
+    if resume:
+        if prompt is None:
+            raise ValueError("Resuming a step requires a reply")
+        stream = flow.resume(prompt)
+    elif prompt is None:
+        stream = flow._continue_from_current()
+    else:
+        stream = flow.run(prompt)
     async with aclosing(stream) as events:
         async for event in events:
             if isinstance(event, ToolUseEndEvent):
@@ -222,7 +235,9 @@ async def run(args: argparse.Namespace, *, step_executor: Any = None) -> dict[st
         raise ValueError("Use the CI dispatcher with an isolated configuration")
     configure_permissions(config_dir)
     fixture = load_fixture(args.context_file)
-    prompt = args.prompt or fixture.get("prompt") or f"请完成当前步骤：{args.step}。"
+    prompt = args.prompt or fixture.get("prompt") or None
+    if prompt is None and not fixture.get("context"):
+        prompt = f"请完成当前步骤：{args.step}。"
     workspace = args.run_dir / "workspace"
     workspace.mkdir(mode=0o700)
     for name, content in fixture.get("files", {}).items():

@@ -58,3 +58,63 @@ async def test_empty_script_cannot_delegate_to_judge(tmp_path, monkeypatch):
     checks = await script_review.review_script(tmp_path, " ", "task", {"one": "check"})
     assert not all(checks.values())
     judge.assert_not_called()
+
+
+@pytest.mark.parametrize("case", ["dashvector_collection", "linux_data_disks", "linux_process_query"])
+def test_script_probes_only_run_on_local_replay(case, tmp_path, monkeypatch):
+    import importlib
+    import json
+
+    from scripts.ci.replay_script_probes import replay_case
+
+    package = f"scripts.ci.cases.{case}"
+    runner = importlib.import_module(f"{package}.run")
+    scenario = importlib.import_module(f"{package}.scenario")
+    assert not hasattr(runner, "exercise")
+    assert runner.review_script is script_review.review_script
+    summary = tmp_path / "summary.json"
+    original = json.dumps({"scenario": runner.CASE, "status": "passed"})
+    summary.write_text(original, encoding="utf-8")
+    if case == "linux_process_query":
+        target = tmp_path / "workspace" / scenario.SOURCE.name
+        text = scenario.SOURCE.read_text(encoding="utf-8").replace("# TODO", "exit 1")
+        recorded = {"exact PIDs for grep": False, "exact PIDs for PID": True}
+        expected = recorded
+    else:
+        probe = importlib.import_module(f"{package}.probe")
+        assert set(runner.SCENARIOS) == set(probe.CASES)
+        target = tmp_path / "workspace" / scenario.TARGET
+        text = scenario.fixture()["files"][scenario.TARGET].replace("# TODO", "raise ValueError()")
+        expected = {name: name != probe.CASES[0] for name in probe.CASES}
+        recorded = {name: {"passed": value} for name, value in expected.items()}
+    target.parent.mkdir(parents=True)
+    target.write_text(text, encoding="utf-8")
+
+    def probe_only(script):
+        assert script == scenario.implementation(text)
+        return recorded
+
+    monkeypatch.setattr(scenario, "exercise", probe_only)
+    assert replay_case(tmp_path) == expected
+    assert summary.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["dashvector_collection", "linux_data_disks"])
+async def test_step2_runner_reviews_the_written_program_without_docker(case, tmp_path, monkeypatch):
+    import importlib
+    from types import SimpleNamespace
+
+    runner = importlib.import_module(f"scripts.ci.cases.{case}.run")
+    target = tmp_path / "workspace" / runner.TARGET
+    target.parent.mkdir(parents=True)
+    template = runner.fixture()["files"][runner.TARGET].replace("# TODO", "raise ValueError()")
+    target.write_text(template, encoding="utf-8")
+    (tmp_path / "step-result.json").write_text('{"guide_read": true}', encoding="utf-8")
+    monkeypatch.setattr(runner, "enabled", lambda: True)
+    monkeypatch.setattr(runner.run_pipeline_step, "run", AsyncMock(return_value={"status": "passed"}))
+    review = AsyncMock(return_value={"script review available": False})
+    monkeypatch.setattr(runner, "review_script", review)
+    checks = await runner.execute(SimpleNamespace(run_dir=tmp_path))
+    review.assert_awaited_once_with(tmp_path, runner.implementation(template), runner.PROMPT, runner.SCENARIOS)
+    assert checks["script review available"] is False
